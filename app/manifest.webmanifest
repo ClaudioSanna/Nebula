@@ -1,7 +1,7 @@
 {
   "name": "Blaze Muay Thai – Settimana tipo",
   "short_name": "Blaze Muay Thai",
-  "description": "Le tre lezioni da 90 minuti per principianti, con timer dei round, sicurezza e checklist.",
+  "description": "Le tre lezioni da 60 minuti per principianti, con timer dei round, sicurezza e checklist.",
   "lang": "it",
   "start_url": "./index.html",
   "scope": "./",

@@ -1,7 +1,7 @@
 # Muay Thai – Settimana tipo per principianti e amatori
 
 **Istruttore:** Claudio · **Inizio corsi:** martedì 1° dicembre 2026
-**Formato:** 3 lezioni da 90 minuti · lunedì, mercoledì, venerdì · venerdì sparring che parte leggero e finisce pesante
+**Formato:** 3 lezioni da 60 minuti · lunedì, mercoledì, venerdì · venerdì sparring che parte leggero e finisce pesante
 **Livello:** principianti / amatori (fitness e primo approccio, nessun obiettivo agonistico)
 
 > Proposta didattica, non un protocollo medico. Per idoneità sportiva, assicurazione e responsabilità dell'istruttore fa fede il regolamento della palestra o della federazione di appartenenza.
@@ -12,33 +12,34 @@
 
 | Giorno | Tema | Intensità | Chiusura |
 |---|---|---|---|
-| **Lunedì** | Base e pugni | **Leggera**: ritmo basso, più tempo per spiegare, 2 round a testa ai colpitori | 500 addominali |
-| **Mercoledì** | Calci e ginocchia | **Pesante**: ritmo alto, 4 round a testa ai colpitori | 500 addominali |
-| **Venerdì** | Combinazioni, clinch, sparring | **Progressiva**: lo sparring sale da leggero (~20%) a medio (~35%) a pesante (~50%) | 300 addominali |
+| **Lunedì** | Base e pugni | **Leggera**: ritmo basso, 2 round a testa ai colpitori | 500 addominali |
+| **Mercoledì** | Calci e ginocchia | **Pesante**: ritmo alto, 3 round a testa ai colpitori | 500 addominali |
+| **Venerdì** | Combinazioni e sparring | **Progressiva**: lo sparring sale da leggero (~20%) a medio (~35%) a pesante (~50%) | 300 addominali |
 
-Principio guida: **prima il corpo che capisce, poi la forza**. Pochi gesti, ripetuti bene, ogni settimana un po' più legati tra loro. Ogni allenamento si chiude con gli addominali.
+Principio guida: **prima il corpo che capisce, poi la forza**. Pochi gesti, ripetuti bene, ogni settimana un po' più legati tra loro. Ogni allenamento dura 60 minuti e si chiude con gli addominali.
 
 ---
 
-## 2. Schema fisso di ogni lezione (90')
+## 2. Schema fisso di ogni lezione (60')
 
-Le lezioni dei lunedì e dei mercoledì seguono lo stesso schema, così gli allievi sanno cosa aspettarsi. Nelle sezioni 3, 4 e 5 ogni blocco è diviso in **spiegare**, **fare** e **passaggi** (acqua, cambi, formare le coppie, prendere e riordinare i colpitori), così sai quanto tempo hai per ciascuna cosa. I totali dei blocchi non cambiano.
+Nelle sezioni 3, 4 e 5 ogni blocco è diviso in **spiegare**, **fare** e **passaggi** (acqua, cambi, formare le coppie, prendere e riordinare i colpitori), così sai quanto tempo hai per ciascuna cosa.
 
 | Blocco | Lunedì (leggero) | Mercoledì (pesante) | Venerdì (sparring) |
 |---|---|---|---|
-| Accoglienza, regole e saluto | 5' | 5' | 5' |
-| Riscaldamento | 15' | 15' | 15' |
-| Tecnica (spiegazione, dimostrazione, ripetizioni) | 35' | 25' | – |
-| Drill ai colpitori | 15' (2 round a testa) | 25' (4 round a testa) | – |
-| Ripasso e combinazioni | – | – | 20' |
-| Clinch, introduzione | – | – | 10' |
-| Sparring progressivo | – | – | 25' |
-| Addominali e defaticamento | 20' (500) | 20' (500) | 15' (300) |
-| **Totale** | **90'** | **90'** | **90'** |
+| Accoglienza, regole e saluto | 4' | 4' | 4' |
+| Riscaldamento | 10' | 10' | 10' |
+| Tecnica (spiegazione, dimostrazione, ripetizioni) | 18' | 13' | – |
+| Drill ai colpitori | 13' (2 round a testa) | 18' (3 round a testa) | – |
+| Ripasso e combinazioni | – | – | 13' |
+| Sparring progressivo | – | – | 22' |
+| Addominali e defaticamento | 15' (500) | 15' (500) | 11' (300) |
+| **Totale** | **60'** | **60'** | **60'** |
 
-**Riscaldamento tipo (15')** – 4' corda o corsetta leggera · 5' mobilità (caviglie, anche, spalle, polsi, collo) · 5' attivazione: chi sa già fare qualcosa fa shadow boxing lento sulla guardia, chi non sa ancora fa apertura di gambe e braccia sul posto · 1' cambi e acqua.
+**Riscaldamento tipo (10')** – 3' corda o corsetta leggera · 3' mobilità (caviglie, anche, spalle, polsi, collo) · 3' attivazione: chi sa già fare qualcosa fa shadow boxing lento sulla guardia, chi non sa ancora fa apertura di gambe e braccia sul posto · 1' cambi e acqua.
 
-**Addominali e defaticamento** – 500 addominali (lunedì e mercoledì) o 300 (venerdì) in 5 varianti uguali (100 o 60 ripetizioni ciascuna, circa 2'12" o 1'20" a variante; le varianti le scegli tu) · stretching statico, 20-30" a posizione (7') · feedback e saluto. Chi non riesce a finire le ripetizioni passa alla variante dopo.
+**Addominali e defaticamento** – 500 addominali (lunedì e mercoledì) o 300 (venerdì) in 5 varianti uguali (100 o 60 ripetizioni ciascuna, circa 2'12" o 1'20" a variante; le varianti le scegli tu) · 3' di stretching statico, 20-30" a posizione · 1' di feedback e saluto. Chi non riesce a finire le ripetizioni passa alla variante dopo.
+
+**Cosa è stato tagliato rispetto alla versione da 90'.** Riscaldamento da 15' a 10', stretching da 7' a 3', clinch tolto dal venerdì (si introduce dalla settimana 3 con 5' presi dal ripasso), meno tempo di prova per ogni gesto, un round in meno a testa nel drill del mercoledì (da 4 a 3), sparring da 25' a 22'.
 
 **Rituale d'inizio e fine** – saluto in fila con un breve inchino (*wai*) verso il maestro e verso i compagni. Piccolo gesto, ma insegna il rispetto che è alla base di questo sport.
 
@@ -48,32 +49,32 @@ Le lezioni dei lunedì e dei mercoledì seguono lo stesso schema, così gli alli
 
 **Intensità:** Leggera
 
-**Obiettivo:** Giorno leggero: guardia stabile, posizione dei piedi, spostamenti, i tre pugni base e una difesa semplice. Ritmo basso e più tempo per spiegare.
+**Obiettivo:** Giorno leggero: guardia stabile, posizione dei piedi, spostamenti, i tre pugni base e una difesa semplice. Ritmo basso.
 
-**Ripartizione dei 90':** spiegare 12' · fare 68' · passaggi, acqua e cambi 10'.
+**Ripartizione dei 60':** spiegare 11' · fare 43' · passaggi, acqua e cambi 6'.
 
-### Accoglienza e regole · 5'
+### Accoglienza e regole · 4'
 
-*Spiegare 3' · fare 0' · passaggi 2'*
+*Spiegare 3' · fare 0' · passaggi 1'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 2' | Passaggi | Saluto in fila e presentazione |
+| 1' | Passaggi | Saluto in fila e presentazione |
 | 3' | Spiegare | Regole di sicurezza, chi ha infortuni o limitazioni |
 
 **Punti da curare:**
 
 - Saluto con un breve inchino (wai)
 
-### Riscaldamento · 15'
+### Riscaldamento · 10'
 
-*Spiegare 0' · fare 14' · passaggi 1'*
+*Spiegare 0' · fare 9' · passaggi 1'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 4' | Fare | Corda o corsetta leggera |
-| 5' | Fare | Mobilità: caviglie, anche, spalle, polsi, collo |
-| 5' | Fare | Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto |
+| 3' | Fare | Corda o corsetta leggera |
+| 3' | Fare | Mobilità: caviglie, anche, spalle, polsi, collo |
+| 3' | Fare | Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto |
 | 1' | Passaggi | Cambi e acqua |
 
 **Punti da curare:**
@@ -81,25 +82,25 @@ Le lezioni dei lunedì e dei mercoledì seguono lo stesso schema, così gli alli
 - Chi sa già fare qualcosa: shadow boxing lento sulla guardia
 - Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto
 
-### Tecnica · 35'
+### Tecnica · 18'
 
-*Spiegare 6' · fare 27' · passaggi 2'*
+*Spiegare 6' · fare 11' · passaggi 1'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
 | 1' | Spiegare | Guardia e posizione: spiegazione e dimostrazione |
-| 4' | Fare | Guardia e posizione: prova |
+| 2' | Fare | Guardia e posizione: prova |
 | 1' | Spiegare | Spostamenti: spiegazione e dimostrazione |
-| 4' | Fare | Spostamenti: prova |
+| 1' | Fare | Spostamenti: prova |
 | 1' | Spiegare | Jab: spiegazione e dimostrazione |
-| 5' | Fare | Jab: prova |
+| 2' | Fare | Jab: prova |
 | 1' | Spiegare | Cross: spiegazione e dimostrazione |
-| 5' | Fare | Cross: prova |
+| 2' | Fare | Cross: prova |
 | 1' | Spiegare | Hook: spiegazione e dimostrazione |
-| 5' | Fare | Hook: prova |
+| 2' | Fare | Hook: prova |
 | 1' | Spiegare | Combinazioni 1-2 e 1-2-hook: spiegazione e dimostrazione |
-| 4' | Fare | Combinazioni 1-2 e 1-2-hook: prova |
-| 2' | Passaggi | Acqua e passaggi |
+| 2' | Fare | Combinazioni 1-2 e 1-2-hook: prova |
+| 1' | Passaggi | Acqua e passaggi |
 
 **Punti da curare:**
 
@@ -109,19 +110,18 @@ Le lezioni dei lunedì e dei mercoledì seguono lo stesso schema, così gli alli
 - Cross: rotazione di piede, anca e spalla
 - Hook: gomito alto, ruota il corpo, non solo il braccio
 
-### Drill ai colpitori · 15'
+### Drill ai colpitori · 13'
 
-*Spiegare 1' · fare 9' · passaggi 5'*
+*Spiegare 1' · fare 9' · passaggi 3'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 2' | Passaggi | Formare le coppie e prendere i colpitori |
+| 1' | Passaggi | Formare le coppie e prendere i colpitori |
 | 1' | Spiegare | Spiegare il drill e l'obiettivo dei round |
 | 4'30" | Fare | Parte 1: 2 round da 2' con 1 pause da 30" (colpisce A, tiene B). Correzioni durante i round |
 | 1' | Passaggi | Cambio ruolo (una sola volta) |
 | 4'30" | Fare | Parte 2: 2 round da 2' con 1 pause da 30" (colpisce B, tiene A). Correzioni durante i round |
-| 1' | Passaggi | Acqua |
-| 1' | Passaggi | Riordino dei colpitori |
+| 1' | Passaggi | Acqua e riordino dei colpitori |
 
 Timer dell'artefatto: 4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2° (1') e pause da 30" tra gli altri round.
 
@@ -138,15 +138,15 @@ Timer dell'artefatto: 4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2°
 - Correggi durante i round, camminando tra le coppie. Se i presenti sono dispari e tieni tu i colpitori a qualcuno, in quel momento non puoi correggere gli altri
 - Giorno leggero: tieni il ritmo basso, conta la pulizia del gesto, non la velocità
 
-### Addominali e defaticamento · 20'
+### Addominali e defaticamento · 15'
 
-*Spiegare 2' · fare 18' · passaggi 0'*
+*Spiegare 1' · fare 14' · passaggi 0'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
 | 11' | Fare | 500 addominali: 5 varianti da 100 ripetizioni (circa 2'12" a variante, cambi inclusi) |
-| 7' | Fare | Stretching statico, 20-30" a posizione |
-| 2' | Spiegare | Feedback e saluto: una cosa positiva e una correzione a testa |
+| 3' | Fare | Stretching statico, 20-30" a posizione |
+| 1' | Spiegare | Feedback e saluto: una cosa positiva e una correzione a testa |
 
 **Punti da curare:**
 
@@ -164,27 +164,27 @@ Timer dell'artefatto: 4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2°
 
 **Obiettivo:** Giorno pesante: calci, ginocchia e difesa dal calcio, con più round ai colpitori e ritmo alto. Equilibrio e rotazione dell'anca prima di tutto.
 
-**Ripartizione dei 90':** spiegare 12' · fare 69' · passaggi, acqua e cambi 9'.
+**Ripartizione dei 60':** spiegare 9' · fare 45' · passaggi, acqua e cambi 6'.
 
-### Accoglienza e ripasso · 5'
+### Accoglienza e ripasso · 4'
 
-*Spiegare 4' · fare 0' · passaggi 1'*
+*Spiegare 3' · fare 0' · passaggi 1'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
 | 1' | Passaggi | Saluto in fila |
-| 3' | Spiegare | Ripasso rapido della lezione precedente |
+| 2' | Spiegare | Ripasso rapido della lezione precedente |
 | 1' | Spiegare | Domande |
 
-### Riscaldamento · 15'
+### Riscaldamento · 10'
 
-*Spiegare 0' · fare 14' · passaggi 1'*
+*Spiegare 0' · fare 9' · passaggi 1'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 4' | Fare | Corda o corsetta leggera |
-| 5' | Fare | Mobilità: caviglie, anche (con più attenzione), spalle, polsi, collo |
-| 5' | Fare | Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto |
+| 3' | Fare | Corda o corsetta leggera |
+| 3' | Fare | Mobilità: caviglie, anche (con più attenzione), spalle, polsi, collo |
+| 3' | Fare | Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto |
 | 1' | Passaggi | Cambi e acqua |
 
 **Punti da curare:**
@@ -192,21 +192,21 @@ Timer dell'artefatto: 4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2°
 - Chi sa già fare qualcosa: shadow boxing lento sulla guardia
 - Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto
 
-### Tecnica · 25'
+### Tecnica · 13'
 
-*Spiegare 5' · fare 18' · passaggi 2'*
+*Spiegare 4' · fare 8' · passaggi 1'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
 | 1' | Spiegare | Teep: spiegazione e dimostrazione |
-| 4' | Fare | Teep: prova |
-| 2' | Spiegare | Calcio circolare: spiegazione e dimostrazione |
-| 6' | Fare | Calcio circolare: prova |
+| 2' | Fare | Teep: prova |
+| 1' | Spiegare | Calcio circolare: spiegazione e dimostrazione |
+| 3' | Fare | Calcio circolare: prova |
 | 1' | Spiegare | Ginocchiata diretta: spiegazione e dimostrazione |
-| 3' | Fare | Ginocchiata diretta: prova |
+| 1' | Fare | Ginocchiata diretta: prova |
 | 1' | Spiegare | Difesa dal calcio (check): spiegazione e dimostrazione |
-| 5' | Fare | Difesa dal calcio (check): prova |
-| 2' | Passaggi | Acqua e passaggi |
+| 2' | Fare | Difesa dal calcio (check): prova |
+| 1' | Passaggi | Acqua e passaggi |
 
 **Punti da curare:**
 
@@ -215,48 +215,45 @@ Timer dell'artefatto: 4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2°
 - Ginocchiata diretta (khao): anche avanti, busto leggermente indietro, mani che guidano
 - Check: alza lo stinco davanti al calcio in arrivo, prima da fermo, poi con un partner che calcia lento
 
-### Drill ai colpitori · 25'
+### Drill ai colpitori · 18'
 
-*Spiegare 1' · fare 19' · passaggi 5'*
+*Spiegare 1' · fare 14' · passaggi 3'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 2' | Passaggi | Formare le coppie e prendere i colpitori |
+| 1' | Passaggi | Formare le coppie e prendere i colpitori |
 | 1' | Spiegare | Spiegare il drill e l'obiettivo dei round |
-| 9'30" | Fare | Parte 1: 4 round da 2' con 3 pause da 30" (colpisce A, tiene B). Correzioni durante i round |
+| 7' | Fare | Parte 1: 3 round da 2' con 2 pause da 30" (colpisce A, tiene B). Correzioni durante i round |
 | 1' | Passaggi | Cambio ruolo (una sola volta) |
-| 9'30" | Fare | Parte 2: 4 round da 2' con 3 pause da 30" (colpisce B, tiene A). Correzioni durante i round |
-| 1' | Passaggi | Acqua |
-| 1' | Passaggi | Riordino dei colpitori |
+| 7' | Fare | Parte 2: 3 round da 2' con 2 pause da 30" (colpisce B, tiene A). Correzioni durante i round |
+| 1' | Passaggi | Acqua e riordino dei colpitori |
 
-Timer dell'artefatto: 8 round da 2': 4 + 4, con un solo cambio ruolo dopo il 4° (1') e pause da 30" tra gli altri round.
+Timer dell'artefatto: 6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3° (1') e pause da 30" tra gli altri round.
 
 **Round per round:**
 
 1. Teep e calcio circolare, ritmo medio
 2. Pugno + calcio (1-2-calcio), ritmo sostenuto
-3. Aggiungi la ginocchiata, ritmo alto
-4. Libero, ultimo round con il massimo impegno (non la massima forza)
-5. Teep e calcio circolare, ritmo medio
-6. Pugno + calcio (1-2-calcio), ritmo sostenuto
-7. Aggiungi la ginocchiata, ritmo alto
-8. Libero, ultimo round con il massimo impegno (non la massima forza)
+3. Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)
+4. Teep e calcio circolare, ritmo medio
+5. Pugno + calcio (1-2-calcio), ritmo sostenuto
+6. Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)
 
 **Punti da curare:**
 
-- Il cambio ruolo è uno solo, dopo i primi 4 round
+- Il cambio ruolo è uno solo, dopo i primi 3 round
 - Correggi durante i round, camminando tra le coppie. Se i presenti sono dispari e tieni tu i colpitori a qualcuno, in quel momento non puoi correggere gli altri
 - Giorno pesante: ritmo alto e più round, ma la tecnica prima della forza
 
-### Addominali e defaticamento · 20'
+### Addominali e defaticamento · 15'
 
-*Spiegare 2' · fare 18' · passaggi 0'*
+*Spiegare 1' · fare 14' · passaggi 0'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
 | 11' | Fare | 500 addominali: 5 varianti da 100 ripetizioni (circa 2'12" a variante, cambi inclusi) |
-| 7' | Fare | Stretching statico, 20-30" a posizione |
-| 2' | Spiegare | Feedback e saluto: una cosa positiva e una correzione a testa |
+| 3' | Fare | Stretching statico, 20-30" a posizione |
+| 1' | Spiegare | Feedback e saluto: una cosa positiva e una correzione a testa |
 
 **Punti da curare:**
 
@@ -272,31 +269,31 @@ Timer dell'artefatto: 8 round da 2': 4 + 4, con un solo cambio ruolo dopo il 4°
 
 **Intensità:** Progressiva: da leggera a pesante
 
-**Obiettivo:** Giorno di sparring: unire quanto imparato, clinch di base e uno sparring che parte leggero e diventa più pesante verso la fine. Chiusura con 300 addominali.
+**Obiettivo:** Giorno di sparring: unire quanto imparato e provare lo sparring in sicurezza, partendo leggero e finendo più pesante. Chiusura con 300 addominali.
 
-> Prima settimana: venerdì 4 dicembre niente sparring. Il primo sparring è venerdì 11 dicembre: ferma la progressione al livello medio.
+> Prima settimana: venerdì 4 dicembre niente sparring. Il primo sparring è venerdì 11 dicembre: ferma la progressione al livello medio. Il clinch non è in questa scheda da 60': lo introduci dalla settimana 3, togliendo 5' dal ripasso.
 
-**Ripartizione dei 90':** spiegare 15' · fare 56' · passaggi, acqua e cambi 19'.
+**Ripartizione dei 60':** spiegare 9' · fare 38'30" · passaggi, acqua e cambi 12'30".
 
-### Accoglienza e regole di sparring · 5'
+### Accoglienza e regole di sparring · 4'
 
-*Spiegare 2' · fare 0' · passaggi 3'*
+*Spiegare 2' · fare 0' · passaggi 2'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
 | 1' | Passaggi | Saluto in fila |
 | 2' | Spiegare | Regole di sicurezza dello sparring |
-| 2' | Passaggi | Controllo delle protezioni |
+| 1' | Passaggi | Controllo delle protezioni |
 
-### Riscaldamento · 15'
+### Riscaldamento · 10'
 
-*Spiegare 0' · fare 14' · passaggi 1'*
+*Spiegare 0' · fare 9' · passaggi 1'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 4' | Fare | Corda o corsetta leggera |
-| 5' | Fare | Mobilità: caviglie, anche, spalle, polsi, collo |
-| 5' | Fare | Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto |
+| 3' | Fare | Corda o corsetta leggera |
+| 3' | Fare | Mobilità: caviglie, anche, spalle, polsi, collo |
+| 3' | Fare | Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto |
 | 1' | Passaggi | Cambi e acqua |
 
 **Punti da curare:**
@@ -304,20 +301,19 @@ Timer dell'artefatto: 8 round da 2': 4 + 4, con un solo cambio ruolo dopo il 4°
 - Chi sa già fare qualcosa: shadow boxing lento sulla guardia
 - Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto
 
-### Ripasso e combinazioni · 20'
+### Ripasso e combinazioni · 13'
 
-*Spiegare 5' · fare 10' · passaggi 5'*
+*Spiegare 3' · fare 7'30" · passaggi 2'30"*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 2' | Passaggi | Prendere i colpitori e formare le coppie |
-| 3' | Spiegare | Spiegare le 3 combinazioni (1' ciascuna) |
-| 6' | Fare | 3 combinazioni × 2' (a vuoto e ai colpitori) |
-| 1' | Passaggi | Cambi |
+| 1' | Passaggi | Prendere i colpitori e formare le coppie |
+| 2' | Spiegare | Spiegare le 3 combinazioni |
+| 4'30" | Fare | 3 combinazioni × 1'30" (a vuoto e ai colpitori) |
+| 30" | Passaggi | Cambi |
 | 1' | Spiegare | Difesa: spiegazione e dimostrazione |
-| 4' | Fare | Difesa in coppia a ritmo lento: parata, schivata, check |
-| 1' | Spiegare | Correzioni |
-| 2' | Passaggi | Acqua |
+| 3' | Fare | Difesa in coppia a ritmo lento: parata, schivata, check |
+| 1' | Passaggi | Acqua |
 
 **Punti da curare:**
 
@@ -325,34 +321,17 @@ Timer dell'artefatto: 8 round da 2': 4 + 4, con un solo cambio ruolo dopo il 4°
 - Jab-teep-cross
 - 1-2-hook-calcio basso
 
-### Clinch, introduzione · 10'
+### Sparring progressivo · 22'
 
-*Spiegare 2' · fare 6' · passaggi 2'*
-
-| Tempo | Tipo | Cosa |
-|---:|---|---|
-| 2' | Spiegare | Spiegare presa e controllo |
-| 6' | Fare | 2 turni da 3' tra compagni di taglia simile |
-| 1' | Passaggi | Cambio coppie |
-| 1' | Passaggi | Acqua |
-
-**Punti da curare:**
-
-- Presa del collo (plum) e controllo del partner
-- Spinta e tirata con i polsi, posizione di base
-- Nessuna proiezione e nessuna ginocchiata piena: solo posizione, equilibrio e respirazione
-
-### Sparring progressivo · 25'
-
-*Spiegare 5' · fare 12' · passaggi 8'*
+*Spiegare 3' · fare 12' · passaggi 7'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 3' | Passaggi | Protezioni e coppie |
-| 2' | Spiegare | Istruzioni sui livelli di contatto dei round |
+| 2' | Passaggi | Protezioni e coppie |
+| 1' | Spiegare | Istruzioni sui livelli di contatto dei round |
 | 12' | Fare | 6 round da 2' |
 | 5' | Passaggi | 5 pause da 1': cambio compagno ogni due round, correzione breve |
-| 3' | Spiegare | Feedback finale |
+| 2' | Spiegare | Feedback finale |
 
 Timer dell'artefatto: 6 round da 2' con pause da 1': dal contatto leggero al pesante.
 
@@ -372,14 +351,14 @@ Timer dell'artefatto: 6 round da 2' con pause da 1': dal contatto leggero al pes
 - Dal round 3 consigliato il caschetto
 - Alla prima volta ferma la progressione al livello medio
 
-### Addominali e defaticamento · 15'
+### Addominali e defaticamento · 11'
 
-*Spiegare 1' · fare 14' · passaggi 0'*
+*Spiegare 1' · fare 10' · passaggi 0'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
 | 7' | Fare | 300 addominali: 5 varianti da 60 ripetizioni (circa 1'20" a variante, cambi inclusi) |
-| 7' | Fare | Stretching statico, 20-30" a posizione |
+| 3' | Fare | Stretching statico, 20-30" a posizione |
 | 1' | Spiegare | Feedback e saluto: una cosa positiva e una correzione a testa |
 
 **Punti da curare:**
@@ -455,7 +434,7 @@ Il 1° dicembre è un martedì, quindi la prima settimana ha solo due lezioni.
 |---|---|---|
 | 1 (2-11 dic.) | Fondamentali: guardia, pugni, teep e calcio circolare | Nessuno, poi il primo l'11 dicembre (leggero e medio) |
 | 2 | Combinazioni pugno-calcio, difesa | Da leggero a medio, 6 round |
-| 3 | Clinch di base, ginocchiate controllate, difesa dal calcio | Da leggero a pesante (~50%), 6 round |
+| 3 | Clinch di base (5' tolti dal ripasso del venerdì), ginocchiate controllate, difesa dal calcio | Da leggero a pesante (~50%), 6 round |
 | 4 | Ripasso e valutazione, piccola dimostrazione tra compagni | Da leggero a pesante, sempre controllato |
 
 ---
