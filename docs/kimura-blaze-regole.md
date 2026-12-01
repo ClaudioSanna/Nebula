@@ -15,7 +15,7 @@ Kimura Academy è la casa. Blaze è il corso che ci vive dentro. Quindi: **Kimur
 - Il logo Kimura e il segno Blaze hanno **la stessa altezza**. Kimura sta in basso con la scritta "presso".
 - Il logo Kimura non si ricolora, non si deforma, non si mette su sfondi che lo rendono illeggibile.
 - I colori Blaze (nero, giallo, blu) valgono per gli elementi Blaze; i colori Kimura restano quelli suoi.
-- Nelle locandine l'indirizzo e i contatti sono quelli della Kimura, salvo che si decida diversamente.
+- La sede dei corsi è la palestra Icon di Sassari (lunedì, mercoledì e venerdì, 17:30-18:30). Nella grafica compare come luogo, senza il suo logo, finché Icon non dà il via libera.
 
 ## 3. Dove si pubblica
 - Profilo Blaze separato, con Kimura sempre taggata nei post sui corsi.
@@ -32,6 +32,8 @@ Kimura Academy è la casa. Blaze è il corso che ci vive dentro. Quindi: **Kimur
 7. **Qualifica richiesta** all'istruttore e come viene indicata nei materiali.
 8. **Cosa succede se uno dei due smette:** i contenuti, il nome Blaze e i contatti restano a chi? (Blaze resta tuo.)
 9. **Rimborso o compenso** per l'uso della sala, se previsto.
+
+10. **Rapporto con la palestra Icon:** chi concede la sala (Kimura o Icon), l'assicurazione della struttura, e se Icon può essere nominata e mostrare il suo logo.
 
 ## 5. Quello che Blaze non fa
 - Non vende abbonamenti per conto suo dentro la sede.

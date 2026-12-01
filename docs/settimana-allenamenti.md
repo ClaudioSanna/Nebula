@@ -2,6 +2,7 @@
 
 **Istruttore:** Claudio · **Inizio corsi:** martedì 1° dicembre 2026
 **Formato:** 3 lezioni da 60 minuti · lunedì, mercoledì, venerdì · venerdì sparring che parte leggero e finisce pesante
+**Orario e sede:** 17:30-18:30 · palestra Icon, Sassari (corsi Blaze ospitati da Kimura Academy ASD)
 **Livello:** principianti / amatori (fitness e primo approccio, nessun obiettivo agonistico)
 
 > Proposta didattica, non un protocollo medico. Per idoneità sportiva, assicurazione e responsabilità dell'istruttore fa fede il regolamento della palestra o della federazione di appartenenza.
