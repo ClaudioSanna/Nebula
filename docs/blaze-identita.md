@@ -41,7 +41,7 @@ Sobrio, curioso, diretto. Spiega e non urla. Niente nomi enfatici né metafore d
 ## 5. Colori, font, segno
 - **Colori:** nero `#0B0B10`, giallo `#FFC800`, blu `#1F6BFF` (blu chiaro `#5C8FFF` per i testi su nero), testo `#F5F5F7`.
 - **Font:** Barlow Condensed (titoli) e DM Sans (testo), entrambi gratuiti su Google Fonts: installali per aprire gli SVG in Affinity.
-- **Segno:** fiamma blu con goccia gialla (provvisoria). Il nome si scrive **BLAZE** in maiuscolo, con "MUAY THAI" in giallo sotto.
+- **Segno:** nell'app c'è una fiamma blu con goccia gialla provvisoria. Nelle grafiche in `brand/` c'è invece un riquadro "LOGO BLAZE" dove inserire il logo originale. Il nome si scrive **BLAZE** in maiuscolo, con "MUAY THAI" in giallo sotto.
 
 ## 6. Contenuti social: sempre gli stessi tre formati
 - **Origine in 20 secondi** (reel/storia): una parola, il suo significato, un gesto. 12 spunti pronti sotto.
