@@ -24,7 +24,7 @@ Kimura Academy è la casa. Blaze è il corso che ci vive dentro. Quindi: **Kimur
 
 ## 4. Cosa chiedere a Giampaolo, per iscritto
 1. **Via libera** all'uso di nome e logo Kimura nella grafica, e a vedere la locandina prima della pubblicazione.
-2. **Come funzionano iscrizioni e pagamenti:** tesseramento ASD, quota, a chi vanno, chi emette ricevuta.
+2. **Iscrizioni e pagamenti.** Già definito: tesseramento 20 € una tantum; quota mensile 50 € (2 lezioni a settimana) o 55 € (3 lezioni); certificato medico aggiornato, valido per l'anno in corso. Da chiarire per iscritto: a chi vanno i pagamenti, chi emette la ricevuta, che ente di tesseramento è (e se include l'assicurazione).
 3. **Assicurazione e certificati medici:** cosa copre la ASD, cosa serve agli allievi.
 4. **Orari e sala** assegnati ai tre giorni, e cosa succede se la sala non è disponibile.
 5. **Chi risponde ai messaggi:** contatto Kimura, contatto tuo, o entrambi.
