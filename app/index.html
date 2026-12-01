@@ -82,6 +82,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .split{display:flex;gap:8px;flex-wrap:wrap}
 .split .tag{font-size:12px;padding:4px 10px}
 .stage-parts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.anims{display:flex;gap:10px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
+.anim-card{flex:0 0 128px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 6px 8px;text-align:center;display:grid;gap:2px}
+.anim-card svg{width:100%;height:auto;display:block}
+.anim-card span{font-size:12px;color:var(--muted);line-height:1.2}
+.stage-anim{display:flex;gap:10px;justify-content:center;align-items:flex-end;min-width:0}
+.stage-card{display:grid;gap:0;text-align:center;min-width:0}
+.stage-card span{font-size:12px;color:var(--muted);margin-top:-6px}
+.stage.rest .stage-anim{--sky:#CFE0FF;--line:#6B9AFF}
+.stage.rest .stage-card span{color:var(--sky-ink)}
 .errors{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px}
 .errors b{color:var(--accent)}
 .note{background:var(--sky);color:var(--sky-ink);border-radius:12px;padding:12px 14px;font-size:14px}
@@ -155,6 +164,7 @@ dt{font-weight:700}dd{margin:0;color:var(--muted)}
   <div class="stage-mid">
     <div class="k" id="stKind"></div>
     <h2 id="stName"></h2>
+    <div class="stage-anim" id="stAnims"></div>
     <div class="clock" id="stClock">00:00</div>
     <p class="stage-tip" id="stTip"></p>
   </div>
@@ -166,7 +176,7 @@ dt{font-weight:700}dd{margin:0;color:var(--muted)}
 </div>
 
 <script>
-const LESSONS = {"lun":{"tab":"Lun","day":"Lunedì","title":"Base e pugni","goal":"Giorno leggero: guardia stabile, posizione dei piedi, spostamenti, i tre pugni base e una difesa semplice. Ritmo basso.","intensity":"Leggera","dow":1,"errors":"Mani che scendono dopo il colpo · pugno solo di braccio · piedi incrociati negli spostamenti · respiro trattenuto.","blocks":[{"n":"Accoglienza e regole","m":4,"k":"soft","p":[["Saluto in fila e presentazione",1,"P"],["Regole di sicurezza, chi ha infortuni o limitazioni",3,"S"]],"i":["Saluto con un breve inchino (wai)"]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F"],["Mobilità: caviglie, anche, spalle, polsi, collo",3,"F"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F"],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Tecnica","m":18,"k":"tech","p":[["Guardia e posizione: spiegazione e dimostrazione",1,"S"],["Guardia e posizione: prova",2,"F"],["Spostamenti: spiegazione e dimostrazione",1,"S"],["Spostamenti: prova",1,"F"],["Jab: spiegazione e dimostrazione",1,"S"],["Jab: prova",2,"F"],["Cross: spiegazione e dimostrazione",1,"S"],["Cross: prova",2,"F"],["Hook: spiegazione e dimostrazione",1,"S"],["Hook: prova",2,"F"],["Combinazioni 1-2 e 1-2-hook: spiegazione e dimostrazione",1,"S"],["Combinazioni 1-2 e 1-2-hook: prova",2,"F"],["Acqua e passaggi",1,"P"]],"i":["Guardia: piedi a larghezza spalle, passo avanti di mezzo metro, peso 50/50, mento basso, mani alte","Spostamenti: avanti, indietro, laterale, senza incrociare i piedi","Jab: spinta dal piede posteriore, ritorno veloce alla guardia","Cross: rotazione di piede, anca e spalla","Hook: gomito alto, ruota il corpo, non solo il braccio"]},{"n":"Drill ai colpitori","m":13,"k":"drill","r":{"n":4,"w":120,"p":30,"swap":{"after":2,"s":60},"lab":["Ritmo basso: solo jab e 1-2 lenti","Ritmo basso: 1-2-hook, senza forzare","Ritmo basso: solo jab e 1-2 lenti","Ritmo basso: 1-2-hook, senza forzare"],"d":"4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2° (1') e pause da 30\" tra gli altri round"},"p":[["Formare le coppie e prendere i colpitori",1,"P"],["Spiegare il drill e l'obiettivo dei round",1,"S"],["Parte 1: 2 round da 2' con 1 pause da 30\" (colpisce A, tiene B). Correzioni durante i round",4.5,"F"],["Cambio ruolo (una sola volta)",1,"P"],["Parte 2: 2 round da 2' con 1 pause da 30\" (colpisce B, tiene A). Correzioni durante i round",4.5,"F"],["Acqua e riordino dei colpitori",1,"P"]],"i":["Il cambio ruolo è uno solo, dopo i primi 2 round","Correggi durante i round, camminando tra le coppie. Se i presenti sono dispari e tieni tu i colpitori a qualcuno, in quel momento non puoi correggere gli altri","Giorno leggero: tieni il ritmo basso, conta la pulizia del gesto, non la velocità"]},{"n":"Addominali e defaticamento","m":15,"k":"soft","p":[["Crunch (retto addominale alto): 100 ripetizioni",2.2,"F"],["Sollevamento gambe (retto addominale basso): 100 ripetizioni",2.2,"F"],["Bicicletta (retto e obliqui): 100 ripetizioni",2.2,"F"],["Russian twist (obliqui, rotazione del busto): 100 ripetizioni",2.2,"F"],["Dead bug (trasverso, stabilità del core): 100 ripetizioni",2.2,"F"],["Stretching statico, 20-30\" a posizione",3,"F"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 100 ripetizioni, per un totale di 500, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}]},"mer":{"tab":"Mer","day":"Mercoledì","title":"Calci e ginocchia","goal":"Giorno pesante: calci, ginocchia e difesa dal calcio, con più round ai colpitori e ritmo alto. Equilibrio e rotazione dell'anca prima di tutto.","intensity":"Pesante","dow":3,"errors":"Calcio dal solo ginocchio senza anca · piede d'appoggio che non ruota · busto troppo indietro · guardia che crolla per la stanchezza.","blocks":[{"n":"Accoglienza e ripasso","m":4,"k":"soft","p":[["Saluto in fila",1,"P"],["Ripasso rapido della lezione precedente",2,"S"],["Domande",1,"S"]],"i":[]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F"],["Mobilità: caviglie, anche (con più attenzione), spalle, polsi, collo",3,"F"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F"],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Tecnica","m":13,"k":"tech","p":[["Teep: spiegazione e dimostrazione",1,"S"],["Teep: prova",2,"F"],["Calcio circolare: spiegazione e dimostrazione",1,"S"],["Calcio circolare: prova",3,"F"],["Ginocchiata diretta: spiegazione e dimostrazione",1,"S"],["Ginocchiata diretta: prova",1,"F"],["Difesa dal calcio (check): spiegazione e dimostrazione",1,"S"],["Difesa dal calcio (check): prova",2,"F"],["Acqua e passaggi",1,"P"]],"i":["Teep (calcio frontale a spinta): ginocchio su, anca avanti, spinta con la pianta del piede, equilibrio","Calcio circolare (tae): pivot sul piede d'appoggio, rotazione dell'anca, braccio opposto che accompagna. Colpisci con lo stinco, non con il piede","Ginocchiata diretta (khao): anche avanti, busto leggermente indietro, mani che guidano","Check: alza lo stinco davanti al calcio in arrivo, prima da fermo, poi con un partner che calcia lento"]},{"n":"Drill ai colpitori","m":18,"k":"drill","r":{"n":6,"w":120,"p":30,"swap":{"after":3,"s":60},"lab":["Teep e calcio circolare, ritmo medio","Pugno + calcio (1-2-calcio), ritmo sostenuto","Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)","Teep e calcio circolare, ritmo medio","Pugno + calcio (1-2-calcio), ritmo sostenuto","Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)"],"d":"6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3° (1') e pause da 30\" tra gli altri round"},"p":[["Formare le coppie e prendere i colpitori",1,"P"],["Spiegare il drill e l'obiettivo dei round",1,"S"],["Parte 1: 3 round da 2' con 2 pause da 30\" (colpisce A, tiene B). Correzioni durante i round",7.0,"F"],["Cambio ruolo (una sola volta)",1,"P"],["Parte 2: 3 round da 2' con 2 pause da 30\" (colpisce B, tiene A). Correzioni durante i round",7.0,"F"],["Acqua e riordino dei colpitori",1,"P"]],"i":["Il cambio ruolo è uno solo, dopo i primi 3 round","Correggi durante i round, camminando tra le coppie. Se i presenti sono dispari e tieni tu i colpitori a qualcuno, in quel momento non puoi correggere gli altri","Giorno pesante: ritmo alto e più round, ma la tecnica prima della forza"]},{"n":"Addominali e defaticamento","m":15,"k":"soft","p":[["Crunch (retto addominale alto): 100 ripetizioni",2.2,"F"],["Sollevamento gambe (retto addominale basso): 100 ripetizioni",2.2,"F"],["Bicicletta (retto e obliqui): 100 ripetizioni",2.2,"F"],["Russian twist (obliqui, rotazione del busto): 100 ripetizioni",2.2,"F"],["Dead bug (trasverso, stabilità del core): 100 ripetizioni",2.2,"F"],["Stretching statico, 20-30\" a posizione",3,"F"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 100 ripetizioni, per un totale di 500, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}]},"ven":{"tab":"Ven","day":"Venerdì","title":"Combinazioni e sparring","goal":"Giorno di sparring: unire quanto imparato e provare lo sparring in sicurezza, partendo leggero e finendo più pesante. Chiusura con 300 addominali.","intensity":"Progressiva: da leggera a pesante","dow":5,"note":"Prima settimana: venerdì 4 dicembre niente sparring. Il primo sparring è venerdì 11 dicembre: ferma la progressione al livello medio. Il clinch non è in questa scheda da 60': lo introduci dalla settimana 3, togliendo 5' dal ripasso.","errors":"Colpire troppo forte nei round leggeri · abbassare la guardia dopo ogni combinazione · dimenticare di respirare · partner troppo diversi per taglia o livello.","blocks":[{"n":"Accoglienza e regole di sparring","m":4,"k":"soft","p":[["Saluto in fila",1,"P"],["Regole di sicurezza dello sparring",2,"S"],["Controllo delle protezioni",1,"P"]],"i":[]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F"],["Mobilità: caviglie, anche, spalle, polsi, collo",3,"F"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F"],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Ripasso e combinazioni","m":13,"k":"tech","p":[["Prendere i colpitori e formare le coppie",1,"P"],["Spiegare le 3 combinazioni",2,"S"],["3 combinazioni × 1'30\" (a vuoto e ai colpitori)",4.5,"F"],["Cambi",0.5,"P"],["Difesa: spiegazione e dimostrazione",1,"S"],["Difesa in coppia a ritmo lento: parata, schivata, check",3,"F"],["Acqua",1,"P"]],"i":["1-2-calcio circolare","Jab-teep-cross","1-2-hook-calcio basso"]},{"n":"Sparring progressivo","m":22,"k":"spar","r":{"n":6,"w":120,"p":60,"d":"6 round da 2' con pause da 1': dal contatto leggero al pesante","lab":["LEGGERO ~20%: solo pugni","LEGGERO ~20%: pugni e teep","MEDIO ~35%: pugni e calci al corpo","MEDIO ~35%: libero tecnico","PESANTE ~50%: libero, nuovo partner (mai a piena potenza)","PESANTE ~50%: libero, ultimo round (mai a piena potenza)"]},"p":[["Protezioni e coppie",2,"P"],["Istruzioni sui livelli di contatto dei round",1,"S"],["6 round da 2'",12,"F"],["5 pause da 1': cambio compagno ogni due round, correzione breve",5,"P"],["Feedback finale",2,"S"]],"i":["Round 1-2 leggero (~20%), 3-4 medio (~35%), 5-6 pesante (~50%): mai a piena potenza, la forza sale solo se il partner regge e rispetta il livello","Round 1 solo pugni · 2 pugni e teep · 3 pugni e calci al corpo · 4 libero tecnico · 5 e 6 libero, con nuovo partner","Dal round 3 consigliato il caschetto","Alla prima volta ferma la progressione al livello medio"]},{"n":"Addominali e defaticamento","m":11,"k":"soft","p":[["Crunch (retto addominale alto): 60 ripetizioni",1.4,"F"],["Sollevamento gambe (retto addominale basso): 60 ripetizioni",1.4,"F"],["Bicicletta (retto e obliqui): 60 ripetizioni",1.4,"F"],["Russian twist (obliqui, rotazione del busto): 60 ripetizioni",1.4,"F"],["Dead bug (trasverso, stabilità del core): 60 ripetizioni",1.4,"F"],["Stretching statico, 20-30\" a posizione",3,"F"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 60 ripetizioni, per un totale di 300, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}]}};
+const LESSONS = {"lun":{"tab":"Lun","day":"Lunedì","title":"Base e pugni","goal":"Giorno leggero: guardia stabile, posizione dei piedi, spostamenti, i tre pugni base e una difesa semplice. Ritmo basso.","intensity":"Leggera","dow":1,"errors":"Mani che scendono dopo il colpo · pugno solo di braccio · piedi incrociati negli spostamenti · respiro trattenuto.","blocks":[{"n":"Accoglienza e regole","m":4,"k":"soft","p":[["Saluto in fila e presentazione",1,"P"],["Regole di sicurezza, chi ha infortuni o limitazioni",3,"S"]],"i":["Saluto con un breve inchino (wai)"]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F","corda"],["Mobilità: caviglie, anche, spalle, polsi, collo",3,"F","mobilita"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F",["shadow","jacks"]],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Tecnica","m":18,"k":"tech","p":[["Guardia e posizione: spiegazione e dimostrazione",1,"S","guardia"],["Guardia e posizione: prova",2,"F","guardia"],["Spostamenti: spiegazione e dimostrazione",1,"S","spostamenti"],["Spostamenti: prova",1,"F","spostamenti"],["Jab: spiegazione e dimostrazione",1,"S","jab"],["Jab: prova",2,"F","jab"],["Cross: spiegazione e dimostrazione",1,"S","cross"],["Cross: prova",2,"F","cross"],["Hook: spiegazione e dimostrazione",1,"S","hook"],["Hook: prova",2,"F","hook"],["Combinazioni 1-2 e 1-2-hook: spiegazione e dimostrazione",1,"S",["c12","c12h"]],["Combinazioni 1-2 e 1-2-hook: prova",2,"F",["c12","c12h"]],["Acqua e passaggi",1,"P"]],"i":["Guardia: piedi a larghezza spalle, passo avanti di mezzo metro, peso 50/50, mento basso, mani alte","Spostamenti: avanti, indietro, laterale, senza incrociare i piedi","Jab: spinta dal piede posteriore, ritorno veloce alla guardia","Cross: rotazione di piede, anca e spalla","Hook: gomito alto, ruota il corpo, non solo il braccio"]},{"n":"Drill ai colpitori","m":13,"k":"drill","r":{"n":4,"w":120,"p":30,"swap":{"after":2,"s":60},"lab":["Ritmo basso: solo jab e 1-2 lenti","Ritmo basso: 1-2-hook, senza forzare","Ritmo basso: solo jab e 1-2 lenti","Ritmo basso: 1-2-hook, senza forzare"],"anim":["c12","c12h","c12","c12h"],"d":"4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2° (1') e pause da 30\" tra gli altri round"},"p":[["Formare le coppie e prendere i colpitori",1,"P"],["Spiegare il drill e l'obiettivo dei round",1,"S"],["Parte 1: 2 round da 2' con 1 pause da 30\" (colpisce A, tiene B). Correzioni durante i round",4.5,"F",["c12","c12h"]],["Cambio ruolo (una sola volta)",1,"P"],["Parte 2: 2 round da 2' con 1 pause da 30\" (colpisce B, tiene A). Correzioni durante i round",4.5,"F",["c12","c12h"]],["Acqua e riordino dei colpitori",1,"P"]],"i":["Il cambio ruolo è uno solo, dopo i primi 2 round","Correggi durante i round, camminando tra le coppie. Se i presenti sono dispari e tieni tu i colpitori a qualcuno, in quel momento non puoi correggere gli altri","Giorno leggero: tieni il ritmo basso, conta la pulizia del gesto, non la velocità"]},{"n":"Addominali e defaticamento","m":15,"k":"soft","p":[["Crunch (retto addominale alto): 100 ripetizioni",2.2,"F","crunch"],["Sollevamento gambe (retto addominale basso): 100 ripetizioni",2.2,"F","gambe"],["Bicicletta (retto e obliqui): 100 ripetizioni",2.2,"F","bicicletta"],["Russian twist (obliqui, rotazione del busto): 100 ripetizioni",2.2,"F","twist"],["Dead bug (trasverso, stabilità del core): 100 ripetizioni",2.2,"F","deadbug"],["Stretching statico, 20-30\" a posizione",3,"F","stretch"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 100 ripetizioni, per un totale di 500, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}]},"mer":{"tab":"Mer","day":"Mercoledì","title":"Calci e ginocchia","goal":"Giorno pesante: calci, ginocchia e difesa dal calcio, con più round ai colpitori e ritmo alto. Equilibrio e rotazione dell'anca prima di tutto.","intensity":"Pesante","dow":3,"errors":"Calcio dal solo ginocchio senza anca · piede d'appoggio che non ruota · busto troppo indietro · guardia che crolla per la stanchezza.","blocks":[{"n":"Accoglienza e ripasso","m":4,"k":"soft","p":[["Saluto in fila",1,"P"],["Ripasso rapido della lezione precedente",2,"S"],["Domande",1,"S"]],"i":[]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F","corda"],["Mobilità: caviglie, anche (con più attenzione), spalle, polsi, collo",3,"F","mobilita"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F",["shadow","jacks"]],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Tecnica","m":13,"k":"tech","p":[["Teep: spiegazione e dimostrazione",1,"S","teep"],["Teep: prova",2,"F","teep"],["Calcio circolare: spiegazione e dimostrazione",1,"S","tae"],["Calcio circolare: prova",3,"F","tae"],["Ginocchiata diretta: spiegazione e dimostrazione",1,"S","khao"],["Ginocchiata diretta: prova",1,"F","khao"],["Difesa dal calcio (check): spiegazione e dimostrazione",1,"S","check"],["Difesa dal calcio (check): prova",2,"F","check"],["Acqua e passaggi",1,"P"]],"i":["Teep (calcio frontale a spinta): ginocchio su, anca avanti, spinta con la pianta del piede, equilibrio","Calcio circolare (tae): pivot sul piede d'appoggio, rotazione dell'anca, braccio opposto che accompagna. Colpisci con lo stinco, non con il piede","Ginocchiata diretta (khao): anche avanti, busto leggermente indietro, mani che guidano","Check: alza lo stinco davanti al calcio in arrivo, prima da fermo, poi con un partner che calcia lento"]},{"n":"Drill ai colpitori","m":18,"k":"drill","r":{"n":6,"w":120,"p":30,"swap":{"after":3,"s":60},"lab":["Teep e calcio circolare, ritmo medio","Pugno + calcio (1-2-calcio), ritmo sostenuto","Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)","Teep e calcio circolare, ritmo medio","Pugno + calcio (1-2-calcio), ritmo sostenuto","Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)"],"anim":[["teep","tae"],"c12tae","khao",["teep","tae"],"c12tae","khao"],"d":"6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3° (1') e pause da 30\" tra gli altri round"},"p":[["Formare le coppie e prendere i colpitori",1,"P"],["Spiegare il drill e l'obiettivo dei round",1,"S"],["Parte 1: 3 round da 2' con 2 pause da 30\" (colpisce A, tiene B). Correzioni durante i round",7.0,"F",["teep","tae","c12tae","khao"]],["Cambio ruolo (una sola volta)",1,"P"],["Parte 2: 3 round da 2' con 2 pause da 30\" (colpisce B, tiene A). Correzioni durante i round",7.0,"F",["teep","tae","c12tae","khao"]],["Acqua e riordino dei colpitori",1,"P"]],"i":["Il cambio ruolo è uno solo, dopo i primi 3 round","Correggi durante i round, camminando tra le coppie. Se i presenti sono dispari e tieni tu i colpitori a qualcuno, in quel momento non puoi correggere gli altri","Giorno pesante: ritmo alto e più round, ma la tecnica prima della forza"]},{"n":"Addominali e defaticamento","m":15,"k":"soft","p":[["Crunch (retto addominale alto): 100 ripetizioni",2.2,"F","crunch"],["Sollevamento gambe (retto addominale basso): 100 ripetizioni",2.2,"F","gambe"],["Bicicletta (retto e obliqui): 100 ripetizioni",2.2,"F","bicicletta"],["Russian twist (obliqui, rotazione del busto): 100 ripetizioni",2.2,"F","twist"],["Dead bug (trasverso, stabilità del core): 100 ripetizioni",2.2,"F","deadbug"],["Stretching statico, 20-30\" a posizione",3,"F","stretch"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 100 ripetizioni, per un totale di 500, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}]},"ven":{"tab":"Ven","day":"Venerdì","title":"Combinazioni e sparring","goal":"Giorno di sparring: unire quanto imparato e provare lo sparring in sicurezza, partendo leggero e finendo più pesante. Chiusura con 300 addominali.","intensity":"Progressiva: da leggera a pesante","dow":5,"note":"Prima settimana: venerdì 4 dicembre niente sparring. Il primo sparring è venerdì 11 dicembre: ferma la progressione al livello medio. Il clinch non è in questa scheda da 60': lo introduci dalla settimana 3, togliendo 5' dal ripasso.","errors":"Colpire troppo forte nei round leggeri · abbassare la guardia dopo ogni combinazione · dimenticare di respirare · partner troppo diversi per taglia o livello.","blocks":[{"n":"Accoglienza e regole di sparring","m":4,"k":"soft","p":[["Saluto in fila",1,"P"],["Regole di sicurezza dello sparring",2,"S"],["Controllo delle protezioni",1,"P"]],"i":[]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F","corda"],["Mobilità: caviglie, anche, spalle, polsi, collo",3,"F","mobilita"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F",["shadow","jacks"]],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Ripasso e combinazioni","m":13,"k":"tech","p":[["Prendere i colpitori e formare le coppie",1,"P"],["Spiegare le 3 combinazioni",2,"S",["c12tae","jtc","c12hl"]],["3 combinazioni × 1'30\" (a vuoto e ai colpitori)",4.5,"F",["c12tae","jtc","c12hl"]],["Cambi",0.5,"P"],["Difesa: spiegazione e dimostrazione",1,"S",["parata","schivata","check"]],["Difesa in coppia a ritmo lento: parata, schivata, check",3,"F",["parata","schivata","check"]],["Acqua",1,"P"]],"i":["1-2-calcio circolare","Jab-teep-cross","1-2-hook-calcio basso"]},{"n":"Sparring progressivo","m":22,"k":"spar","r":{"n":6,"w":120,"p":60,"d":"6 round da 2' con pause da 1': dal contatto leggero al pesante","lab":["LEGGERO ~20%: solo pugni","LEGGERO ~20%: pugni e teep","MEDIO ~35%: pugni e calci al corpo","MEDIO ~35%: libero tecnico","PESANTE ~50%: libero, nuovo partner (mai a piena potenza)","PESANTE ~50%: libero, ultimo round (mai a piena potenza)"]},"p":[["Protezioni e coppie",2,"P"],["Istruzioni sui livelli di contatto dei round",1,"S"],["6 round da 2'",12,"F"],["5 pause da 1': cambio compagno ogni due round, correzione breve",5,"P"],["Feedback finale",2,"S"]],"i":["Round 1-2 leggero (~20%), 3-4 medio (~35%), 5-6 pesante (~50%): mai a piena potenza, la forza sale solo se il partner regge e rispetta il livello","Round 1 solo pugni · 2 pugni e teep · 3 pugni e calci al corpo · 4 libero tecnico · 5 e 6 libero, con nuovo partner","Dal round 3 consigliato il caschetto","Alla prima volta ferma la progressione al livello medio"]},{"n":"Addominali e defaticamento","m":11,"k":"soft","p":[["Crunch (retto addominale alto): 60 ripetizioni",1.4,"F","crunch"],["Sollevamento gambe (retto addominale basso): 60 ripetizioni",1.4,"F","gambe"],["Bicicletta (retto e obliqui): 60 ripetizioni",1.4,"F","bicicletta"],["Russian twist (obliqui, rotazione del busto): 60 ripetizioni",1.4,"F","twist"],["Dead bug (trasverso, stabilità del core): 60 ripetizioni",1.4,"F","deadbug"],["Stretching statico, 20-30\" a posizione",3,"F","stretch"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 60 ripetizioni, per un totale di 300, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}]}};
 const KIND = {soft:'Accoglienza / defaticamento',warm:'Riscaldamento',tech:'Tecnica',drill:'Drill',cond:'Condizionamento',spar:'Sparring'};
 const PLAN = [
   {d:2,wd:'mer',lesson:'lun',label:'Lezione 1 · base e pugni (scheda del lunedì)',s:'Prima volta: ritmo leggero, con presentazione, moduli, certificati e regole. Chiusura con 500 addominali'},
@@ -207,6 +217,149 @@ const fm=x=>{const m=Math.floor(x),sec=Math.round((x-m)*60);return !sec?`${m}'`:
 const TAGN={S:'Spiegare',F:'Fare',P:'Passaggi'};
 const sums=ps=>ps.reduce((o,p)=>(o[p[2]]+=p[1],o),{S:0,F:0,P:0});
 const splitHtml=ps=>{const t=sums(ps);return '<div class="split">'+['S','F','P'].filter(k=>t[k]).map(k=>`<span class="tag ${k}">${TAGN[k]} ${fm(t[k])}</span>`).join('')+'</div>'};
+/* ===== Animazioni a bastoncini (SVG, nessuna libreria) ===== */
+const GY=128,SEGL={t:30,th:22,sh:22,ua:14,fa:15,head:13,ft:7};
+const rad=a=>a*Math.PI/180;
+const dv=a=>[Math.sin(rad(a)),Math.cos(rad(a))];            /* 0 = giù, 90 = avanti, 180 = su */
+const P0={x:0,lift:0,t:8,hd:0,a1u:25,a1l:160,a2u:35,a2l:165,l1u:40,l1l:0,l2u:-30,l2l:10};   /* guardia */
+const LAY={x:0,lift:0,hx:88,hy:123,t:-90,hd:0,a1u:90,a1l:90,a2u:90,a2l:90,l1u:140,l1l:20,l2u:140,l2l:20};  /* sdraiato */
+const FJ={arm:10,leg:5,lift:0};
+const FT={s:0};
+function joints(p){
+  const hx=(p.hx!==undefined?p.hx:80)+p.x;
+  const ay=(u,l)=>SEGL.th*dv(u)[1]+SEGL.sh*dv(l)[1];
+  const hy=p.hy!==undefined?p.hy:GY-p.lift-Math.max(ay(p.l1u,p.l1l),ay(p.l2u,p.l2l));
+  const hip=[hx,hy],tv=[Math.sin(rad(p.t)),-Math.cos(rad(p.t))];
+  const sh=[hip[0]+SEGL.t*tv[0],hip[1]+SEGL.t*tv[1]];
+  const hv=[Math.sin(rad(p.t+p.hd)),-Math.cos(rad(p.t+p.hd))];
+  const head=[sh[0]+SEGL.head*hv[0],sh[1]+SEGL.head*hv[1]];
+  const limb=(o,u,l,a,b,foot)=>{const A=dv(u),B=dv(l),k=[o[0]+a*A[0],o[1]+a*A[1]],e=[k[0]+b*B[0],k[1]+b*B[1]],r=[o,k,e];
+    if(foot){const f=dv(l+90);r.push([e[0]+SEGL.ft*f[0],e[1]+SEGL.ft*f[1]]);}return r;};
+  return {hip,sh,head,a1:limb(sh,p.a1u,p.a1l,SEGL.ua,SEGL.fa),a2:limb(sh,p.a2u,p.a2l,SEGL.ua,SEGL.fa),
+          l1:limb(hip,p.l1u,p.l1l,SEGL.th,SEGL.sh,1),l2:limb(hip,p.l2u,p.l2l,SEGL.th,SEGL.sh,1)};
+}
+const NS='http://www.w3.org/2000/svg';
+const mk=(tag,attrs,par)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);par&&par.appendChild(e);return e;};
+const LINE='fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
+function buildSvg(svg,v){
+  svg.setAttribute('viewBox','22 12 120 124');svg.setAttribute('aria-hidden','true');svg.innerHTML='';
+  const st=(c)=>({fill:'none','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round',style:`stroke:var(${c})`});
+  mk('line',{x1:12,x2:148,y1:GY+3,y2:GY+3,style:'stroke:var(--line)','stroke-width':2,'stroke-linecap':'round'},svg);
+  if(v==='side'){
+    return {a2:mk('path',st('--sky'),svg),l2:mk('path',st('--sky'),svg),torso:mk('line',st('--ink'),svg),
+      head:mk('circle',{r:7,fill:'var(--bg)','stroke-width':3.5,style:'stroke:var(--ink)'},svg),
+      l1:mk('path',st('--accent'),svg),a1:mk('path',st('--accent'),svg)};
+  }
+  return {la:mk('line',st('--sky'),svg),ll:mk('line',st('--sky'),svg),torso:mk('line',st('--ink'),svg),sho:mk('line',st('--ink'),svg),
+    head:mk('circle',{r:7,fill:'var(--bg)','stroke-width':3.5,style:'stroke:var(--ink)'},svg),
+    rl:mk('line',st('--accent'),svg),ra:mk('line',st('--accent'),svg),
+    ball:v==='twist'?mk('circle',{r:6,fill:'var(--accent)',style:'stroke:var(--ink)','stroke-width':1.5},svg):null};
+}
+const d3=pts=>'M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');
+function draw(els,v,p){
+  if(v==='side'){
+    const j=joints(p);
+    els.a2.setAttribute('d',d3(j.a2));els.l2.setAttribute('d',d3(j.l2));
+    els.torso.setAttribute('x1',j.hip[0]);els.torso.setAttribute('y1',j.hip[1]);els.torso.setAttribute('x2',j.sh[0]);els.torso.setAttribute('y2',j.sh[1]);
+    els.head.setAttribute('cx',j.head[0]);els.head.setAttribute('cy',j.head[1]);
+    els.l1.setAttribute('d',d3(j.l1));els.a1.setAttribute('d',d3(j.a1));
+  }else if(v==='jacks'){
+    const hy=GY-p.lift-44,sy=hy-30,s=[80,sy];
+    const ends=(o,len,a)=>[o[0]+len*Math.sin(rad(a)),o[1]+len*Math.cos(rad(a))];
+    const set=(e,a,b)=>{e.setAttribute('x1',a[0]);e.setAttribute('y1',a[1]);e.setAttribute('x2',b[0]);e.setAttribute('y2',b[1]);};
+    set(els.torso,[80,hy],s);set(els.sho,[68,sy+1],[92,sy+1]);
+    set(els.la,[68,sy+1],ends([68,sy+1],28,-p.arm));set(els.ra,[92,sy+1],ends([92,sy+1],28,p.arm));
+    set(els.ll,[76,hy],ends([76,hy],44,-p.leg));set(els.rl,[84,hy],ends([84,hy],44,p.leg));
+    els.head.setAttribute('cx',80);els.head.setAttribute('cy',sy-13);
+  }else{ /* russian twist visto da davanti */
+    const s=p.s,hy=108,sy=78,w=12*Math.cos(Math.abs(s)*0.95),hands=[80+36*s,sy+22];
+    const set=(e,a,b)=>{e.setAttribute('x1',a[0]);e.setAttribute('y1',a[1]);e.setAttribute('x2',b[0]);e.setAttribute('y2',b[1]);};
+    set(els.torso,[80,hy],[80,sy]);set(els.sho,[80-w,sy+1],[80+w,sy+1]);
+    set(els.la,[80-w,sy+1],hands);set(els.ra,[80+w,sy+1],hands);
+    set(els.ll,[76,hy],[66,GY-6]);set(els.rl,[84,hy],[94,GY-6]);
+    els.head.setAttribute('cx',80+4*s);els.head.setAttribute('cy',sy-13);
+    els.ball.setAttribute('cx',hands[0]);els.ball.setAttribute('cy',hands[1]);
+  }
+}
+/* ---- definizione delle animazioni ---- */
+const A={};
+const key=(base,keys,T,v)=>({v:v||'side',keys:keys.map(([t,o])=>[t,Object.assign({},base,o)]),T});
+function seq(clips,pause,base){base=base||P0;let t=0;const ks=[[0,{}]];for(const c of clips)for(const [dt,o] of c){t+=dt;ks.push([t,o]);}return key(base,ks,t+(pause||300));}
+const SUP={l1u:6,l1l:3}; /* gamba d'appoggio quasi dritta */
+const C={
+ jab:[[110,{a1u:85,a1l:92,t:12}],[110,{a1u:85,a1l:92,t:12}],[140,{}]],
+ cross:[[130,{a2u:80,a2l:88,t:16,l2u:-25,l2l:35}],[110,{a2u:80,a2l:88,t:16,l2u:-25,l2l:35}],[160,{}]],
+ hook:[[130,{a1u:85,a1l:215,t:4}],[110,{a1u:85,a1l:100,t:16}],[70,{a1u:85,a1l:100,t:16}],[150,{}]],
+ teep:[[180,Object.assign({l2u:78,l2l:2,t:-3},SUP)],[130,Object.assign({l2u:80,l2l:90,t:-12},SUP)],[110,Object.assign({l2u:80,l2l:90,t:-12},SUP)],[190,Object.assign({l2u:78,l2l:2,t:-3},SUP)],[160,{}]],
+ tae:[[170,Object.assign({l2u:-40,l2l:-25,t:8},SUP)],[170,Object.assign({l2u:88,l2l:90,t:-24,a1u:-50,a1l:-40,a2u:70,a2l:150},SUP)],[90,Object.assign({l2u:88,l2l:90,t:-24,a1u:-50,a1l:-40,a2u:70,a2l:150},SUP)],[240,{}]],
+ low:[[160,Object.assign({l2u:-35,l2l:-20,t:10},SUP)],[150,Object.assign({l2u:58,l2l:60,t:-8,a1u:-30,a1l:-20},SUP)],[90,Object.assign({l2u:58,l2l:60,t:-8,a1u:-30,a1l:-20},SUP)],[230,{}]],
+ khao:[[170,Object.assign({l2u:88,l2l:-8,t:-10,a1u:70,a1l:105,a2u:76,a2l:112},SUP)],[220,Object.assign({l2u:88,l2l:-8,t:-10,a1u:70,a1l:105,a2u:76,a2l:112},SUP)],[190,{}]]
+};
+const slow=(clip,f)=>clip.map(([d,o])=>[d*f,o]);
+A.guardia=key(P0,[[0,{}],[450,{l1u:46,l2u:-36,t:11}],[900,{}]],900);
+A.spostamenti=key(P0,[[0,{}],[260,{l1u:58,l1l:12,x:7}],[480,{l1u:42,l2u:-18,l2l:6,x:14}],[700,{l1u:42,l2u:-18,l2l:6,x:14}],[920,{l2u:-46,l2l:14,x:7}],[1140,{}]],1400);
+A.jab=seq([C.jab],500);A.cross=seq([C.cross],500);A.hook=seq([C.hook],500);
+A.c12=seq([C.jab,C.cross],450);A.c12h=seq([C.jab,C.cross,C.hook],450);
+A.teep=seq([C.teep],500);A.tae=seq([C.tae],500);A.khao=seq([C.khao],500);
+A.c12tae=seq([C.jab,C.cross,C.tae],450);A.jtc=seq([C.jab,C.teep,C.cross],450);A.c12hl=seq([C.jab,C.cross,C.hook,C.low],450);
+A.shadow=seq([slow(C.jab,1.6),slow(C.cross,1.6)],700);
+A.check=key(P0,[[0,{}],[200,{l1u:78,l1l:4,l2u:-6,l2l:0,t:2}],[700,{l1u:78,l1l:4,l2u:-6,l2l:0,t:2}],[950,{}]],1300);
+A.parata=key(P0,[[0,{}],[160,{t:3,a1u:15,a1l:178,a2u:25,a2l:180,l1u:44}],[700,{t:3,a1u:15,a1l:178,a2u:25,a2l:180,l1u:44}],[860,{}]],1200);
+A.schivata=key(P0,[[0,{}],[200,{t:24,hd:-8,l1u:66,l1l:-14,l2u:-48,l2l:18,a1u:10,a1l:175,a2u:20,a2l:178}],[520,{t:24,hd:-8,l1u:66,l1l:-14,l2u:-48,l2l:18,a1u:10,a1l:175,a2u:20,a2l:178}],[760,{}]],1100);
+const STAND={t:2,l1u:3,l1l:0,l2u:-3,l2l:0};
+const JUMP=Object.assign({},STAND,{lift:9,l1u:22,l1l:-38,l2u:18,l2l:-38});
+A.corda=key(P0,[[0,Object.assign({},STAND,{a1u:35,a1l:100,a2u:35,a2l:100})],[170,Object.assign({},JUMP,{a1u:35,a1l:100,a2u:35,a2l:100})],[340,Object.assign({},STAND,{a1u:35,a1l:100,a2u:35,a2l:100})]],340);
+A.mobilita={v:'side',T:2400,keys:[0,600,1200,1800].map((t,i)=>[t,Object.assign({},P0,STAND,{a1u:i*90,a1l:i*90,a2u:i*90+180,a2l:i*90+180})]),end:Object.assign({},P0,STAND,{a1u:360,a1l:360,a2u:540,a2l:540})};
+A.jacks={v:'jacks',keys:[[0,{arm:10,leg:5,lift:0}],[330,{arm:165,leg:24,lift:7}],[660,{arm:10,leg:5,lift:0}]].map(([t,o])=>[t,Object.assign({},FJ,o)]),T:660};
+/* a terra */
+const LH={a1u:-135,a1l:15,a2u:-135,a2l:15};  /* mani dietro la testa */
+A.crunch=key(LAY,[[0,Object.assign({},LH)],[700,Object.assign({},LH,{t:-52,hd:-6})],[900,Object.assign({},LH,{t:-52,hd:-6})],[1500,Object.assign({},LH)]],1700);
+const LEGS=(a,b)=>({l1u:a,l1l:a,l2u:b,l2l:b});
+A.gambe=key(LAY,[[0,LEGS(88,88)],[900,LEGS(172,172)],[1100,LEGS(172,172)],[2000,LEGS(88,88)]],2200);
+const BA={t:-72,hd:-4,a1u:-135,a1l:15,a2u:-135,a2l:15};
+A.bicicletta=key(LAY,[[0,Object.assign({},BA,{l1u:150,l1l:55,l2u:105,l2l:100})],[500,Object.assign({},BA,{l1u:105,l1l:100,l2u:150,l2l:55})],[1000,Object.assign({},BA,{l1u:150,l1l:55,l2u:105,l2l:100})]],1000);
+const DB={a1u:180,a1l:180,a2u:180,a2l:180,l1u:180,l1l:90,l2u:180,l2l:90};
+A.deadbug=key(LAY,[[0,DB],[700,Object.assign({},DB,{a1u:268,a1l:268,l2u:98,l2l:96})],[1400,DB],[2100,Object.assign({},DB,{a2u:268,a2l:268,l1u:98,l1l:96})],[2800,DB]],2800);
+A.twist={v:'twist',T:2000,keys:[[0,{s:-1}],[1000,{s:1}]].map(([t,o])=>[t,Object.assign({},FT,o)]),end:{s:-1}};
+A.stretch=key(P0,[[0,Object.assign({},STAND,{a1u:20,a1l:60,a2u:30,a2l:70})],[500,Object.assign({},STAND,{l1u:-8,l1l:-158,a1u:-25,a1l:-110,a2u:30,a2l:70})],[1500,Object.assign({},STAND,{l1u:-8,l1l:-158,a1u:-25,a1l:-110,a2u:30,a2l:70})],[2000,Object.assign({},STAND,{a1u:20,a1l:60,a2u:30,a2l:70})]],2300);
+const NAMES={guardia:'Guardia',spostamenti:'Spostamenti',jab:'Jab',cross:'Cross',hook:'Hook',c12:'1-2',c12h:'1-2-hook',teep:'Teep',tae:'Calcio circolare',khao:'Ginocchiata',check:'Check',parata:'Parata',schivata:'Schivata',
+  corda:'Corda',mobilita:'Cerchi di braccia',shadow:'Shadow boxing lento',jacks:'Apertura gambe e braccia',c12tae:'1-2-calcio circolare',jtc:'Jab-teep-cross',c12hl:'1-2-hook-calcio basso',
+  crunch:'Crunch',gambe:'Sollevamento gambe',bicicletta:'Bicicletta',twist:'Russian twist',deadbug:'Dead bug',stretch:'Stretching quadricipite'};
+const smooth=x=>x*x*(3-2*x);
+function poseAt(an,t){
+  t=((t%an.T)+an.T)%an.T;const ks=an.keys;let i=ks.length-1;for(let k=0;k<ks.length;k++){if(t<ks[k][0]){i=k-1;break;}}
+  const a=ks[i],b=i+1<ks.length?ks[i+1]:[an.T,an.end||ks[0][1]],bp=i+1<ks.length?b[1]:b[1];
+  const span=(i+1<ks.length?ks[i+1][0]:an.T)-a[0],f=span>0?smooth(Math.min(1,Math.max(0,(t-a[0])/span))):0,out={};
+  for(const k in a[1])out[k]=a[1][k]+((bp[k]!==undefined?bp[k]:a[1][k])-a[1][k])*f;
+  return out;
+}
+const LIVE=[];let rafOn=false;
+const REDUCE=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function mountAnim(svg,keyName,group){
+  const an=A[keyName];if(!an)return;const els=buildSvg(svg,an.v);
+  const it={svg,an,els,t0:performance.now()+Math.random()*200,group:group||'view'};
+  draw(els,an.v,poseAt(an,REDUCE?an.T*0.3:0));
+  if(!REDUCE){LIVE.push(it);if(!rafOn){rafOn=true;requestAnimationFrame(loopAnim);}}
+}
+function loopAnim(now){
+  for(const it of LIVE)draw(it.els,it.an.v,poseAt(it.an,now-it.t0));
+  if(LIVE.length)requestAnimationFrame(loopAnim);else rafOn=false;
+}
+function clearAnims(group){for(let i=LIVE.length-1;i>=0;i--)if(LIVE[i].group===group)LIVE.splice(i,1);}
+const keysOf=k=>k?(Array.isArray(k)?k:[k]):[];
+
+const animKeys=b=>{const ks=[];const add=k=>keysOf(k).forEach(x=>{if(!ks.includes(x)&&A[x])ks.push(x)});b.p.forEach(p=>add(p[3]));if(b.r&&b.r.anim)b.r.anim.forEach(add);return ks;};
+const animStrip=b=>{const ks=animKeys(b);return ks.length?`<div class="anims">${ks.map(k=>`<div class="anim-card"><svg data-anim="${k}"></svg><span>${NAMES[k]||k}</span></div>`).join('')}</div>`:'';};
+let stKeys='';
+function stageAnims(b){
+  let ks=[];
+  if(b.r&&b.r.anim){const idx=S.ph==='rest'?S.round:S.round-1;ks=keysOf(b.r.anim[Math.min(idx,b.r.anim.length-1)]);}
+  else{const el=b.m*60-S.left;let acc=0;for(let k=0;k<b.p.length;k++){acc+=b.p[k][1]*60;if(el<acc||k===b.p.length-1){ks=keysOf(b.p[k][3]);break;}}}
+  ks=ks.filter(x=>A[x]);const sig=ks.join(',');if(sig===stKeys)return;stKeys=sig;
+  clearAnims('stage');const box=$('#stAnims'),w=ks.length<2?190:ks.length===2?150:108;
+  box.innerHTML=ks.map(k=>`<div class="stage-card"><svg data-sa="${k}" style="width:${w}px;height:auto"></svg><span>${NAMES[k]||k}</span></div>`).join('');
+  box.querySelectorAll('svg').forEach(sv=>mountAnim(sv,sv.dataset.sa,'stage'));
+}
 function renderTabs(){
   $('#tabs').innerHTML = TABS.map(([id,l])=>{
     const L = LESSONS[id];
@@ -226,7 +379,7 @@ function lessonView(id){
     const pts = b.i.length ? `<ul>${b.i.map(x=>`<li>${x}</li>`).join('')}</ul>` : '';
     return `<div class="block" style="--c:var(--c-${b.k})"><button data-toggle="${i}" aria-expanded="${isOpen}">
       <span class="dot"></span><span class="t">${b.n}<small>${KIND[b.k]}</small></span><span class="min">${fm(b.m)}</span></button>
-      ${isOpen?`<div class="body">${splitHtml(b.p)}${rounds}${parts}${b.i.length?'<h3 style="font-size:18px">Punti da curare</h3>':''}${pts}</div>`:''}</div>`;
+      ${isOpen?`<div class="body">${splitHtml(b.p)}${animStrip(b)}${rounds}${parts}${b.i.length?'<h3 style="font-size:18px">Punti da curare</h3>':''}${pts}</div>`:''}</div>`;
   }).join('');
   return `<section class="lesson-head">
     <div class="chips"><span class="chip">${L.day}</span><span class="chip">60 minuti</span><span class="chip">${L.intensity}</span>${isToday?'<span class="chip today">Oggi</span>':''}</div>
@@ -271,6 +424,7 @@ function render(){
     : current==='mese' ? meseView() : current==='sicurezza' ? sicurezzaView()
     : current==='checklist' ? checklistView() : glossView();
   v.style.display='grid'; v.style.gap='16px';
+  clearAnims('view'); v.querySelectorAll('svg[data-anim]').forEach(sv=>mountAnim(sv,sv.dataset.anim,'view'));
 }
 function go(id){ current=id; try{history.replaceState(null,'','#'+id)}catch(e){} render(); window.scrollTo({top:0}); }
 
@@ -321,6 +475,7 @@ function ringOnce(){
   try{navigator.vibrate&&navigator.vibrate(220)}catch(e){}
 }
 function startStage(id){
+  stKeys='';
   S={id,b:0,ph:'work',round:1,left:0,run:false};
   $('#stage').classList.add('on'); document.body.style.overflow='hidden';
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
@@ -344,7 +499,7 @@ function paint(){
   $('#stKind').textContent = b.r ? (S.swap?'Cambio ruolo: passa i colpitori':S.ph==='rest'?`Pausa · round ${S.round} di ${b.r.n}${part}`:`Round ${S.round} di ${b.r.n}${part}`) : KIND[b.k]+' · '+b.m+' min';
   $('#stName').textContent = S.swap?'Cambio ruolo':S.ph==='rest'?'Riposo':b.n;
   $('#stClock').textContent=fmt(S.left);
-  $('#stTip').textContent=tipFor(b);
+  $('#stTip').textContent=tipFor(b); stageAnims(b);
   $('#stGo').textContent=S.run?'Pausa':'Avvia';
 }
 function step(){
@@ -370,6 +525,7 @@ $('#stGo').onclick=()=>{
 $('#stNext').onclick=()=>loadBlock(S.b+1);
 $('#stPrev').onclick=()=>loadBlock(S.b-1);
 $('#stClose').onclick=()=>{
+  clearAnims('stage'); stKeys=''; $('#stAnims').innerHTML='';
   clearInterval(tick); S=null; $('#stage').classList.remove('on'); document.body.style.overflow='';
   try{wake&&wake.release()}catch(e){} wake=null;
 };
