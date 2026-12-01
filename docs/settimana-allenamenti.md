@@ -1,6 +1,6 @@
 # Muay Thai – Settimana tipo per principianti e amatori
 
-**Istruttore:** Claudio · **Inizio corsi:** martedì 1° dicembre 2026
+**Istruttore:** Claudio
 **Formato:** 3 lezioni da 60 minuti · lunedì, mercoledì, venerdì · venerdì sparring che parte leggero e finisce pesante
 **Orario e sede:** 17:30-18:30 · palestra Icon, Sassari (corsi Blaze ospitati da Kimura Academy ASD)
 **Livello:** principianti / amatori (fitness e primo approccio, nessun obiettivo agonistico)
@@ -38,7 +38,7 @@ Nelle sezioni 3, 4 e 5 ogni blocco è diviso in **spiegare**, **fare** e **passa
 
 **Riscaldamento tipo (10')** – 3' corda o corsetta leggera · 3' mobilità (caviglie, anche, spalle, polsi, collo) · 3' attivazione: chi sa già fare qualcosa fa shadow boxing lento sulla guardia, chi non sa ancora fa apertura di gambe e braccia sul posto · 1' cambi e acqua.
 
-**Origine, Principio, Tempo.** Ogni lezione risponde a tre domande: da dove viene (1' sull'origine di una parola o di un gesto), perché funziona (1' sul principio fisico) e a che tempo (il drill va a ritmo di metronomo, attivabile dal timer). I testi delle prime quattro settimane sono in `docs/blaze-identita.md` e nell'app, nella scheda "Spunti".
+**Origine, Principio, Tempo.** Ogni lezione risponde a tre domande: da dove viene (1' sull'origine di una parola o di un gesto), perché funziona (1' sul principio fisico) e a che tempo (il drill va a ritmo di metronomo o di una traccia musicale accordata sul BPM, attivabili dal timer). I testi delle prime quattro settimane sono in `docs/blaze-identita.md` e nell'app, nella scheda "Spunti".
 
 **Addominali e defaticamento** – si chiude ogni lezione con 5 varianti, una per ogni zona dell'addome, nell'ordine alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto): 100 ripetizioni a variante il lunedì e il mercoledì (500 in tutto, circa 2'12" a variante), 60 il venerdì (300 in tutto, circa 1'24" a variante). Poi 3' di stretching statico, 20-30" a posizione, e 1' di feedback e saluto. Chi non riesce a finire le ripetizioni passa alla variante dopo.
 
@@ -80,7 +80,7 @@ Nelle sezioni 3, 4 e 5 ogni blocco è diviso in **spiegare**, **fare** e **passa
 **Punti da curare:**
 
 - Origine e principio: vedi la scheda "Spunto del giorno" (settimana in corso)
-- Il 2 dicembre le regole e i moduli richiedono più tempo: prendilo dal riscaldamento
+- Alla prima lezione di un allievo nuovo le regole, il certificato medico e il tesseramento richiedono più tempo: prendilo dal riscaldamento
 
 ### Riscaldamento · 10'
 
@@ -314,7 +314,7 @@ Timer dell'artefatto: 6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3°
 
 **Tempo (BPM):** 80-100 BPM. Anche lo sparring ha il suo tempo: 80 nei round leggeri, 90 nei medi, 100 nei pesanti. Il ritmo sale insieme al contatto.
 
-> Prima settimana: venerdì 4 dicembre niente sparring. Il primo sparring è venerdì 11 dicembre: ferma la progressione al livello medio. Il clinch non è in questa scheda da 60': lo introduci dalla settimana 3, togliendo 5' dal ripasso.
+> Con un gruppo nuovo: niente sparring nella prima settimana e, alla prima volta, ferma la progressione al livello medio. Il clinch non è in questa scheda da 60': lo introduci dalla settimana 3, togliendo 5' dal ripasso.
 
 **Ripartizione dei 60':** spiegare 10' · fare 38'30" · passaggi, acqua e cambi 11'30".
 
@@ -437,21 +437,15 @@ Timer dell'artefatto: 6 round da 2' con pause da 1': dal contatto leggero al pes
 - **Stop:** al fischio o a "stop" ci si ferma subito. Chi è stanco o si sente male lo dice senza dover motivare.
 - **Il ruolo dell'istruttore:** osservare sempre, fermare chi alza troppo il ritmo, rimandare a casa o a bordo ring chi è ancora poco sicuro.
 - **Chi non vuole fare sparring** può continuare con drill ai colpitori: lo sparring è sempre una scelta.
-- **Prima settimana: nessuno sparring.** Il venerdì 4 dicembre si fa lavoro a coppie a contatto zero o molto leggero. Il primo sparring (11 dicembre) arriva al livello medio, senza il pesante.
+- **Gruppo nuovo: nessuno sparring nella prima settimana**, solo lavoro a coppie a contatto zero o molto leggero. La prima volta che si fa sparring, la progressione si ferma al livello medio, senza il pesante.
 
 ---
 
-## 7. Prima settimana: 2-4 dicembre
+## 7. Gruppo nuovo: le prime settimane
 
-Il 1° dicembre è un martedì, quindi la prima settimana ha solo due lezioni.
-
-| Data | Lezione |
-|---|---|
-| mer 2 dicembre | **Lezione 1** (scheda del lunedì, base e pugni), ritmo leggero, con presentazione, raccolta moduli e certificati, spiegazione delle regole. Chiusura con 500 addominali |
-| ven 4 dicembre | **Lezione 2 alleggerita** (scheda del mercoledì, calci e ginocchia): drill senza contatto, **nessuno sparring**. Chiusura con 300 addominali, come ogni venerdì |
-| lun 7 dicembre | **Lezione 1** (giorno leggero) con le combinazioni 1-2-hook. 500 addominali |
-| mer 9 dicembre | **Lezione 2** completa (giorno pesante). 500 addominali |
-| ven 11 dicembre | **Lezione 3** con il **primo sparring**: leggero e medio, senza arrivare al pesante. 300 addominali |
+- **Prima lezione di un allievo nuovo:** presentazione, raccolta del certificato medico (aggiornato, valido per l'anno in corso) e del tesseramento, regole di sicurezza. Prendi il tempo dal riscaldamento.
+- **Prima settimana:** nessuno sparring; nel drill niente contatto o contatto molto leggero. Se il gruppo comincia di mercoledì o di venerdì, usa la scheda del lunedì (giorno leggero) e chiudi sempre con gli addominali.
+- **Dalla seconda settimana:** sparring leggero e medio. Il livello pesante solo dopo che il gruppo ha provato il medio.
 
 ---
 
@@ -489,7 +483,7 @@ Il 1° dicembre è un martedì, quindi la prima settimana ha solo due lezioni.
 
 | Settimana | Focus | Sparring |
 |---|---|---|
-| 1 (2-11 dic.) | Fondamentali: guardia, pugni, teep e calcio circolare | Nessuno, poi il primo l'11 dicembre (leggero e medio) |
+| 1 | Fondamentali: guardia, pugni, teep e calcio circolare | Nessuno, poi il primo sparring (leggero e medio) |
 | 2 | Combinazioni pugno-calcio, difesa | Da leggero a medio, 6 round |
 | 3 | Clinch di base (5' tolti dal ripasso del venerdì), ginocchiate controllate, difesa dal calcio | Da leggero a pesante (~50%), 6 round |
 | 4 | Ripasso e valutazione, piccola dimostrazione tra compagni | Da leggero a pesante, sempre controllato |
