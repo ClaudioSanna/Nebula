@@ -37,9 +37,17 @@ Nelle sezioni 3, 4 e 5 ogni blocco è diviso in **spiegare**, **fare** e **passa
 
 **Riscaldamento tipo (10')** – 3' corda o corsetta leggera · 3' mobilità (caviglie, anche, spalle, polsi, collo) · 3' attivazione: chi sa già fare qualcosa fa shadow boxing lento sulla guardia, chi non sa ancora fa apertura di gambe e braccia sul posto · 1' cambi e acqua.
 
-**Addominali e defaticamento** – 500 addominali (lunedì e mercoledì) o 300 (venerdì) in 5 varianti uguali (100 o 60 ripetizioni ciascuna, circa 2'12" o 1'20" a variante; le varianti le scegli tu) · 3' di stretching statico, 20-30" a posizione · 1' di feedback e saluto. Chi non riesce a finire le ripetizioni passa alla variante dopo.
+**Addominali e defaticamento** – si chiude ogni lezione con 5 varianti, una per ogni zona dell'addome, nell'ordine alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto): 100 ripetizioni a variante il lunedì e il mercoledì (500 in tutto, circa 2'12" a variante), 60 il venerdì (300 in tutto, circa 1'24" a variante). Poi 3' di stretching statico, 20-30" a posizione, e 1' di feedback e saluto. Chi non riesce a finire le ripetizioni passa alla variante dopo.
 
-**Cosa è stato tagliato rispetto alla versione da 90'.** Riscaldamento da 15' a 10', stretching da 7' a 3', clinch tolto dal venerdì (si introduce dalla settimana 3 con 5' presi dal ripasso), meno tempo di prova per ogni gesto, un round in meno a testa nel drill del mercoledì (da 4 a 3), sparring da 25' a 22'.
+| Variante | Zona | Come |
+|---|---|---|
+| Crunch | Retto addominale alto | Schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita |
+| Sollevamento gambe | Retto addominale basso | Lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento |
+| Bicicletta | Retto e obliqui | Il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo |
+| Russian twist | Obliqui, rotazione del busto | Seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia |
+| Dead bug | Trasverso, stabilità del core | Schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento |
+
+**Cosa è stato tagliato rispetto alla versione da 90'.** Riscaldamento da 15' a 10', stretching da 7' a 3', clinch tolto dal venerdì (si introduce dalla settimana 3 con 5' presi dal ripasso), meno tempo di prova per ogni gesto, 1 round in meno a testa nel drill del mercoledì e del lunedì.
 
 **Rituale d'inizio e fine** – saluto in fila con un breve inchino (*wai*) verso il maestro e verso i compagni. Piccolo gesto, ma insegna il rispetto che è alla base di questo sport.
 
@@ -144,15 +152,24 @@ Timer dell'artefatto: 4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2°
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 11' | Fare | 500 addominali: 5 varianti da 100 ripetizioni (circa 2'12" a variante, cambi inclusi) |
+| 2'12" | Fare | Crunch (retto addominale alto): 100 ripetizioni |
+| 2'12" | Fare | Sollevamento gambe (retto addominale basso): 100 ripetizioni |
+| 2'12" | Fare | Bicicletta (retto e obliqui): 100 ripetizioni |
+| 2'12" | Fare | Russian twist (obliqui, rotazione del busto): 100 ripetizioni |
+| 2'12" | Fare | Dead bug (trasverso, stabilità del core): 100 ripetizioni |
 | 3' | Fare | Stretching statico, 20-30" a posizione |
 | 1' | Spiegare | Feedback e saluto: una cosa positiva e una correzione a testa |
 
 **Punti da curare:**
 
-- 5 varianti da 100 ripetizioni, per un totale di 500. Le varianti le scegli tu (quelle del tuo maestro)
+- 5 varianti da 100 ripetizioni, per un totale di 500, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)
+- Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita
+- Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento
+- Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo
+- Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia
+- Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento
 - Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare
-- Respiro regolare, collo rilassato, niente strappi
+- Respiro regolare, niente strappi
 
 **Errori comuni:** Mani che scendono dopo il colpo · pugno solo di braccio · piedi incrociati negli spostamenti · respiro trattenuto.
 
@@ -251,15 +268,24 @@ Timer dell'artefatto: 6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3°
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 11' | Fare | 500 addominali: 5 varianti da 100 ripetizioni (circa 2'12" a variante, cambi inclusi) |
+| 2'12" | Fare | Crunch (retto addominale alto): 100 ripetizioni |
+| 2'12" | Fare | Sollevamento gambe (retto addominale basso): 100 ripetizioni |
+| 2'12" | Fare | Bicicletta (retto e obliqui): 100 ripetizioni |
+| 2'12" | Fare | Russian twist (obliqui, rotazione del busto): 100 ripetizioni |
+| 2'12" | Fare | Dead bug (trasverso, stabilità del core): 100 ripetizioni |
 | 3' | Fare | Stretching statico, 20-30" a posizione |
 | 1' | Spiegare | Feedback e saluto: una cosa positiva e una correzione a testa |
 
 **Punti da curare:**
 
-- 5 varianti da 100 ripetizioni, per un totale di 500. Le varianti le scegli tu (quelle del tuo maestro)
+- 5 varianti da 100 ripetizioni, per un totale di 500, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)
+- Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita
+- Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento
+- Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo
+- Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia
+- Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento
 - Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare
-- Respiro regolare, collo rilassato, niente strappi
+- Respiro regolare, niente strappi
 
 **Errori comuni:** Calcio dal solo ginocchio senza anca · piede d'appoggio che non ruota · busto troppo indietro · guardia che crolla per la stanchezza.
 
@@ -357,15 +383,24 @@ Timer dell'artefatto: 6 round da 2' con pause da 1': dal contatto leggero al pes
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 7' | Fare | 300 addominali: 5 varianti da 60 ripetizioni (circa 1'20" a variante, cambi inclusi) |
+| 1'24" | Fare | Crunch (retto addominale alto): 60 ripetizioni |
+| 1'24" | Fare | Sollevamento gambe (retto addominale basso): 60 ripetizioni |
+| 1'24" | Fare | Bicicletta (retto e obliqui): 60 ripetizioni |
+| 1'24" | Fare | Russian twist (obliqui, rotazione del busto): 60 ripetizioni |
+| 1'24" | Fare | Dead bug (trasverso, stabilità del core): 60 ripetizioni |
 | 3' | Fare | Stretching statico, 20-30" a posizione |
 | 1' | Spiegare | Feedback e saluto: una cosa positiva e una correzione a testa |
 
 **Punti da curare:**
 
-- 5 varianti da 60 ripetizioni, per un totale di 300. Le varianti le scegli tu (quelle del tuo maestro)
+- 5 varianti da 60 ripetizioni, per un totale di 300, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)
+- Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita
+- Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento
+- Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo
+- Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia
+- Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento
 - Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare
-- Respiro regolare, collo rilassato, niente strappi
+- Respiro regolare, niente strappi
 
 **Errori comuni:** Colpire troppo forte nei round leggeri · abbassare la guardia dopo ogni combinazione · dimenticare di respirare · partner troppo diversi per taglia o livello.
 
