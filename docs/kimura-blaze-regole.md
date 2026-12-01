@@ -1,0 +1,39 @@
+# Blaze presso Kimura Academy · regole d'uso
+
+> Bozza da condividere con Giampaolo Meloni. Non è un contratto: è una base per mettere per iscritto ciò che vi dite a voce.
+
+## Principio
+Kimura Academy è la casa. Blaze è il corso che ci vive dentro. Quindi: **Kimura è sempre nominata e visibile, Blaze non la copre.**
+
+## 1. Come si scrive
+- Forma corta: **"Blaze presso Kimura Academy"**.
+- Prima volta in un testo: **"Kimura Academy ASD"**, con il nome di Giampaolo Meloni se si parla di fondatore.
+- Non scrivere "i miei allievi" né "la mia palestra": "i corsi di Blaze alla Kimura Academy".
+- Mai confronti con altri corsi o con altri istruttori della Kimura.
+
+## 2. Come si disegna
+- Il logo Kimura e il segno Blaze hanno **la stessa altezza**. Kimura sta in basso con la scritta "presso".
+- Il logo Kimura non si ricolora, non si deforma, non si mette su sfondi che lo rendono illeggibile.
+- I colori Blaze (nero, giallo, blu) valgono per gli elementi Blaze; i colori Kimura restano quelli suoi.
+- Nelle locandine l'indirizzo e i contatti sono quelli della Kimura, salvo che si decida diversamente.
+
+## 3. Dove si pubblica
+- Profilo Blaze separato, con Kimura sempre taggata nei post sui corsi.
+- Giampaolo può ripubblicare i contenuti dai canali Kimura (chiedigli se vuole farlo).
+- Nel profilo Blaze una riga fissa di ringraziamento: "Corsi ospitati dalla Kimura Academy, grazie a Giampaolo Meloni."
+
+## 4. Cosa chiedere a Giampaolo, per iscritto
+1. **Via libera** all'uso di nome e logo Kimura nella grafica, e a vedere la locandina prima della pubblicazione.
+2. **Come funzionano iscrizioni e pagamenti:** tesseramento ASD, quota, a chi vanno, chi emette ricevuta.
+3. **Assicurazione e certificati medici:** cosa copre la ASD, cosa serve agli allievi.
+4. **Orari e sala** assegnati ai tre giorni, e cosa succede se la sala non è disponibile.
+5. **Chi risponde ai messaggi:** contatto Kimura, contatto tuo, o entrambi.
+6. **Foto e video:** liberatorie, e chi può usarli.
+7. **Qualifica richiesta** all'istruttore e come viene indicata nei materiali.
+8. **Cosa succede se uno dei due smette:** i contenuti, il nome Blaze e i contatti restano a chi? (Blaze resta tuo.)
+9. **Rimborso o compenso** per l'uso della sala, se previsto.
+
+## 5. Quello che Blaze non fa
+- Non vende abbonamenti per conto suo dentro la sede.
+- Non promette risultati, titoli o accessi a eventi.
+- Non usa il nome Kimura per attività fuori dalla Kimura.

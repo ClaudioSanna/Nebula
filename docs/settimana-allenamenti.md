@@ -37,6 +37,8 @@ Nelle sezioni 3, 4 e 5 ogni blocco è diviso in **spiegare**, **fare** e **passa
 
 **Riscaldamento tipo (10')** – 3' corda o corsetta leggera · 3' mobilità (caviglie, anche, spalle, polsi, collo) · 3' attivazione: chi sa già fare qualcosa fa shadow boxing lento sulla guardia, chi non sa ancora fa apertura di gambe e braccia sul posto · 1' cambi e acqua.
 
+**Origine, Principio, Tempo.** Ogni lezione risponde a tre domande: da dove viene (1' sull'origine di una parola o di un gesto), perché funziona (1' sul principio fisico) e a che tempo (il drill va a ritmo di metronomo, attivabile dal timer). I testi delle prime quattro settimane sono in `docs/blaze-identita.md` e nell'app, nella scheda "Spunti".
+
 **Addominali e defaticamento** – si chiude ogni lezione con 5 varianti, una per ogni zona dell'addome, nell'ordine alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto): 100 ripetizioni a variante il lunedì e il mercoledì (500 in tutto, circa 2'12" a variante), 60 il venerdì (300 in tutto, circa 1'24" a variante). Poi 3' di stretching statico, 20-30" a posizione, e 1' di feedback e saluto. Chi non riesce a finire le ripetizioni passa alla variante dopo.
 
 | Variante | Zona | Come |
@@ -59,6 +61,8 @@ Nelle sezioni 3, 4 e 5 ogni blocco è diviso in **spiegare**, **fare** e **passa
 
 **Obiettivo:** Giorno leggero: guardia stabile, posizione dei piedi, spostamenti, i tre pugni base e una difesa semplice. Ritmo basso.
 
+**Tempo (BPM):** 66-72 BPM. Il drill va a ritmo di metronomo, lento: conta 1-2 a voce sul battito. Nel timer "In sala" attiva il pulsante Ritmo.
+
 **Ripartizione dei 60':** spiegare 11' · fare 43' · passaggi, acqua e cambi 6'.
 
 ### Accoglienza e regole · 4'
@@ -67,12 +71,15 @@ Nelle sezioni 3, 4 e 5 ogni blocco è diviso in **spiegare**, **fare** e **passa
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 1' | Passaggi | Saluto in fila e presentazione |
-| 3' | Spiegare | Regole di sicurezza, chi ha infortuni o limitazioni |
+| 1' | Passaggi | Saluto in fila (wai) |
+| 1' | Spiegare | Origine del giorno |
+| 1' | Spiegare | Principio del giorno |
+| 1' | Spiegare | Regole di sicurezza, infortuni e limitazioni |
 
 **Punti da curare:**
 
-- Saluto con un breve inchino (wai)
+- Origine e principio: vedi la scheda "Spunto del giorno" (settimana in corso)
+- Il 2 dicembre le regole e i moduli richiedono più tempo: prendilo dal riscaldamento
 
 ### Riscaldamento · 10'
 
@@ -135,10 +142,10 @@ Timer dell'artefatto: 4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2°
 
 **Round per round:**
 
-1. Ritmo basso: solo jab e 1-2 lenti
-2. Ritmo basso: 1-2-hook, senza forzare
-3. Ritmo basso: solo jab e 1-2 lenti
-4. Ritmo basso: 1-2-hook, senza forzare
+1. Ritmo basso: solo jab e 1-2 lenti (66 BPM)
+2. Ritmo basso: 1-2-hook, senza forzare (72 BPM)
+3. Ritmo basso: solo jab e 1-2 lenti (66 BPM)
+4. Ritmo basso: 1-2-hook, senza forzare (72 BPM)
 
 **Punti da curare:**
 
@@ -181,6 +188,8 @@ Timer dell'artefatto: 4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2°
 
 **Obiettivo:** Giorno pesante: calci, ginocchia e difesa dal calcio, con più round ai colpitori e ritmo alto. Equilibrio e rotazione dell'anca prima di tutto.
 
+**Tempo (BPM):** 88-104 BPM. Il ritmo sale a ogni round (88, 96, 104). Le combinazioni si contano a voce sul battito: 1-2-calcio su quattro tempi.
+
 **Ripartizione dei 60':** spiegare 9' · fare 45' · passaggi, acqua e cambi 6'.
 
 ### Accoglienza e ripasso · 4'
@@ -189,9 +198,14 @@ Timer dell'artefatto: 4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2°
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 1' | Passaggi | Saluto in fila |
-| 2' | Spiegare | Ripasso rapido della lezione precedente |
-| 1' | Spiegare | Domande |
+| 1' | Passaggi | Saluto in fila (wai) |
+| 1' | Spiegare | Origine del giorno |
+| 1' | Spiegare | Principio del giorno |
+| 1' | Spiegare | Ripasso e domande |
+
+**Punti da curare:**
+
+- Origine e principio: vedi la scheda "Spunto del giorno" (settimana in corso)
 
 ### Riscaldamento · 10'
 
@@ -249,12 +263,12 @@ Timer dell'artefatto: 6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3°
 
 **Round per round:**
 
-1. Teep e calcio circolare, ritmo medio
-2. Pugno + calcio (1-2-calcio), ritmo sostenuto
-3. Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)
-4. Teep e calcio circolare, ritmo medio
-5. Pugno + calcio (1-2-calcio), ritmo sostenuto
-6. Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)
+1. Teep e calcio circolare, ritmo medio (88 BPM)
+2. Pugno + calcio (1-2-calcio), ritmo sostenuto (96 BPM)
+3. Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza) (104 BPM)
+4. Teep e calcio circolare, ritmo medio (88 BPM)
+5. Pugno + calcio (1-2-calcio), ritmo sostenuto (96 BPM)
+6. Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza) (104 BPM)
 
 **Punti da curare:**
 
@@ -297,9 +311,11 @@ Timer dell'artefatto: 6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3°
 
 **Obiettivo:** Giorno di sparring: unire quanto imparato e provare lo sparring in sicurezza, partendo leggero e finendo più pesante. Chiusura con 300 addominali.
 
+**Tempo (BPM):** 80-100 BPM. Anche lo sparring ha il suo tempo: 80 nei round leggeri, 90 nei medi, 100 nei pesanti. Il ritmo sale insieme al contatto.
+
 > Prima settimana: venerdì 4 dicembre niente sparring. Il primo sparring è venerdì 11 dicembre: ferma la progressione al livello medio. Il clinch non è in questa scheda da 60': lo introduci dalla settimana 3, togliendo 5' dal ripasso.
 
-**Ripartizione dei 60':** spiegare 9' · fare 38'30" · passaggi, acqua e cambi 12'30".
+**Ripartizione dei 60':** spiegare 10' · fare 38'30" · passaggi, acqua e cambi 11'30".
 
 ### Accoglienza e regole di sparring · 4'
 
@@ -307,9 +323,14 @@ Timer dell'artefatto: 6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3°
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 1' | Passaggi | Saluto in fila |
-| 2' | Spiegare | Regole di sicurezza dello sparring |
+| 1' | Passaggi | Saluto in fila (wai) |
+| 1' | Spiegare | Origine del giorno |
+| 1' | Spiegare | Principio del giorno |
 | 1' | Passaggi | Controllo delle protezioni |
+
+**Punti da curare:**
+
+- Origine e principio: vedi la scheda "Spunto del giorno" (settimana in corso)
 
 ### Riscaldamento · 10'
 
@@ -349,12 +370,12 @@ Timer dell'artefatto: 6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3°
 
 ### Sparring progressivo · 22'
 
-*Spiegare 3' · fare 12' · passaggi 7'*
+*Spiegare 4' · fare 12' · passaggi 6'*
 
 | Tempo | Tipo | Cosa |
 |---:|---|---|
-| 2' | Passaggi | Protezioni e coppie |
-| 1' | Spiegare | Istruzioni sui livelli di contatto dei round |
+| 1' | Passaggi | Protezioni e coppie |
+| 2' | Spiegare | Regole dello sparring e livelli di contatto dei round |
 | 12' | Fare | 6 round da 2' |
 | 5' | Passaggi | 5 pause da 1': cambio compagno ogni due round, correzione breve |
 | 2' | Spiegare | Feedback finale |
@@ -363,12 +384,12 @@ Timer dell'artefatto: 6 round da 2' con pause da 1': dal contatto leggero al pes
 
 **Round per round:**
 
-1. LEGGERO ~20%: solo pugni
-2. LEGGERO ~20%: pugni e teep
-3. MEDIO ~35%: pugni e calci al corpo
-4. MEDIO ~35%: libero tecnico
-5. PESANTE ~50%: libero, nuovo partner (mai a piena potenza)
-6. PESANTE ~50%: libero, ultimo round (mai a piena potenza)
+1. LEGGERO ~20%: solo pugni (80 BPM)
+2. LEGGERO ~20%: pugni e teep (80 BPM)
+3. MEDIO ~35%: pugni e calci al corpo (90 BPM)
+4. MEDIO ~35%: libero tecnico (90 BPM)
+5. PESANTE ~50%: libero, nuovo partner (mai a piena potenza) (100 BPM)
+6. PESANTE ~50%: libero, ultimo round (mai a piena potenza) (100 BPM)
 
 **Punti da curare:**
 
