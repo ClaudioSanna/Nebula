@@ -13,7 +13,7 @@ GitHub Pages è già attivo su questo repo e pubblica il branch predefinito. Dop
 - **Chrome:** apri il link → menu ⋮ → "Installa app" (o "Aggiungi a schermata Home") → conferma.
 - **Samsung Internet:** apri il link → menu ≡ → "Aggiungi pagina a" → "Schermata Home".
 
-L'icona (fiamma Blaze) è in `icons/icon.svg`; i PNG si rigenerano da lì.
+L'icona (fiamma Blaze) è in `icons/icon-v2.svg`; i PNG si rigenerano da lì.
 
 ## Alternativa senza GitHub Pages
 Trascina la cartella `app/` su Netlify Drop (app.netlify.com/drop) e usa il link che ti dà.
