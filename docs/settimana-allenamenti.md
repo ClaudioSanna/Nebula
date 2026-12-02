@@ -38,7 +38,7 @@ Nelle sezioni 3, 4 e 5 ogni blocco è diviso in **spiegare**, **fare** e **passa
 
 **Riscaldamento tipo (10')** – 3' corda o corsetta leggera · 3' mobilità (caviglie, anche, spalle, polsi, collo) · 3' attivazione: chi sa già fare qualcosa fa shadow boxing lento sulla guardia, chi non sa ancora fa apertura di gambe e braccia sul posto · 1' cambi e acqua.
 
-**Origine, Principio, Tempo.** Ogni lezione risponde a tre domande: da dove viene (1' sull'origine di una parola o di un gesto), perché funziona (1' sul principio fisico) e a che tempo (il drill va a ritmo di metronomo o di una traccia musicale accordata sul BPM, attivabili dal timer). I testi delle prime quattro settimane sono in `docs/blaze-identita.md` e nell'app, nella scheda "Spunti".
+**Origine, Principio, Ritmo.** Ogni lezione ha tre momenti: l'origine (1' sull'origine di una parola o di un gesto), il principio (1' sul principio fisico che lo fa funzionare) e il ritmo (il drill va a ritmo di metronomo o di una traccia musicale accordata sul BPM, attivabili dal timer). I testi delle prime quattro settimane sono in `docs/blaze-identita.md` e nell'app, nella scheda "Spunti".
 
 **Addominali e defaticamento** – si chiude ogni lezione con 5 varianti, una per ogni zona dell'addome, nell'ordine alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto): 100 ripetizioni a variante il lunedì e il mercoledì (500 in tutto, circa 2'12" a variante), 60 il venerdì (300 in tutto, circa 1'24" a variante). Poi 3' di stretching statico, 20-30" a posizione, e 1' di feedback e saluto. Chi non riesce a finire le ripetizioni passa alla variante dopo.
 
@@ -62,7 +62,7 @@ Nelle sezioni 3, 4 e 5 ogni blocco è diviso in **spiegare**, **fare** e **passa
 
 **Obiettivo:** Giorno leggero: guardia stabile, posizione dei piedi, spostamenti, i tre pugni base e una difesa semplice. Ritmo basso.
 
-**Tempo (BPM):** 66-72 BPM. Il drill va a ritmo di metronomo, lento: conta 1-2 a voce sul battito. Nel timer "In sala" attiva il pulsante Ritmo.
+**Ritmo (BPM):** 66-72 BPM. Il drill va a ritmo di metronomo, lento: conta 1-2 a voce sul battito. Nel timer "In sala" attiva il pulsante Ritmo.
 
 **Ripartizione dei 60':** spiegare 11' · fare 43' · passaggi, acqua e cambi 6'.
 
@@ -189,7 +189,7 @@ Timer dell'artefatto: 4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2°
 
 **Obiettivo:** Giorno pesante: calci, ginocchia e difesa dal calcio, con più round ai colpitori e ritmo alto. Equilibrio e rotazione dell'anca prima di tutto.
 
-**Tempo (BPM):** 88-104 BPM. Il ritmo sale a ogni round (88, 96, 104). Le combinazioni si contano a voce sul battito: 1-2-calcio su quattro tempi.
+**Ritmo (BPM):** 88-104 BPM. Il ritmo sale a ogni round (88, 96, 104). Le combinazioni si contano a voce sul battito: 1-2-calcio su quattro tempi.
 
 **Ripartizione dei 60':** spiegare 9' · fare 45' · passaggi, acqua e cambi 6'.
 
@@ -312,7 +312,7 @@ Timer dell'artefatto: 6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3°
 
 **Obiettivo:** Giorno di sparring: unire quanto imparato e provare lo sparring in sicurezza, partendo leggero e finendo più pesante. Chiusura con 300 addominali.
 
-**Tempo (BPM):** 80-100 BPM. Anche lo sparring ha il suo tempo: 80 nei round leggeri, 90 nei medi, 100 nei pesanti. Il ritmo sale insieme al contatto.
+**Ritmo (BPM):** 80-100 BPM. Anche lo sparring ha il suo ritmo: 80 nei round leggeri, 90 nei medi, 100 nei pesanti. Il ritmo sale insieme al contatto.
 
 > Con un gruppo nuovo: niente sparring nella prima settimana e, alla prima volta, ferma la progressione al livello medio. Il clinch non è in questa scheda da 60': lo introduci dalla settimana 3, togliendo 5' dal ripasso.
 

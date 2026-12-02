@@ -3,7 +3,7 @@
 Formato 9:16, **25 secondi**, riprese con il telefono in sala (luce naturale, telefono fermo su un appoggio). Il montaggio si può fare in Canva o in DaVinci Resolve (quando ci arrivi).
 
 ## Idea
-"Da dove viene un calcio?" Un solo gesto, il teep, raccontato nelle tre domande del metodo: origine, principio, tempo.
+"Da dove viene un calcio?" Un solo gesto, il teep, raccontato nelle tre domande del metodo: origine, principio, ritmo.
 
 ## Scene
 | Tempo | Immagine | Testo a schermo | Audio |
@@ -11,7 +11,7 @@ Formato 9:16, **25 secondi**, riprese con il telefono in sala (luce naturale, te
 | 0-2" | Primo piano dei guantoni che si stringono, poi stacco sul teep a vuoto | **Da dove viene un calcio?** | Un colpo di campana |
 | 2-7" | Il teep al sacco, tre volte, al rallentatore | **Thiip: spingere con la pianta del piede** | Voce fuori campo, calma |
 | 7-13" | Calcio circolare di profilo. Appare un'animazione semplice con la leva e la rotazione | **Perché funziona: l'anca ruota, la gamba è una leva** | Voce fuori campo |
-| 13-20" | Combinazione 1-2-teep ai colpitori, con un compagno | **A che tempo? 88 BPM** | Metronomo a 88 BPM, poi si sente il colpo |
+| 13-20" | Combinazione 1-2-teep ai colpitori, con un compagno | **A che ritmo? 88 BPM** | Metronomo a 88 BPM, poi si sente il colpo |
 | 20-25" | Logo Blaze al centro, poi il logo Kimura sotto | **Blaze, ospitato da Kimura Academy. Lun · Mer · Ven, 17:30. Palestra Icon, Sassari** | Tre colpi di campana (come a fine round) |
 
 ## Da riprendere in sala
