@@ -68,7 +68,7 @@ Il giallo e il blu del logo non coincidono con quelli dell'app (giallo `#FFC800`
 - `brand/logo-blaze.svg`: logo completo (fiamma, scudo con BLAZE, MUAY THAI), come l'hai caricato.
 - `brand/pittogramma-blaze.svg`: solo il pittogramma (fiamma blu con cresta gialla), sfondo trasparente.
 - L'icona dell'app (`app/icons/`) usa solo il pittogramma, su fondo nero.
-- Nelle grafiche in `brand/` il riquadro "LOGO BLAZE" è ancora un segnaposto.
+- Locandina, post e storia in `brand/`, la pagina sponsor, l'app e l'artefatto mostrano il logo con i **colori dell'app** (blu `#1F6BFF`, giallo `#FFC800`). I file originali del logo restano intatti, con i colori originali.
 
 ## 6. Contenuti social: sempre gli stessi tre formati
 - **Origine in 20 secondi** (reel/storia): una parola, il suo significato, un gesto. 12 spunti pronti sotto.
