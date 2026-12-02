@@ -1,6 +1,6 @@
 # Blaze · identità e metodo
 
-> Bozza di lavoro. Il logo e i colori qui sotto sono quelli provvisori usati finora (fiamma blu con goccia gialla su nero): sostituisci con gli originali quando li hai.
+> Bozza di lavoro. Colori e segno sono descritti nella sezione 5.
 
 ## 1. In una frase
 **Muay Thai per chi inizia e vuole capire cosa sta facendo: da dove viene, perché funziona, a che tempo.**
@@ -39,9 +39,36 @@ Sobrio, curioso, diretto. Spiega e non urla. Niente nomi enfatici né metafore d
 | "Principianti e amatori, 60 minuti." | "Il corso più duro della città." |
 
 ## 5. Colori, font, segno
-- **Colori:** nero `#0B0B10`, giallo `#FFC800`, blu `#1F6BFF` (blu chiaro `#5C8FFF` per i testi su nero), testo `#F5F5F7`.
-- **Font:** Barlow Condensed (titoli) e DM Sans (testo), entrambi gratuiti su Google Fonts: installali per aprire gli SVG in Affinity.
-- **Segno:** nell'app c'è una fiamma blu con goccia gialla provvisoria. Nelle grafiche in `brand/` c'è invece un riquadro "LOGO BLAZE" dove inserire il logo originale. Il nome si scrive **BLAZE** in maiuscolo, con "MUAY THAI" in giallo sotto.
+
+**Colori dell'app e delle grafiche**
+
+| Uso | Esadecimale | RGB |
+|---|---|---|
+| Sfondo nero | `#0B0B10` | 11, 11, 16 |
+| Superfici | `#16161D` | 22, 22, 29 |
+| Linee | `#2A2A35` | 42, 42, 53 |
+| **Giallo** (accento) | `#FFC800` | 255, 200, 0 |
+| **Blu** | `#1F6BFF` | 31, 107, 255 |
+| Blu chiaro (testi su nero) | `#5C8FFF` | 92, 143, 255 |
+| Testo | `#F5F5F7` | 245, 245, 247 |
+| Testo attenuato | `#A3A3B0` | 163, 163, 176 |
+
+**Colori del logo originale** (letti dal file `brand/logo-blaze.svg`)
+
+| Uso | Esadecimale | RGB |
+|---|---|---|
+| Blu del logo | `#0063A8` | 0, 99, 168 |
+| Giallo del logo | `#FFE700` | 255, 231, 0 |
+
+Il giallo e il blu del logo non coincidono con quelli dell'app (giallo `#FFC800`, blu `#1F6BFF`). L'**icona dell'app** usa il blu del logo (`#0063A8`) con il giallo dell'app (`#FFC800`). Decidi se allineare tutto ai colori del logo.
+
+**Font:** Barlow Condensed (titoli) e DM Sans (testo), entrambi gratuiti su Google Fonts: installali per aprire gli SVG in Affinity.
+
+**Segno e file**
+- `brand/logo-blaze.svg`: logo completo (fiamma, scudo con BLAZE, MUAY THAI), come l'hai caricato.
+- `brand/pittogramma-blaze.svg`: solo il pittogramma (fiamma blu con cresta gialla), sfondo trasparente.
+- L'icona dell'app (`app/icons/`) usa solo il pittogramma, su fondo nero.
+- Nelle grafiche in `brand/` il riquadro "LOGO BLAZE" è ancora un segnaposto.
 
 ## 6. Contenuti social: sempre gli stessi tre formati
 - **Origine in 20 secondi** (reel/storia): una parola, il suo significato, un gesto. 12 spunti pronti sotto.
