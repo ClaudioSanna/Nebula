@@ -19,7 +19,7 @@ Si chiude sempre con gli addominali. Niente promesse di miracoli: tecnica, costa
 🥊 Lunedì, mercoledì e venerdì, 17:30-18:30
 📍 Palestra Icon, Sassari
 👤 Principianti e amatori
-💶 Tesseramento 20 € una tantum. Mensile 50 € (2 lezioni a settimana) o 55 € (3)
+💬 Costi e iscrizione: te li spieghiamo di persona in palestra
 📄 Certificato medico aggiornato, valido per l'anno in corso
 📞 Claudio [TELEFONO] · Giampaolo [TELEFONO]
 
@@ -32,11 +32,11 @@ Un corso di Blaze, ospitato da Kimura Academy ASD [@profilo Kimura]. Grazie a Gi
 Origine. Principio. Ritmo.
 Muay Thai per chi inizia: da dove viene ogni gesto, perché funziona, a che ritmo si allena.
 Lun · Mer · Ven, 17:30-18:30, Palestra Icon, Sassari.
-Tesseramento 20 € una tantum. Mensile 50 € (2 lezioni a settimana) o 55 € (3). Certificato medico in corso di validità.
+Costi e iscrizione di persona in palestra. Certificato medico in corso di validità.
 Info: Claudio [TELEFONO] · Giampaolo [TELEFONO]
 Un corso di Blaze, ospitato da Kimura Academy ASD.
 
 ## Da controllare
-- Tesseramento e quote sono quelli che mi hai dato: confermali con Giampaolo prima di pubblicare, soprattutto se i pagamenti passano dalla ASD.
+- I prezzi non sono nel testo: si comunicano di persona in palestra.
 - Profili da taggare: Kimura Academy e palestra Icon.
 - Il testo non promette risultati e non dice "unico" o "il migliore".
