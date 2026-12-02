@@ -54,6 +54,8 @@
         </g>
     </g>
 </g>
+<text x="915.9526809651475" y="68" font-family="DM Sans, Arial Narrow, sans-serif" font-weight="500" font-size="20.900000000000002" letter-spacing="0" fill="#A3A3B0" text-anchor="middle" >ospitato da</text>
+<rect x="823.9" y="78.0" width="184.1" height="142.1" rx="14" fill="none" stroke="#FFC800" stroke-width="3" stroke-dasharray="14 10"/><text x="915.9526809651475" y="144.78699999999998" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="34.104" letter-spacing="4" fill="#FFC800" text-anchor="middle" >LOGO</text><text x="915.9526809651475" y="188.838" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="600" font-size="12.352981332538972" letter-spacing="1" fill="#F5F5F7" text-anchor="middle" >KIMURA ACADEMY ASD</text>
 <text x="72" y="450" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="150" letter-spacing="2" fill="#F5F5F7" text-anchor="start" >ORIGINE.</text>
 <text x="72" y="585" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="150" letter-spacing="2" fill="#FFC800" text-anchor="start" >PRINCIPIO.</text>
 <text x="72" y="720" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="150" letter-spacing="2" fill="#0063A8" text-anchor="start" >RITMO.</text>
@@ -65,10 +67,8 @@
 <text x="108" y="1028.0" font-family="DM Sans, sans-serif" font-size="33.6" font-weight="500" fill="#F5F5F7"><tspan fill="#FFC800" font-weight="700">17:30 – 18:30</tspan> · 60 minuti · principianti e amatori</text>
 <rect x="72" y="1095" width="936" height="215" rx="20" fill="#16161D"/>
 <text x="108" y="1153.05" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="38" letter-spacing="3" fill="#F5F5F7" text-anchor="start" >CON CLAUDIO SANNA</text>
-<text x="108" y="1206.8" font-family="DM Sans, sans-serif" font-size="25.840000000000003" font-weight="500" fill="#F5F5F7"><tspan font-weight="700">Palestra Icon, Sassari</tspan></text>
+<text x="108" y="1206.8" font-family="DM Sans, sans-serif" font-size="29.64" font-weight="700" fill="#F5F5F7">Sassari</text>
 <text x="108" y="1262.7" font-family="DM Sans, sans-serif" font-size="20.900000000000002" font-weight="500" fill="#F5F5F7">Claudio <tspan fill="#FFC800" font-weight="700">[TELEFONO]</tspan> · Giampaolo <tspan fill="#FFC800" font-weight="700">[TELEFONO]</tspan></text>
-<text x="822.0" y="1139.0" font-family="DM Sans, Arial Narrow, sans-serif" font-weight="500" font-size="20.900000000000002" letter-spacing="0" fill="#A3A3B0" text-anchor="middle" >ospitato da</text>
-<rect x="672" y="1153.0" width="300" height="118" rx="14" fill="none" stroke="#FFC800" stroke-width="3" stroke-dasharray="14 10"/>
-<text x="822.0" y="1206.1" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="30.400000000000002" letter-spacing="4" fill="#FFC800" text-anchor="middle" >LOGO</text>
-<text x="822.0" y="1245.04" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="600" font-size="22.8" letter-spacing="2" fill="#F5F5F7" text-anchor="middle" >KIMURA ACADEMY ASD</text>
+<text x="872.0" y="1156.2974683544303" font-family="DM Sans, Arial Narrow, sans-serif" font-weight="500" font-size="20.900000000000002" letter-spacing="0" fill="#A3A3B0" text-anchor="middle" >presso</text>
+<rect x="772.0" y="1168.3" width="200.0" height="92.4" rx="14" fill="none" stroke="#FFC800" stroke-width="3" stroke-dasharray="14 10"/><text x="872.0" y="1211.7278481012656" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="40.65822784810127" letter-spacing="4" fill="#FFC800" text-anchor="middle" >LOGO</text><text x="872.0" y="1240.373417721519" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="600" font-size="18.803418803418804" letter-spacing="1" fill="#F5F5F7" text-anchor="middle" >ICON PALESTRE</text>
 </svg>

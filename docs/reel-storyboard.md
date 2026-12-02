@@ -28,7 +28,7 @@ Formato 9:16, **25 secondi**, riprese con il telefono in sala (luce naturale, te
 Hashtag di partenza (pochi): #muaythai #muaythaiitalia #sassari #principianti. Aggiungi quelli della Kimura.
 
 ## Come completare la grafica
-- Nei file in `brand/` orario (17:30 – 18:30) e sede (Palestra Icon, Sassari) ci sono già. Il logo Blaze c'è già. Restano i segnaposto gialli per i due numeri di telefono (il tuo e quello di Giampaolo) e il riquadro tratteggiato del logo Kimura: aggiungi tu il logo (in Affinity o in Canva) e scrivi i numeri. Se vuoi, aggiungi via e numero civico sotto la sede.
+- Nei file in `brand/` orario (17:30 – 18:30) e sede (Palestra Icon, Sassari) ci sono già. Il logo Blaze c'è già. Restano i segnaposto gialli per i due numeri di telefono (il tuo e quello di Giampaolo) e due riquadri tratteggiati per i loghi: Kimura (in alto a destra) e Icon (in basso a destra). Aggiungili in Affinity o in Canva, dopo il via libera di Giampaolo e di Icon, e scrivi i numeri. Se vuoi, aggiungi via e numero civico sotto la sede.
 - **SVG:** si aprono in Affinity (vettoriali, testi modificabili: installa prima Barlow Condensed e DM Sans). **PNG:** anteprime, per vedere il risultato.
 - **Storia 1080×1920:** lascia libere le fasce in alto (circa 250 px) e in basso (circa 300 px), dove Instagram mette i suoi controlli.
 - La formula "Claudio Sanna" è nella grafica: cambiala se preferisci un altro nome.
