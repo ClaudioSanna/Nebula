@@ -40,27 +40,19 @@ Sobrio, curioso, diretto. Spiega e non urla. Niente nomi enfatici né metafore d
 
 ## 5. Colori, font, segno
 
-**Colori dell'app e delle grafiche**
+**Palette Blaze (app, grafiche, pagina sponsor, logo nei progetti)**
 
 | Uso | Esadecimale | RGB |
 |---|---|---|
+| **Blu** | `#0063A8` | 0, 99, 168 |
+| **Giallo** | `#FFC800` | 255, 200, 0 |
 | Sfondo nero | `#0B0B10` | 11, 11, 16 |
 | Superfici | `#16161D` | 22, 22, 29 |
 | Linee | `#2A2A35` | 42, 42, 53 |
-| **Giallo** (accento) | `#FFC800` | 255, 200, 0 |
-| **Blu** | `#1F6BFF` | 31, 107, 255 |
-| Blu chiaro (testi su nero) | `#5C8FFF` | 92, 143, 255 |
 | Testo | `#F5F5F7` | 245, 245, 247 |
 | Testo attenuato | `#A3A3B0` | 163, 163, 176 |
 
-**Colori del logo originale** (letti dal file `brand/logo-blaze.svg`)
-
-| Uso | Esadecimale | RGB |
-|---|---|---|
-| Blu del logo | `#0063A8` | 0, 99, 168 |
-| Giallo del logo | `#FFE700` | 255, 231, 0 |
-
-Il giallo e il blu del logo non coincidono con quelli dell'app (giallo `#FFC800`, blu `#1F6BFF`). L'**icona dell'app** usa il blu del logo (`#0063A8`) con il giallo dell'app (`#FFC800`). Decidi se allineare tutto ai colori del logo.
+Il blu è quello del logo originale. Il giallo è quello scelto per l'app: il file originale del logo usa un giallo più chiaro (`#FFE700`, RGB 255, 231, 0), che nei progetti non si usa. Il blu `#0063A8` è scuro: va bene per riempimenti, titoli grandi e testi bianchi sopra; per testi piccoli su nero non basta.
 
 **Font:** Barlow Condensed (titoli) e DM Sans (testo), entrambi gratuiti su Google Fonts: installali per aprire gli SVG in Affinity.
 
@@ -68,7 +60,7 @@ Il giallo e il blu del logo non coincidono con quelli dell'app (giallo `#FFC800`
 - `brand/logo-blaze.svg`: logo completo (fiamma, scudo con BLAZE, MUAY THAI), come l'hai caricato.
 - `brand/pittogramma-blaze.svg`: solo il pittogramma (fiamma blu con cresta gialla), sfondo trasparente.
 - L'icona dell'app (`app/icons/`) usa solo il pittogramma, su fondo nero.
-- Locandina, post e storia in `brand/`, la pagina sponsor, l'app e l'artefatto mostrano il logo con i **colori dell'app** (blu `#1F6BFF`, giallo `#FFC800`). I file originali del logo restano intatti, con i colori originali.
+- Locandina, post e storia in `brand/`, la pagina sponsor, l'app e l'artefatto mostrano il logo con la palette Blaze (blu `#0063A8`, giallo `#FFC800`), come l'icona dell'app. I file originali in `brand/` restano intatti, con il giallo originale.
 
 ## 6. Contenuti social: sempre gli stessi tre formati
 - **Origine in 20 secondi** (reel/storia): una parola, il suo significato, un gesto. 12 spunti pronti sotto.
