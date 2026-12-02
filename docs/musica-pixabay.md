@@ -1,4 +1,4 @@
-# Musica per il tempo (Pixabay)
+# Musica per il ritmo (Pixabay)
 
 L'idea: usare nell'app tracce musicali a un BPM adatto ai round, al posto o insieme al metronomo, senza problemi di diritti.
 
