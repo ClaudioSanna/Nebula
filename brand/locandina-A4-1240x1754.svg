@@ -56,10 +56,27 @@
 </g>
 <text x="1042.8190348525468" y="128.5" font-family="DM Sans, Arial Narrow, sans-serif" font-weight="500" font-size="25.3" letter-spacing="0" fill="#A3A3B0" text-anchor="middle" >ospitato da</text>
 <rect x="935.6" y="144.5" width="214.4" height="165.0" rx="14" fill="none" stroke="#FFC800" stroke-width="3" stroke-dasharray="14 10"/><text x="1042.8190348525468" y="222.05" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="39.6" letter-spacing="4" fill="#FFC800" text-anchor="middle" >LOGO</text><text x="1042.8190348525468" y="273.20000000000005" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="600" font-size="14.688420547446464" letter-spacing="1" fill="#F5F5F7" text-anchor="middle" >KIMURA ACADEMY ASD</text>
+<g transform="translate(690 480) scale(1.0)" opacity="1"><path d="M330,400 C190,420 70,350 24,236" fill="none" stroke="#FFC800" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 15" opacity=".9"/>
+<path d="M210,350 C120,345 50,300 14,222" fill="none" stroke="#FFC800" stroke-width="11" stroke-linecap="round"/>
+<path d="M350,188 L425,222 L488,176" fill="none" stroke="#0063A8" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="492" cy="171" r="22" fill="#FFC800"/>
+<path d="M300,305 L314,415 L290,498" fill="none" stroke="#0063A8" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M292,506 L352,512" fill="none" stroke="#0063A8" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M290,300 L188,250" fill="none" stroke="#0063A8" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M188,250 L66,198" fill="none" stroke="#0063A8" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60,196 L24,178" fill="none" stroke="#0063A8" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M150,234 L100,214" fill="none" stroke="#FFC800" stroke-width="42" stroke-linecap="butt" stroke-linejoin="round"/>
+<path d="M316,160 L392,192 L340,312 L262,296 Z" fill="#0063A8"/>
+<path d="M262,282 L346,300 L336,356 L292,342 L232,322 Z" fill="#FFC800"/>
+<path d="M358,174 L374,140" fill="none" stroke="#0063A8" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="386" cy="112" r="34" fill="#0063A8"/>
+<path d="M356,96 A34 34 0 0 1 419,92" fill="none" stroke="#FFC800" stroke-width="13" stroke-linecap="butt"/>
+<path d="M346,196 L338,258 L318,176" fill="none" stroke="#0063A8" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="316" cy="168" r="26" fill="#FFC800"/></g>
 <text x="90" y="440" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="600" font-size="40" letter-spacing="8.8" fill="#FFC800" text-anchor="start" >MUAY THAI PER CHI INIZIA</text>
-<text x="90" y="665" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="210" letter-spacing="2" fill="#F5F5F7" text-anchor="start" >ORIGINE.</text>
-<text x="90" y="843" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="210" letter-spacing="2" fill="#FFC800" text-anchor="start" >PRINCIPIO.</text>
-<text x="90" y="1021" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="210" letter-spacing="2" fill="#0063A8" text-anchor="start" >RITMO.</text>
+<text x="90" y="620" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="150" letter-spacing="2" fill="#F5F5F7" text-anchor="start" >ORIGINE.</text>
+<text x="90" y="760" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="150" letter-spacing="2" fill="#FFC800" text-anchor="start" >PRINCIPIO.</text>
+<text x="90" y="900" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="150" letter-spacing="2" fill="#0063A8" text-anchor="start" >RITMO.</text>
 <text x="90" y="1100" font-family="DM Sans, Arial Narrow, sans-serif" font-weight="400" font-size="44" letter-spacing="0" fill="#C9C9D1" text-anchor="start" >Ogni gesto: da dove viene, perché funziona,</text>
 <text x="90" y="1156.32" font-family="DM Sans, Arial Narrow, sans-serif" font-weight="400" font-size="44" letter-spacing="0" fill="#C9C9D1" text-anchor="start" >a che ritmo si allena.</text>
 <rect x="90" y="1235" width="1060" height="185" rx="20" fill="#16161D" stroke="#2A2A35" stroke-width="2"/>
