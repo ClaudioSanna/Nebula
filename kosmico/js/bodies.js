@@ -8,7 +8,7 @@ import * as A from './astro.js';
 const ONE = THREE.OneFactor, ONEMINUS = THREE.OneMinusSrcAlphaFactor;
 
 function matRaw(vs, fs, uniforms, blend = 'premult', extra = {}) {
-  const m = new THREE.RawShaderMaterial({
+  const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3,
     vertexShader: vs, fragmentShader: fs, uniforms,
     transparent: true, depthTest: true, depthWrite: false, side: THREE.DoubleSide,
     ...extra,
@@ -204,7 +204,7 @@ export class BodyRenderer {
     scene.add(this.markers);
 
     // fasce
-    const specs = { main: [28000, 3, 0x5, [0.78, 0.7, 0.58], 0.55], kuiper: [26000, 7, 0x7, [0.6, 0.72, 0.85], 0.55], oort: [14000, 11, 0x9, [0.55, 0.62, 0.8], 0.35], trojan: [4000, 13, 0xb, [0.75, 0.68, 0.55], 0.7] };
+    const specs = { main: [28000, 3, 0x5, [0.78, 0.7, 0.58], 0.16], kuiper: [26000, 7, 0x7, [0.6, 0.72, 0.85], 0.22], oort: [14000, 11, 0x9, [0.55, 0.62, 0.8], 0.14], trojan: [4000, 13, 0xb, [0.75, 0.68, 0.55], 0.30] };
     for (const [k, [n, seed, , col, gain]] of Object.entries(specs)) {
       const b = new Belt(k, n, seed, col, gain);
       this.belts[k] = b; scene.add(b.mesh);
@@ -301,11 +301,11 @@ export class BodyRenderer {
         // rotazione corpo → vista: V·M dove V righe = right, up, back
         const M = b.rotM;
         const m3 = u.uRot.value;
-        const e = [0, 1, 2].map((j) => [0, 1, 2].map((i) => R[0] * 0 + 0));
         // colonne j di M (assi del corpo in equatoriale) trasformate in vista
         const col = (j) => [R[0] * M[0][j] + R[1] * M[1][j] + R[2] * M[2][j], U[0] * M[0][j] + U[1] * M[1][j] + U[2] * M[2][j], Bk[0] * M[0][j] + Bk[1] * M[1][j] + Bk[2] * M[2][j]];
         const c0 = col(0), c1 = col(1), c2 = col(2);
         m3.set(c0[0], c1[0], c2[0], c0[1], c1[1], c2[1], c0[2], c1[2], c2[2]);
+        if (b.app.ring) { u.uRingIn.value = b.app.ring.in * b.k; u.uRingOut.value = b.app.ring.out * b.k; }
         u.uSunC.value.set(sunV[0], sunV[1], sunV[2]); u.uSunR.value = sun.drad;
         u.uParam.value.w = view.jd * 86400 - 2451545 * 86400;
         // texture
@@ -417,7 +417,7 @@ export class BodyRenderer {
       rec.aA.needsUpdate = rec.aB.needsUpdate = rec.aU.needsUpdate = true;
       rec.geo.instanceCount = k;
       const u = rec.uniforms;
-      u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]); u.uRes.value.set(view.width, view.height);
+      u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]); u.uRes.value.set(view.width * this.pix, view.height * this.pix);
       u.uNear.value = view.near; u.uWidth.value = (b.kind === 'moon' ? 1.1 : 1.35) * this.pix;
       const col = b.markerColor;
       const aOrb = (opts.orbitAlpha ?? 0.5) * (b.kind === 'moon' ? 0.8 : 1);

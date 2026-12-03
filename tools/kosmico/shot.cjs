@@ -62,7 +62,19 @@ const server = http.createServer((req, res) => {
       if (r !== undefined) logs.push(`[eval] ${typeof r === 'string' ? r : JSON.stringify(r)}`);
     } catch (e) { logs.push(`[eval-error] ${e.message.split('\n')[0]}`); }
   }
-  const n = +(args.shots || 1), every = +(args.every || 1000);
+  // serie di passi: --steps file.json  →  [{ "eval": "...", "out": "/percorso/foto.png", "wait": 1200 }, ...]
+  if (args.steps) {
+    const steps = JSON.parse(fs.readFileSync(args.steps, 'utf8'));
+    for (const st of steps) {
+      if (st.eval) {
+        try { const r = await page.evaluate(`(async()=>{ ${st.eval} })()`); if (r !== undefined) logs.push(`[eval ${st.out ? path.basename(st.out) : ''}] ${typeof r === 'string' ? r : JSON.stringify(r)}`); }
+        catch (e) { logs.push(`[eval-error] ${e.message.split('\n')[0]}`); }
+      }
+      await page.waitForTimeout(st.wait || 800);
+      if (st.out) { await page.screenshot({ path: st.out }); logs.push(`[shot] ${st.out}`); }
+    }
+  }
+  const n = args.steps ? 0 : +(args.shots || 1), every = +(args.every || 1000);
   for (let i = 0; i < n; i++) {
     await page.waitForTimeout(+(i === 0 ? (args.wait || 1500) : every));
     const out = n === 1 ? OUT : OUT.replace(/(\.\w+)$/, `-${i + 1}$1`);

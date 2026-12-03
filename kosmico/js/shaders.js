@@ -46,8 +46,7 @@ vec3 bvColor(float bv){
 `;
 
 // ------------------------------------------------------------------------------------------ stelle (passaggio A, parsec)
-export const STARS_VERT = /* glsl */ `#version 300 es
-${COMMON}
+export const STARS_VERT = /* glsl */ `${COMMON}
 in vec3 aPos;      // pc, eliocentrico equatoriale J2000
 in vec3 aVel;      // pc/anno
 in vec2 aAttr;     // magnitudine assoluta, indice di colore B-V
@@ -78,8 +77,7 @@ void main(){
   if (v.z >= -1e-6 || vis <= 0.0 || float(gl_VertexID) == uSkip){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
 }`;
-export const STARS_FRAG = /* glsl */ `#version 300 es
-${COMMON}
+export const STARS_FRAG = /* glsl */ `${COMMON}
 in vec3 vCol; in float vAlpha; in float vBright;
 layout(location = 0) out vec4 outColor;
 void main(){
@@ -94,8 +92,7 @@ void main(){
 }`;
 
 // ------------------------------------------------------------------------------------------ punti generici (galassia, fasce)
-export const GALAXY_VERT = /* glsl */ `#version 300 es
-${COMMON}
+export const GALAXY_VERT = /* glsl */ `${COMMON}
 in vec4 aPos;      // x,y,z in pc (frame galattico centrato sul centro), w: raggio fisico in pc
 in vec4 aCol;      // rgb + luminosità
 uniform vec3 uCam;          // pc, nel frame galattico (centro galattico = origine)
@@ -125,8 +122,7 @@ void main(){
   if (v.z >= -1e-3 || vCol.r + vCol.g + vCol.b <= 1e-5){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
 }`;
-export const GALAXY_FRAG = /* glsl */ `#version 300 es
-${COMMON}
+export const GALAXY_FRAG = /* glsl */ `${COMMON}
 in vec4 vCol;
 layout(location = 0) out vec4 outColor;
 void main(){
@@ -137,8 +133,7 @@ void main(){
   outColor = vec4(vCol.rgb * f, 1.0);
 }`;
 // polvere: oscura senza sommare
-export const DUST_FRAG = /* glsl */ `#version 300 es
-${COMMON}
+export const DUST_FRAG = /* glsl */ `${COMMON}
 in vec4 vCol;
 layout(location = 0) out vec4 outColor;
 void main(){
@@ -151,16 +146,14 @@ void main(){
 }`;
 
 // ------------------------------------------------------------------------------------------ cielo di fondo: Via Lattea cotta
-export const SKY_VERT = /* glsl */ `#version 300 es
-in vec2 aCorner;
+export const SKY_VERT = /* glsl */ `in vec2 aCorner;
 uniform vec2 uProj;
 out vec3 vDir;
 void main(){
   gl_Position = vec4(aCorner, 0.9999, 1.0);
   vDir = vec3(aCorner / uProj, -1.0);
 }`;
-export const SKY_FRAG = /* glsl */ `#version 300 es
-${COMMON}
+export const SKY_FRAG = /* glsl */ `${COMMON}
 in vec3 vDir;
 uniform mat3 uViewInv;       // vista → galattico
 uniform sampler2D uSky;      // equirettangolare in coordinate galattiche (l,b)
@@ -177,8 +170,7 @@ void main(){
 }`;
 
 // ------------------------------------------------------------------------------------------ linee e punti nel cielo (costellazioni)
-export const SKYLINE_VERT = /* glsl */ `#version 300 es
-${COMMON}
+export const SKYLINE_VERT = /* glsl */ `${COMMON}
 in vec3 aDir;       // direzione unitaria equatoriale
 uniform mat3 uView;
 uniform vec2 uProj;
@@ -187,15 +179,13 @@ void main(){
   if (v.z >= -1e-4){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
 }`;
-export const SKYLINE_FRAG = /* glsl */ `#version 300 es
-${COMMON}
+export const SKYLINE_FRAG = /* glsl */ `${COMMON}
 uniform vec4 uColor;
 layout(location = 0) out vec4 outColor;
 void main(){ outColor = vec4(uColor.rgb * uColor.a, 1.0); }`;
 
 // ------------------------------------------------------------------------------------------ corpi sferici (passaggio B)
-export const BODY_VERT = /* glsl */ `#version 300 es
-${COMMON}
+export const BODY_VERT = /* glsl */ `${COMMON}
 in vec2 aCorner;
 uniform vec3 uC;          // centro, spazio vista, km
 uniform float uExtR;      // raggio massimo da coprire (atmosfera, anelli)
@@ -221,8 +211,7 @@ void main(){
   }
 }`;
 
-export const BODY_FRAG = /* glsl */ `#version 300 es
-${COMMON}
+export const BODY_FRAG = /* glsl */ `${COMMON}
 in vec3 vP;
 layout(location = 0) out vec4 outColor;
 
@@ -399,21 +388,27 @@ void main(){
       albedo = tc * (0.88 + 0.22 * g + 0.10 * g2) * limb * (1.0 - spots);
       emissive = uStarL;
     } else if (uKind == 4){
-      vec3 dayC = pow(texSample(uTex, nB), vec3(2.2));
-      // la mappa è ipsometrica: l'oceano è il blu dominante
-      float oceanM = smoothstep(0.02, 0.10, dayC.b - max(dayC.r, dayC.g) * 0.95);
-      vec3 ocean = mix(vec3(0.004, 0.018, 0.075), vec3(0.01, 0.07, 0.22), clamp(dayC.b * 1.6, 0.0, 1.0));
+      // mappa dati: R terraferma, G quota/aridità, B profondità del mare
+      vec3 dm = texSample(uTex, nB);
+      float landM = smoothstep(0.30, 0.62, dm.r);
+      float ar = dm.g;
       float lat = abs(nB.z);
-      float land = 1.0 - oceanM;
-      float v = fbm(nB * 90.0);
-      vec3 landC = mix(vec3(0.09, 0.16, 0.04), vec3(0.32, 0.25, 0.12), smoothstep(0.30, 0.70, v + (1.0 - lat) * 0.10));
-      landC = mix(landC, vec3(0.50, 0.42, 0.24), smoothstep(0.52, 0.30, lat) * smoothstep(0.5, 0.7, v) * 0.7);
-      landC = mix(landC, vec3(0.85, 0.88, 0.92), smoothstep(0.78, 0.9, lat + (v - 0.5) * 0.12));
-      albedo = mix(ocean, landC, land);
-      float ice = smoothstep(0.84, 0.93, lat + (vnoise(nB * 50.0) - 0.5) * 0.05);
-      albedo = mix(albedo, vec3(0.85, 0.9, 0.95), ice);
-      spec = oceanM > 0.5 && ice < 0.5 ? vec3(0.8, 0.9, 1.0) : vec3(0.0);
-      if (uHasTex > 0.5) { nightLights = 0.0; }
+      float v = fbm(nB * 70.0);
+      float v2 = fbm3(nB * 260.0);
+      vec3 ocean = mix(vec3(0.014, 0.085, 0.22), vec3(0.003, 0.018, 0.07), clamp(dm.b * 2.4, 0.0, 1.0));
+      vec3 lowC = mix(vec3(0.040, 0.095, 0.020), vec3(0.095, 0.165, 0.040), v);
+      vec3 midC = mix(vec3(0.17, 0.165, 0.055), vec3(0.29, 0.22, 0.10), v);
+      vec3 highC = mix(vec3(0.40, 0.31, 0.16), vec3(0.54, 0.44, 0.29), v);
+      vec3 landC = mix(lowC, midC, smoothstep(0.18, 0.55, ar));
+      landC = mix(landC, highC, smoothstep(0.55, 0.85, ar));
+      landC *= 0.85 + 0.3 * v2;
+      float snow = smoothstep(0.80, 0.90, lat + (v - 0.5) * 0.10);
+      snow = max(snow, smoothstep(0.72, 0.9, ar) * smoothstep(0.60, 0.78, lat));
+      landC = mix(landC, vec3(0.80, 0.84, 0.90), snow);
+      albedo = mix(ocean, landC, landM);
+      float ice = smoothstep(0.88, 0.95, lat + (vnoise(nB * 40.0) - 0.5) * 0.05);
+      albedo = mix(albedo, vec3(0.80, 0.86, 0.92), ice * (1.0 - landM));
+      spec = (landM < 0.5 && ice < 0.5) ? vec3(0.8, 0.9, 1.0) : vec3(0.0);
     } else if (uKind == 5){
       float sw = fbm(vec3(nB.xy * 5.0, nB.z * 10.0));
       float band = 0.5 + 0.5 * sin(nB.z * 12.0 + sw * 5.0);
@@ -505,8 +500,7 @@ void main(){
 }`;
 
 // ------------------------------------------------------------------------------------------ marcatori di punto
-export const MARK_VERT = /* glsl */ `#version 300 es
-${COMMON}
+export const MARK_VERT = /* glsl */ `${COMMON}
 in vec3 aPos;      // spazio vista
 in vec4 aCol;      // rgb + dimensione px
 in float aKind;
@@ -520,8 +514,7 @@ void main(){
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
   gl_PointSize = aCol.a * uPix;
 }`;
-export const MARK_FRAG = /* glsl */ `#version 300 es
-${COMMON}
+export const MARK_FRAG = /* glsl */ `${COMMON}
 in vec4 vCol; in float vKind;
 layout(location = 0) out vec4 outColor;
 void main(){
@@ -536,8 +529,7 @@ void main(){
 }`;
 
 // ------------------------------------------------------------------------------------------ linee larghe (orbite, traiettorie)
-export const LINE_VERT = /* glsl */ `#version 300 es
-${COMMON}
+export const LINE_VERT = /* glsl */ `${COMMON}
 in vec2 aCorner;         // x: 0..1 lungo il segmento, y: −1..1 trasversale
 in vec3 aA; in vec3 aB;  // estremi, spazio vista
 in vec2 aU;              // parametro di dissolvenza agli estremi
@@ -565,8 +557,7 @@ void main(){
   gl_Position = vec4(sp / (uRes * 0.5) * c.w, 0.0, c.w);
   vU = mix(ua, ub, aCorner.x); vSide = aCorner.y; vW = c.w;
 }`;
-export const LINE_FRAG = /* glsl */ `#version 300 es
-${COMMON}
+export const LINE_FRAG = /* glsl */ `${COMMON}
 in float vU; in float vSide; in float vW;
 uniform vec4 uColor;
 uniform float uWidth;
@@ -584,8 +575,7 @@ void main(){
 }`;
 
 // ------------------------------------------------------------------------------------------ punti nel sistema solare (fasce, nube di Oort)
-export const BELT_VERT = /* glsl */ `#version 300 es
-${COMMON}
+export const BELT_VERT = /* glsl */ `${COMMON}
 in vec4 aEl0;     // a (km), e, i, Ω  (rad)
 in vec4 aEl1;     // ω, M0 (rad), dimensione, tinta
 uniform vec3 uCamRel;        // posizione del Sole rispetto alla camera (vista, km)
@@ -631,8 +621,7 @@ void main(){
   if (v.z >= -1e-3){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
 }`;
-export const BELT_FRAG = /* glsl */ `#version 300 es
-${COMMON}
+export const BELT_FRAG = /* glsl */ `${COMMON}
 in vec4 vCol;
 layout(location = 0) out vec4 outColor;
 void main(){
@@ -644,8 +633,7 @@ void main(){
 }`;
 
 // ------------------------------------------------------------------------------------------ alone del Sole e delle stelle (sprite grande)
-export const GLOW_VERT = /* glsl */ `#version 300 es
-${COMMON}
+export const GLOW_VERT = /* glsl */ `${COMMON}
 in vec2 aCorner;
 uniform vec3 uC;
 uniform float uSize;       // raggio dell'alone in km
@@ -661,8 +649,7 @@ void main(){
   if (pv.z >= -1e-6){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   gl_Position = vec4(pv.xy * uProj, 0.0, -pv.z);
 }`;
-export const GLOW_FRAG = /* glsl */ `#version 300 es
-${COMMON}
+export const GLOW_FRAG = /* glsl */ `${COMMON}
 in vec2 vQ;
 uniform vec3 uColor;
 uniform float uIntensity;

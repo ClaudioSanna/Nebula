@@ -24,17 +24,17 @@ export class StarField {
     g.setAttribute('aPos', new THREE.InterleavedBufferAttribute(buf, 3, 0));
     g.setAttribute('aVel', new THREE.InterleavedBufferAttribute(buf, 3, 3));
     g.setAttribute('aAttr', new THREE.InterleavedBufferAttribute(buf, 2, 6));
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); // segnaposto
+    g.setAttribute('position', g.getAttribute('aPos')); // three.js limita il disegno al numero di vertici di "position"
     g.setDrawRange(0, data.count);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.uniforms = {
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
       uYears: { value: 0 }, uExposure: { value: 6.8 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uSkip: { value: -1 },
     };
-    const m = ADD(new THREE.RawShaderMaterial({ vertexShader: S.STARS_VERT, fragmentShader: S.STARS_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
+    const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.STARS_VERT, fragmentShader: S.STARS_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
     this.points = new THREE.Points(g, m);
     this.points.frustumCulled = false;
-    this.points.renderOrder = 2;
+    this.points.renderOrder = 3;
     scene.add(this.points);
     // sottoinsieme per le etichette e la selezione: stelle con nome o luminose
     this.named = [];
@@ -85,12 +85,12 @@ export class Constellations {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('aDir', new THREE.BufferAttribute(new Float32Array(dirs), 3));
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
+    g.setAttribute('position', g.getAttribute('aDir'));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.uniforms = { uLogFc: { value: 0 }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Vector4(0.45, 0.62, 0.95, 0.22) } };
-    const m = ADD(new THREE.RawShaderMaterial({ vertexShader: S.SKYLINE_VERT, fragmentShader: S.SKYLINE_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
+    const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.SKYLINE_VERT, fragmentShader: S.SKYLINE_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
     this.lines = new THREE.LineSegments(g, m);
-    this.lines.frustumCulled = false; this.lines.renderOrder = 3;
+    this.lines.frustumCulled = false; this.lines.renderOrder = 4;
     this.lines.visible = false;
     scene.add(this.lines);
   }
