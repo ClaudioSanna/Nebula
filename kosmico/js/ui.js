@@ -463,7 +463,7 @@ export class UI {
     const app = this.app;
     app.orbitIds.clear(); if (obj.parent) app.orbitIds.add(obj.id);
     this._refreshChip(true);
-    $('#chip').hidden = false;
+    $('#chip').hidden = this.sheetState !== 'closed';
     if (this.sheetState !== 'closed') this.renderSheet();
   }
   clearSel() { this.sel = null; this.selEnt = null; this.app.orbitIds.clear(); $('#chip').hidden = true; if (this.sheetState === 'peek') this.closeSheet(); }
@@ -530,15 +530,25 @@ export class UI {
     this.sheetState = state;
     $('#sheet').dataset.state = state;
     this.hud.classList.toggle('sheet-open', state !== 'closed' && window.innerWidth >= 900);
-    this._updateSheetShift();
+    $('#chip').hidden = state !== 'closed' || !this.sel;       // con la scheda aperta il cartiglio non serve
+    this._updateSheetShift(true);
   }
-  _updateSheetShift() {
-    // sul telefono, con la scheda aperta a metà, il bersaglio sale nella parte visibile
-    const wide = window.innerWidth >= 900;
-    let sy = 0, sx = 0;
-    if (this.sheetState === 'half' && !wide) sy = -0.26;
-    else if (this.sheetState === 'peek' && !wide) sy = -0.1;
-    else if (this.sheetState !== 'closed' && wide) sx = -0.13;
+  _updateSheetShift(force) {
+    // con la scheda aperta il bersaglio si sposta al centro della parte di schermo che resta libera
+    const wide = window.innerWidth >= 900, st = this.sheetState;
+    const key = `${st}|${window.innerWidth}x${window.innerHeight}`;
+    if (!force && key === this._shiftKey) return;
+    this._shiftKey = key;
+    let sx = 0, sy = 0;
+    if (st !== 'closed') {
+      const sheet = $('#sheet'), W = window.innerWidth, H = window.innerHeight;
+      if (wide) sx = Math.min(0.3, ((sheet.offsetWidth + 14) / 2) / W);
+      else {
+        const sh = sheet.offsetHeight;
+        const top = H - sh + (st === 'half' ? sh * 0.46 : st === 'peek' ? sh - 210 : 0);
+        sy = Math.max(0, 0.5 - top / (2 * H));
+      }
+    }
     this.nav.shiftT = [sx, sy];
   }
   async openSheet() {

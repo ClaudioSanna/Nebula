@@ -31,12 +31,12 @@ const times = (x, refIt, refEn, sig = 2) => both((l) => {
 export function fmtDuration(days, lang) {
   const it = lang === 'it';
   const a = Math.abs(days);
-  if (a < 1 / 24) return `${num(days * 1440, 3, lang)} ${it ? 'minuti' : 'minutes'}`;
-  if (a < 2) return `${num(days * 24, 3, lang)} ${it ? 'ore' : 'hours'}`;
-  if (a < 200) return `${num(days, 3, lang)} ${it ? 'giorni' : 'days'}`;
-  const y = days / 365.25;
-  if (a < 365.25 * 2000) return `${num(y, 3, lang)} ${it ? 'anni' : 'years'}`;
-  return `${num(y, 3, lang)} ${it ? 'anni' : 'years'}`;
+  // unità con singolare e plurale: «1 anno», «2 anni»
+  const u = (v, one, many) => { const t = num(v, 3, lang); return `${t} ${Math.abs(+String(t).replace(',', '.')) === 1 ? one : many}`; };
+  if (a < 1 / 24) return u(days * 1440, it ? 'minuto' : 'minute', it ? 'minuti' : 'minutes');
+  if (a < 2) return u(days * 24, it ? 'ora' : 'hour', it ? 'ore' : 'hours');
+  if (a < 200) return u(days, it ? 'giorno' : 'day', it ? 'giorni' : 'days');
+  return u(days / 365.25, it ? 'anno' : 'year', it ? 'anni' : 'years');
 }
 export function fmtSeconds(s, lang) {
   const it = lang === 'it';
@@ -77,7 +77,7 @@ export function autoCard(app, ent, obj) {
 function bodyCard(app, ent, b) {
   const w = app.world;
   const s = b.spec;
-  const R = b.R;
+  const R = s.Rm || b.R;                       // raggio medio (per i pianeti il raggio usato per disegnarli è quello equatoriale)
   const card = { kind: b.kind, title: b.name, facts: [], numbers: [], data: [], sources: [] };
   const par = b.parent && b.parent.kind !== 'star' ? b.parent : null;
   card.subtitle = par ? both((l) => `${KIND[b.kind][l]} ${l === 'it' ? 'di' : 'of'} ${par.name[l]}`) : KIND[b.kind];
@@ -86,7 +86,7 @@ function bodyCard(app, ent, b) {
   const gsurf = b.gm > 0 && R > 0 ? b.gm * 1e3 / (R * R) : 0;                 // m/s² (GM in km³/s², R in km → km/s² → ×1000)
   // distanza dal Sole in questo istante
   const rSun = Math.hypot(...b.tpos);
-  if (R > 0) card.facts.push({ v: both((l) => `${num(R, 3, l)} km`), l: L('Raggio medio', 'Mean radius'), c: times(R / REARTH, 'la Terra', 'Earth') });
+  if (R > 0) card.facts.push({ v: both((l) => `${num(R, R >= 1000 ? 4 : 3, l)} km`), l: L('Raggio medio', 'Mean radius'), c: times(R / REARTH, 'la Terra', 'Earth') });
   if (mass > 0) card.facts.push({ v: both((l) => `${num(mass, 3, l)} kg`), l: L('Massa', 'Mass'), c: times(mass / MEARTH, 'la Terra', 'Earth', mass / MEARTH < 0.01 ? 2 : 3) });
   if (gsurf > 0) card.facts.push({ v: both((l) => `${num(gsurf, 3, l)} m/s²`), l: L('Gravità in superficie', 'Surface gravity'), c: times(gsurf / 9.80665, 'la Terra', 'Earth') });
   // orbita

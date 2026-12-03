@@ -24,16 +24,26 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const W = +(args.w || 412), H = +(args.h || 915), DPR = +(args.dpr || 1);
 const OUT = args.out || '/tmp/kosmico-shot.png';
-const ROOT = path.resolve(__dirname, '..', '..', 'kosmico');
+const ROOT = args.root ? path.resolve(args.root) : path.resolve(__dirname, '..', '..', 'kosmico');
+// --wrap: serve page.html dentro lo scheletro dell'Artifact (senza <head> proprio) e con una CSP simile a quella del visualizzatore
+const SKELETON = (inner) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>${inner}</body></html>`;
+const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' data: blob:; worker-src 'self' blob:";
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css',
   '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.bin': 'application/octet-stream' };
 
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p.endsWith('/')) p += 'index.html';
-  const f = path.join(ROOT, p);
-  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('nf'); return; }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+  if (args.wrap && p === '/index.html') {
+    res.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP });
+    res.end(SKELETON(fs.readFileSync(path.join(ROOT, 'page.html'), 'utf8'))); return;
+  }
+  let f = path.join(ROOT, p);
+  if (args.wrap && !fs.existsSync(f)) f = path.join(path.resolve(__dirname, '..', '..', 'kosmico'), p);
+  if (!f.startsWith(ROOT) && !(args.wrap && f.startsWith(path.resolve(__dirname, '..', '..', 'kosmico'))) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('nf'); return; }
+  const hdr = { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' };
+  if (args.wrap) hdr['Content-Security-Policy'] = CSP;
+  res.writeHead(200, hdr);
   fs.createReadStream(f).pipe(res);
 });
 
@@ -53,7 +63,15 @@ const server = http.createServer((req, res) => {
   const url = `http://127.0.0.1:${port}/${args.path || 'index.html'}`;
   try {
     await page.goto(url, { waitUntil: 'load', timeout: 60000 });
-    await page.waitForFunction(args.ready || 'window.__k && window.__k.ready', null, { timeout: +(args.timeout || 90000) });
+    if (args.wrap) {
+      const t0 = Date.now();
+      for (;;) {
+        const ok = await page.evaluate(() => !!(window.__k && window.__k.ready)).catch(() => false);
+        if (ok) break;
+        if (Date.now() - t0 > +(args.timeout || 90000)) throw new Error('timeout in attesa di __k.ready');
+        await page.waitForTimeout(400);
+      }
+    } else await page.waitForFunction(args.ready || 'window.__k && window.__k.ready', null, { timeout: +(args.timeout || 90000) });
   } catch (e) {
     logs.push(`[harness] attesa fallita: ${e.message.split('\n')[0]}`);
   }

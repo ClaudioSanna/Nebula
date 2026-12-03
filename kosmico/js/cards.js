@@ -5,7 +5,8 @@ import { t, tr, getLang } from './i18n.js';
 import { el } from './util.js';
 import { autoCard } from './cardsauto.js';
 
-const GROUPS = { solar: './cards/solar.js', stars: './cards/stars.js', deep: './cards/deep.js', galaxy: './cards/galaxy.js' };
+// importazioni con percorso scritto per intero: così il pacchettatore le riconosce e ne fa pezzi a parte
+const GROUPS = { solar: () => import('./cards/solar.js'), stars: () => import('./cards/stars.js'), deep: () => import('./cards/deep.js'), galaxy: () => import('./cards/galaxy.js') };
 const loaded = {};
 
 // quale gruppo contiene la scheda dell'entità
@@ -20,7 +21,7 @@ function groupOf(ent, obj) {
 async function loadGroup(g) {
   if (loaded[g]) return loaded[g];
   try {
-    const m = await import(GROUPS[g]);
+    const m = await GROUPS[g]();
     loaded[g] = m.default || m.CARDS || {};
   } catch (e) { loaded[g] = {}; }
   return loaded[g];

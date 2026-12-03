@@ -7,8 +7,18 @@ import * as A from './astro.js';
 const ADD = (m) => { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; return m; };
 
 export async function loadStarData(base = './data/') {
+  // nella versione per l'Artifact i file .bin non sono ammessi: lo stesso catalogo viaggia come testo base64
+  const readBin = async () => {
+    if (typeof __KOSMICO_B64__ !== 'undefined') {
+      const t = (await fetch(base + 'stars.b64.txt').then((r) => r.text())).trim();
+      const bs = atob(t), u = new Uint8Array(bs.length);
+      for (let i = 0; i < bs.length; i++) u[i] = bs.charCodeAt(i);
+      return u.buffer;
+    }
+    return fetch(base + 'stars.bin').then((r) => r.arrayBuffer());
+  };
   const [bin, names, meta] = await Promise.all([
-    fetch(base + 'stars.bin').then((r) => r.arrayBuffer()),
+    readBin(),
     fetch(base + 'stars-names.json').then((r) => r.json()),
     fetch(base + 'stars.meta.json').then((r) => r.json()),
   ]);
