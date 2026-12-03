@@ -1,0 +1,26 @@
+{
+ "jupiter": {
+  "artist": "NASA/JPL/Space Science Institute",
+  "bytes": 441285,
+  "credit": "http://photojournal.jpl.nasa.gov/catalog/PIA07782 (image link)",
+  "height": 1801,
+  "license": "Public domain",
+  "licenseUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Jupiter_Cylindrical_Map_-_Dec_2000_PIA07782.jpg",
+  "savedAs": "jupiter.jpg",
+  "title": "File:Jupiter Cylindrical Map - Dec 2000 PIA07782.jpg",
+  "width": 3601
+ },
+ "moon": {
+  "artist": "Naval Research Laboratory from Clementine data",
+  "bytes": 923595,
+  "credit": "Quelle: http://solarviews.com/raw/moon/moonmap.tif",
+  "height": 720,
+  "license": "Public domain",
+  "licenseUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Moonmap_from_clementine_data.png",
+  "savedAs": "moon.png",
+  "title": "File:Moonmap from clementine data.png",
+  "width": 1440
+ }
+}
