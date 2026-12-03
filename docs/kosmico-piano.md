@@ -1,7 +1,7 @@
 # Kosmico · piano di progetto
 
 > Mappa viva della Via Lattea, dalla galassia intera fino a una singola luna, con una scheda per ogni corpo celeste.
-> **Stato:** piano costruito dalle tue 32 risposte del 3 dicembre 2026. Si parte quando dai il via.
+> **Stato:** piano costruito dalle tue 32 risposte del 3 dicembre 2026 e confermato in sette passi (elenco dei corpi, decisioni, firma, logo, punto di partenza, link). Si parte quando dai il via.
 
 ## In breve
 - **Cos'è:** una web app in 3D, con una vista "tavola" dall'alto, che parte da Sassari, si allontana fino alla galassia intera e scende fino a una luna con un unico zoom continuo. Tutto si muove con i periodi veri e alle date reali.
@@ -31,7 +31,7 @@
 | Orologio | Date reali e cursore nel tempo |
 | Tempo profondo | Origine e futuro |
 | Navigazione | Zoom continuo, alla "Potenze di dieci" |
-| Apertura | Da Sassari verso fuori; le volte dopo riprende da dove eri |
+| Apertura | Da Sassari verso fuori, partendo da Monte d'Accoddi; le volte dopo riprende da dove eri |
 | Struttura scheda | Origine · Principio · Ritmo |
 | Contenuti scheda | Etimologia e mito, numeri e confronti, storia della scoperta, pensiero e filosofia |
 | Analogie | Design e colore, animazione, musica e ritmo, Muay Thai e corpo |
@@ -55,7 +55,7 @@
 ## 2. Come si usa
 
 ### 2.1 L'apertura: Potenze di dieci da Sassari
-La prima volta la camera parte da Sassari sul globo e si allontana di dieci in dieci: la Sardegna, la Terra, l'orbita della Luna, i pianeti interni, il Sistema Solare, la nube di Oort, le stelle vicine, il braccio di Orione, la Via Lattea intera, fino alle Nubi di Magellano e ad Andromeda. A ogni salto una riga dice la scala ("10⁶ km: l'orbita della Luna"). Un tocco ferma il volo, "Salta" porta subito alla galassia. Dalla seconda volta si riparte dall'ultimo punto e dall'ultima data.
+La prima volta la camera parte da Monte d'Accoddi, l'altare preistorico a una decina di chilometri da Sassari, e si allontana di dieci in dieci: la Sardegna, la Terra, l'orbita della Luna, i pianeti interni, il Sistema Solare, la nube di Oort, le stelle vicine, il braccio di Orione, la Via Lattea intera, fino alle Nubi di Magellano e ad Andromeda. A ogni salto una riga dice la scala ("10⁶ km: l'orbita della Luna"). Un tocco ferma il volo, "Salta" porta subito alla galassia. Dalla seconda volta si riparte dall'ultimo punto e dall'ultima data.
 
 Omaggio dichiarato a *Powers of Ten* di Charles e Ray Eames (1977).
 
@@ -291,7 +291,7 @@ A ogni tappa aggiorno anche l'anteprima Artifact: se vuoi la guardi, altrimenti 
 1. Approvare le richieste di accesso alla rete quando arrivano.
 2. Alla fine, provare sul Galaxy (Chrome o Samsung Internet) e sul computer, scegliere l'identità grafica e segnalarmi le correzioni.
 3. Unire il branch (merge) per pubblicare su GitHub Pages, come per l'app Blaze.
-4. Se vuoi, ridisegnare in Affinity logo e icona di Kosmico: ti preparo una proposta e i file SVG.
+4. Disegnare in Affinity logo e icona di Kosmico e mandarmi i file SVG o PNG; fino ad allora c'è un segnaposto.
 
 ## 11. Rischi e limiti, detti chiaramente
 - **Il volume di scrittura.** Circa 320 schede complete in due lingue sono oltre 200.000 parole, come tre o quattro libri. È la parte più lunga e quella che chiede più verifiche: servirà più di una sessione di lavoro. Il lavoro resta salvato sul branch a ogni passo.
@@ -301,7 +301,7 @@ A ogni tappa aggiorno anche l'anteprima Artifact: se vuoi la guardi, altrimenti 
 - **Il cielo da un altro mondo** è la funzione più complessa; il paesaggio è una ricostruzione semplificata.
 - **Telefono.** La qualità Cinema può scaldare e consumare batteria: il cursore e il render perfetto servono proprio a questo.
 
-## 12. Decisioni prese da me (cambiale quando vuoi)
+## 12. Decisioni prese da me (confermate)
 - **Rigore:** ogni dato con fonte; etimologie marcate certa, probabile o discussa.
 - **Scheda completa:** dal basso sul telefono, a destra sul computer.
 - **Partenza dei visitatori:** Sassari, con un tasto "Parti da dove sei" che usa la loro posizione solo se la autorizzano.
@@ -310,8 +310,11 @@ A ogni tappa aggiorno anche l'anteprima Artifact: se vuoi la guardi, altrimenti 
 - **Analogie:** al massimo una o due per scheda, solo quando nascono da sole.
 - **Nessun tracciamento** dei visitatori.
 
-## 13. Domande ancora aperte (rispondi ora o alla fine)
-1. Nella versione pubblica vuoi una firma con il tuo nome, o resta senza firma?
-2. Logo e icona: li disegni tu in Affinity o propongo io un pittogramma per ciascuna delle tre identità?
-3. A Sassari, da che punto parte il volo: il centro città o un luogo preciso che ha un significato per te?
-4. Vuoi un collegamento a un tuo profilo (Instagram, sito) nella versione pubblica?
+## 13. Risposte agli ultimi passi (3 dicembre 2026)
+1. **Elenco dei corpi celesti (§4):** confermato così com'è. Si cambia in qualsiasi momento con "togli X" o "aggiungi Y".
+2. **Decisioni del §12:** confermate tutte e sette.
+3. **Firma:** solo nella pagina Crediti, come "Ideato da Claudio Sanna" (in inglese "Created by Claudio Sanna"). Nessuna firma sui file esportati.
+4. **Logo e icona:** li disegna Claudio in Affinity. Fino a quando arrivano i file SVG o PNG c'è un segnaposto semplice (una K in un cerchio). Le tre identità cambiano quindi solo colori e font: il segno è unico e suo.
+5. **Punto di partenza del volo:** Monte d'Accoddi, l'altare preistorico a gradoni (circa 4000-2000 a.C.) a una decina di chilometri da Sassari. Le coordinate esatte vanno verificate su una fonte prima di inserirle. Nella scheda del luogo, solo ciò che è documentato: nessuna ipotesi astronomica presentata come un fatto.
+6. **Collegamento a un profilo:** Instagram, `https://www.instagram.com/nebula_graphicdesigner`, nella pagina Crediti.
+7. **Via:** in attesa.
