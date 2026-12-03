@@ -1,0 +1,676 @@
+// Shader GLSL ES 3.00 di Kosmico.
+// Convenzioni:
+//  - spazio "vista": x destra, y alto, la camera guarda lungo −z; le posizioni arrivano già relative alla
+//    camera (calcolate in doppia precisione sulla CPU), quindi non servono matrici modello/vista;
+//  - uProj = (1/(aspect·tan(fov/2)), 1/tan(fov/2));
+//  - profondità logaritmica scritta a mano in gl_FragDepth: depth = log2(1+w)·uLogFc·0.5, con uLogFc = 2/log2(far+1).
+
+export const COMMON = /* glsl */ `
+precision highp float;
+precision highp int;
+uniform float uLogFc;
+float logDepth(float w){ return clamp(log2(1.0 + w) * uLogFc * 0.5, 0.0, 1.0); }
+const float PI = 3.14159265359;
+const float TAU = 6.28318530718;
+
+float hash11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float hash13(vec3 p3){ p3 = fract(p3 * .1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
+vec3 hash33(vec3 p3){ p3 = fract(p3 * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yxx) * p3.zyx); }
+float vnoise(vec3 x){
+  vec3 i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f);
+  return mix(mix(mix(hash13(i), hash13(i+vec3(1,0,0)), f.x), mix(hash13(i+vec3(0,1,0)), hash13(i+vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash13(i+vec3(0,0,1)), hash13(i+vec3(1,0,1)), f.x), mix(hash13(i+vec3(0,1,1)), hash13(i+vec3(1,1,1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++){ s += a * vnoise(p); p = p * 2.03 + vec3(17.1, 3.7, 9.2); a *= .5; } return s; }
+float fbm3(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 3; i++){ s += a * vnoise(p); p = p * 2.03 + vec3(17.1, 3.7, 9.2); a *= .5; } return s; }
+// colore di corpo nero approssimato (T in kelvin) → rgb lineare, normalizzato al massimo
+vec3 blackbody(float T){
+  T = clamp(T, 1000.0, 40000.0);
+  float t = T / 100.0, r, g, b;
+  if (t <= 66.0){ r = 1.0; g = clamp(0.39008157876 * log(t) - 0.63184144378, 0.0, 1.0); }
+  else { r = clamp(1.29293618606 * pow(t - 60.0, -0.1332047592), 0.0, 1.0); g = clamp(1.12989086089 * pow(t - 60.0, -0.0755148492), 0.0, 1.0); }
+  if (t >= 66.0) b = 1.0; else if (t <= 19.0) b = 0.0; else b = clamp(0.54320678911 * log(t - 10.0) - 1.19625408914, 0.0, 1.0);
+  return pow(vec3(r, g, b), vec3(2.2));
+}
+// indice di colore B−V → colore lineare (rampa a tratti, da O blu a M rossa)
+vec3 bvColor(float bv){
+  bv = clamp(bv, -0.4, 2.0);
+  vec3 c;
+  if (bv < 0.0)       c = mix(vec3(0.55, 0.70, 1.00), vec3(0.72, 0.82, 1.00), (bv + 0.4) / 0.4);
+  else if (bv < 0.4)  c = mix(vec3(0.72, 0.82, 1.00), vec3(1.00, 0.97, 0.92), bv / 0.4);
+  else if (bv < 0.8)  c = mix(vec3(1.00, 0.97, 0.92), vec3(1.00, 0.88, 0.62), (bv - 0.4) / 0.4);
+  else if (bv < 1.4)  c = mix(vec3(1.00, 0.88, 0.62), vec3(1.00, 0.66, 0.36), (bv - 0.8) / 0.6);
+  else                c = mix(vec3(1.00, 0.66, 0.36), vec3(1.00, 0.48, 0.24), (bv - 1.4) / 0.6);
+  return pow(c, vec3(2.2));
+}
+`;
+
+// ------------------------------------------------------------------------------------------ stelle (passaggio A, parsec)
+export const STARS_VERT = /* glsl */ `#version 300 es
+${COMMON}
+in vec3 aPos;      // pc, eliocentrico equatoriale J2000
+in vec3 aVel;      // pc/anno
+in vec2 aAttr;     // magnitudine assoluta, indice di colore B-V
+uniform vec3 uCam;          // pc
+uniform mat3 uView;         // mondo → vista
+uniform vec2 uProj;
+uniform float uYears;       // anni dal J2000
+uniform float uExposure;    // spostamento di magnitudine (più alto = più stelle)
+uniform float uPix;         // pixel ratio
+uniform float uMaxPoint;
+uniform float uFade;        // dissolvenza globale
+uniform float uSkip;        // indice di stella da non disegnare (-1 nessuna)
+out vec3 vCol;
+out float vAlpha;
+out float vBright;
+void main(){
+  vec3 p = aPos + aVel * uYears - uCam;
+  float r = max(length(p), 1e-5);
+  vec3 v = uView * p;
+  float m = aAttr.x + 5.0 * log2(r / 10.0) * 0.30103;    // magnitudine apparente
+  float x = pow(10.0, -0.4 * (m - uExposure));           // flusso relativo alla soglia
+  float vis = smoothstep(0.35, 1.0, x);
+  float sz = (1.0 + 1.9 * log2(1.0 + x)) * uPix;
+  vBright = min(x, 40.0);
+  vCol = bvColor(aAttr.y);
+  vAlpha = vis * uFade;
+  gl_PointSize = clamp(sz, 1.0, uMaxPoint);
+  if (v.z >= -1e-6 || vis <= 0.0 || float(gl_VertexID) == uSkip){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
+}`;
+export const STARS_FRAG = /* glsl */ `#version 300 es
+${COMMON}
+in vec3 vCol; in float vAlpha; in float vBright;
+layout(location = 0) out vec4 outColor;
+void main(){
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  float d = length(q);
+  if (d > 1.0) discard;
+  float core = exp(-d * d * 7.0);
+  float halo = pow(max(1.0 - d, 0.0), 2.5) * 0.35;
+  float inten = (core + halo) * vAlpha;
+  float boost = 0.55 + 0.9 * sqrt(vBright);
+  outColor = vec4(vCol * inten * boost, 1.0);
+}`;
+
+// ------------------------------------------------------------------------------------------ punti generici (galassia, fasce)
+export const GALAXY_VERT = /* glsl */ `#version 300 es
+${COMMON}
+in vec4 aPos;      // x,y,z in pc (frame galattico centrato sul centro), w: raggio fisico in pc
+in vec4 aCol;      // rgb + luminosità
+uniform vec3 uCam;          // pc, nel frame galattico (centro galattico = origine)
+uniform mat3 uView;         // frame galattico → vista
+uniform vec2 uProj;
+uniform float uHalfH;       // metà altezza dello schermo in pixel dispositivo
+uniform float uMinPx, uRefPx, uMaxPoint, uFade, uGain, uTime;  // uTime: Myr
+uniform vec3 uHideC;        // regione del Sole da attenuare (pc, frame galattico)
+uniform float uHideR;
+out vec4 vCol;
+void main(){
+  vec3 q = aPos.xyz;
+  // rotazione differenziale (curva piatta a 220 km/s)
+  float R = length(q.xy);
+  float om = 0.2250 / max(R, 400.0);          // rad/Myr  (220 km/s = 0,225 kpc/Myr)
+  float a = -om * uTime;                      // orario visto dal polo nord galattico
+  float c = cos(a), s = sin(a);
+  q.xy = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
+  vec3 p = q - uCam;
+  vec3 v = uView * p;
+  float r = max(length(p), 1.0);
+  float near = smoothstep(uHideR * 0.5, uHideR, length(q - uHideC));
+  float sz = clamp(2.0 * aPos.w / r * uProj.y * uHalfH, uMinPx, uMaxPoint);
+  float k = uRefPx / max(sz, uRefPx);          // conserva il flusso: gli sprite grandi sono più tenui
+  vCol = vec4(aCol.rgb * aCol.a * uGain * near * uFade * k * k, 1.0);
+  gl_PointSize = sz;
+  if (v.z >= -1e-3 || vCol.r + vCol.g + vCol.b <= 1e-5){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
+}`;
+export const GALAXY_FRAG = /* glsl */ `#version 300 es
+${COMMON}
+in vec4 vCol;
+layout(location = 0) out vec4 outColor;
+void main(){
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  float d2 = dot(q, q);
+  if (d2 > 1.0) discard;
+  float f = exp(-d2 * 3.2);
+  outColor = vec4(vCol.rgb * f, 1.0);
+}`;
+// polvere: oscura senza sommare
+export const DUST_FRAG = /* glsl */ `#version 300 es
+${COMMON}
+in vec4 vCol;
+layout(location = 0) out vec4 outColor;
+void main(){
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  float d2 = dot(q, q);
+  if (d2 > 1.0) discard;
+  float f = exp(-d2 * 2.6);
+  float a = clamp(vCol.r * f, 0.0, 0.9);      // r = opacità
+  outColor = vec4(0.0, 0.0, 0.0, a);          // usato con blend (0, 1−a)
+}`;
+
+// ------------------------------------------------------------------------------------------ cielo di fondo: Via Lattea cotta
+export const SKY_VERT = /* glsl */ `#version 300 es
+in vec2 aCorner;
+uniform vec2 uProj;
+out vec3 vDir;
+void main(){
+  gl_Position = vec4(aCorner, 0.9999, 1.0);
+  vDir = vec3(aCorner / uProj, -1.0);
+}`;
+export const SKY_FRAG = /* glsl */ `#version 300 es
+${COMMON}
+in vec3 vDir;
+uniform mat3 uViewInv;       // vista → galattico
+uniform sampler2D uSky;      // equirettangolare in coordinate galattiche (l,b)
+uniform float uFade, uGain;
+uniform float uTint;
+layout(location = 0) out vec4 outColor;
+void main(){
+  vec3 d = normalize(uViewInv * normalize(vDir));      // direzione in coordinate galattiche
+  float l = atan(d.y, d.x);                            // −π..π, 0 verso il centro
+  float b = asin(clamp(d.z, -1.0, 1.0));
+  vec2 uv = vec2(0.5 - l / TAU, 0.5 + b / PI);         // l cresce verso sinistra (cielo visto da dentro)
+  vec3 c = texture(uSky, uv).rgb;
+  outColor = vec4(c * uGain * uFade, 1.0);
+}`;
+
+// ------------------------------------------------------------------------------------------ linee e punti nel cielo (costellazioni)
+export const SKYLINE_VERT = /* glsl */ `#version 300 es
+${COMMON}
+in vec3 aDir;       // direzione unitaria equatoriale
+uniform mat3 uView;
+uniform vec2 uProj;
+void main(){
+  vec3 v = uView * aDir;
+  if (v.z >= -1e-4){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
+}`;
+export const SKYLINE_FRAG = /* glsl */ `#version 300 es
+${COMMON}
+uniform vec4 uColor;
+layout(location = 0) out vec4 outColor;
+void main(){ outColor = vec4(uColor.rgb * uColor.a, 1.0); }`;
+
+// ------------------------------------------------------------------------------------------ corpi sferici (passaggio B)
+export const BODY_VERT = /* glsl */ `#version 300 es
+${COMMON}
+in vec2 aCorner;
+uniform vec3 uC;          // centro, spazio vista, km
+uniform float uExtR;      // raggio massimo da coprire (atmosfera, anelli)
+uniform vec2 uProj;
+out vec3 vP;
+void main(){
+  float d = length(uC);
+  float s = uExtR;
+  float cone = asin(clamp(s / d, 0.0, 1.0));
+  float axis = acos(clamp(-uC.z / d, -1.0, 1.0));
+  float maxAng = axis + atan(1.4143 * tan(min(cone, 1.4))) * 1.05;
+  if (d < s * 1.6 || maxAng > 1.40){
+    gl_Position = vec4(aCorner, 0.0, 1.0);
+    vP = vec3(aCorner / uProj, -1.0);
+  } else {
+    vec3 n = uC / d;
+    vec3 u = normalize(cross(n, abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 v = cross(n, u);
+    float k = s * d / sqrt(max(d * d - s * s, 1e-12)) * 1.03;
+    vec3 pv = uC + (aCorner.x * u + aCorner.y * v) * k;
+    gl_Position = vec4(pv.xy * uProj, 0.0, -pv.z);
+    vP = pv;
+  }
+}`;
+
+export const BODY_FRAG = /* glsl */ `#version 300 es
+${COMMON}
+in vec3 vP;
+layout(location = 0) out vec4 outColor;
+
+uniform vec3  uC;            // centro (vista)
+uniform float uR;            // raggio equatoriale
+uniform float uFlat;         // polare/equatoriale
+uniform mat3  uRot;          // corpo → vista
+uniform vec3  uSunC;         // centro del Sole (vista)
+uniform float uSunR;         // raggio del Sole
+uniform int   uKind;         // 0 texture, 1 roccia procedurale, 2 gigante gassoso, 3 stella, 4 Terra, 5 Venere, 6 gigante di ghiaccio, 7 nube densa arancio (Titano)
+uniform sampler2D uTex;
+uniform sampler2D uTex2;
+uniform float uHasTex;
+uniform vec3  uColA, uColB, uColC;
+uniform vec4  uParam;        // x: contrasto, y: densità crateri, z: seme, w: tempo (s)
+uniform vec3  uAtmCol;
+uniform vec3  uAtmH;         // x: altezza (frazione di R), y: intensità, z: diffusione
+uniform float uRingIn, uRingOut;
+uniform sampler2D uRingTex;
+uniform vec4  uOcc[4];       // occultatori: xyz centro (vista), w raggio (0 = vuoto)
+uniform float uStarT;        // temperatura (K) per kind 3
+uniform float uStarL;        // luminosità HDR per kind 3
+uniform float uOpacity;
+uniform float uClouds;       // 0..1
+
+float craters(vec3 p, float scale, float seed){
+  vec3 q = p * scale; vec3 i = floor(q), f = fract(q);
+  float h = 0.0;
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++){
+    vec3 g = vec3(float(x), float(y), float(z));
+    vec3 o = hash33(i + g + seed);
+    vec3 r = g + o * 0.8 + 0.1 - f;
+    float rad = 0.16 + 0.30 * hash13(i + g + seed + 7.7);
+    float t = length(r) / rad;
+    h += -smoothstep(1.0, 0.1, t) * 0.55 + exp(-pow((t - 1.05) * 5.0, 2.0)) * 0.32;
+  }
+  return h;
+}
+
+float eclipseVis(vec3 p){
+  // frazione di luce solare che arriva al punto p (spazio vista) tenendo conto degli occultatori
+  vec3 ls = uSunC - p; float ds = length(ls); ls /= ds;
+  float as = asin(clamp(uSunR / ds, 0.0, 1.0));
+  float vis = 1.0;
+  for (int i = 0; i < 4; i++){
+    vec4 o = uOcc[i];
+    if (o.w <= 0.0) continue;
+    vec3 lo = o.xyz - p; float dO = length(lo);
+    if (dO < o.w * 1.0001) { vis = 0.0; continue; }
+    lo /= dO;
+    float ao = asin(clamp(o.w / dO, 0.0, 1.0));
+    float sep = acos(clamp(dot(ls, lo), -1.0, 1.0));
+    if (dot(ls, lo) < 0.0) continue;
+    float cover = clamp((as + ao - sep) / (2.0 * min(as, ao)), 0.0, 1.0);
+    cover = cover * cover * (3.0 - 2.0 * cover);
+    float frac = (ao >= as) ? cover : cover * (ao * ao) / (as * as);
+    vis *= 1.0 - frac;
+  }
+  return vis;
+}
+
+vec3 uvOf(vec3 n, out vec3 uvc){
+  float lon = atan(n.y, n.x);
+  float lat = asin(clamp(n.z, -1.0, 1.0));
+  float u = lon / TAU + 0.5, v = lat / PI + 0.5;
+  uvc = vec3(u, v, 0.0);
+  return vec3(u, v, 0.0);
+}
+vec3 texSample(sampler2D t, vec3 n){
+  float lon = atan(n.y, n.x);
+  float lat = asin(clamp(n.z, -1.0, 1.0));
+  vec2 uv = vec2(lon / TAU + 0.5, lat / PI + 0.5);
+  vec2 uv2 = vec2(fract(lon / TAU + 1.0), uv.y);
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  vec2 dx2 = dFdx(uv2), dy2 = dFdy(uv2);
+  // evita la cucitura: usa le derivate della versione senza salto
+  vec2 ddx = (abs(dx.x) < abs(dx2.x)) ? dx : dx2, ddy = (abs(dy.x) < abs(dy2.x)) ? dy : dy2;
+  return textureGrad(t, uv, ddx, ddy).rgb;
+}
+
+void main(){
+  vec3 rd = normalize(vP);
+  vec3 oc = -uC;                                     // camera rispetto al centro (vista)
+  mat3 Rt = transpose(uRot);
+  vec3 o = Rt * oc, d = Rt * rd;                     // in assi del corpo
+  float sz = 1.0 / uFlat;
+  vec3 os = vec3(o.xy, o.z * sz), ds = vec3(d.xy, d.z * sz);   // sfera di raggio uR nello spazio scalato
+  float A = dot(ds, ds), B = dot(os, ds), Cc = dot(os, os) - uR * uR;
+  float disc = B * B - A * Cc;
+  float fw = max(fwidth(disc), 1e-12);
+  float cov = clamp(0.5 + disc / fw, 0.0, 1.0);
+  float discC = max(disc, 0.0);
+  float tHit = (-B - sqrt(discC)) / A;               // lungo rd (rd è unitario nello spazio vista, e Rt ortogonale)
+  // tHit è in unità del parametro dello spazio scalato: il parametro t è lo stesso perché la scala è lineare e applicata anche a d
+  vec3 hitB = o + d * tHit;                           // in assi corpo (non scalato)
+  vec3 hitV = rd * tHit;                              // in vista, relativo alla camera
+  vec3 nB = normalize(vec3(hitB.x, hitB.y, hitB.z / (uFlat * uFlat)));
+  vec3 nV = uRot * nB;
+  vec3 Lv = normalize(uSunC);                         // direzione verso il Sole dal corpo (approssimata dal centro)
+  vec3 lvp = normalize(uSunC - hitV);                 // dal punto
+  float mu = max(dot(nV, -rd), 0.0);
+
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+  float depthW = -hitV.z;
+  float lit = 1.0;
+
+  // anelli: ricerca dell'intersezione con il piano equatoriale
+  float ringA = 0.0; vec3 ringC = vec3(0.0); float tRing = 1e30;
+  bool hasRing = uRingOut > 0.0;
+  if (hasRing && abs(d.z) > 1e-9){
+    float tr = -o.z / d.z;
+    if (tr > 0.0){
+      vec3 rp = o + d * tr;
+      float rr = length(rp.xy);
+      if (rr > uRingIn && rr < uRingOut){
+        float u = (rr - uRingIn) / (uRingOut - uRingIn);
+        vec4 rt = texture(uRingTex, vec2(u, 0.5));
+        ringA = rt.a; ringC = rt.rgb; tRing = tr;
+        // lato illuminato o in controluce
+        vec3 Lb = Rt * Lv;
+        float side = sign(o.z) * sign(Lb.z);
+        // ombra del pianeta sull'anello
+        vec3 rs = vec3(rp.xy, rp.z * sz);
+        vec3 ls = vec3(Lb.xy, Lb.z * sz);
+        float bb = dot(rs, ls), cc = dot(rs, rs) - uR * uR;
+        float dd = bb * bb - dot(ls, ls) * cc;
+        float shadow = (dd > 0.0 && -bb > 0.0) ? 0.04 : 1.0;
+        float shade = side > 0.0 ? 1.0 : (0.12 + 0.9 * (1.0 - rt.a) * 0.6);
+        ringC *= shade * shadow;
+        ringC *= eclipseVis(uRot * rp + uC);
+      }
+    }
+  }
+
+  if (cov > 0.0){
+    // ---------------------------------------------------------------------------- superficie
+    vec3 albedo = vec3(0.5);
+    float emissive = 0.0;
+    vec3 spec = vec3(0.0);
+    float nightLights = 0.0;
+    if (uKind == 0){
+      albedo = pow(texSample(uTex, nB), vec3(2.2));
+      float dn = vnoise(nB * 220.0) * 0.6 + vnoise(nB * 900.0) * 0.4;
+      albedo *= 0.82 + 0.36 * dn;
+    } else if (uKind == 1){
+      float c = craters(nB, 3.5, uParam.z) * uParam.y + craters(nB, 9.0, uParam.z + 13.0) * uParam.y * 0.7;
+      float f = fbm(nB * 6.0 + uParam.z);
+      float v = clamp(0.5 + 0.35 * (f - 0.5) * 2.0 + c * 0.18, 0.0, 1.0);
+      albedo = mix(uColA, uColB, v);
+      albedo = mix(albedo, uColC, smoothstep(0.7, 1.0, fbm(nB * 14.0 + 3.0)) * 0.5);
+    } else if (uKind == 2 || uKind == 6){
+      float lat = nB.z;
+      float swirl = fbm(vec3(nB.xy * 4.0, lat * 18.0) + vec3(0.0, 0.0, uParam.w * 0.0));
+      float turb = fbm3(vec3(nB.xy * 7.0, lat * 40.0 + swirl * 2.0));
+      vec3 base;
+      if (uHasTex > 0.5){
+        vec3 tv = texSample(uTex, nB);
+        base = pow(tv, vec3(2.2));
+        float lonn = atan(nB.y, nB.x);
+        base *= 0.85 + 0.3 * vnoise(vec3(nB.xy * 60.0, lat * 160.0));
+      } else {
+        float band = 0.5 + 0.5 * sin(lat * (uKind == 2 ? 26.0 : 9.0) + swirl * 2.5 + uParam.z);
+        base = mix(uColA, uColB, band);
+        base = mix(base, uColC, turb * 0.7);
+      }
+      albedo = base;
+    } else if (uKind == 3){
+      float g = fbm(nB * 14.0 + vec3(0.0, 0.0, uParam.w * 0.0004));
+      float g2 = fbm(nB * 40.0 + vec3(3.0, 1.0, uParam.w * 0.0009));
+      float limb = 1.0 - 0.62 * (1.0 - mu) - 0.2 * (1.0 - mu) * (1.0 - mu);
+      float spots = smoothstep(0.64, 0.72, fbm3(nB * 5.0 + 11.0)) * 0.5;
+      vec3 tc = blackbody(uStarT);
+      albedo = tc * (0.88 + 0.22 * g + 0.10 * g2) * limb * (1.0 - spots);
+      emissive = uStarL;
+    } else if (uKind == 4){
+      vec3 dayC = pow(texSample(uTex, nB), vec3(2.2));
+      // la mappa è ipsometrica: l'oceano è il blu dominante
+      float oceanM = smoothstep(0.02, 0.10, dayC.b - max(dayC.r, dayC.g) * 0.95);
+      vec3 ocean = mix(vec3(0.004, 0.018, 0.075), vec3(0.01, 0.07, 0.22), clamp(dayC.b * 1.6, 0.0, 1.0));
+      float lat = abs(nB.z);
+      float land = 1.0 - oceanM;
+      float v = fbm(nB * 90.0);
+      vec3 landC = mix(vec3(0.09, 0.16, 0.04), vec3(0.32, 0.25, 0.12), smoothstep(0.30, 0.70, v + (1.0 - lat) * 0.10));
+      landC = mix(landC, vec3(0.50, 0.42, 0.24), smoothstep(0.52, 0.30, lat) * smoothstep(0.5, 0.7, v) * 0.7);
+      landC = mix(landC, vec3(0.85, 0.88, 0.92), smoothstep(0.78, 0.9, lat + (v - 0.5) * 0.12));
+      albedo = mix(ocean, landC, land);
+      float ice = smoothstep(0.84, 0.93, lat + (vnoise(nB * 50.0) - 0.5) * 0.05);
+      albedo = mix(albedo, vec3(0.85, 0.9, 0.95), ice);
+      spec = oceanM > 0.5 && ice < 0.5 ? vec3(0.8, 0.9, 1.0) : vec3(0.0);
+      if (uHasTex > 0.5) { nightLights = 0.0; }
+    } else if (uKind == 5){
+      float sw = fbm(vec3(nB.xy * 5.0, nB.z * 10.0));
+      float band = 0.5 + 0.5 * sin(nB.z * 12.0 + sw * 5.0);
+      albedo = mix(vec3(0.78, 0.68, 0.45), vec3(0.93, 0.86, 0.66), band) * (0.9 + 0.2 * fbm3(nB * 14.0));
+    } else {
+      float sw = fbm(nB * 6.0);
+      albedo = mix(uColA, uColB, smoothstep(0.35, 0.7, sw));
+    }
+    float ndl = dot(nV, lvp);
+    float vis = eclipseVis(hitV);
+    // ombra degli anelli sul pianeta
+    if (hasRing){
+      vec3 Lb = Rt * lvp;
+      if (abs(Lb.z) > 1e-6){
+        float ts = -hitB.z / Lb.z;
+        if (ts > 0.0){
+          vec3 q = hitB + Lb * ts;
+          float rq = length(q.xy);
+          if (rq > uRingIn && rq < uRingOut){
+            float u = (rq - uRingIn) / (uRingOut - uRingIn);
+            vis *= 1.0 - 0.92 * texture(uRingTex, vec2(u, 0.5)).a;
+          }
+        }
+      }
+    }
+    float diff = max(ndl, 0.0) * vis;
+    float term = smoothstep(-0.08, 0.18, ndl);           // terminatore morbido
+    vec3 amb = vec3(0.0035);
+    vec3 c = albedo * (diff * 1.55 + amb) + emissive * albedo;
+    if (uKind == 4){
+      // nubi procedurali
+      vec3 cp = nB * 3.2;
+      float cl = fbm(cp * 2.0 + vec3(uParam.w * 0.00002, 0.0, 0.0));
+      float cl2 = fbm(cp * 5.0 + cl * 2.0);
+      float cloud = smoothstep(0.50, 0.70, cl * 0.75 + cl2 * 0.45 - abs(nB.z) * 0.10) * uClouds;
+      c = mix(c, vec3(1.0) * (diff * 1.5 + 0.004), cloud * 0.85);
+      // riflesso speculare sull'oceano
+      vec3 h = normalize(lvp - rd);
+      float sp = pow(max(dot(nV, h), 0.0), 90.0) * (1.0 - cloud);
+      c += spec * sp * 1.2 * vis * step(0.0, ndl);
+      // luci notturne grezze (centri abitati) sulla terra ferma: solo un accenno
+      float night = smoothstep(0.02, -0.12, ndl);
+      c += vec3(1.0, 0.72, 0.35) * 0.0 * night;
+    }
+    if (uAtmH.y > 0.0){
+      // schiarita al bordo e velo atmosferico
+      float rim = pow(1.0 - mu, 3.0);
+      c += uAtmCol * rim * uAtmH.y * (0.15 + 1.6 * term * vis);
+      c = mix(c, c + uAtmCol * 0.12 * term, 0.5 * (1.0 - mu));
+    }
+    col = c;
+    alpha = cov;
+  }
+
+  // ---------------------------------------------------------------------------- alone atmosferico per i raggi che sfiorano il limbo
+  float glow = 0.0; vec3 glowCol = vec3(0.0);
+  if (uAtmH.y > 0.0 && cov < 1.0){
+    float tc = dot(uC, rd);
+    vec3 q = rd * tc - uC;
+    float dmin = length(q);
+    float h = dmin - uR;
+    float H = max(uAtmH.x * uR, 1.0);
+    vec3 qn = normalize(uRot * (Rt * q) );
+    float ndl = dot(qn, normalize(uSunC - uC));
+    float g = exp(-max(h, 0.0) / H) * smoothstep(-0.25, 0.45, ndl) * uAtmH.y;
+    g *= (h < 0.0) ? (1.0 - cov) : 1.0;
+    glow = g * (1.0 - cov);
+    glowCol = uAtmCol * glow;
+    depthW = max(depthW, tc);
+  }
+
+  // ---------------------------------------------------------------------------- composizione: pianeta, anello, alone
+  vec3 outC = col * alpha;
+  float outA = alpha;
+  bool ringFront = ringA > 0.0 && (cov <= 0.0 || tRing < tHit);
+  if (ringFront){
+    float ra = ringA * (1.0 - 0.0);
+    outC = outC * (1.0 - ra) + ringC * ra;
+    outA = outA + ra * (1.0 - outA);
+    depthW = min(depthW, -rd.z * tRing * 1.0);
+    // profondità dell'anello: punto in vista
+    depthW = -(rd * (tRing)).z;
+  }
+  outC += glowCol * (1.0 - outA);
+  outA = max(outA, min(glow * 0.0, 1.0));
+  if (outA <= 0.0 && glow <= 0.0) discard;
+  outColor = vec4(outC * uOpacity, outA * uOpacity);
+  gl_FragDepth = logDepth(max(depthW, 1e-6));
+}`;
+
+// ------------------------------------------------------------------------------------------ marcatori di punto
+export const MARK_VERT = /* glsl */ `#version 300 es
+${COMMON}
+in vec3 aPos;      // spazio vista
+in vec4 aCol;      // rgb + dimensione px
+in float aKind;
+uniform vec2 uProj;
+uniform float uPix;
+out vec4 vCol; out float vKind;
+void main(){
+  vec3 v = aPos;
+  vCol = aCol; vKind = aKind;
+  if (v.z >= -1e-6){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
+  gl_PointSize = aCol.a * uPix;
+}`;
+export const MARK_FRAG = /* glsl */ `#version 300 es
+${COMMON}
+in vec4 vCol; in float vKind;
+layout(location = 0) out vec4 outColor;
+void main(){
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  float d = length(q);
+  float a;
+  if (vKind < 0.5){ a = smoothstep(1.0, 0.7, d); }                       // punto pieno
+  else if (vKind < 1.5){ a = smoothstep(1.0, 0.85, d) * smoothstep(0.55, 0.7, d); } // anello
+  else { a = smoothstep(1.0, 0.0, d) * 0.9; }                              // alone morbido
+  if (a <= 0.0) discard;
+  outColor = vec4(vCol.rgb * a, a);
+}`;
+
+// ------------------------------------------------------------------------------------------ linee larghe (orbite, traiettorie)
+export const LINE_VERT = /* glsl */ `#version 300 es
+${COMMON}
+in vec2 aCorner;         // x: 0..1 lungo il segmento, y: −1..1 trasversale
+in vec3 aA; in vec3 aB;  // estremi, spazio vista
+in vec2 aU;              // parametro di dissolvenza agli estremi
+uniform vec2 uProj;
+uniform vec2 uRes;       // risoluzione in pixel
+uniform float uWidth;    // spessore in pixel
+uniform float uNear;
+out float vU; out float vSide; out float vW;
+void main(){
+  vec3 a = aA, b = aB;
+  float ua = aU.x, ub = aU.y;
+  // ritaglio contro il piano vicino
+  float nz = -uNear;
+  if (a.z > nz && b.z > nz){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  if (a.z > nz){ float t = (nz - a.z) / (b.z - a.z); a = mix(a, b, t); ua = mix(ua, ub, t); }
+  else if (b.z > nz){ float t = (nz - b.z) / (a.z - b.z); b = mix(b, a, t); ub = mix(ub, ua, t); }
+  vec4 ca = vec4(a.xy * uProj, 0.0, -a.z), cb = vec4(b.xy * uProj, 0.0, -b.z);
+  vec2 sa = ca.xy / ca.w * uRes * 0.5, sb = cb.xy / cb.w * uRes * 0.5;
+  vec2 dir = sb - sa; float len = length(dir);
+  dir = len > 1e-4 ? dir / len : vec2(1.0, 0.0);
+  vec2 nrm = vec2(-dir.y, dir.x);
+  float hw = uWidth * 0.5 + 0.75;
+  vec2 sp = mix(sa, sb, aCorner.x) + dir * (aCorner.x * 2.0 - 1.0) * hw * 0.5 + nrm * aCorner.y * hw;
+  vec4 c = mix(ca, cb, aCorner.x);
+  gl_Position = vec4(sp / (uRes * 0.5) * c.w, 0.0, c.w);
+  vU = mix(ua, ub, aCorner.x); vSide = aCorner.y; vW = c.w;
+}`;
+export const LINE_FRAG = /* glsl */ `#version 300 es
+${COMMON}
+in float vU; in float vSide; in float vW;
+uniform vec4 uColor;
+uniform float uWidth;
+uniform vec2 uFade;      // x: alfa al capo (u=0), y: alfa in coda (u=1)
+layout(location = 0) out vec4 outColor;
+void main(){
+  float hw = uWidth * 0.5 + 0.75;
+  float d = abs(vSide) * hw;
+  float a = clamp((uWidth * 0.5 + 0.5 - d), 0.0, 1.0);
+  float f = mix(uFade.x, uFade.y, clamp(vU, 0.0, 1.0));
+  a *= f * uColor.a;
+  if (a <= 0.003) discard;
+  outColor = vec4(uColor.rgb * a, a);
+  gl_FragDepth = logDepth(vW);
+}`;
+
+// ------------------------------------------------------------------------------------------ punti nel sistema solare (fasce, nube di Oort)
+export const BELT_VERT = /* glsl */ `#version 300 es
+${COMMON}
+in vec4 aEl0;     // a (km), e, i, Ω  (rad)
+in vec4 aEl1;     // ω, M0 (rad), dimensione, tinta
+uniform vec3 uCamRel;        // posizione del Sole rispetto alla camera (vista, km)
+uniform mat3 uViewFromEq;    // equatoriale → vista
+uniform vec2 uProj;
+uniform float uDays;         // giorni dal J2000
+uniform float uPix, uMaxPoint;
+uniform float uMu;
+uniform float uWarp;         // 0..1 compressione delle distanze
+uniform float uGain;
+uniform vec3 uColor;
+uniform float uPeri0;        // raggio di riferimento per la compressione (km)
+out vec4 vCol;
+float warpR(float r){
+  if (uWarp <= 0.0) return r;
+  float r0 = uPeri0;
+  float p = mix(1.0, 0.5, uWarp);
+  float lr = log(max(r, 1.0) / r0);
+  float s = smoothstep(log(2.0e4 * 1.496e8 / r0), log(1.0e5 * 1.496e8 / r0), lr);   // oltre 2e4..1e5 UA si torna lineari
+  float k = (p - 1.0) * lr * (1.0 - s);
+  return r * exp(k);
+}
+void main(){
+  float a = aEl0.x, e = aEl0.y, inc = aEl0.z, Om = aEl0.w, w = aEl1.x;
+  float n = sqrt(uMu / (a * a * a));
+  float M = aEl1.y + n * uDays * 86400.0;
+  M = mod(M, TAU);
+  float E = M;
+  for (int k = 0; k < 6; k++) E -= (E - e * sin(E) - M) / (1.0 - e * cos(E));
+  float x = a * (cos(E) - e), y = a * sqrt(1.0 - e * e) * sin(E);
+  float cO = cos(Om), sO = sin(Om), ci = cos(inc), si = sin(inc), cw = cos(w), sw = sin(w);
+  vec3 P = vec3(cO * cw - sO * sw * ci, sO * cw + cO * sw * ci, sw * si);
+  vec3 Q = vec3(-cO * sw - sO * cw * ci, -sO * sw + cO * cw * ci, cw * si);
+  vec3 pe = P * x + Q * y;                      // eclittica
+  // eclittica → equatoriale
+  const float cE = 0.9174820621, sE = 0.3977771559;
+  vec3 pq = vec3(pe.x, cE * pe.y - sE * pe.z, sE * pe.y + cE * pe.z);
+  float rr = length(pq);
+  pq *= warpR(rr) / max(rr, 1.0);
+  vec3 v = uViewFromEq * pq + uCamRel;
+  vCol = vec4(uColor * (0.5 + aEl1.w), uGain);
+  gl_PointSize = clamp(aEl1.z * uPix, 1.0, uMaxPoint);
+  if (v.z >= -1e-3){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
+}`;
+export const BELT_FRAG = /* glsl */ `#version 300 es
+${COMMON}
+in vec4 vCol;
+layout(location = 0) out vec4 outColor;
+void main(){
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  float d2 = dot(q, q);
+  if (d2 > 1.0) discard;
+  float f = exp(-d2 * 2.5);
+  outColor = vec4(vCol.rgb * vCol.a * f, 1.0);
+}`;
+
+// ------------------------------------------------------------------------------------------ alone del Sole e delle stelle (sprite grande)
+export const GLOW_VERT = /* glsl */ `#version 300 es
+${COMMON}
+in vec2 aCorner;
+uniform vec3 uC;
+uniform float uSize;       // raggio dell'alone in km
+uniform vec2 uProj;
+out vec2 vQ;
+void main(){
+  float d = length(uC);
+  vec3 n = uC / d;
+  vec3 u = normalize(cross(n, abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 v = cross(n, u);
+  vec3 pv = uC + (aCorner.x * u + aCorner.y * v) * uSize;
+  vQ = aCorner;
+  if (pv.z >= -1e-6){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  gl_Position = vec4(pv.xy * uProj, 0.0, -pv.z);
+}`;
+export const GLOW_FRAG = /* glsl */ `#version 300 es
+${COMMON}
+in vec2 vQ;
+uniform vec3 uColor;
+uniform float uIntensity;
+uniform float uCore;      // raggio del nucleo relativo
+layout(location = 0) out vec4 outColor;
+void main(){
+  float d = length(vQ);
+  if (d > 1.0) discard;
+  float g = exp(-d * d * 9.0) * 0.9 + pow(max(1.0 - d, 0.0), 6.0) * 0.5 + exp(-d * 28.0) * 1.8;
+  outColor = vec4(uColor * g * uIntensity, 1.0);
+}`;
