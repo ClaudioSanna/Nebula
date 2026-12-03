@@ -118,9 +118,11 @@ void main(){
   vec3 v = uView * p;
   float r = max(length(p), 1.0);
   float near = smoothstep(uHideR * 0.5, uHideR, length(q - uHideC));
-  float sz = clamp(2.0 * aPos.w / r * uProj.y * uHalfH, uMinPx, uMaxPoint);
+  float szRaw = 2.0 * aPos.w / r * uProj.y * uHalfH;
+  float sz = clamp(szRaw, uMinPx, uMaxPoint);
   float k = uRefPx / max(sz, uRefPx);          // conserva il flusso: gli sprite grandi sono più tenui
-  vCol = vec4(aCol.rgb * aCol.a * uGain * near * uFade * k * k, 1.0);
+  float big = 1.0 - smoothstep(0.16 * uHalfH, 0.44 * uHalfH, szRaw);   // gli sprite vicinissimi, enormi sullo schermo, svaniscono: niente "bolle"
+  vCol = vec4(aCol.rgb * aCol.a * uGain * near * uFade * k * k * big, 1.0);
   gl_PointSize = sz;
   if (v.z >= -1e-3 || vCol.r + vCol.g + vCol.b <= 1e-5){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);

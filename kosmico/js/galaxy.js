@@ -95,18 +95,28 @@ export class Galaxy {
     this.skyU.uGain.value = (st.domeGain ?? 0.6);
     this.skyU.uProj.value.set(view.proj[0], view.proj[1]);
     this.skyU.uViewInv.value = this.viewInv;
+    // a scale intermedie la galassia riempie lo schermo ma ha solo ~10⁵ punti: per tenerla luminosa e continua come da lontano,
+    // i punti si allargano quanto basta a coprire la superficie e il loro flusso cresce con l'area coperta (luminosità superficiale costante)
+    const cam = st.camGal, Dc = Math.hypot(cam[0], cam[1], cam[2]);
+    const Rg = 15000, cosT = Math.abs(cam[2]) / Math.max(Dc, 1);
+    const omega = Math.PI * Rg * Rg * Math.max(cosT, 0.15) / Math.max(Dc * Dc, Rg * Rg * 0.5);
+    const ppr = view.proj[1] * view.height * 0.5;                          // pixel CSS per radiante (approssimato)
+    const Apx = Math.min(omega * ppr * ppr, view.width * view.height);
+    const spacing = Math.sqrt(Apx / Math.max(1, this.count));
+    const gm = Math.min(14, Math.max(1, Apx / 6.0e4));                     // area di riferimento: la galassia intera da lontano
+    const minPx = Math.max(1, Math.min(view.maxPoint / view.pix, 1.5 * spacing)) * view.pix;
     const set = (u, gain) => {
       u.uCam.value.set(st.camGal[0], st.camGal[1], st.camGal[2]);
       u.uProj.value.set(view.proj[0], view.proj[1]);
       u.uHalfH.value = view.height * view.pix * 0.5;
-      u.uMinPx.value = Math.max(1, view.pix); u.uRefPx.value = 3.5 * view.pix; u.uMaxPoint.value = view.maxPoint;
+      u.uMinPx.value = minPx; u.uRefPx.value = 3.5 * view.pix; u.uMaxPoint.value = view.maxPoint;
       u.uTime.value = tMyr; u.uGain.value = gain;
       u.uHideC.value.set(sun[0], sun[1], sun[2]); u.uHideR.value = hideR;
       u.uView.value = this.viewGal;
     };
-    set(this.starU, (st.galGain ?? 0.05) * Math.max(0.0, galFade));
+    set(this.starU, (st.galGain ?? 0.05) * Math.max(0.0, galFade) * gm);
     this.starU.uFade.value = 1;
-    set(this.dustU, (st.dustGain ?? 1.0) * Math.max(0.0, galFade));
+    set(this.dustU, (st.dustGain ?? 1.0) * Math.max(0.0, galFade) * Math.min(gm, 6));
     this.dustU.uFade.value = 1;
     this.points.visible = galFade > 0.004;
     this.dust.visible = galFade > 0.004;
