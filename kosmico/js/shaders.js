@@ -58,7 +58,8 @@ uniform float uExposure;    // spostamento di magnitudine (più alto = più stel
 uniform float uPix;         // pixel ratio
 uniform float uMaxPoint;
 uniform float uFade;        // dissolvenza globale
-uniform float uSkip;        // indice di stella da non disegnare (-1 nessuna)
+uniform vec4  uSkipI;        // indici di stelle disegnate anche come corpi (-1 nessuna)
+uniform vec4  uSkipF;        // quanto del punto resta per ciascuna (0 = nulla)
 out vec3 vCol;
 out float vAlpha;
 out float vBright;
@@ -72,9 +73,11 @@ void main(){
   float sz = (1.0 + 1.9 * log2(1.0 + x)) * uPix;
   vBright = min(x, 40.0);
   vCol = bvColor(aAttr.y);
-  vAlpha = vis * uFade;
+  float vid = float(gl_VertexID);
+  float keep = vid == uSkipI.x ? uSkipF.x : (vid == uSkipI.y ? uSkipF.y : (vid == uSkipI.z ? uSkipF.z : (vid == uSkipI.w ? uSkipF.w : 1.0)));
+  vAlpha = vis * uFade * keep;
   gl_PointSize = clamp(sz, 1.0, uMaxPoint);
-  if (v.z >= -1e-6 || vis <= 0.0 || float(gl_VertexID) == uSkip){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
+  if (v.z >= -1e-6 || vis <= 0.0 || keep <= 0.002){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
 }`;
 export const STARS_FRAG = /* glsl */ `${COMMON}

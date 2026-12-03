@@ -1,0 +1,662 @@
+// Interfaccia di Kosmico: nomi sul cielo, tocco per scegliere, cartiglio, scheda, percorso, riga della scala, barra del tempo, ricerca, impostazioni.
+import { PC, LY, AU, DEG, J2000, jdFromMs, msFromJd, vlen, vsub, clamp, smoothstep, fmtDist, fmtDate, setNumLang, el } from './util.js';
+import { t, tr, getLang, setLang, onLang, conName, DICT } from './i18n.js';
+import { ICONS, LOGO_SVG } from './icons.js';
+import { composeCard, renderCard } from './cards.js';
+import { QUALITY, QUALITY_ORDER } from './render.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const STORE = 'kosmico.settings';
+const SPEEDS = [1, 60, 3600, 86400, 604800, 2629800, 31557600, 315576000, 3155760000];
+const LN10 = Math.LN10;
+
+export class UI {
+  constructor(app) {
+    this.app = app;
+    this.cat = app.catalog;
+    this.nav = app.nav;
+    this.sel = null;            // oggetto selezionato (corpo o luogo)
+    this.selEnt = null;
+    this.items = [];            // candidati dell'ultimo fotogramma (per il tocco)
+    this.sheetState = 'closed';
+    this.cardToken = 0;
+    this.s = { quality: 'equilibrata', scaleTrue: false, identity: 'A', sound: false, tuning: 'pure', layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false } };
+    this.lastCrumb = 0; this.lastTime = 0;
+    this._load();
+  }
+
+  // ------------------------------------------------------------------------------------- avvio
+  init() {
+    const app = this.app;
+    this.cv = $('#labels'); this.cx = this.cv.getContext('2d');
+    this.hud = $('#hud');
+    // icone
+    document.querySelectorAll('[data-i]').forEach((n) => { n.innerHTML = ICONS[n.dataset.i] || ''; });
+    $('#logo').innerHTML = LOGO_SVG; $('#msg-logo').innerHTML = LOGO_SVG;
+    this._bindHud();
+    this._buildRuler();
+    this._bindSheet();
+    this._bindSearch();
+    this._buildSettings();
+    // preferenze → motore
+    document.documentElement.dataset.identity = this.s.identity;
+    app.setQuality(this.s.quality);
+    Object.assign(app.layers, this.s.layers);
+    app.mixTarget = this.s.scaleTrue ? 1 : 0;
+    setNumLang(getLang());
+    onLang(() => { setNumLang(getLang()); this.applyLang(); });
+    this.applyLang();
+    app.on('frame', (view, dt) => this.frame(view, dt));
+    this.nav.on('tap', (x, y) => this.onTap(x, y));
+    this.nav.on('doubletap', (x, y) => this.onDouble(x, y));
+    this.nav.on('interact', () => { this.closePops(); });
+    this.nav.on('zoom', () => { this.ruler.classList.add('open'); clearTimeout(this._rt); this._rt = setTimeout(() => this.ruler.classList.remove('open'), 1600); });
+    window.addEventListener('resize', () => this._resizeLabels());
+    this._resizeLabels();
+    window.addEventListener('keydown', (e) => this._key(e));
+    this.hud.hidden = false;
+    this.updateFabs();
+  }
+
+  _load() {
+    try { const j = JSON.parse(localStorage.getItem(STORE) || 'null'); if (j) { Object.assign(this.s, j); this.s.layers = Object.assign({ constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false }, j.layers || {}); } } catch (e) { /* niente */ }
+  }
+  _save() { try { localStorage.setItem(STORE, JSON.stringify(this.s)); } catch (e) { /* niente */ } }
+
+  applyLang() {
+    const L = getLang();
+    $('#chip-go').textContent = t('go'); $('#chip-card').textContent = t('card');
+    $('#q').placeholder = t('search'); $('#q-hint').textContent = t('searchHint');
+    $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-settings').setAttribute('aria-label', t('settings'));
+    $('#btn-tavola').title = t('viewTavola'); $('#btn-scale').title = t('scale'); $('#btn-tours').title = t('tours'); $('#btn-studio').title = t('studio');
+    $('#t-now').title = t('now'); $('#msg-sub').textContent = t('loading');
+    this._buildRulerTicks();
+    this._buildSettings();
+    this._refreshChip();
+    if (this.sheetState !== 'closed' && this.selEnt) this.renderSheet();
+    this.updateTime(true);
+    if (this.cx) this._crumbs(true);
+  }
+
+  // ------------------------------------------------------------------------------------- comandi in alto e a destra
+  _bindHud() {
+    const app = this.app;
+    $('#btn-search').onclick = () => this.openSearch();
+    $('#btn-settings').onclick = () => this.openSettings();
+    $('#btn-brand').onclick = () => this.openSettings('credits');
+    $('#btn-tavola').onclick = () => { this.nav.tavola = !this.nav.tavola; this.updateFabs(); };
+    $('#btn-scale').onclick = () => { this.s.scaleTrue = !this.s.scaleTrue; app.mixTarget = this.s.scaleTrue ? 1 : 0; this._save(); this.updateFabs(); this._buildSettings(); };
+    $('#chip-go').onclick = () => { if (this.sel) this.go(this.sel); };
+    $('#chip-card').onclick = () => { if (this.selEnt) this.openSheet(); };
+    $('#chip-x').onclick = () => this.clearSel();
+    $('#chip .chip-main').onclick = () => { if (this.selEnt) this.openSheet(); };
+    // barra del tempo
+    $('#t-play').onclick = () => { app.playing = !app.playing; this.updateTime(true); };
+    $('#t-now').onclick = () => { app.jd = jdFromMs(Date.now()); app.speed = 1; app.playing = true; this.updateTime(true); };
+    $('#t-date').onclick = () => { const i = $('#t-input'); i.value = this._jdToLocalInput(app.jd); try { i.showPicker ? i.showPicker() : i.focus(); } catch (e) { i.focus(); } };
+    $('#t-input').onchange = (e) => { const v = e.target.value; if (v) { const ms = Date.parse(v + 'Z'); if (isFinite(ms)) { app.jd = jdFromMs(ms); this.updateTime(true); } } };
+    $('#t-speed').onclick = (e) => { e.stopPropagation(); this._speedPop(); };
+    document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#t-pop') && !e.target.closest('#t-speed')) this.closePops(); });
+  }
+  _jdToLocalInput(jd) { const d = new Date(msFromJd(jd)); return d.toISOString().slice(0, 16); }
+  closePops() { $('#t-pop').hidden = true; }
+  _speedPop() {
+    const pop = $('#t-pop');
+    if (!pop.hidden) { pop.hidden = true; return; }
+    pop.innerHTML = '';
+    const cur = Math.abs(this.app.speed), sgn = this.app.speed < 0 ? -1 : 1;
+    for (const sp of SPEEDS) {
+      const b = el('button', { class: Math.abs(cur - sp) < 1e-6 ? 'on' : '' }, (sgn < 0 ? '− ' : '') + t('s_' + sp));
+      b.onclick = () => { this.app.speed = sp * sgn; this.app.playing = true; this.updateTime(true); this.closePops(); };
+      pop.append(b);
+    }
+    const full = el('div', { class: 'full' });
+    const rev = el('button', {}, sgn < 0 ? '▶ ' + t('play') : '◀ −'); rev.onclick = () => { this.app.speed = -this.app.speed; this.updateTime(true); this.closePops(); };
+    full.append(rev); pop.append(full);
+    pop.hidden = false;
+  }
+  updateFabs() {
+    $('#btn-tavola').classList.toggle('on', !!this.nav.tavola);
+    $('#btn-scale').classList.toggle('on', this.s.scaleTrue);
+    $('#btn-scale').title = this.s.scaleTrue ? t('scaleTrue') : t('scaleReadable');
+    $('#btn-tours').hidden = !this.app.features.tours; $('#btn-studio').hidden = !this.app.features.studio;
+  }
+  updateTime(force) {
+    const app = this.app, now = performance.now();
+    if (!force && now - this.lastTime < 120) return;
+    this.lastTime = now;
+    $('#t-date-txt').textContent = fmtDate(app.jd);
+    const sp = Math.abs(app.speed);
+    const sgn = app.speed < 0 ? '− ' : '';
+    $('#t-speed-txt').textContent = !app.playing ? t('paused') : (sp === 1 ? (sgn ? sgn + t('s_1') : t('realtime')) : sgn + (SPEEDS.includes(sp) ? t('s_' + sp) : `${sp}×`));
+    $('#t-play').innerHTML = app.playing ? ICONS.pause : ICONS.play;
+  }
+
+  // ------------------------------------------------------------------------------------- riga della scala
+  _buildRuler() {
+    this.ruler = $('#ruler');
+    this.rlMin = -1.7; this.rlMax = 20.6;
+    this._buildRulerTicks();
+    const track = this.ruler.querySelector('.rl-track');
+    const setFrom = (e) => {
+      const r = track.getBoundingClientRect();
+      const f = clamp((e.clientY - r.top) / r.height, 0, 1);
+      const v = this.rlMax - f * (this.rlMax - this.rlMin);
+      this.nav.cancelFlight && this.nav.cancelFlight();
+      this.nav.logDistT = v * LN10; this.nav.logDist = this.nav.logDistT;
+      this.ruler.classList.add('open');
+    };
+    let drag = false;
+    this.ruler.addEventListener('pointerdown', (e) => { drag = true; this.ruler.setPointerCapture(e.pointerId); setFrom(e); e.preventDefault(); });
+    this.ruler.addEventListener('pointermove', (e) => { if (drag) setFrom(e); });
+    const up = () => { drag = false; clearTimeout(this._rt); this._rt = setTimeout(() => this.ruler.classList.remove('open'), 1400); };
+    this.ruler.addEventListener('pointerup', up); this.ruler.addEventListener('pointercancel', up);
+    this.ruler.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp') this.nav.logDistT += 0.5; else if (e.key === 'ArrowDown') this.nav.logDistT -= 0.5; });
+  }
+  _buildRulerTicks() {
+    const box = $('#rl-ticks'); if (!box) return;
+    box.innerHTML = '';
+    const stops = DICT[getLang()].scaleStops;
+    const marks = [[-1, stops.surface], [3.8, stops.planet], [9.7, stops.system], [13.3, stops.oort], [14.6, stops.stars], [16.6, stops.arm], [18.0, stops.galaxy], [19.6, stops.group]];
+    const pos = (v) => (1 - (v - this.rlMin) / (this.rlMax - this.rlMin)) * 100;
+    for (let d = Math.ceil(this.rlMin); d <= Math.floor(this.rlMax); d++) {
+      const tk = el('div', { class: 'rl-tk' }); tk.style.top = pos(d) + '%'; box.append(tk);
+    }
+    for (const [v, label] of marks) {
+      if (!label) continue;
+      const tk = el('div', { class: 'rl-tk major' }, el('span', {}, label)); tk.style.top = pos(v) + '%'; box.append(tk);
+    }
+  }
+  _updateRuler() {
+    const v = this.nav.logDist / LN10;
+    const f = 1 - (clamp(v, this.rlMin, this.rlMax) - this.rlMin) / (this.rlMax - this.rlMin);
+    $('#rl-thumb').style.top = (f * 100) + '%';
+    $('#rl-read').textContent = fmtDist(Math.exp(this.nav.logDist));
+  }
+
+  // ------------------------------------------------------------------------------------- percorso (breadcrumb)
+  _lineage(target) {
+    const app = this.app, cat = this.cat;
+    const SS = { id: 'sun', name: { it: 'Sistema Solare', en: 'Solar System' }, size: 3e10, dist: 9e9, goto: 'sun' };
+    const MW = { id: 'milkyway', name: { it: 'Via Lattea', en: 'Milky Way' }, size: 9e17, dist: 1.5e18, goto: 'milkyway' };
+    const LG = { id: 'lg', name: { it: 'Gruppo Locale', en: 'Local Group' }, size: 2e19, dist: 1e20, goto: 'm31', view: 2.2e20 };
+    const ARM = { id: 'arm-orion', name: { it: 'Braccio di Orione', en: 'Orion Arm' }, size: 3e16, dist: 9e16, goto: 'arm-orion' };
+    const out = [];
+    if (!target) return [MW];
+    const tid = target.id;
+    const own = { id: tid, name: target.name, size: Math.max((target.drad || 1) * 3, 1), dist: cat.viewDistFor(target), goto: tid };
+    if (target.deep && target.deep.kind === 'galaxy' && target.deep.id !== 'milkyway') return [LG, { ...own, size: target.sizeKm || own.size }];
+    if (target.deep) { out.push(MW); if ((target.deep.dLy || (target.deep.dPc || 0) * 3.26) < 3000) out.push(ARM); out.push({ ...own, size: target.sizeKm || own.size, dist: target.viewDist || own.dist }); return out; }
+    if (tid === 'milkyway') return [LG, MW];
+    // sistema solare
+    let b = target; const chain = [];
+    while (b) { chain.unshift(b); b = b.parent; }
+    const root = chain[0];
+    if (root && root.id === 'sun') {
+      out.push(MW, ARM, SS);
+      for (const c of chain) { if (c.id === 'sun' && chain.length > 1) continue; out.push({ id: c.id, name: c.name, size: c.kind === 'planet' || c.kind === 'dwarf' ? Math.max((c.children.length ? 6e7 : c.R * 12), c.R * 8) : Math.max(c.R * 6, 1), dist: cat.viewDistFor(c), goto: c.id }); }
+      // le dimensioni dei sistemi planetari: usa l'orbita più larga dei figli, se ci sono
+      return out;
+    }
+    // stella extrasolare e suoi pianeti
+    out.push(MW);
+    for (const c of chain) out.push({ id: c.id, name: c.name, size: c.kind === 'star' ? Math.max(c.R * 4, 1e9) : Math.max(c.R * 8, 1), dist: cat.viewDistFor(c), goto: c.id });
+    return out;
+  }
+  _crumbs(force) {
+    const now = performance.now();
+    if (!force && now - this.lastCrumb < 250) return;
+    this.lastCrumb = now;
+    const nav = this.nav;
+    const nodes = this._lineage(nav.target);
+    // sistemi planetari: se il corpo è un pianeta con lune, la sua dimensione è quella del sistema
+    const dist = nav.dist;
+    let best = 0, bd = 1e9;
+    nodes.forEach((n, i) => { const d = Math.abs(Math.log(n.size / dist)); if (d < bd) { bd = d; best = i; } });
+    // la scala di visione più piccola è sempre l'ultimo elemento (il bersaglio)
+    const box = $('#crumbs');
+    const key = nodes.map((n) => n.id).join('|') + '#' + best + '#' + getLang();
+    if (box.dataset.key === key) return;
+    box.dataset.key = key; box.innerHTML = '';
+    nodes.forEach((n, i) => {
+      if (i) box.append(el('span', { class: 'sep' }, '›'));
+      const b = el('button', { class: 'cr' + (i === best ? ' on' : '') }, tr(n.name));
+      b.onclick = () => this._goCrumb(n);
+      box.append(b);
+    });
+    box.scrollLeft = box.scrollWidth;
+  }
+  _goCrumb(n) {
+    const app = this.app;
+    let o = null;
+    if (n.id === 'lg') o = this.cat.ensure('m31');
+    else o = this.cat.ensure(n.goto) || app.find(n.goto);
+    if (!o) return;
+    app.fly(o, { dist: n.view || n.dist });
+  }
+
+  // ------------------------------------------------------------------------------------- fotogramma: nomi sul cielo
+  _resizeLabels() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth, h = window.innerHeight;
+    this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr);
+    this.cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.W = w; this.H = h;
+  }
+
+  _proj(pos, view) {
+    const c = view.cam, R = view.right, U = view.up, B = view.back;
+    const dx = pos[0] - c[0], dy = pos[1] - c[1], dz = pos[2] - c[2];
+    const z = dx * B[0] + dy * B[1] + dz * B[2];
+    if (z >= 0) return null;
+    const x = dx * R[0] + dy * R[1] + dz * R[2], y = dx * U[0] + dy * U[1] + dz * U[2];
+    const nx = x * view.proj[0] / -z, ny = y * view.proj[1] / -z;
+    return { x: (nx * 0.5 + 0.5) * view.width, y: (0.5 - ny * 0.5) * view.height, z: -z, nx, ny };
+  }
+
+  frame(view, dt) {
+    const app = this.app;
+    this.view = view;
+    this._updateRuler(); this._crumbs(); this.updateTime();
+    this._updateSheetShift();
+    const cx = this.cx;
+    cx.clearRect(0, 0, this.W, this.H);
+    const cands = [];
+    const mk = app.fades ? (app.fades.dSun * PC < 5 * AU ? 9 : app.fades.dSun * PC < 60 * AU ? 3 : 2) : 9;
+    const W = view.width, H = view.height;
+    // corpi del mondo
+    for (const it of app.bodies.items) {
+      const b = it.body;
+      if (!it.front || !b.visible || b.active === false) continue;
+      if (it.sx < -40 || it.sx > W + 40 || it.sy < -20 || it.sy > H + 20) continue;
+      let show = b.importance <= mk;
+      if (b.sat && b.parent && b.parent.screen && b.parent.screen.rpx < 9 && b !== this.sel) show = false;
+      if (b.kind === 'star' && b.id !== 'sun') show = true;
+      if (it.rpx > Math.min(W, H) * 0.9 && b !== this.sel) show = false;     // già immenso sullo schermo
+      cands.push({ obj: b, d: it.d, x: it.sx, y: it.sy, r: it.rpx, pri: (b === this.sel ? 1000 : 0) + 100 - b.importance * 9, show: show || b === this.sel, kind: 'body' });
+    }
+    // luoghi del cielo profondo
+    if (app.layers.labels) {
+      for (const p of app.places.values()) {
+        if (!p.deep) continue;
+        const sp = this._proj(p.dpos, view); if (!sp) continue;
+        if (sp.x < -40 || sp.x > W + 40 || sp.y < -20 || sp.y > H + 20) continue;
+        const dcam = Math.hypot(p.dpos[0] - view.cam[0], p.dpos[1] - view.cam[1], p.dpos[2] - view.cam[2]);
+        const size = p.sizeKm || 1;
+        const ang = size / Math.max(dcam, 1);
+        let show = false;
+        if (p.deep.kind === 'structure') show = ang > 0.03 && ang < 5 && (app.fades ? app.fades.dSun > 20 : true);
+        else if (p.deep.kind === 'galaxy') show = dcam > size * 0.8 && dcam < 4e20;
+        else if (p.deep.kind === 'extreme') show = p.importance <= 4 && dcam > 3e12 && dcam < 5e19;
+        else show = ang > 0.004 && dcam > size * 0.3 && dcam < size * 3e4;
+        if (p === this.sel) show = true;
+        cands.push({ obj: p, d: dcam, x: sp.x, y: sp.y, r: Math.min(size / dcam * view.proj[1] * H / 2, 400), pri: (p === this.sel ? 1000 : 0) + 70 - (p.importance || 5) * 7, show, kind: 'place' });
+      }
+    }
+    // stelle con nome
+    const starBodyIds = new Set();
+    if (app.fades && app.fades.starFade > 0.1 && app.layers.labels) this._starCands(view, cands);
+    for (const b of app.world.bodies) if (b.kind === 'star' && b.hyg !== undefined) starBodyIds.add(b.id);
+    // una stella che è anche un corpo nel mondo si etichetta una volta sola (con il corpo)
+    for (let i = cands.length - 1; i >= 0; i--) if (cands[i].kind === 'star' && starBodyIds.has('s:' + cands[i].starIndex)) cands.splice(i, 1);
+    // ciò che sta dietro il disco di un corpo più vicino non si etichetta
+    const discs = [];
+    for (const it of app.bodies.items) if (it.front && it.rpx > 4 && it.body.visible && it.body.active !== false) discs.push({ x: it.sx, y: it.sy, r: it.rpx * 1.02, d: it.d, b: it.body });
+    for (const c of cands) {
+      for (const q of discs) {
+        if (q.b === c.obj || q.d >= c.d) continue;
+        if ((c.x - q.x) * (c.x - q.x) + (c.y - q.y) * (c.y - q.y) < q.r * q.r) { if (c.obj !== this.sel) c.show = false; break; }
+      }
+    }
+    this.items = cands;
+    // disegno con collisioni
+    this._drawLabels(cands, view);
+  }
+
+  _starCands(view, cands) {
+    const app = this.app, st = app.stars, f = st.data.f;
+    const years = (view.jd - J2000) / 365.25;
+    const cam = view.cam;
+    const fovDeg = view.fov / DEG;
+    const lim = 3.1 + 2.2 * Math.log2(Math.max(1, 55 / fovDeg)) + (app.fades ? Math.min(2.5, Math.max(0, Math.log10(Math.max(1e-3, 30 / Math.max(app.fades.dSun, 1e-3))) * 1.5)) : 0);
+    const out = [];
+    for (const n of st.named) {
+      const o = n.i * 8;
+      const px = (f[o] + f[o + 3] * years) * PC, py = (f[o + 1] + f[o + 4] * years) * PC, pz = (f[o + 2] + f[o + 5] * years) * PC;
+      const dx = px - cam[0], dy = py - cam[1], dz = pz - cam[2];
+      const d = Math.hypot(dx, dy, dz);
+      const dpc = Math.max(d / PC, 1e-6);
+      const m = f[o + 6] + 5 * Math.log10(dpc / 10);
+      if (m > lim) continue;
+      const z = dx * view.back[0] + dy * view.back[1] + dz * view.back[2];
+      if (z >= 0) continue;
+      const x = dx * view.right[0] + dy * view.right[1] + dz * view.right[2], y = dx * view.up[0] + dy * view.up[1] + dz * view.up[2];
+      const nx = x * view.proj[0] / -z, ny = y * view.proj[1] / -z;
+      if (Math.abs(nx) > 1.05 || Math.abs(ny) > 1.05) continue;
+      out.push({ n, m, sx: (nx * 0.5 + 0.5) * view.width, sy: (0.5 - ny * 0.5) * view.height, d, i: n.i });
+    }
+    out.sort((a, b) => a.m - b.m);
+    let k = 0;
+    for (const s of out) {
+      const ent = this.cat.get('s:' + s.i);
+      if (!ent) continue;
+      const famous = !!s.n.proper;
+      if (!famous && s.m > lim - 1.2) continue;
+      cands.push({ ent, d: s.d, x: s.sx, y: s.sy, r: 0, m: s.m, pri: 60 - s.m * 5 + (famous ? 10 : 0), show: true, kind: 'star', starIndex: s.i, small: true });
+      if (++k > 26) break;
+    }
+  }
+
+  _drawLabels(cands, view) {
+    const cx = this.cx, W = this.W, H = this.H;
+    const app = this.app;
+    const labelsOn = app.layers.labels;
+    cx.textBaseline = 'middle';
+    const placed = [];
+    const css = getComputedStyle(document.documentElement);
+    const fUi = css.getPropertyValue('--f-ui').trim() || 'sans-serif';
+    const capUpper = css.getPropertyValue('--cap').trim() === 'uppercase';
+    const list = cands.filter((c) => c.show).sort((a, b) => b.pri - a.pri);
+    const hit = (r) => { for (const p of placed) if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y) return true; return false; };
+    // evita la barra in alto e le zone dei comandi
+    const safe = (r) => r.x > 6 && r.x + r.w < W - 6 && r.y > 100 && r.y + r.h < H - 150;
+    let count = 0;
+    for (const c of list) {
+      const isSel = c.obj === this.sel || (c.ent && this.selEnt && c.ent.id === this.selEnt.id);
+      if (!labelsOn && !isSel) continue;
+      const name = c.obj ? tr(c.obj.name) : tr(c.ent.name);
+      const text = capUpper ? name.toUpperCase() : name;
+      const size = c.small ? 12 : (c.kind === 'place' ? 12.5 : 13.5);
+      cx.font = `${isSel ? 600 : 500} ${size}px ${fUi}`;
+      const w = cx.measureText(text).width, h = size + 6;
+      const off = Math.max(8, Math.min(40, c.r + 8));
+      const opts = [[c.x + off, c.y - h / 2], [c.x - off - w, c.y - h / 2], [c.x - w / 2, c.y - off - h], [c.x - w / 2, c.y + off]];
+      let spot = null;
+      for (const [tx, ty] of opts) { const r = { x: tx - 2, y: ty, w: w + 4, h }; if (safe(r) && !hit(r)) { spot = r; break; } }
+      if (!spot && !isSel) continue;
+      if (!spot) spot = { x: c.x + off, y: c.y - h / 2, w: w + 4, h };
+      placed.push(spot);
+      cx.lineWidth = 3.2; cx.strokeStyle = 'rgba(0,0,0,.75)'; cx.lineJoin = 'round';
+      cx.fillStyle = isSel ? '#fff' : (c.kind === 'star' ? 'rgba(220,230,255,.9)' : 'rgba(240,242,250,.92)');
+      cx.strokeText(text, spot.x + 2, spot.y + h / 2); cx.fillText(text, spot.x + 2, spot.y + h / 2);
+      if (++count > 48) break;
+    }
+    // anello di selezione
+    if (this.sel) {
+      const c = cands.find((x) => x.obj === this.sel) || (this.selEnt && cands.find((x) => x.ent && x.ent.id === this.selEnt.id));
+      let p = c && { x: c.x, y: c.y, r: c.r || 0 };
+      if (!p && this.sel.dpos) { const sp = this._proj(this.sel.dpos, view); if (sp) p = { x: sp.x, y: sp.y, r: 0 }; }
+      if (p && p.x > -50 && p.x < W + 50) {
+        const r = Math.max(14, Math.min(p.r + 10, Math.max(W, H)));
+        const acc = css.getPropertyValue('--accent').trim() || '#e8c46a';
+        cx.strokeStyle = acc; cx.lineWidth = 1.4; cx.globalAlpha = 0.9;
+        cx.beginPath(); cx.arc(p.x, p.y, r, 0, Math.PI * 2); cx.stroke();
+        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; cx.beginPath(); cx.moveTo(p.x + Math.cos(a) * (r + 3), p.y + Math.sin(a) * (r + 3)); cx.lineTo(p.x + Math.cos(a) * (r + 9), p.y + Math.sin(a) * (r + 9)); cx.stroke(); }
+        cx.globalAlpha = 1;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------------------------- tocco
+  onTap(x, y) {
+    if (!this.view) return;
+    const hit = this._pick(x, y);
+    if (hit) this.pick(hit); else if (this.sel) this.clearSel();
+  }
+  onDouble(x, y) {
+    const hit = this._pick(x, y);
+    if (hit) { this.pick(hit); if (this.sel) this.go(this.sel); }
+  }
+  // trova l'elemento sotto il dito: prima i corpi (dentro il disco), poi quelli vicini, poi qualunque stella del catalogo
+  _pick(x, y) {
+    const view = this.view, app = this.app;
+    let best = null, bd = 1e9;
+    for (const c of this.items) {
+      if (!c.show && c.kind !== 'body') continue;
+      if (c.kind === 'body' && !c.show && c.r < 6) continue;
+      const d = Math.hypot(c.x - x, c.y - y);
+      const reach = Math.max(c.r, 22);
+      if (d > reach) continue;
+      // più importante e più vicino al dito vincono; un corpo grande sotto il dito vince sulle stelle
+      const score = d - (c.pri || 0) * 0.12 - (c.r > 22 && d < c.r ? 40 : 0);
+      if (score < bd) { bd = score; best = c; }
+    }
+    if (best) return best;
+    // stelle senza etichetta (tutto il catalogo HYG)
+    const st = app.stars; if (!st || !app.fades || app.fades.starFade < 0.08) return null;
+    const f = st.data.f, years = (view.jd - J2000) / 365.25, cam = view.cam;
+    let bi = -1, bm = 99, bdist = 28;
+    for (let i = 0; i < st.data.count; i++) {
+      const o = i * 8;
+      const dx = (f[o] + f[o + 3] * years) * PC - cam[0], dy = (f[o + 1] + f[o + 4] * years) * PC - cam[1], dz = (f[o + 2] + f[o + 5] * years) * PC - cam[2];
+      const z = dx * view.back[0] + dy * view.back[1] + dz * view.back[2];
+      if (z >= 0) continue;
+      const nx = (dx * view.right[0] + dy * view.right[1] + dz * view.right[2]) * view.proj[0] / -z, ny = (dx * view.up[0] + dy * view.up[1] + dz * view.up[2]) * view.proj[1] / -z;
+      const sx = (nx * 0.5 + 0.5) * view.width, sy = (0.5 - ny * 0.5) * view.height;
+      const d = Math.hypot(sx - x, sy - y);
+      if (d > 28) continue;
+      const dpc = Math.hypot(dx, dy, dz) / PC;
+      const m = f[o + 6] + 5 * Math.log10(Math.max(dpc, 1e-6) / 10);
+      if (m > 8) continue;
+      // pesa la luminosità: una stella luminosa un po' più lontana batte una debole vicinissima
+      const sc = d + m * 3.2;
+      if (sc < bdist + bm * 3.2 && (bi < 0 || sc < bdist + bm * 3.2)) { bi = i; bm = m; bdist = d; }
+    }
+    if (bi >= 0) return { kind: 'star', starIndex: bi, ent: this.cat.get('s:' + bi) || null };
+    return null;
+  }
+
+  pick(c) {
+    let obj = null, ent = null;
+    if (c.kind === 'star' && c.starIndex === this.app.starData.sunIndex) { obj = this.app.world.sun; ent = this.cat.get('sun'); }
+    else if (c.kind === 'star') { ent = c.ent || { id: 's:' + c.starIndex }; obj = this.cat.ensure('s:' + c.starIndex); ent = this.cat.get('s:' + c.starIndex) || ent; }
+    else { obj = c.obj; ent = this.cat.get(obj.id) || null; }
+    if (!obj) return;
+    this.select(obj, ent);
+  }
+
+  select(obj, ent) {
+    // accetta anche una voce di catalogo: la trasforma nell'oggetto del mondo
+    if (obj && !obj.dpos && obj.id) { ent = ent || obj; obj = this.cat.ensure(obj.id); }
+    if (!obj) return;
+    this.sel = obj; this.selEnt = ent || this.cat.get(obj.id) || null;
+    const app = this.app;
+    app.orbitIds.clear(); if (obj.parent) app.orbitIds.add(obj.id);
+    this._refreshChip(true);
+    $('#chip').hidden = false;
+    if (this.sheetState !== 'closed') this.renderSheet();
+  }
+  clearSel() { this.sel = null; this.selEnt = null; this.app.orbitIds.clear(); $('#chip').hidden = true; if (this.sheetState === 'peek') this.closeSheet(); }
+
+  async _refreshChip(first) {
+    if (!this.sel || !this.selEnt) { return; }
+    const ent = this.selEnt, obj = this.sel;
+    const nm = tr(ent.name || obj.name);
+    $('#chip-name').textContent = nm;
+    const kindKey = ent.deep ? ent.kind : obj.kind;
+    const sub = ent.sub ? tr(ent.sub) : t('kind.' + (kindKey || 'place'));
+    $('#chip-kind').textContent = sub;
+    const token = ++this.cardToken;
+    $('#chip-lead').textContent = '';
+    try {
+      const card = await composeCard(this.app, ent, obj);
+      if (token !== this.cardToken) return;
+      $('#chip-lead').textContent = card.lead ? tr(card.lead) : '';
+      this._card = card;
+    } catch (e) { console.warn(e); }
+  }
+
+  // viaggio: la camera raggiunge l'oggetto
+  go(obj) {
+    const app = this.app;
+    app.fly(obj, { dist: this.cat.viewDistFor(obj) });
+    if (this.sheetState === 'full') this._setSheet('half');
+  }
+
+  // ------------------------------------------------------------------------------------- scheda
+  _bindSheet() {
+    $('#sheet-x').onclick = () => this.closeSheet();
+    const sheet = $('#sheet'), grab = $('#sheet-grab');
+    let drag = null;
+    const H = () => sheet.getBoundingClientRect().height;
+    const fy = { peek: () => H() - 210, half: () => H() * 0.46, full: () => 0, closed: () => H() + 6 };
+    const start = (e) => {
+      if (window.innerWidth >= 900) return;
+      drag = { y0: e.clientY, t0: performance.now(), base: fy[this.sheetState] ? fy[this.sheetState]() : fy.closed(), last: e.clientY, lt: performance.now(), v: 0 };
+      sheet.classList.add('dragging'); e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
+    };
+    grab.addEventListener('pointerdown', start);
+    $('#sheet-body').addEventListener('pointerdown', (e) => { if (this.sheetState === 'peek' && window.innerWidth < 900) { this._setSheet('half'); } });
+    window.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dy = e.clientY - drag.y0;
+      const now = performance.now(); drag.v = (e.clientY - drag.last) / Math.max(1, now - drag.lt); drag.last = e.clientY; drag.lt = now;
+      sheet.style.transform = `translateY(${clamp(drag.base + dy, 0, H())}px)`;
+    });
+    const end = (e) => {
+      if (!drag) return;
+      sheet.classList.remove('dragging');
+      const cur = clamp(drag.base + (e.clientY - drag.y0), 0, H());
+      sheet.style.transform = '';
+      const h = H();
+      const pts = [['full', 0], ['half', h * 0.46], ['peek', h - 210], ['closed', h + 6]];
+      let target = pts.reduce((a, b) => (Math.abs(b[1] - (cur + drag.v * 140)) < Math.abs(a[1] - (cur + drag.v * 140)) ? b : a))[0];
+      drag = null;
+      if (target === 'closed') this.closeSheet(); else this._setSheet(target);
+    };
+    window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  }
+  _setSheet(state) {
+    this.sheetState = state;
+    $('#sheet').dataset.state = state;
+    this.hud.classList.toggle('sheet-open', state !== 'closed' && window.innerWidth >= 900);
+    this._updateSheetShift();
+  }
+  _updateSheetShift() {
+    // sul telefono, con la scheda aperta a metà, il bersaglio sale nella parte visibile
+    const wide = window.innerWidth >= 900;
+    let sy = 0, sx = 0;
+    if (this.sheetState === 'half' && !wide) sy = -0.26;
+    else if (this.sheetState === 'peek' && !wide) sy = -0.1;
+    else if (this.sheetState !== 'closed' && wide) sx = -0.13;
+    this.nav.shiftT = [sx, sy];
+  }
+  async openSheet() {
+    if (!this.selEnt) return;
+    await this.renderSheet();
+    this._setSheet(window.innerWidth >= 900 ? 'full' : 'half');
+  }
+  async renderSheet() {
+    if (!this.selEnt || !this.sel) return;
+    const token = ++this.cardToken;
+    const card = await composeCard(this.app, this.selEnt, this.sel);
+    if (token !== this.cardToken) return;
+    const body = $('#sheet-body');
+    body.innerHTML = '';
+    body.append(renderCard(card));
+    body.scrollTop = 0;
+    // la scheda propone di arrivare lì, se non ci siamo già
+    const goBtn = el('button', { class: 'btn primary', style: 'margin: 6px 0 22px' }, t('go'));
+    goBtn.onclick = () => this.go(this.sel);
+    body.querySelector('.card-head').append(goBtn);
+  }
+  closeSheet() { this._setSheet('closed'); }
+
+  // ------------------------------------------------------------------------------------- ricerca
+  _bindSearch() {
+    const q = $('#q');
+    const run = () => this._results(q.value);
+    q.addEventListener('input', run);
+    q.addEventListener('keydown', (e) => {
+      const li = [...$('#q-res').children]; let i = li.findIndex((x) => x.classList.contains('on'));
+      if (e.key === 'ArrowDown') { e.preventDefault(); li[i]?.classList.remove('on'); li[Math.min(li.length - 1, i + 1)]?.classList.add('on'); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); li[i]?.classList.remove('on'); li[Math.max(0, i - 1)]?.classList.add('on'); }
+      else if (e.key === 'Enter') { (li[Math.max(0, i)] || li[0])?.click(); }
+      else if (e.key === 'Escape') this.closeSearch();
+    });
+    $('#q-x').onclick = () => this.closeSearch();
+    $('#search').addEventListener('pointerdown', (e) => { if (e.target.id === 'search') this.closeSearch(); });
+  }
+  openSearch() { $('#search').hidden = false; $('#settings').hidden = true; const q = $('#q'); q.value = ''; this._results(''); setTimeout(() => q.focus(), 30); }
+  closeSearch() { $('#search').hidden = true; $('#q').blur(); }
+  _results(text) {
+    const ul = $('#q-res'); ul.innerHTML = '';
+    let ents;
+    if (!text.trim()) ents = ['earth', 'moon', 'saturn', 's:22576', 'sgra', 'm31', 'tarantula', 'jupiter'].map((id) => this.cat.get(id)).filter(Boolean).concat(this.cat.search('rigel', 1)).slice(0, 8);
+    else ents = this.cat.search(text, 12);
+    $('#q-hint').hidden = !!text.trim();
+    if (text.trim() && !ents.length) { ul.append(el('li', {}, el('span', { class: 'rn' }, t('resultNone')))); return; }
+    ents.forEach((e, i) => {
+      const sub = e.sub ? tr(e.sub) : t('kind.' + e.kind);
+      const li = el('li', { class: i === 0 && text.trim() ? 'on' : '' }, el('span', { class: 'rn' }, tr(e.name)), el('span', { class: 'rs' }, sub));
+      li.onclick = () => this.goEntity(e);
+      ul.append(li);
+    });
+  }
+  goEntity(e) {
+    this.closeSearch();
+    let o = this.cat.ensure(e.id);
+    if (!o) return;
+    if (e.kind === 'constellation') { this._lookAtConstellation(e); return; }
+    this.select(o, e);
+    this.go(o);
+  }
+  _lookAtConstellation(e) { /* il cielo da casa arriva con "Cielo da qui" */ }
+
+  // ------------------------------------------------------------------------------------- impostazioni
+  openSettings(section) { $('#settings').hidden = false; $('#search').hidden = true; this._buildSettings(); if (section === 'credits') { const c = $('#set-credits'); c && c.scrollIntoView(); } }
+  closeSettings() { $('#settings').hidden = true; }
+  _buildSettings() {
+    const box = $('#settings-body'); if (!box) return;
+    const app = this.app, s = this.s;
+    box.innerHTML = '';
+    const head = el('div', { class: 'set-h' }, el('h2', {}, t('settings')), el('button', { class: 'ib', html: ICONS.close, onclick: () => this.closeSettings(), 'aria-label': t('close') }));
+    box.append(head);
+    const seg = (items, cur, on) => { const d = el('div', { class: 'seg' }); for (const [k, label] of items) d.append(el('button', { class: k === cur ? 'on' : '', onclick: () => on(k) }, label)); return d; };
+    const grp = (title, ...kids) => el('div', { class: 'set-g' }, el('h4', {}, title), ...kids);
+    const toggle = (label, on, fn) => { const sw = el('span', { class: 'sw' + (on ? ' on' : '') }); const r = el('button', { class: 'tg', role: 'switch', 'aria-checked': String(on), onclick: () => fn(!on) }, el('span', {}, label), sw); return r; };
+    // grafica
+    box.append(grp(t('graphics'), seg(QUALITY_ORDER.map((q) => [q, t('q_' + q)]), s.quality, (q) => { s.quality = q; app.setQuality(q); this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('qHelp'))));
+    // lingua
+    box.append(grp(t('language'), seg([['it', 'Italiano'], ['en', 'English']], getLang(), (l) => setLang(l))));
+    // scala
+    box.append(grp(t('scale'), seg([['r', t('scaleReadable')], ['t', t('scaleTrue')]], s.scaleTrue ? 't' : 'r', (k) => { s.scaleTrue = k === 't'; app.mixTarget = s.scaleTrue ? 1 : 0; this._save(); this.updateFabs(); this._buildSettings(); }), el('p', { class: 'set-note' }, s.scaleTrue ? t('scaleHelpTrue') : t('scaleHelpReadable'))));
+    // vista
+    box.append(grp(t('view'), seg([['3d', t('view3d')], ['tav', t('viewTavola')]], this.nav.tavola ? 'tav' : '3d', (k) => { this.nav.tavola = k === 'tav'; this.updateFabs(); this._buildSettings(); })));
+    // livelli
+    const lays = [['orbits', 'lOrbits'], ['labels', 'lLabels'], ['constellations', 'lConst'], ['belts', 'lBelts'], ['markers', 'lMarkers'], ['smallOrbits', 'lSmall']];
+    box.append(grp(t('layers'), ...lays.map(([k, lab]) => toggle(t(lab), !!app.layers[k], (v) => { app.layers[k] = v; s.layers[k] = v; this._save(); this._buildSettings(); }))));
+    // identità
+    box.append(grp(t('identity'), seg([['A', t('idA')], ['B', t('idB')], ['C', t('idC')]], s.identity, (k) => { s.identity = k; document.documentElement.dataset.identity = k; this._save(); this._buildSettings(); })));
+    // schermo intero e installazione
+    const act = el('div', { class: 'seg' });
+    act.append(el('button', { onclick: () => this._fullscreen() }, t('fullscreen')));
+    if (this.app.installPrompt) act.append(el('button', { onclick: () => this.app.installPrompt.prompt() }, t('install')));
+    box.append(grp('', act));
+    // crediti
+    box.append(this._credits());
+  }
+  _fullscreen() { const d = document, e = d.documentElement; try { if (!d.fullscreenElement) e.requestFullscreen && e.requestFullscreen(); else d.exitFullscreen(); } catch (x) { /* niente */ } }
+  _credits() {
+    const L = getLang();
+    const g = el('div', { class: 'set-g credits', id: 'set-credits' }, el('h4', {}, t('credits')));
+    const P = (it, en) => el('p', { html: L === 'it' ? it : en });
+    g.append(el('p', { class: 'sig' }, t('madeBy')));
+    g.append(el('p', {}, el('a', { href: 'https://www.instagram.com/nebula_graphicdesigner', target: '_blank', rel: 'noopener' }, '@nebula_graphicdesigner')));
+    g.append(P('Stelle: catalogo <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG v4.1</a> (CC BY-SA 4.0). Costellazioni: <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> (BSD-3). Esopianeti: <a href="https://exoplanetarchive.ipac.caltech.edu" target="_blank" rel="noopener">NASA Exoplanet Archive</a>.',
+      'Stars: <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG v4.1</a> catalogue (CC BY-SA 4.0). Constellations: <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> (BSD-3). Exoplanets: <a href="https://exoplanetarchive.ipac.caltech.edu" target="_blank" rel="noopener">NASA Exoplanet Archive</a>.'));
+    g.append(P('Orbite e posizioni: NASA/JPL (Horizons, Small-Body Database) e <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (MIT). Texture dei corpi: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a> (pubblico dominio).',
+      'Orbits and positions: NASA/JPL (Horizons, Small-Body Database) and <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (MIT). Body textures: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a> (public domain).'));
+    g.append(P('Grafica 3D: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Caratteri: Inter, Source Serif 4, JetBrains Mono, Cormorant Garamond (SIL OFL 1.1).',
+      '3D graphics: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Typefaces: Inter, Source Serif 4, JetBrains Mono, Cormorant Garamond (SIL OFL 1.1).'));
+    return g;
+  }
+
+  _key(e) {
+    if (e.target.tagName === 'INPUT' && e.target.id === 'q') return;
+    if (e.key === '/') { e.preventDefault(); this.openSearch(); }
+    else if (e.key === 'Escape') { if (!$('#search').hidden) this.closeSearch(); else if (!$('#settings').hidden) this.closeSettings(); else if (this.sheetState !== 'closed') this.closeSheet(); else if (this.sel) this.clearSel(); }
+    else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); this.app.playing = !this.app.playing; this.updateTime(true); }
+    else if (e.key === 't' || e.key === 'T') { this.nav.tavola = !this.nav.tavola; this.updateFabs(); }
+  }
+}

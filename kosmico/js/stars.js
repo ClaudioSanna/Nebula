@@ -12,8 +12,12 @@ export async function loadStarData(base = './data/') {
     fetch(base + 'stars-names.json').then((r) => r.json()),
     fetch(base + 'stars.meta.json').then((r) => r.json()),
   ]);
-  const f = new Float32Array(bin);
-  return { f, count: f.length / 8, names, meta };
+  const f0 = new Float32Array(bin);
+  // il catalogo HYG non contiene il Sole: si aggiunge come ultimo record, così da lontano resta una stella tra le altre
+  const f = new Float32Array(f0.length + 8);
+  f.set(f0);
+  f.set([0, 0, 0, 0, 0, 0, 4.83, 0.656], f0.length);
+  return { f, count: f.length / 8, sunIndex: f0.length / 8, names, meta };
 }
 
 export class StarField {
@@ -29,7 +33,8 @@ export class StarField {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.uniforms = {
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
-      uYears: { value: 0 }, uExposure: { value: 6.8 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uSkip: { value: -1 },
+      uYears: { value: 0 }, uExposure: { value: 6.8 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 },
+      uSkipI: { value: new THREE.Vector4(-1, -1, -1, -1) }, uSkipF: { value: new THREE.Vector4(1, 1, 1, 1) },
     };
     const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.STARS_VERT, fragmentShader: S.STARS_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
     this.points = new THREE.Points(g, m);
@@ -55,14 +60,18 @@ export class StarField {
   absMag(i) { return this.data.f[i * 8 + 6]; }
   colorIndex(i) { return this.data.f[i * 8 + 7]; }
 
-  update(view, exposure, fade, skip = -1) {
+  // skips: stelle che sono anche corpi disegnati a parte [{i, keep}]: keep = quanto del punto resta (0 nulla, 1 tutto)
+  update(view, exposure, fade, skips = []) {
     const u = this.uniforms;
     u.uLogFc.value = 0;
     u.uCam.value.set(view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC);
     u.uView.value.copy(view.viewFromEq);
     u.uProj.value.set(view.proj[0], view.proj[1]);
     u.uYears.value = (view.jd - J2000) / YEAR_D;
-    u.uExposure.value = exposure; u.uFade.value = fade; u.uSkip.value = skip;
+    u.uExposure.value = exposure; u.uFade.value = fade;
+    const si = u.uSkipI.value, sf = u.uSkipF.value;
+    si.set(-1, -1, -1, -1); sf.set(1, 1, 1, 1);
+    for (let k = 0; k < 4 && k < skips.length; k++) { si.setComponent(k, skips[k].i); sf.setComponent(k, skips[k].keep); }
     u.uPix.value = view.pix; u.uMaxPoint.value = view.maxPoint;
     this.points.visible = fade > 0.005;
   }

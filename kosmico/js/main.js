@@ -10,6 +10,8 @@ import * as A from './astro.js';
 import { sunGalPos } from './galmodel.js';
 import { Place } from './place.js';
 import { buildSolarSpecs } from './solarspecs.js';
+import { Catalog } from './catalog.js';
+import { UI } from './ui.js';
 export { Place };
 
 export class Kosmico {
@@ -32,18 +34,29 @@ export class Kosmico {
     this.listeners = {};
     this.ready = false;
     this.paused = false;             // sospende il ciclo (per prove e per il rendering fotogramma per fotogramma)
+    this.features = { tours: false, studio: false };
+    this.installPrompt = null;
+  }
+
+  progress(f, text) {
+    const bar = document.getElementById('msg-bar'); if (bar) bar.style.width = Math.round(f * 100) + '%';
+    if (text) { const s = document.getElementById('msg-sub'); if (s) s.textContent = text; }
   }
 
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); }
   emit(ev, ...a) { for (const f of this.listeners[ev] || []) f(...a); }
 
   async init() {
-    const [sd, cons, solar] = await Promise.all([
+    this.progress(0.1);
+    const [sd, cons, solar, exo] = await Promise.all([
       loadStarData('./data/'),
       fetch('./data/constellations.json').then((r) => r.json()),
       fetch('./data/solar.json').then((r) => r.json()).catch((e) => { console.warn('solar.json non disponibile', e); return null; }),
+      fetch('./data/exoplanets.json').then((r) => r.json()).catch((e) => { console.warn('exoplanets.json non disponibile', e); return null; }),
     ]);
+    this.progress(0.55);
     this.starData = sd;
+    this.bodies.sunIndex = sd.sunIndex;
     this.solar = solar;
     if (solar) for (const spec of buildSolarSpecs(solar)) { try { this.world.add(spec); } catch (e) { console.warn('corpo non aggiunto', spec.id, e.message); } }
     this.stars = new StarField(this.R.sceneA, sd);
@@ -57,15 +70,25 @@ export class Kosmico {
 
     this.world.update(this.jd, this.mix);
     this.updatePlaces();
-    this.nav.jumpTo(this.world.get('earth'), 4e4, 0.6, 0.35);
+    // catalogo, luoghi del cielo profondo e interfaccia
+    this.catalog = new Catalog(this);
+    this.catalog.build(exo);
+    for (const e of this.catalog.list) if (e.deep) this.catalog.ensure(e.id);
+    this.updatePlaces();
+    this.progress(0.8);
+    this.sunSide('earth', 6e5);     // provvisorio: l'apertura da Monte d'Accoddi arriva con il Sistema Solare completo
+    this.ui = new UI(this);
+    this.ui.init();
     this.ready = true;
+    this.progress(1);
     this.emit('ready');
     requestAnimationFrame(this.frame);
+    setTimeout(() => { const m = document.getElementById('msg'); if (m) m.classList.add('done'); }, 350);
   }
 
   addPlace(p) { this.places.set(p.id, p); return p; }
   updatePlaces() { for (const p of this.places.values()) p.update(this); }
-  find(id) { return this.world.get(id) || this.places.get(id) || null; }
+  find(id) { return this.world.get(id) || this.places.get(id) || (this.catalog ? this.catalog.ensure(id) : null); }
 
   setQuality(id) {
     this.R.setQuality(id);
@@ -114,13 +137,13 @@ export class Kosmico {
     // quanto è vicina la camera al Sistema Solare
     const starFade = 1 - smoothstep(Math.log(500), Math.log(9000), Math.log(Math.max(dSun, 1e-9)));
     const g = this.galaxy.update(view, { camGal, dSun, tMyr, domeGain: 0.75, galGain: 0.055, dustGain: 1.0 });
-    this.stars.update(view, this.exposure, starFade);
     this.constellations.update(view, this.layers.constellations, 1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9))));
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
     const dSunKm = dSun * PC;
     const mk = dSunKm < 5 * AU ? 9 : dSunKm < 60 * AU ? 3 : 2;
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts; this.bodies.showMarkers = this.layers.markers;
     this.bodies.update(view, { markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
+    this.stars.update(view, this.exposure, starFade, this.bodies.starSkips);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
     this.R.render();
     this.fades = { dSun, starFade, ...g };
   }
@@ -182,12 +205,14 @@ async function boot() {
   try {
     const app = new Kosmico(canvas);
     window.__app = app;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); app.installPrompt = e; if (app.ui) app.ui._buildSettings(); });
     await app.init();
     window.__k = app.debugApi();
-    if (msg) msg.hidden = true;
   } catch (e) {
     console.error(e);
-    if (msg) { msg.hidden = false; msg.textContent = 'Kosmico non riesce a partire: ' + (e && e.message ? e.message : e); }
+    const sub = document.getElementById('msg-sub');
+    if (msg) msg.classList.remove('done');
+    if (sub) { sub.className = 'msg-err'; sub.textContent = 'Kosmico non riesce a partire: ' + (e && e.message ? e.message : e); }
   }
 }
 boot();

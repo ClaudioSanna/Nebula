@@ -137,3 +137,6 @@ export function el(tag, attrs = {}, ...kids) {
   for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
   return n;
 }
+
+// luminosità superficiale HDR (il Sole = 5,5): cresce con la temperatura ma resta tra 0,8 e 22 per non bruciare lo schermo
+export const starHDR = (T) => 5.5 * Math.min(4, Math.max(0.15, Math.pow(T / 5772, 2)));

@@ -48,6 +48,7 @@ const server = http.createServer((req, res) => {
   const logs = [];
   page.on('console', (m) => { const t = m.type(); if (t !== 'debug') logs.push(`[${t}] ${m.text()}`); });
   page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}\n${(e.stack || '').split('\n').slice(0, 4).join('\n')}`));
+  page.on('response', (r) => { if (r.status() >= 400) logs.push(`[http ${r.status()}] ${r.url()}`); });
   page.on('requestfailed', (r) => logs.push(`[requestfailed] ${r.url()} ${r.failure() && r.failure().errorText}`));
   const url = `http://127.0.0.1:${port}/${args.path || 'index.html'}`;
   try {

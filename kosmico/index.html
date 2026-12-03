@@ -1,18 +1,88 @@
 <!doctype html>
-<html lang="it">
+<html lang="it" data-identity="A">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#04050a">
+<meta name="theme-color" content="#07080c">
+<meta name="description" content="Kosmico: la Via Lattea in scala continua, dai corpi del Sistema Solare alle galassie vicine.">
 <title>Kosmico</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="stylesheet" href="css/kosmico.css">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="msg" hidden></div>
+<div id="app">
+  <canvas id="c" aria-label="Kosmico"></canvas>
+  <canvas id="labels" aria-hidden="true"></canvas>
+
+  <div id="hud" hidden>
+    <header id="topbar">
+      <button id="btn-brand" class="brand" aria-label="Kosmico"><span class="logo" id="logo"></span><span class="wm">Kosmico</span></button>
+      <span class="spacer"></span>
+      <button id="btn-search" class="ib" data-i="search"></button>
+      <button id="btn-settings" class="ib" data-i="gear"></button>
+    </header>
+    <nav id="crumbs" aria-label="Percorso"></nav>
+
+    <aside id="ruler" aria-label="Scala">
+      <div class="rl-track"><div class="rl-ticks" id="rl-ticks"></div><div class="rl-thumb" id="rl-thumb" role="slider" tabindex="0"></div></div>
+      <div class="rl-read" id="rl-read"></div>
+    </aside>
+
+    <div id="fabs">
+      <button id="btn-tavola" class="fab" data-i="tavola"></button>
+      <button id="btn-scale" class="fab" data-i="scale"></button>
+      <button id="btn-tours" class="fab" data-i="route"></button>
+      <button id="btn-studio" class="fab" data-i="camera"></button>
+    </div>
+
+    <div id="chip" class="chip" hidden>
+      <div class="chip-main">
+        <div class="chip-kind" id="chip-kind"></div>
+        <div class="chip-name" id="chip-name"></div>
+        <div class="chip-lead" id="chip-lead"></div>
+      </div>
+      <div class="chip-act">
+        <button id="chip-go" class="btn">Vai</button>
+        <button id="chip-card" class="btn primary">Scheda</button>
+        <button id="chip-x" class="ib small" data-i="close" aria-label="Chiudi"></button>
+      </div>
+    </div>
+
+    <footer id="timebar">
+      <button id="t-play" class="ib" data-i="pause"></button>
+      <button id="t-date" class="datebtn"><span id="t-date-txt"></span></button>
+      <button id="t-speed" class="speedbtn"><span id="t-speed-txt"></span></button>
+      <button id="t-now" class="ib" data-i="now"></button>
+      <input id="t-input" type="datetime-local" tabindex="-1" aria-hidden="true">
+      <div id="t-pop" class="pop" hidden></div>
+    </footer>
+  </div>
+
+  <section id="sheet" aria-label="Scheda" data-state="closed">
+    <div class="grab" id="sheet-grab"><i></i></div>
+    <button id="sheet-x" class="ib" data-i="close" aria-label="Chiudi"></button>
+    <div class="sheet-body" id="sheet-body"></div>
+  </section>
+
+  <section id="search" class="panel" hidden>
+    <div class="panel-in">
+      <div class="search-row"><span class="ico" data-i="search"></span><input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="q-x" class="ib small" data-i="close"></button></div>
+      <div id="q-hint" class="hint"></div>
+      <ul id="q-res" class="results"></ul>
+    </div>
+  </section>
+
+  <section id="settings" class="panel" hidden>
+    <div class="panel-in"><div id="settings-body"></div></div>
+  </section>
+
+  <div id="msg"><div class="msg-in"><div class="msg-logo" id="msg-logo"></div><div class="msg-title">Kosmico</div><div class="msg-sub" id="msg-sub">Accendo le stelle…</div><div class="msg-bar"><i id="msg-bar"></i></div></div></div>
+</div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

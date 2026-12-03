@@ -27,6 +27,8 @@ const quadGeo = (() => {
 })();
 
 // ----------------------------------------------------------------------------------------- texture
+// nomi dei file che non seguono la regola «chiave.jpg» (evita richieste a vuoto)
+const TEX_FILES = { earth: 'earth.png', jupiter: 'jupiter_hi.jpg' };
 export class TextureBank {
   constructor(renderer, base = './assets/tex/') {
     this.r = renderer; this.base = base; this.map = new Map(); this.loader = new THREE.TextureLoader();
@@ -52,7 +54,7 @@ export class TextureBank {
         for (const f of rec.waiters || []) f(t);
       }, undefined, () => tryLoad(names));
     };
-    tryLoad([`${key}.jpg`, `${key}.png`, `${key}_hi.jpg`]);
+    tryLoad(TEX_FILES[key] ? [TEX_FILES[key]] : [`${key}.jpg`, `${key}.png`, `${key}_hi.jpg`]);
     return rec.tex;
   }
   isReady(key) { const r = this.map.get(key); return !!(r && r.ready); }
@@ -210,9 +212,16 @@ export class BodyRenderer {
       this.belts[k] = b; scene.add(b.mesh);
     }
 
-    // alone del Sole
-    this.sunGlow = this._makeGlow();
-    scene.add(this.sunGlow.mesh);
+    // aloni delle stelle (una per ogni stella che ha un corpo nel mondo: il Sole, le stelle scelte, quelle dei sistemi extrasolari)
+    this.glowPool = new Map();
+    this.sunIndex = -1;                   // indice del Sole nel campo stellare (lo imposta l'app)
+    this.starSkips = [];
+  }
+
+  _glowFor(id) {
+    let g = this.glowPool.get(id);
+    if (!g) { g = this._makeGlow(); this.scene.add(g.mesh); this.glowPool.set(id, g); }
+    return g;
   }
 
   _makeGlow() {
@@ -306,7 +315,9 @@ export class BodyRenderer {
         const c0 = col(0), c1 = col(1), c2 = col(2);
         m3.set(c0[0], c1[0], c2[0], c0[1], c1[1], c2[1], c0[2], c1[2], c2[2]);
         if (b.app.ring) { u.uRingIn.value = b.app.ring.in * b.k; u.uRingOut.value = b.app.ring.out * b.k; }
-        u.uSunC.value.set(sunV[0], sunV[1], sunV[2]); u.uSunR.value = sun.drad;
+        const lamp = b.root && b.root.kind === 'star' ? b.root : sun;       // la stella che illumina il corpo
+        const lampV = lamp === sun ? sunV : toView(lamp.dpos);
+        u.uSunC.value.set(lampV[0], lampV[1], lampV[2]); u.uSunR.value = lamp.drad;
         u.uParam.value.w = view.jd * 86400 - 2451545 * 86400;
         // texture
         const tk = b.app.tex;
@@ -341,25 +352,39 @@ export class BodyRenderer {
     draw.sort((p, q) => q.d - p.d);
     let ro = 10;
     for (const { b, rec } of draw) { rec.mesh.visible = true; rec.mesh.renderOrder = ro++; }
-    this._updateGlow(view, sunV, sun, ro);
+    this._updateGlows(view, toView, sunV);
     this._updateMarkers(view, markers);
     this._updateOrbits(view, toView, opts);
     this._updateBelts(view, sunV, opts);
   }
 
-  _updateGlow(view, sunV, sun, ro) {
-    const g = this.sunGlow;
-    const d = Math.hypot(sunV[0], sunV[1], sunV[2]);
-    const inFront = sunV[2] < 0;
-    if (!inFront) { g.mesh.visible = false; return; }
-    const ang = sun.drad / d;                         // raggio angolare
-    // dimensione dell'alone: sempre visibile come stella, mai troppo invadente da vicino
-    const size = Math.max(sun.drad * 5.5, d * 0.012);
-    const closeFade = smoothstep(1.05, 3.5, d / sun.drad);
-    let inten = 0.85 * closeFade;
-    g.uniforms.uLogFc.value = this.logFc; g.uniforms.uProj.value.set(view.proj[0], view.proj[1]);
-    g.uniforms.uC.value.set(sunV[0], sunV[1], sunV[2]); g.uniforms.uSize.value = size; g.uniforms.uIntensity.value = inten;
-    g.mesh.visible = inten > 0.01; g.mesh.renderOrder = 5;
+  // aloni delle stelle. Da lontano una stella è solo il suo punto nel campo stellare; avvicinandosi, il punto svanisce
+  // e prende il suo posto l'alone con il disco (dissolvenza incrociata, senza salti)
+  _updateGlows(view, toView, sunV) {
+    const w = this.world;
+    for (const g of this.glowPool.values()) g.mesh.visible = false;
+    const skips = [];
+    for (const s of w.stars) {
+      if (s.visible === false || s.active === false) continue;
+      const c = s === w.sun ? sunV : toView(s.dpos);
+      if (c[2] >= 0) continue;
+      const d = Math.hypot(c[0], c[1], c[2]);
+      const ang = s.drad / d;                                   // raggio angolare
+      const body = smoothstep(0.0006, 0.005, ang);
+      const idx = s === w.sun ? this.sunIndex : s.hyg;
+      if (idx !== undefined && idx >= 0) skips.push({ i: idx, keep: 1 - body });
+      if (body <= 0.003) continue;
+      const g = this._glowFor(s.id);
+      const size = Math.max(s.drad * 3.0, d * 0.012);
+      const closeFade = smoothstep(1.03, 3.0, d / s.drad);     // da vicino l'alone lascia vedere la superficie
+      const col = s.color || [1, 0.85, 0.6];
+      g.uniforms.uLogFc.value = this.logFc; g.uniforms.uProj.value.set(view.proj[0], view.proj[1]);
+      g.uniforms.uC.value.set(c[0], c[1], c[2]); g.uniforms.uSize.value = size;
+      g.uniforms.uColor.value.setRGB(col[0], col[1], col[2]);
+      g.uniforms.uIntensity.value = 0.85 * closeFade * body;
+      g.mesh.visible = g.uniforms.uIntensity.value > 0.01; g.mesh.renderOrder = 5;
+    }
+    this.starSkips = skips;
   }
 
   _updateMarkers(view, list) {

@@ -1,0 +1,57 @@
+// Schede scritte a mano: stelle. Chiave = "s:" + indice HYG (stabile, il catalogo è fisso).
+const S = (it, en) => ({ it, en });
+const f = (v, l, c) => ({ v, l, c });
+export default {
+  // ---------------------------------------------------------------------------------------------------------- Rigel (β Orionis)
+  's:22576': {
+    lead: S('La stella blu-bianca che Orione calza al piede sinistro: più di centomila volte il Sole, e appena otto milioni di anni di vita.',
+            'The blue-white star on Orion’s left foot: over a hundred thousand times the Sun, and only eight million years old.'),
+    subtitle: S('Supergigante blu · tipo B8 Ia · sistema multiplo', 'Blue supergiant · type B8 Ia · multiple system'),
+    facts: [
+      f(S('≈ 860 anni luce', '≈ 860 light-years'), S('Distanza', 'Distance'), S('la luce che vedi è partita nel XII secolo', 'the light you see left in the 12th century')),
+      f(S('≈ 12 100 K', '≈ 12,100 K'), S('Temperatura superficiale', 'Surface temperature'), S('più del doppio del Sole', 'over twice the Sun')),
+      f(S('≈ 120 000 L☉', '≈ 120,000 L☉'), S('Luminosità', 'Luminosity'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('≈ 79 R☉', '≈ 79 R☉'), S('Raggio', 'Radius'), S('≈ 0,37 UA: quasi fino a Mercurio', '≈ 0.37 AU: almost out to Mercury')),
+      f(S('≈ 21 M☉', '≈ 21 M☉'), S('Massa', 'Mass'), S('ventuno volte il Sole', 'twenty-one times the Sun')),
+      f(S('≈ 8 milioni di anni', '≈ 8 million years'), S('Età', 'Age'), S('il Sole ne ha 4,6 miliardi', 'the Sun is 4.6 billion')),
+      f(S('0,13', '0.13'), S('Magnitudine apparente', 'Apparent magnitude'), S('la 7ª stella più luminosa del cielo', 'the 7th-brightest star in the sky')),
+    ],
+    origin: S('Nasce in una nube di gas e polvere dentro il grande complesso di stelle giovani di Orione, lo stesso da cui nascono ancora stelle nella Nebulosa di Orione. Una nube si contrae, si frammenta, e il frammento più massiccio accende la fusione in pochi centomila anni. Rigel appartiene probabilmente all’associazione Taurus–Orion R1, un gruppo di stelle giovani nate insieme.',
+              'It was born in a cloud of gas and dust inside Orion’s great complex of young stars, the same one that is still forming stars in the Orion Nebula. A cloud contracts, fragments, and the most massive fragment ignites fusion within a few hundred thousand years. Rigel probably belongs to the Taurus–Orion R1 association, a group of young stars born together.'),
+    principle: S('È una stella molto massiccia: la pressione della luce che nasce al centro regge un involucro enorme. Per bilanciare la gravità deve bruciare il combustibile a un ritmo folle, e per questo brilla più di centomila Soli. Ha già consumato l’idrogeno del nucleo e si è gonfiata in supergigante; il blu è il colore di una superficie a più di 12 000 kelvin.',
+                 'It is a very massive star: the pressure of the light born at its centre holds up a huge envelope. To balance gravity it has to burn its fuel at a furious rate, which is why it shines more than a hundred thousand Suns. It has already used up the hydrogen in its core and swollen into a supergiant; blue is the colour of a surface above 12,000 kelvin.'),
+    principleMore: S('Quanto più una stella è massiccia, tanto più in fretta vive: la luminosità cresce con la massa elevata a circa 3,5, la riserva di combustibile solo con la massa. Così una stella di 21 masse solari brucia 100 000 volte più veloce, ma ha solo 20 volte più combustibile: dura mille volte meno.',
+                     'The more massive a star, the faster it lives: luminosity grows roughly as mass to the power 3.5, while the fuel reserve grows only with mass. A star of 21 solar masses burns 100,000 times faster but has only 21 times the fuel: it lasts about a thousand times less.'),
+    rhythm: S('La luminosità di Rigel non è ferma: pulsa in modo irregolare di qualche centesimo di magnitudine, con ritmi da pochi giorni a qualche settimana (è una variabile di tipo Alfa Cygni). Questi tremori sono onde che attraversano la stella, e permettono di “ascoltarne” l’interno, come si fa con un terremoto. La stella si allontana da noi a circa 18 km/s.',
+              'Rigel’s brightness is not steady: it pulses irregularly by a few hundredths of a magnitude, on timescales from a few days to a few weeks (it is an Alpha Cygni variable). These tremors are waves crossing the star, and they let us “listen” to its interior, as with an earthquake. The star is receding from us at about 18 km/s.'),
+    numbers: [
+      { v: S('1 ora', '1 hour'), l: S('di luce di Rigel = l’energia che il Sole emette in circa 14 anni', 'of Rigel’s light = the energy the Sun emits in about 14 years'), c: null },
+      { v: S('79 volte', '79 times'), l: S('il raggio del Sole: se prendesse il suo posto, la sua superficie arriverebbe quasi all’orbita di Mercurio', 'the Sun’s radius: if it took its place, its surface would reach almost to Mercury’s orbit'), c: null },
+      { v: S('15 volte', '15 times'), l: S('più luminosa di Venere al massimo, se la vedessimo da 32,6 anni luce', 'brighter than Venus at its best, if we saw it from 32.6 light-years'), c: null },
+    ],
+    story: S('Tolomeo, nel II secolo, la elenca nel piede sinistro di Orione. Gli astronomi arabi la chiamarono “il piede”: da lì il nome che portiamo ancora. Nel 1831 Friedrich Struve scoprì che non è sola: a pochi secondi d’arco c’è Rigel B, una compagna blu-bianca (che a sua volta è doppia). Nel 2012 lo studio delle sue pulsazioni, con il telescopio spaziale canadese MOST, ha permesso di stimare massa, raggio e fase evolutiva con un metodo nuovo, l’astrosismologia.',
+             'In the 2nd century Ptolemy listed it in Orion’s left foot. Arab astronomers called it “the foot”, hence the name we still use. In 1831 Friedrich Struve found it is not alone: a few arcseconds away lies Rigel B, a blue-white companion (itself a double). In 2012 a study of its pulsations with the Canadian space telescope MOST allowed mass, radius and evolutionary stage to be estimated with a new method, asteroseismology.'),
+    etym: [
+      { word: 'Rigel', lang: S('arabo · رِجْل (rijl)', 'Arabic · رِجْل (rijl)'), conf: 'certa', gloss: S('“piede”. Dall’espressione Rijl Jawzāʾ al-Yusrā, “il piede sinistro di al-Jawzāʾ” (la figura di Orione).', '“foot”. From Rijl Jawzāʾ al-Yusrā, “the left foot of al-Jawzāʾ” (the figure of Orion).') },
+      { word: 'β Orionis', lang: S('Johann Bayer, 1603', 'Johann Bayer, 1603'), conf: 'certa', gloss: S('Beta di Orione: Bayer assegnò lettere greche alle stelle di ogni costellazione, di solito per luminosità, ma non sempre. Rigel è di solito più brillante di Betelgeuse (α), ma l’ordine non è stretto.', 'Beta of Orion: Bayer gave Greek letters to the stars of each constellation, usually by brightness, but not always. Rigel is usually brighter than Betelgeuse (α), but the order is not strict.') },
+      { word: 'Orione', lang: S('greco · Ὠρίων', 'Greek · Ὠρίων'), conf: 'discussa', gloss: S('L’origine del nome del cacciatore è incerta: tra le ipotesi, una radice mesopotamica (“luce del cielo”) e un legame con parole greche per “montagna” o “confine”.', 'The origin of the hunter’s name is uncertain: hypotheses include a Mesopotamian root (“light of heaven”) and a link with Greek words for “mountain” or “boundary”.') },
+    ],
+    analogy: S('Per chi disegna, il blu è un colore “freddo”. In fisica è il contrario: il blu è la temperatura più alta. Un ferro scaldato passa dal rosso al giallo, al bianco, fino all’azzurro: Rigel è l’ultimo gradino. Nel cursore della temperatura colore di un programma di montaggio, 12 000 kelvin è un bianco decisamente azzurro: è proprio il colore di questa stella. Un colore descritto da un solo numero di fisica invece che da tre canali RGB.',
+               'To a designer, blue is a “cold” colour. In physics it is the other way round: blue is the highest temperature. Heated iron goes from red to yellow to white to blue: Rigel is the last step. On the colour-temperature slider of a video editor, 12,000 kelvin is a distinctly bluish white: exactly the colour of this star. A colour described by one physical number instead of three RGB channels.'),
+    thought: {
+      greeks: S('Per i Greci le stelle stavano fisse sull’ultima sfera, perfette e immutabili; Orione era un cacciatore gigante e Rigel il suo piede. Che una stella potesse nascere, variare e morire sarebbe stato scandaloso per Aristotele, per cui il cielo oltre la Luna non cambia mai.',
+                'To the Greeks the stars sat fixed on the outermost sphere, perfect and unchanging; Orion was a giant hunter and Rigel his foot. That a star could be born, vary and die would have been scandalous to Aristotle, for whom the heavens beyond the Moon never change.'),
+      revolution: S('Con il telescopio Galileo vide che le stelle restano punti anche ingrandite: quindi lontanissime. Herschel e Struve scoprirono poi che molte stelle doppie orbitano davvero l’una attorno all’altra: la gravità di Newton vale tra le stelle come tra i pianeti. Rigel B è una di queste compagne.',
+                    'With the telescope Galileo saw that stars stay points even when magnified: so they are immensely far. Herschel and Struve later found that many double stars really orbit one another: Newton’s gravity holds between stars as between planets. Rigel B is one of these companions.'),
+      modern: S('La fisica nucleare spiega perché brilla: nel nucleo la fusione trasforma elementi leggeri in più pesanti, fino al ferro. Poi il nucleo non può più produrre energia, collassa e la stella esplode come supernova. Il calcio delle tue ossa e il ferro del tuo sangue sono nati in stelle massicce come questa.',
+                'Nuclear physics explains why it shines: in the core fusion turns light elements into heavier ones, up to iron. Then the core can no longer make energy, it collapses and the star explodes as a supernova. The calcium in your bones and the iron in your blood were born in massive stars like this one.'),
+      east: S('Nell’astronomia cinese Rigel è la settima stella della mansione “Shen” (參宿七). In Giappone è Genji-boshi, la stella del clan Genji, bianca, opposta a Betelgeuse, la stella del clan Heike, rossa: due eserciti del XII secolo, il secolo in cui è partita la luce che vedi stanotte. Per una lettura laica dell’impermanenza (anicca, nel pensiero buddhista), Rigel è un esempio fisico: ciò che brucia di più, dura meno.',
+              'In Chinese astronomy Rigel is the seventh star of the “Shen” mansion (參宿七). In Japan it is Genji-boshi, the star of the white-bannered Genji clan, opposite Betelgeuse, the red-bannered Heike clan’s star: two armies of the 12th century, the century in which the light you see tonight set out. For a secular reading of impermanence (anicca, in Buddhist thought), Rigel is a physical example: what burns brightest lasts the shortest.'),
+    },
+    sources: [
+      { t: S('Moravveji et al. 2012, Astrophysical Journal 747, 108 (astrosismologia di Rigel)', 'Moravveji et al. 2012, Astrophysical Journal 747, 108 (asteroseismology of Rigel)') },
+      { t: S('van Leeuwen 2007, nuova riduzione dei dati Hipparcos (distanza)', 'van Leeuwen 2007, new reduction of Hipparcos data (distance)') },
+      { t: S('SIMBAD, Centre de Données astronomiques de Strasbourg', 'SIMBAD, Centre de Données astronomiques de Strasbourg'), url: 'https://simbad.u-strasbg.fr/simbad/sim-id?Ident=Rigel' },
+    ],
+  },
+};

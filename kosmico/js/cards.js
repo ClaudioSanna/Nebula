@@ -1,0 +1,124 @@
+// Schede: il testo scritto a mano (data/cards/*.js, caricato quando serve) fuso con la scheda composta dai dati.
+// Una scheda ha: lead, facts, origin, principle, rhythm, numbers, story, etym, analogy, thought{greeks,revolution,modern,east}, image, sources.
+// Ogni testo è {it, en}; "more" è un approfondimento facoltativo che si apre al tocco.
+import { t, tr, getLang } from './i18n.js';
+import { el } from './util.js';
+import { autoCard } from './cardsauto.js';
+
+const GROUPS = { solar: './cards/solar.js', stars: './cards/stars.js', deep: './cards/deep.js', galaxy: './cards/galaxy.js' };
+const loaded = {};
+
+// quale gruppo contiene la scheda dell'entità
+function groupOf(ent, obj) {
+  if (!ent) return 'solar';
+  if (ent.kind === 'star' || ent.kind === 'system' || ent.kind === 'exoplanet') return 'stars';
+  if (ent.deep) return ent.kind === 'structure' ? 'galaxy' : 'deep';
+  if (ent.body || obj) return 'solar';
+  return 'solar';
+}
+
+async function loadGroup(g) {
+  if (loaded[g]) return loaded[g];
+  try {
+    const m = await import(GROUPS[g]);
+    loaded[g] = m.default || m.CARDS || {};
+  } catch (e) { loaded[g] = {}; }
+  return loaded[g];
+}
+
+// compone la scheda: dati automatici + testo scritto a mano (che prevale)
+export async function composeCard(app, ent, obj) {
+  const auto = autoCard(app, ent, obj) || {};
+  const g = await loadGroup(groupOf(ent, obj));
+  const hand = g[ent.id] || null;
+  const card = { id: ent.id, auto: !hand, ...auto };
+  if (hand) {
+    for (const [k, v] of Object.entries(hand)) {
+      // i numeri scritti a mano vengono prima di quelli calcolati; i dati chiave scritti a mano sostituiscono quelli automatici
+      if (k === 'numbers') { card[k] = [...(v || []), ...(card[k] || [])]; continue; }
+      card[k] = v;
+    }
+  }
+  return card;
+}
+
+// ------------------------------------------------------------------------------------------ disegno della scheda
+const T = (o) => tr(o);
+function para(text, more) {
+  const frag = [];
+  const s = T(text);
+  if (!s) return frag;
+  frag.push(...s.split('\n\n').map((p) => el('p', { html: inline(p) })));
+  const m = T(more);
+  if (m) {
+    const d = el('details', { class: 'more' }, el('summary', {}, t('more')), ...m.split('\n\n').map((p) => el('p', { html: inline(p) })));
+    frag.push(d);
+  }
+  return frag;
+}
+// *corsivo* e **grassetto** minimi; il resto è testo
+function inline(s) {
+  const esc = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return esc.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
+}
+const section = (key, title, ...kids) => {
+  const body = kids.flat().filter(Boolean);
+  if (!body.length) return null;
+  return el('section', { class: 'sec', 'data-sec': key }, el('h3', {}, title), ...body);
+};
+
+export function renderCard(card, opts = {}) {
+  const lang = getLang();
+  const root = el('article', { class: 'card', 'data-kind': card.kind || '' });
+  // intestazione
+  const head = el('header', { class: 'card-head' });
+  if (card.crumb) head.append(el('div', { class: 'card-crumb' }, T(card.crumb)));
+  head.append(el('h2', { class: 'card-title' }, T(card.title)));
+  if (card.subtitle) head.append(el('p', { class: 'card-sub' }, T(card.subtitle)));
+  root.append(head);
+  if (card.lead) root.append(el('p', { class: 'card-lead' }, T(card.lead)));
+  if (card.image) root.append(imageBlock(card.image));
+  // numeri chiave
+  if (card.facts && card.facts.length) {
+    const g = el('div', { class: 'facts' });
+    for (const f of card.facts) {
+      g.append(el('div', { class: 'fact' }, el('b', {}, T(f.v)), el('span', {}, T(f.l)), f.c ? el('em', {}, T(f.c)) : null));
+    }
+    root.append(g);
+  }
+  const S = (k) => t('sec.' + k);
+  const out = [
+    section('origin', S('origin'), para(card.origin, card.originMore)),
+    section('principle', S('principle'), para(card.principle, card.principleMore)),
+    section('rhythm', S('rhythm'), para(card.rhythm, card.rhythmMore)),
+    card.numbers && card.numbers.length ? section('numbers', S('numbers'), el('ul', { class: 'nums' }, ...card.numbers.map((n) => el('li', {}, el('b', {}, T(n.v)), ' ', el('span', {}, T(n.l)), n.c ? el('em', {}, ' · ' + T(n.c)) : null)))) : null,
+    section('story', S('story'), para(card.story, card.storyMore)),
+    card.etym ? section('etym', S('etym'), etymBlock(card.etym)) : null,
+    card.analogy ? section('analogy', S('analogy'), para(card.analogy, card.analogyMore)) : null,
+    card.thought ? section('thought', S('thought'), thoughtBlock(card.thought)) : null,
+    card.data && card.data.length ? section('data', S('data'), el('dl', { class: 'dl' }, ...card.data.flatMap((d) => [el('dt', {}, T(d.l)), el('dd', {}, T(d.v))]))) : null,
+    card.sources && card.sources.length ? section('sources', S('sources'), el('ul', { class: 'src' }, ...card.sources.map((s) => el('li', {}, s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener' }, T(s.t)) : T(s.t))))) : null,
+  ];
+  for (const s of out) if (s) root.append(s);
+  if (card.auto) root.append(el('p', { class: 'auto-note' }, t('autoNote')));
+  return root;
+}
+
+function etymBlock(e) {
+  const rows = Array.isArray(e) ? e : [e];
+  return rows.map((x) => el('div', { class: 'etym' },
+    el('div', { class: 'etym-word' }, el('b', {}, x.word), x.lang ? el('span', { class: 'etym-lang' }, ' · ' + T(x.lang)) : null,
+      x.conf ? el('span', { class: 'badge conf-' + x.conf }, t('conf.' + x.conf)) : null),
+    el('p', {}, T(x.gloss))));
+}
+function thoughtBlock(th) {
+  const keys = ['greeks', 'revolution', 'modern', 'east'];
+  return keys.filter((k) => th[k]).map((k) => el('div', { class: 'thought' }, el('h4', {}, t('thought.' + k)), ...para(th[k])));
+}
+function imageBlock(img) {
+  const fig = el('figure', { class: 'hero' });
+  if (img.src) fig.append(el('img', { src: img.src, alt: T(img.alt || img.caption || ''), loading: 'lazy' }));
+  const cap = el('figcaption', {}, T(img.caption || ''), img.credit ? el('span', { class: 'credit' }, ` — ${t('credit')}: ${T(img.credit)}${img.license ? ' · ' + T(img.license) : ''}`) : null);
+  fig.append(cap);
+  return fig;
+}

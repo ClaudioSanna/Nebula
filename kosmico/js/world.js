@@ -89,7 +89,7 @@ export class World {
       const p = this.byId.get(spec.parent);
       if (!p) throw new Error('genitore non trovato: ' + spec.parent + ' per ' + spec.id);
       b.parent = p; p.children.push(b);
-    } else if (b.kind === 'star') this.sun = b;
+    } else if (b.kind === 'star' && (b.id === 'sun' || !this.sun)) this.sun = b;   // il Sole resta il Sole anche quando si aggiungono altre stelle
     // satellite = corpo che orbita attorno a qualcosa che non è una stella (luna, ISS…); eredita il fattore di ingrandimento del genitore
     b.sat = !!(b.parent && b.parent.kind !== 'star');
     b.system = b.sat ? (b.parent.system || b.parent) : b;
