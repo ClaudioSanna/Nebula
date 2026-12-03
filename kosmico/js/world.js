@@ -61,6 +61,8 @@ export class Body {
     this.orbitStamp = -1;
     this.system = null;                  // corpo "radice del sistema" (per il fattore k)
     this.visible = true;
+    this.active = true;                  // falso prima del lancio o dopo la fine della traiettoria nota
+    this.sat = false;                    // orbita attorno a un corpo che non è una stella
     this.markerColor = spec.color || [0.8, 0.85, 1.0];
     this.importance = spec.importance ?? 5;   // 1 massima
     this.hasCard = !!spec.card;
@@ -76,6 +78,7 @@ export class World {
     this.mix = 0;                        // 0 = leggibile, 1 = vera
     this.jd = J2000;
     this.sun = null;
+    this.stars = [];                     // stelle senza genitore: il Sole e le stelle dei sistemi extrasolari
   }
 
   add(spec) {
@@ -87,12 +90,29 @@ export class World {
       if (!p) throw new Error('genitore non trovato: ' + spec.parent + ' per ' + spec.id);
       b.parent = p; p.children.push(b);
     } else if (b.kind === 'star') this.sun = b;
-    // radice di sistema: pianeta / pianeta nano / Sole; tutto il resto ne eredita
-    b.system = (b.kind === 'moon' && b.parent) ? (b.parent.system || b.parent) : b;
+    // satellite = corpo che orbita attorno a qualcosa che non è una stella (luna, ISS…); eredita il fattore di ingrandimento del genitore
+    b.sat = !!(b.parent && b.parent.kind !== 'star');
+    b.system = b.sat ? (b.parent.system || b.parent) : b;
+    // la stella attorno a cui si compone la scala leggibile (il Sole, o la stella di un sistema extrasolare)
+    let r = b; while (r.parent) r = r.parent;
+    b.root = r;
+    if (b.kind === 'star' && !b.parent) this.stars.push(b);
     return b;
   }
 
   get(id) { return this.byId.get(id); }
+
+  // toglie un corpo (e i suoi figli): usato per i sistemi extrasolari caricati a richiesta
+  remove(id) {
+    const b = this.byId.get(id);
+    if (!b) return;
+    for (const c of [...b.children]) this.remove(c.id);
+    this.bodies = this.bodies.filter((x) => x !== b);
+    this.byId.delete(id);
+    if (b.parent) b.parent.children = b.parent.children.filter((x) => x !== b);
+    this.stars = this.stars.filter((x) => x !== b);
+    b.removed = true;
+  }
 
   // ------------------------------------------------------------------------------------- stato vero
   updateTrue(jd) {
@@ -101,6 +121,7 @@ export class World {
       const s = b.spec;
       let st = null;
       if (s.eph === 'sun') { b.rel = [0, 0, 0]; b.relVel = [0, 0, 0]; }
+      else if (s.getPos) { b.rel = s.getPos(jd); b.relVel = s.getVel ? s.getVel(jd) : [0, 0, 0]; }
       else if (s.eph === 'planet') {
         st = A.planetState(s.ephName, jd);
         b.rel = st.pos; b.relVel = st.vel;
@@ -117,7 +138,10 @@ export class World {
       } else if (s.traj) {
         st = trajState(s.traj, jd);
         b.rel = st.pos; b.relVel = st.vel;
+        b.active = !(st.before || (st.after && !s.extrapolate));
       }
+      if (s.activeFrom !== undefined && jd < s.activeFrom) b.active = false;
+      else if (!s.traj) b.active = true;
       if (b.parent && (s.eph === 'moon' || s.eph === 'jm' || (s.el && !s.el.helio) || s.relTo)) {
         // posizione relativa al genitore
         b.tpos = vadd(b.parent.tpos, b.rel);
@@ -160,18 +184,16 @@ export class World {
       const sys = b.system;
       // fattore di ingrandimento del sistema
       let k0 = 1;
-      if (sys.kind === 'star') k0 = 3.0;
-      else if (sys.kind === 'planet' || sys.kind === 'dwarf') k0 = readableK(sys.R);
+      if (sys.kind === 'star') k0 = sys === this.sun ? 3.0 : Math.min(3.0, Math.max(1.2, 3.0 * Math.pow(sys.R / 695700, -0.15)));
+      else if (sys.kind === 'planet' || sys.kind === 'dwarf' || sys.kind === 'asteroid' || sys.kind === 'comet' || sys.kind === 'interstellar') k0 = readableK(sys.R);
       b.k = Math.pow(k0, 1 - mix);
       b.drad = b.R * b.k;
-      if (b === this.sun) { b.dpos = [0, 0, 0]; continue; }
-      if (b.kind === 'moon' && b.parent && b.parent !== sys) {
-        // luna di una luna: raro
-        b.dpos = vadd(b.parent.dpos, vscale(vsub(b.tpos, b.parent.tpos), b.k));
-      } else if (b.kind === 'moon' && b.parent) {
+      if (b.kind === 'star' && !b.parent) { b.dpos = b === this.sun ? [0, 0, 0] : b.tpos.slice(); continue; }
+      if (b.sat) {
         b.dpos = vadd(b.parent.dpos, vscale(vsub(b.tpos, b.parent.tpos), b.k));
       } else {
-        b.dpos = warpVec(b.tpos, mix);
+        const root = b.root || this.sun;
+        b.dpos = vadd(root.dpos, warpVec(vsub(b.tpos, root.tpos), mix));
       }
     }
   }

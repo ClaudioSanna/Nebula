@@ -290,11 +290,11 @@ export class BodyRenderer {
       b.screen = item;
 
       // sfera: solo se abbastanza grande o se la camera è vicina
-      const big = rpx > 0.7 || d < extR * 1.6;
+      const big = b.kind !== 'probe' && (rpx > 0.7 || d < extR * 1.6);
       const rec = this._meshFor(b);
       const near = d < extR * 1.6;
       const visible = big && (inFront ? (Math.abs(ndcX) < 1.0 + (extR / d) * view.proj[1] + 0.2 && Math.abs(ndcY) < 1.0 + (extR / d) * view.proj[1] + 0.2) : near);
-      if (visible && b.visible) {
+      if (visible && b.visible && b.active !== false) {
         const u = rec.uniforms;
         u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]);
         u.uC.value.set(c[0], c[1], c[2]); u.uR.value = Rd; u.uFlat.value = b.flat; u.uExtR.value = extR;
@@ -329,10 +329,11 @@ export class BodyRenderer {
       } else rec.mesh.visible = false;
 
       // marcatore
-      if (this.showMarkers && inFront && b.importance <= (opts.markerLevel ?? 9)) {
-        const ms = b.kind === 'star' ? 7 : (b.kind === 'planet' ? 5.5 : (b.kind === 'moon' ? 4 : 4.5));
+      if (this.showMarkers && inFront && b.visible && b.active !== false && b.importance <= (opts.markerLevel ?? 9)) {
+        const ms = b.kind === 'star' ? 7 : (b.kind === 'planet' ? 5.5 : (b.kind === 'moon' ? 4 : (b.kind === 'probe' ? 6 : 4.5)));
+        const mk = b.kind === 'probe' ? 3 : (b.kind === 'asteroid' || b.kind === 'comet' || b.kind === 'interstellar' ? 0 : 1);
         const fade = 1 - smoothstep(3, 9, rpx);
-        if (fade > 0.02 && Math.abs(ndcX) < 1.1 && Math.abs(ndcY) < 1.1) markers.push({ c, col: b.markerColor, size: ms, kind: 1, a: fade * (b.markerAlpha ?? 1), b });
+        if (fade > 0.02 && Math.abs(ndcX) < 1.1 && Math.abs(ndcY) < 1.1) markers.push({ c, col: b.markerColor, size: ms, kind: mk, a: fade * (b.markerAlpha ?? 1), b });
       }
     }
 
@@ -380,24 +381,29 @@ export class BodyRenderer {
     if (!this.showOrbits) return;
     const cam = view.cam;
     for (const b of w.bodies) {
-      if (!b.parent || !b.visible) continue;
-      const lvl = b.kind === 'moon' ? 2 : 1;
-      if ((opts.orbitLevel ?? 2) < lvl && !b.forceOrbit) continue;
+      if (!b.parent || !b.visible || b.active === false) continue;
+      // livelli: 1 pianeti · 2 pianeti nani e satelliti · 3 piccoli corpi e sonde (solo se scelti o se il livello 3 è acceso)
+      const lvl = b.sat ? 2 : (b.kind === 'planet' ? 1 : (b.kind === 'dwarf' ? 2 : 3));
+      const forced = b.forceOrbit || (opts.orbitIds && opts.orbitIds.has(b.id));
+      if ((opts.orbitLevel ?? 2) < lvl && !forced) continue;
       // un'orbita attorno al genitore: lunghezza apparente
       const parentD = Math.hypot(...toView(b.parent.dpos));
-      const orbR = vlen(b.rel) * (b.kind === 'moon' ? b.k : 1);
+      const orbR = vlen(b.rel) * (b.sat ? b.k : 1);
       const rpxOrb = orbR / Math.max(parentD, 1e-9) * view.proj[1] * view.height / 2;
       if (rpxOrb < 3) continue;
+      // se la camera è molto più vicina al genitore del raggio dell'orbita, la linea la circonda e diventa solo rumore: si spegne
+      const inside = forced ? 1 : 1 - smoothstep(1.2, 3.5, orbR / Math.max(parentD, 1e-9));
+      if (inside < 0.02) continue;
       const orb = this.world.orbitOf(b, view.jd);
       if (!orb || !isFinite(orb.p) || orb.p <= 0) continue;
-      const pts = A.orbitPoints(orb, b.kind === 'moon' ? 120 : 220, 40);
+      const pts = A.orbitPoints(orb, b.sat ? 120 : 220, 40);
       const rec = this._orbitFor(b);
       const n = pts.points.length - 1;
       const aA = rec.aA.array, aB = rec.aB.array, aU = rec.aU.array;
       const base = b.parent;
       // posizioni di visualizzazione dei punti
       const disp = pts.points.map((p) => {
-        if (b.kind === 'moon') return [base.dpos[0] + p[0] * b.k, base.dpos[1] + p[1] * b.k, base.dpos[2] + p[2] * b.k];
+        if (b.sat) return [base.dpos[0] + p[0] * b.k, base.dpos[1] + p[1] * b.k, base.dpos[2] + p[2] * b.k];
         const tp = [base.tpos[0] + p[0], base.tpos[1] + p[1], base.tpos[2] + p[2]];
         return warpVec(tp, w.mix);
       });
@@ -418,9 +424,9 @@ export class BodyRenderer {
       rec.geo.instanceCount = k;
       const u = rec.uniforms;
       u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]); u.uRes.value.set(view.width * this.pix, view.height * this.pix);
-      u.uNear.value = view.near; u.uWidth.value = (b.kind === 'moon' ? 1.1 : 1.35) * this.pix;
+      u.uNear.value = view.near; u.uWidth.value = (b.sat ? 1.1 : 1.35) * this.pix;
       const col = b.markerColor;
-      const aOrb = (opts.orbitAlpha ?? 0.5) * (b.kind === 'moon' ? 0.8 : 1);
+      const aOrb = (opts.orbitAlpha ?? 0.5) * (b.sat ? 0.8 : 1) * (forced ? 1.5 : 1) * inside;
       u.uColor.value.set(col[0] * 0.8 + 0.2, col[1] * 0.8 + 0.2, col[2] * 0.8 + 0.2, aOrb);
       u.uFade.value.set(1.0, 0.12);
       rec.mesh.visible = true; rec.mesh.renderOrder = 4;

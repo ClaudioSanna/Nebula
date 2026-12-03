@@ -81,57 +81,65 @@ def linfit(t, y):
     return my - s * mt, s  # valore a t=0, pendenza
 
 
-# lune: id Horizons, genitore (id Horizons del centro), nome in Kosmico, intervallo di regressione (anni) e passo (giorni)
+# lune: id Kosmico, spkid Horizons, centro, periodo orbitale approssimato (giorni)
 MOONS = [
-    # id kosmico, spkid, centro, passo (d)
-    ("phobos", "401", "500@499", 0.5), ("deimos", "402", "500@499", 2),
-    ("amalthea", "505", "500@599", 0.5),
-    ("mimas", "601", "500@699", 0.5), ("enceladus", "602", "500@699", 0.5), ("tethys", "603", "500@699", 1),
-    ("dione", "604", "500@699", 1), ("rhea", "605", "500@699", 2), ("titan", "606", "500@699", 4),
-    ("hyperion", "607", "500@699", 5), ("iapetus", "608", "500@699", 10), ("phoebe", "609", "500@699", 20),
-    ("miranda", "705", "500@799", 1), ("ariel", "701", "500@799", 1.5), ("umbriel", "702", "500@799", 2),
-    ("titania", "703", "500@799", 4), ("oberon", "704", "500@799", 5),
-    ("triton", "801", "500@899", 2), ("nereid", "802", "500@899", 30), ("proteus", "808", "500@899", 1),
-    ("charon", "901", "500@999", 2), ("nix", "902", "500@999", 3), ("hydra", "903", "500@999", 5),
-    ("dysnomia", "120136199", "500@20136199", 5),
-    ("hiiaka", "120136108", "500@136108", 20), ("namaka", "220136108", "500@136108", 20),
-    ("dimorphos", "120065803", "500@20065803", 0.1),
+    ("phobos", "401", "500@499", 0.319), ("deimos", "402", "500@499", 1.263),
+    ("amalthea", "505", "500@599", 0.498),
+    ("mimas", "601", "500@699", 0.942), ("enceladus", "602", "500@699", 1.370), ("tethys", "603", "500@699", 1.888),
+    ("dione", "604", "500@699", 2.737), ("rhea", "605", "500@699", 4.518), ("titan", "606", "500@699", 15.945),
+    ("hyperion", "607", "500@699", 21.28), ("iapetus", "608", "500@699", 79.32), ("phoebe", "609", "500@699", 550.5),
+    ("miranda", "705", "500@799", 1.413), ("ariel", "701", "500@799", 2.52), ("umbriel", "702", "500@799", 4.144),
+    ("titania", "703", "500@799", 8.706), ("oberon", "704", "500@799", 13.463),
+    ("triton", "801", "500@899", 5.877), ("nereid", "802", "500@899", 360.1), ("proteus", "808", "500@899", 1.122),
+    ("charon", "901", "500@999", 6.387), ("nix", "902", "500@999", 24.86), ("hydra", "903", "500@999", 38.2),
+    ("dysnomia", "120136199", "500@20136199", 15.77),
+    ("dimorphos", "120065803", "500@20065803", 0.4958),
 ]
+NOW_JD = 2461373.5        # 3 dicembre 2026: centro delle finestre di regressione
 
 
-def moon_elements(mid, spk, center, step_d, y0=2020, y1=2040):
-    # una finestra di 20 anni, campionata abbastanza fitta da seguire l'orbita ma al massimo 900 righe
-    span_d = (y1 - y0) * 365.25
-    step = max(step_d, span_d / 900.0)
-    if step_d <= 0.2:           # orbite di poche ore (Dimorphos): finestra più corta
-        y1 = y0 + 2
-        step = step_d
-    txt = horizons({"COMMAND": f"'{spk}'", "CENTER": f"'{center}'", "EPHEM_TYPE": "'ELEMENTS'", "START_TIME": f"'{y0}-01-01'", "STOP_TIME": f"'{y1}-01-01'",
-                    "STEP_SIZE": f"'{step:.4f} d'" if step < 1 else f"'{int(round(step))} d'"})
+def jd_to_str(jd):
+    import datetime
+    d = datetime.datetime(2000, 1, 1, 12) + datetime.timedelta(days=jd - 2451545.0)
+    return d.strftime("%Y-%m-%d %H:%M")
+
+
+def moon_elements(mid, spk, center, period):
+    # finestra: 300 periodi (al massimo 20 anni), campionata ogni P/8 (al massimo 3000 righe)
+    W = min(20 * 365.25, 300 * period)
+    if mid == "dysnomia":
+        W = min(W, 3 * 365.25)
+    nrows = int(min(3000, max(60, W / (period / 8.0))))
+    jc = NOW_JD
+    if mid == "dysnomia":
+        jc = NOW_JD - 400
+    t0, t1 = jc - W / 2, jc + W / 2
+    txt = horizons({"COMMAND": f"'{spk}'", "CENTER": f"'{center}'", "EPHEM_TYPE": "'ELEMENTS'", "START_TIME": f"'{jd_to_str(t0)}'", "STOP_TIME": f"'{jd_to_str(t1)}'",
+                    "STEP_SIZE": f"'{nrows}'"})
     rows = parse_table(txt)
-    # colonne: JDTDB, data, EC, QR, IN, OM, W, Tp, N, MA, TA, A, AD, PR
     jd = [float(r[0]) for r in rows]
     EC = [float(r[2]) for r in rows]; IN = [float(r[4]) for r in rows]
-    OM = [float(r[5]) for r in rows]; W = [float(r[6]) for r in rows]
-    MA = [float(r[9]) for r in rows]; A = [float(r[11]) for r in rows]
-    yrs = [(x - 2451545.0) / 365.25 for x in jd]
-    om_u, w_u = unwrap(OM), unwrap(W)
-    varpi = [a + b for a, b in zip(om_u, w_u)]
-    L = unwrap([(a + b + c) % 360.0 for a, b, c in zip(om_u, w_u, MA)])
-    # per un'orbita molto inclinata il nodo può essere mal definito, ma qui basta una retta
+    OM = [float(r[5]) for r in rows]; Wp = [float(r[6]) for r in rows]
+    MA = [float(r[9]) for r in rows]; Aa = [float(r[11]) for r in rows]
+    yrs = [(x - jc) / 365.25 for x in jd]
+    om_u, w_u = unwrap(OM), unwrap(Wp)
+    varpi = [x + y for x, y in zip(om_u, w_u)]
+    L = unwrap([(x + y + z) % 360.0 for x, y, z in zip(om_u, w_u, MA)])
     om0, omr = linfit(yrs, om_u)
     vp0, vpr = linfit(yrs, varpi)
     L0, Lr = linfit(yrs, L)
-    a = sum(A) / len(A); e = sum(EC) / len(EC); inc = sum(IN) / len(IN)
-    t0 = 0.0  # J2000
-    om_t0 = om0 % 360.0
-    w_t0 = (vp0 - om0) % 360.0
-    M0 = (L0 - vp0) % 360.0
-    n_deg_day = (Lr - vpr) / 365.25   # M = L − ϖ
-    # qualità: residuo medio della longitudine media
+    a = sum(Aa) / len(Aa); e = sum(EC) / len(EC); inc = sum(IN) / len(IN)
     res = sum(abs((L0 + Lr * t) - l) for t, l in zip(yrs, L)) / len(L)
-    return {"a": a, "e": e, "i": inc, "node": om_t0, "peri": w_t0, "M0": M0, "epoch": 2451545.0, "n": n_deg_day,
-            "nodeRate": omr, "periRate": vpr - omr, "frame": "ecl", "fitYears": [y0, y1], "fitResidualDeg": round(res, 3), "rows": len(rows)}
+    return {"a": a, "e": e, "i": inc, "node": om0 % 360.0, "peri": (vp0 - om0) % 360.0, "M0": (L0 - vp0) % 360.0, "epoch": jc, "n": (Lr - vpr) / 365.25,
+            "nodeRate": omr, "periRate": vpr - omr, "frame": "ecl", "fitDays": round(W, 1), "fitResidualDeg": round(res, 3), "rows": len(rows)}
+
+
+# Hiʻiaka e Namaka (Haumea): non sono in Horizons. Valori da Ragozzine & Brown 2009 (AJ 137, 4766): semiassi, eccentricità,
+# inclinazioni rispetto all'eclittica e nodi; fase e periasse sono indicativi (l'orientamento è approssimato).
+HAUMEA_MOONS = {
+    "hiiaka": {"a": 49880.0, "e": 0.0513, "i": 126.356, "node": 206.766, "peri": 154.1, "M0": 152.8, "epoch": 2454615.0, "period": 49.12, "frame": "ecl", "approx": True},
+    "namaka": {"a": 25657.0, "e": 0.249, "i": 113.013, "node": 205.016, "peri": 178.2, "M0": 178.5, "epoch": 2454615.0, "period": 18.28, "frame": "ecl", "approx": True},
+}
 
 
 # ------------------------------------------------------------------------------------------------ SBDB
@@ -180,7 +188,7 @@ PROBES = [
     ("jwst", "-170", "2021-12-26", "2032-01-01", 4),
     ("europaclipper", "-159", "2024-10-15", "2032-01-01", 4),
     ("juice", "-121", "2023-04-15", "2032-01-01", 4),
-    ("parker", "-96", "2018-08-13", "2026-12-20", 0.05),
+    # Parker Solar Probe: orbita attuale (dopo l'ultimo passaggio presso Venere, 2024) come elementi kepleriani
 ]
 
 
@@ -209,12 +217,16 @@ def main():
     data["meta"].update({"built": time.strftime("%Y-%m-%d"), "source": "NASA/JPL Solar System Dynamics (SBDB, Horizons)", "license": "dominio pubblico (NASA/JPL)"})
     if only in (None, "moons"):
         moons = {}
-        for mid, spk, center, step in MOONS:
+        for mid, spk, center, period in MOONS:
             try:
-                moons[mid] = moon_elements(mid, spk, center, step)
-                print("luna", mid, "ok", moons[mid]["rows"], "righe, residuo", moons[mid]["fitResidualDeg"], "°")
+                moons[mid] = moon_elements(mid, spk, center, period)
+                print("luna", mid, "ok", moons[mid]["rows"], "righe, finestra", moons[mid]["fitDays"], "d, residuo", moons[mid]["fitResidualDeg"], "gradi", flush=True)
             except Exception as e:  # noqa
-                print("luna", mid, "ERRORE", str(e)[:200])
+                print("luna", mid, "ERRORE", str(e)[:200], flush=True)
+        for mid, el in HAUMEA_MOONS.items():
+            el = dict(el)
+            el["n"] = 360.0 / el.pop("period")
+            moons[mid] = el
         data["moons"] = moons
     if only in (None, "small"):
         small = {}
@@ -242,7 +254,16 @@ def main():
                 print("sonda", pid, "ERRORE", last)
                 continue
             probes[pid] = {"jd": [sig(x, 10) for x in jd], "p": [sig(x) for x in p], "v": [sig(x, 7) for x in v], "span": [t0, end], "stepDays": step}
-            print("sonda", pid, "ok", len(jd), "punti", t0, "→", end)
+            print("sonda", pid, "ok", len(jd), "punti", t0, "→", end, flush=True)
+        try:
+            txt = horizons({"COMMAND": "'-96'", "CENTER": "'500@10'", "EPHEM_TYPE": "'ELEMENTS'", "START_TIME": "'2026-12-01 00:00'", "STOP_TIME": "'2026-12-02 00:00'", "STEP_SIZE": "'1 d'"})
+            r = parse_table(txt)[0]
+            AUKM = 149597870.7
+            probes["parker"] = {"el": {"a": float(r[11]), "e": float(r[2]), "i": float(r[4]), "node": float(r[5]), "peri": float(r[6]), "M0": float(r[9]), "epoch": float(r[0]),
+                                       "n": float(r[8]), "frame": "ecl"}, "note": "orbita attuale; prima del 24 dicembre 2024 le orbite erano diverse"}
+            print("sonda parker ok (elementi)", flush=True)
+        except Exception as e:  # noqa
+            print("sonda parker ERRORE", str(e)[:200], flush=True)
         data["probes"] = probes
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:

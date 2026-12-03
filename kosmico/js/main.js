@@ -8,16 +8,9 @@ import { Nav } from './nav.js';
 import { PC, AU, J2000, DEG, jdFromMs, vlen, vadd, vsub, vscale, vnorm, smoothstep, clamp } from './util.js';
 import * as A from './astro.js';
 import { sunGalPos } from './galmodel.js';
-
-// un "luogo" navigabile che non è un corpo del Sistema Solare (stella, struttura galattica, punto nello spazio)
-export class Place {
-  constructor(id, o = {}) {
-    this.id = id; this.kind = o.kind || 'place'; this.name = o.name || { it: id, en: id };
-    this.dpos = o.dpos || [0, 0, 0]; this.drad = o.drad || 0; this.north = o.north || [0, 0, 1];
-    this.importance = o.importance ?? 5; this.getPos = o.getPos || null; this.card = o.card || id;
-  }
-  update(k) { if (this.getPos) this.dpos = this.getPos(k); }
-}
+import { Place } from './place.js';
+import { buildSolarSpecs } from './solarspecs.js';
+export { Place };
 
 export class Kosmico {
   constructor(canvas) {
@@ -31,7 +24,8 @@ export class Kosmico {
     this.playing = true;
     this.mix = 0; this.mixTarget = 0;    // 0 = scala leggibile, 1 = scala vera
     this.places = new Map();
-    this.layers = { constellations: false, orbits: true, labels: true, belts: true, markers: true };
+    this.layers = { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false };
+    this.orbitIds = new Set();       // corpi di cui mostrare l'orbita a prescindere dal livello (selezione, percorsi)
     this.exposure = 6.8;
     this.stats = { fps: 0, frames: 0 };
     this.last = 0; this.fpsAcc = 0; this.fpsN = 0;
@@ -44,8 +38,14 @@ export class Kosmico {
   emit(ev, ...a) { for (const f of this.listeners[ev] || []) f(...a); }
 
   async init() {
-    const [sd, cons] = await Promise.all([loadStarData('./data/'), fetch('./data/constellations.json').then((r) => r.json())]);
+    const [sd, cons, solar] = await Promise.all([
+      loadStarData('./data/'),
+      fetch('./data/constellations.json').then((r) => r.json()),
+      fetch('./data/solar.json').then((r) => r.json()).catch((e) => { console.warn('solar.json non disponibile', e); return null; }),
+    ]);
     this.starData = sd;
+    this.solar = solar;
+    if (solar) for (const spec of buildSolarSpecs(solar)) { try { this.world.add(spec); } catch (e) { console.warn('corpo non aggiunto', spec.id, e.message); } }
     this.stars = new StarField(this.R.sceneA, sd);
     this.constellations = new Constellations(this.R.sceneA, cons);
     this.galaxy = new Galaxy(this.R.sceneA, { count: this.R.q.galaxyN });
@@ -120,7 +120,7 @@ export class Kosmico {
     const dSunKm = dSun * PC;
     const mk = dSunKm < 5 * AU ? 9 : dSunKm < 60 * AU ? 3 : 2;
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts; this.bodies.showMarkers = this.layers.markers;
-    this.bodies.update(view, { markerLevel: mk, orbitLevel: 2, orbitAlpha: 0.5, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
+    this.bodies.update(view, { markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
     this.R.render();
     this.fades = { dSun, starFade, ...g };
   }

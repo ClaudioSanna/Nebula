@@ -523,7 +523,8 @@ void main(){
   float a;
   if (vKind < 0.5){ a = smoothstep(1.0, 0.7, d); }                       // punto pieno
   else if (vKind < 1.5){ a = smoothstep(1.0, 0.85, d) * smoothstep(0.55, 0.7, d); } // anello
-  else { a = smoothstep(1.0, 0.0, d) * 0.9; }                              // alone morbido
+  else if (vKind < 2.5){ a = smoothstep(1.0, 0.0, d) * 0.9; }              // alone morbido
+  else { float m = abs(q.x) + abs(q.y); a = smoothstep(1.0, 0.85, m) * smoothstep(0.5, 0.68, m); } // rombo (sonde)
   if (a <= 0.0) discard;
   outColor = vec4(vCol.rgb * a, a);
 }`;
