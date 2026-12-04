@@ -6,25 +6,32 @@ import { el } from './util.js';
 import { autoCard } from './cardsauto.js';
 
 // importazioni con percorso scritto per intero: così il pacchettatore le riconosce e ne fa pezzi a parte
-const GROUPS = { solar: () => import('./cards/solar.js'), stars: () => import('./cards/stars.js'), deep: () => import('./cards/deep.js'), galaxy: () => import('./cards/galaxy.js') };
+const GROUPS = {
+  solar: [() => import('./cards/solar.js'), () => import('./cards/solar-earth.js'), () => import('./cards/solar-outer.js')],
+  stars: [() => import('./cards/stars.js')],
+  deep: [() => import('./cards/deep.js')],
+  galaxy: [() => import('./cards/galaxy.js')],
+};
 const loaded = {};
 
 // quale gruppo contiene la scheda dell'entità
 function groupOf(ent, obj) {
   if (!ent) return 'solar';
+  if (ent.id === 'sun') return 'solar';
   if (ent.kind === 'star' || ent.kind === 'system' || ent.kind === 'exoplanet') return 'stars';
   if (ent.deep) return ent.kind === 'structure' ? 'galaxy' : 'deep';
-  if (ent.body || obj) return 'solar';
   return 'solar';
 }
 
 async function loadGroup(g) {
   if (loaded[g]) return loaded[g];
-  try {
-    const m = await GROUPS[g]();
-    loaded[g] = m.default || m.CARDS || {};
-  } catch (e) { loaded[g] = {}; }
-  return loaded[g];
+  const out = {};
+  // più file per gruppo: si caricano insieme e si fondono; un file che manca non blocca gli altri
+  await Promise.all(GROUPS[g].map(async (f) => {
+    try { const m = await f(); Object.assign(out, m.default || m.CARDS || {}); } catch (e) { /* file assente: le schede restano automatiche */ }
+  }));
+  loaded[g] = out;
+  return out;
 }
 
 // compone la scheda: dati automatici + testo scritto a mano (che prevale)
