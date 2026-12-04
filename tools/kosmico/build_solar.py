@@ -136,6 +136,20 @@ def moon_elements(mid, spk, center, period):
 
 # Hiʻiaka e Namaka (Haumea): non sono in Horizons. Valori da Ragozzine & Brown 2009 (AJ 137, 4766): semiassi, eccentricità,
 # inclinazioni rispetto all'eclittica e nodi; fase e periasse sono indicativi (l'orientamento è approssimato).
+# Notte e Idra orbitano attorno al baricentro di Plutone e Caronte. Gli elementi osculatori calcolati rispetto al centro di Plutone
+# danno un'ellisse fittizia (a ≈ 71 000 km, e ≈ 0,33, precessione di 20°/giorno) e un periodo sbagliato (10 giorni invece di 25).
+# Si tiene soltanto la fase (la longitudine media del fit, confrontata con i vettori di Horizons: scarto < 0,1°) e si usano i valori
+# medi misurati (Brozović et al. 2015, Icarus 246, 317): orbite quasi circolari nel piano di Caronte. (a, periodo in giorni, e)
+CIRCUMBINARY = {"nix": (48694.0, 24.8546, 0.002), "hydra": (64738.0, 38.2018, 0.006)}
+
+
+def circumbinary(el, a, period, e):
+    L0 = (el["M0"] + el["peri"] + el["node"]) % 360.0
+    out = {k: el[k] for k in ("a", "e", "i", "node", "peri", "M0", "epoch", "n", "nodeRate", "periRate", "frame", "fitDays", "rows")}
+    out.update({"a": a, "e": e, "peri": 0.0, "M0": (L0 - el["node"]) % 360.0, "n": 360.0 / period, "nodeRate": 0.0, "periRate": 0.0, "approx": True})
+    return out
+
+
 HAUMEA_MOONS = {
     "hiiaka": {"a": 49880.0, "e": 0.0513, "i": 126.356, "node": 206.766, "peri": 154.1, "M0": 152.8, "epoch": 2454615.0, "period": 49.12, "frame": "ecl", "approx": True},
     "namaka": {"a": 25657.0, "e": 0.249, "i": 113.013, "node": 205.016, "peri": 178.2, "M0": 178.5, "epoch": 2454615.0, "period": 18.28, "frame": "ecl", "approx": True},
@@ -220,6 +234,8 @@ def main():
         for mid, spk, center, period in MOONS:
             try:
                 moons[mid] = moon_elements(mid, spk, center, period)
+                if mid in CIRCUMBINARY:
+                    moons[mid] = circumbinary(moons[mid], *CIRCUMBINARY[mid])
                 print("luna", mid, "ok", moons[mid]["rows"], "righe, finestra", moons[mid]["fitDays"], "d, residuo", moons[mid]["fitResidualDeg"], "gradi", flush=True)
             except Exception as e:  # noqa
                 print("luna", mid, "ERRORE", str(e)[:200], flush=True)
