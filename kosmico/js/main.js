@@ -13,7 +13,10 @@ import { Place } from './place.js';
 import { buildSolarSpecs } from './solarspecs.js';
 import { Catalog } from './catalog.js';
 import { UI } from './ui.js';
+import { Intro, STORE_SEEN } from './intro.js';
 export { Place };
+
+const STORE_STATE = 'kosmico.state';
 
 export class Kosmico {
   constructor(canvas) {
@@ -78,9 +81,19 @@ export class Kosmico {
     for (const e of this.catalog.list) if (e.deep) this.catalog.ensure(e.id);
     this.updatePlaces();
     this.progress(0.8);
-    this.sunSide('earth', 6e5);     // provvisorio: l'apertura da Monte d'Accoddi arriva con il Sistema Solare completo
+    this.sunSide('earth', 6e5);     // inquadratura di ripiego, se non c'è né apertura né stato salvato
     this.ui = new UI(this);
     this.ui.init();
+    this.intro = new Intro(this);
+    this.ui._buildSettings();
+    // all'avvio: la prima volta (o con ?intro) l'apertura da Monte d'Accoddi; poi si riparte da dove si era rimasti (o ?nointro per saltare tutto)
+    const q = new URLSearchParams(location.search);
+    let seen = false; try { seen = !!localStorage.getItem(STORE_SEEN); } catch (e) { /* niente */ }
+    if (!q.has('nointro')) {
+      if (q.has('intro') || !seen) await this.intro.start();
+      else this.restoreState();
+    }
+    this._bindLifecycle();
     this.ready = true;
     this.progress(1);
     this.emit('ready');
@@ -120,12 +133,50 @@ export class Kosmico {
     if (Math.abs(this.mix - this.mixTarget) < 1e-4) this.mix = this.mixTarget;
     this.world.update(this.jd, this.mix);
     this.updatePlaces();
+    const intro = this.intro && this.intro.active;
+    if (intro) this.intro.update(dt);
     this.nav.update(dt, this.R.cssW / this.R.cssH);
     const view = this.R.makeView(this.nav.cam, this.jd);
     this.view = view;
-    this.draw(view);
+    // finché la mappa dell'apertura copre tutto lo schermo, il cielo 3D sotto non si disegna
+    if (!(intro && this.intro.mapAlpha > 0.995)) this.draw(view);
     this.stats.frames++;
+    this._saveT = (this._saveT || 0) + dt;
+    if (this._saveT > 4) { this._saveT = 0; this.saveState(); }
     this.emit('frame', view, dt);
+  }
+
+  // ----------------------------------------------------------------------------------------- stato salvato: si riparte da dove si era rimasti
+  saveState() {
+    if (!this.ready || (this.intro && this.intro.active)) return;
+    const nav = this.nav, fl = nav.flight, tgt = fl ? fl.target : nav.target;
+    if (!tgt || !tgt.id || tgt.id === 'intro-focus') return;
+    const nowJd = jdFromMs(Date.now());
+    const o = { v: 1, id: tgt.id, dist: fl ? fl.d1 : nav.dist, yaw: fl ? fl.yaw1 : nav.yaw, pitch: fl ? fl.pitch1 : nav.pitch,
+      jd: this.jd, speed: this.speed, playing: this.playing, live: this.playing && this.speed === 1 && Math.abs(this.jd - nowJd) < 60 / 86400, tavola: !!nav.tavola, t: Date.now() };
+    this._live = o.live;
+    try { localStorage.setItem(STORE_STATE, JSON.stringify(o)); } catch (e) { /* niente */ }
+  }
+  restoreState() {
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(STORE_STATE) || 'null'); } catch (e) { /* niente */ }
+    if (!o || o.v !== 1 || !(o.dist > 0)) return false;
+    const t = this.find(o.id);
+    if (!t) return false;
+    if (o.live) { this.jd = jdFromMs(Date.now()); this.speed = 1; this.playing = true; }
+    else if (isFinite(o.jd)) { this.jd = o.jd; this.speed = o.speed || 1; this.playing = o.playing !== false; }
+    this.world.update(this.jd, this.mix); this.updatePlaces();
+    this.nav.tavola = !!o.tavola; this.nav.tavolaMix = o.tavola ? 1 : 0;
+    this.nav.jumpTo(t, o.dist, o.yaw, o.pitch);
+    return true;
+  }
+  _bindLifecycle() {
+    const save = () => this.saveState();
+    window.addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') save();
+      else if (this._live && !(this.intro && this.intro.active)) { this.jd = jdFromMs(Date.now()); if (this.ui) this.ui.updateTime(true); }   // rientrando, l'orologio "dal vivo" ritorna all'ora vera
+    });
   }
 
   draw(view) {
@@ -194,6 +245,11 @@ export class Kosmico {
       quality: (q) => k.setQuality(q),
       layers: (o) => Object.assign(k.layers, o),
       exposure: (e) => { k.exposure = e; },
+      intro: {
+        start: () => k.intro.start(), finish: (h = 'skip') => k.intro.finish(h), resume: () => k.intro.resume(), hold: () => k.intro.hold(),
+        set: (e, m = 'hold') => k.intro.debugSet(e, m), get e() { return k.intro.e; }, get active() { return k.intro.active; }, get mode() { return k.intro.mode; },
+      },
+      saveState: () => k.saveState(), restoreState: () => k.restoreState(),
       yawPitch: (y, p) => { if (y !== undefined) k.nav.yaw = y; if (p !== undefined) k.nav.pitch = p; },
       stats: () => ({ fps: k.stats.fps, frames: k.stats.frames, calls: k.R.gl.info.render.calls, points: k.R.gl.info.render.points, tris: k.R.gl.info.render.triangles,
         pix: k.R.pix, size: [k.R.cssW, k.R.cssH], gl: k.R.glInfo, jd: k.jd, dist: k.nav.dist, fades: k.fades, maxPoint: k.R.maxPointHW }),

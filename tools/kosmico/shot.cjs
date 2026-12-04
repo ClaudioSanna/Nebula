@@ -53,7 +53,7 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--no-sandbox'],
   });
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR, hasTouch: args.touch === 'true', isMobile: args.touch === 'true' });
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR, locale: args.locale || 'it-IT', hasTouch: args.touch === 'true', isMobile: args.touch === 'true' });
   const page = await ctx.newPage();
   const logs = [];
   page.on('console', (m) => { const t = m.type(); if (t !== 'debug') logs.push(`[${t}] ${m.text()}`); });

@@ -257,20 +257,26 @@ export class UI {
   frame(view, dt) {
     const app = this.app;
     this.view = view;
-    this._updateRuler(); this._crumbs(); this.updateTime();
+    const intro = app.intro && app.intro.active;
+    this._updateRuler(); if (!intro) this._crumbs(); this.updateTime();
     this._updateSheetShift();
     const cx = this.cx;
     cx.clearRect(0, 0, this.W, this.H);
+    if (intro && app.intro.mapAlpha > 0.35) return;      // sulla mappa dell'apertura non ci sono nomi del cielo
     const cands = [];
-    const mk = app.fades ? (app.fades.dSun * PC < 5 * AU ? 9 : app.fades.dSun * PC < 60 * AU ? 3 : 2) : 9;
+    const mk = intro ? 2 : app.fades ? (app.fades.dSun * PC < 5 * AU ? 9 : app.fades.dSun * PC < 60 * AU ? 3 : 2) : 9;
     const W = view.width, H = view.height;
+    const itemOf = intro ? new Map(app.bodies.items.map((i) => [i.body, i])) : null;
     // corpi del mondo
     for (const it of app.bodies.items) {
       const b = it.body;
       if (!it.front || !b.visible || b.active === false) continue;
       if (it.sx < -40 || it.sx > W + 40 || it.sy < -20 || it.sy > H + 20) continue;
       let show = b.importance <= mk;
-      if (b.sat && b.parent && b.parent.screen && b.parent.screen.rpx < 9 && b !== this.sel) show = false;
+      if (intro) {                                    // in apertura: niente nomi che si accavallano sul genitore
+        const pi = b.parent && itemOf.get(b.parent);
+        if (pi && Math.hypot(it.sx - pi.sx, it.sy - pi.sy) < 46) show = false;
+      } else if (b.sat && b.parent && b.parent.screen && b.parent.screen.rpx < 9 && b !== this.sel) show = false;
       if (b.kind === 'star' && b.id !== 'sun') show = true;
       if (it.rpx > Math.min(W, H) * 0.9 && b !== this.sel) show = false;     // già immenso sullo schermo
       cands.push({ obj: b, d: it.d, x: it.sx, y: it.sy, r: it.rpx, pri: (b === this.sel ? 1000 : 0) + 100 - b.importance * 9, show: show || b === this.sel, kind: 'body' });
@@ -295,7 +301,7 @@ export class UI {
     }
     // stelle con nome
     const starBodyIds = new Set();
-    if (app.fades && app.fades.starFade > 0.1 && app.layers.labels) this._starCands(view, cands);
+    if (app.fades && app.fades.starFade > 0.1 && app.layers.labels && !(intro && app.intro.e < 15.8)) this._starCands(view, cands, !!intro);
     for (const b of app.world.bodies) if (b.kind === 'star' && b.hyg !== undefined) starBodyIds.add(b.id);
     // una stella che è anche un corpo nel mondo si etichetta una volta sola (con il corpo)
     for (let i = cands.length - 1; i >= 0; i--) if (cands[i].kind === 'star' && starBodyIds.has('s:' + cands[i].starIndex)) cands.splice(i, 1);
@@ -313,7 +319,7 @@ export class UI {
     this._drawLabels(cands, view);
   }
 
-  _starCands(view, cands) {
+  _starCands(view, cands, calm) {
     const app = this.app, st = app.stars, f = st.data.f;
     const years = (view.jd - J2000) / 365.25;
     const cam = view.cam;
@@ -341,9 +347,10 @@ export class UI {
       const ent = this.cat.get('s:' + s.i);
       if (!ent) continue;
       const famous = !!s.n.proper;
+      if (calm && !famous) continue;                  // in apertura solo le stelle con un nome proprio
       if (!famous && s.m > lim - 1.2) continue;
       cands.push({ ent, d: s.d, x: s.sx, y: s.sy, r: 0, m: s.m, pri: 60 - s.m * 5 + (famous ? 10 : 0), show: true, kind: 'star', starIndex: s.i, small: true });
-      if (++k > 26) break;
+      if (++k > (calm ? 7 : 26)) break;
     }
   }
 
@@ -399,11 +406,12 @@ export class UI {
 
   // ------------------------------------------------------------------------------------- tocco
   onTap(x, y) {
-    if (!this.view) return;
+    if (!this.view || (this.app.intro && this.app.intro.swallow())) return;
     const hit = this._pick(x, y);
     if (hit) this.pick(hit); else if (this.sel) this.clearSel();
   }
   onDouble(x, y) {
+    if (this.app.intro && this.app.intro.swallow()) return;
     const hit = this._pick(x, y);
     if (hit) { this.pick(hit); if (this.sel) this.go(this.sel); }
   }
@@ -643,6 +651,8 @@ export class UI {
     act.append(el('button', { onclick: () => this._fullscreen() }, t('fullscreen')));
     if (this.app.installPrompt) act.append(el('button', { onclick: () => this.app.installPrompt.prompt() }, t('install')));
     box.append(grp('', act));
+    // apertura
+    if (app.intro) box.append(grp(t('intro'), el('div', { class: 'seg' }, el('button', { onclick: () => app.intro.start() }, t('replayIntro'))), el('p', { class: 'set-note' }, t('replayIntroNote'))));
     // crediti
     box.append(this._credits());
   }
