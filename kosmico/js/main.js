@@ -4,6 +4,7 @@ import { buildWorld } from './world.js';
 import { BodyRenderer } from './bodies.js';
 import { loadStarData, StarField, Constellations } from './stars.js';
 import { Galaxy } from './galaxy.js';
+import { DeepField } from './deepfield.js';
 import { Nav } from './nav.js';
 import { PC, AU, J2000, DEG, jdFromMs, vlen, vadd, vsub, vscale, vnorm, smoothstep, clamp } from './util.js';
 import * as A from './astro.js';
@@ -62,6 +63,7 @@ export class Kosmico {
     this.stars = new StarField(this.R.sceneA, sd);
     this.constellations = new Constellations(this.R.sceneA, cons);
     this.galaxy = new Galaxy(this.R.sceneA, { count: this.R.q.galaxyN });
+    this.deepfield = new DeepField(this.R.sceneA);
     this.bodies.pix = this.R.pix;
 
     // luoghi speciali
@@ -144,6 +146,7 @@ export class Kosmico {
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts; this.bodies.showMarkers = this.layers.markers;
     this.bodies.update(view, { markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
     this.stars.update(view, this.exposure, starFade, this.bodies.starSkips);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
+    this.deepfield.update(view, 1);
     this.R.render();
     this.fades = { dSun, starFade, ...g };
   }

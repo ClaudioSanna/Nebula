@@ -150,6 +150,163 @@ void main(){
   outColor = vec4(0.0, 0.0, 0.0, a);          // usato con blend (0, 1−a)
 }`;
 
+// ------------------------------------------------------------------------------------------ cielo profondo: nebulose, ammassi, galassie
+export const DEEP_VERT = /* glsl */ `${COMMON}
+in vec2 aCorner;  // angolo del rettangolo (±1, ±1)
+in vec4 aPos;     // pc (equatoriale, eliocentrico); w = raggio fisico in pc
+in vec4 aCol;     // tinta rgb; a = stile
+in vec4 aE1;      // asse maggiore del disco (equatoriale); w = seme
+in vec4 aE2;      // asse minore del disco (equatoriale); w = luminosità
+in vec4 aMisc;    // x: puntiforme (1) o esteso (0); y: disco inclinato (1)
+uniform vec3 uCam;
+uniform mat3 uView;
+uniform vec2 uProj;
+uniform float uHalfH, uPix, uMaxPoint, uFade;
+out vec4 vCol;
+out vec4 vGeo;     // asse maggiore sullo schermo (xy), rapporto degli assi, seme
+out vec2 vInt;     // intensità, diametro dello sprite in pixel
+out mat2 vMi;      // schermo → piano del disco (per i bracci)
+out vec2 vC;       // coordinate dentro lo sprite, −1…1
+void main(){
+  vec3 p = aPos.xyz - uCam;
+  float r = max(length(p), 1e-9);
+  vec3 v = uView * p;
+  float phys = 2.0 * aPos.w / r * uProj.y * uHalfH;           // diametro reale in pixel dispositivo
+  float szA = max(phys * 1.3, (aMisc.x > 0.5 ? 26.0 : 9.0) * uPix);
+  float sz = min(szA, 8.0 * uHalfH);
+  float big = 1.0 - smoothstep(1.1 * uHalfH, 3.4 * uHalfH, szA);   // dentro l'oggetto lo sprite svanisce
+  float small = aMisc.x > 0.5 ? 1.0 : smoothstep(0.7 * uPix, 3.0 * uPix, phys);
+  // gli oggetti puntiformi (buchi neri, pulsar, ipergiganti) si vedono solo da dentro la Galassia
+  float rng = aMisc.x > 0.5 ? 1.0 - smoothstep(12000.0, 40000.0, r) : 1.0;
+  vCol = aCol;
+  vInt = vec2(aE2.w * big * small * rng * uFade, sz);
+  vec2 u = vec2(1.0, 0.0); float q = 1.0; mat2 Mi = mat2(1.0);
+  if (aMisc.y > 0.5){
+    vec3 rh = v / max(length(v), 1e-9);
+    vec3 e1 = uView * aE1.xyz, e2 = uView * aE2.xyz;
+    vec3 s1 = e1 - rh * dot(e1, rh), s2 = e2 - rh * dot(e2, rh);
+    float det = s1.x * s2.y - s2.x * s1.y;
+    q = clamp(abs(det), 0.16, 1.0);
+    float pp = s1.x * s1.x + s2.x * s2.x, ss = s1.y * s1.y + s2.y * s2.y, rr = s1.x * s1.y + s2.x * s2.y;
+    float phi = 0.5 * atan(2.0 * rr, pp - ss);
+    u = vec2(cos(phi), sin(phi));
+    float dr = det >= 0.0 ? max(det, 0.02) : min(det, -0.02);
+    Mi = mat2(s2.y, -s1.y, -s2.x, s1.x) / dr;
+  }
+  vGeo = vec4(u, q, aE1.w);
+  vMi = Mi;
+  vC = aCorner;
+  if (v.z >= -1e-9 || vInt.x <= 0.002){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  float halfW = uHalfH * uProj.y / uProj.x;
+  gl_Position = vec4(v.xy * uProj + aCorner * 0.5 * sz * vec2(1.0 / halfW, 1.0 / uHalfH) * (-v.z), 0.0, -v.z);
+}`;
+export const DEEP_FRAG = /* glsl */ `${COMMON}
+in vec4 vCol; in vec4 vGeo; in vec2 vInt; in mat2 vMi; in vec2 vC;
+layout(location = 0) out vec4 outColor;
+
+// stelle sparse su una griglia di celle (una al più per cella); k: concentrazione verso il centro
+float starLayer(vec2 p, float cells, float seed, float k, float cellPx){
+  vec2 pc = p * cells; vec2 g = floor(pc), f = fract(pc);
+  float kk = min(70.0, 1.2 * cellPx * cellPx);               // le stelle più piccole di un pixel si allargano e si attenuano
+  float amp = kk / 70.0;
+  float s = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){
+    vec2 o = vec2(float(i), float(j));
+    vec2 cell = g + o;
+    vec3 h = hash33(vec3(cell, seed));
+    vec2 cc = (cell + 0.5) / cells;
+    if (h.z > exp(-dot(cc, cc) * k)) continue;
+    vec2 sp = o + h.xy - f;
+    s += exp(-dot(sp, sp) * kk) * (0.35 + 2.2 * h.x * h.y * h.y) * amp;
+  }
+  return s;
+}
+
+void main(){
+  vec2 c = vC;
+  float R2 = dot(c, c);
+  if (R2 >= 1.0) discard;
+  float rr = sqrt(R2);
+  float seed = vGeo.w;
+  float edge = smoothstep(1.0, 0.8, rr);
+  int st = int(vCol.a + 0.5);
+  vec3 tint = vCol.rgb;
+  vec3 col = vec3(0.0);
+  float cellPx = vInt.y / 18.0;                               // lato di una cella di stelle in pixel (18 celle su tutto lo sprite)
+  float ang = seed * TAU;
+  vec2 cr = vec2(cos(ang) * c.x - sin(ang) * c.y, sin(ang) * c.x + cos(ang) * c.y);   // coordinate ruotate a caso (oggetti senza inclinazione)
+
+  if (st == 0){            // nebulosa a emissione
+    float n1 = fbm3(vec3(cr * 3.0 + seed * 7.0, seed * 3.1));
+    float n2 = fbm3(vec3(cr * 7.5 - seed * 5.0, seed * 1.9 + 3.0));
+    float env = exp(-R2 * 4.2);
+    float cloud = pow(smoothstep(0.22, 0.78, n1), 1.6);
+    float I = env * (0.12 + 1.9 * cloud) * (0.7 + 0.6 * n2);
+    I *= 1.0 - 0.6 * smoothstep(0.55, 0.78, n2) * env;                           // corsie di polvere
+    col = tint * I * 0.62 + mix(tint, vec3(0.75, 0.88, 1.0), 0.65) * exp(-R2 * 34.0) * 0.8;
+    col += vec3(1.0, 0.95, 0.9) * starLayer(c, 9.0, seed, 4.0, cellPx) * 0.8;
+  } else if (st == 1){     // ammasso aperto
+    float s = starLayer(c, 9.0, seed, 5.0, cellPx) + 0.7 * starLayer(c, 15.0, seed + 11.0, 5.5, cellPx * 0.6);
+    col = mix(tint, vec3(1.0), 0.45) * s * 1.35 + tint * exp(-R2 * 7.0) * 0.10;
+  } else if (st == 2){     // ammasso globulare
+    float core = 1.0 / (1.0 + R2 * 90.0);
+    float halo = exp(-R2 * 6.0) * 0.22;
+    float s = starLayer(c, 10.0, seed, 3.5, cellPx) + 0.8 * starLayer(c, 20.0, seed + 5.0, 4.5, cellPx * 0.5);
+    col = tint * (core * 1.2 + halo * 0.7) + vec3(1.0, 0.95, 0.85) * s * 0.55;
+  } else if (st == 3){     // nebulosa planetaria
+    vec2 pc2 = vec2(cr.x, cr.y * 1.25);
+    float rp = length(pc2);
+    float n = fbm3(vec3(cr * 6.0 + seed * 3.0, 1.0));
+    float ring = exp(-pow((rp - 0.48) / 0.13, 2.0));
+    float fillv = exp(-R2 * 9.0) * 0.32;
+    float outer = exp(-pow((rp - 0.64) / 0.12, 2.0));
+    col = 0.75 * (tint * (ring * (0.65 + 0.9 * n) + fillv) + vec3(1.0, 0.36, 0.30) * outer * 0.38) + vec3(0.9, 0.95, 1.0) * exp(-R2 * 170.0) * 1.6;
+  } else if (st == 4){     // resto di supernova
+    float n = fbm(vec3(cr * 5.5 + seed * 4.0, seed));
+    float fil = pow(smoothstep(0.42, 0.85, n), 2.0);
+    float shell = exp(-pow((rr - 0.56) / 0.17, 2.0));
+    float inner = exp(-R2 * 7.0);
+    vec3 fcol = mix(tint, vec3(1.0, 0.5, 0.25), 0.55);
+    col = fcol * shell * fil * 1.7 + tint * inner * 0.32 * (0.7 + 0.6 * n);
+  } else if (st == 5){     // nebulosa oscura (con il suo bagliore di sfondo)
+    float n = fbm3(vec3(cr * 4.0 + seed * 2.0, 4.0));
+    col = tint * exp(-R2 * 3.2) * 0.16 * (0.5 + 1.0 * n);
+  } else if (st == 6){     // galassia a spirale (piano del disco inclinato)
+    vec2 cc = c * 1.3;
+    float cu = dot(cc, vGeo.xy), cw = dot(cc, vec2(-vGeo.y, vGeo.x));
+    float rho = sqrt(cu * cu + cw * cw / (vGeo.z * vGeo.z));
+    vec2 ab = vMi * cc;
+    float th = atan(ab.y, ab.x);
+    float disk = exp(-rho * 3.6);
+    float bulge = exp(-rho * rho * 60.0) * 1.7 + exp(-rho * 9.0) * 0.45;
+    float arm = 0.5 + 0.5 * cos(2.0 * (th - 2.4 * log(rho + 0.06)) + seed * 6.0);
+    float face = smoothstep(0.12, 0.45, vGeo.z);               // i bracci si vedono solo se il disco non è di taglio
+    float armI = pow(arm, 2.5) * smoothstep(0.08, 0.3, rho) * smoothstep(1.02, 0.7, rho) * face;
+    float n = fbm3(vec3(ab * 8.0 + seed * 5.0, 2.0));
+    float I = disk * (0.35 + 1.5 * armI) * (0.75 + 0.5 * n) * smoothstep(1.0, 0.78, rho);
+    float knots = pow(max(n - 0.56, 0.0) * 3.0, 2.0) * armI * 2.0 * disk;
+    float lane = exp(-pow(cw / (0.05 + 0.05 * vGeo.z), 2.0)) * (1.0 - vGeo.z) * 0.7;   // corsia di polvere se è inclinata
+    col = 0.8 * (tint * (I + bulge * smoothstep(1.0, 0.7, rho)) + vec3(0.65, 0.8, 1.0) * knots * 0.55) * (1.0 - lane);
+  } else if (st == 7){     // galassia irregolare
+    vec2 e = vec2(cr.x, cr.y * 1.45);
+    float n = fbm3(vec3(cr * 4.5 + seed * 6.0, 5.0));
+    float I = exp(-dot(e, e) * 6.5) * (0.12 + 1.5 * n * n) + exp(-dot(e, e) * 22.0) * 0.3;
+    float bar = exp(-pow(cr.x / 0.55, 2.0) - pow(cr.y / 0.14, 2.0)) * 0.8;
+    float knots = pow(max(n - 0.6, 0.0) * 3.0, 2.0) * exp(-dot(e, e) * 4.0);
+    col = 0.5 * (tint * (I + bar * 0.6) + vec3(1.0, 0.5, 0.65) * knots * 0.6);
+    col += vec3(1.0, 0.95, 0.9) * starLayer(c, 8.0, seed, 3.0, cellPx) * 0.45;
+  } else if (st == 8){     // buco nero
+    col = tint * (exp(-R2 * 30.0) * 1.5 + exp(-R2 * 7.0) * 0.45 + exp(-R2 * 2.0) * 0.05);
+  } else if (st == 9){     // pulsar / magnetar
+    float spikes = exp(-abs(c.x) * 34.0) * exp(-abs(c.y) * 3.2) + exp(-abs(c.y) * 34.0) * exp(-abs(c.x) * 3.2);
+    col = tint * (exp(-R2 * 60.0) * 1.8 + exp(-R2 * 10.0) * 0.4 + exp(-R2 * 2.5) * 0.04 + spikes * 0.6);
+  } else {                 // ipergigante
+    float spikes = exp(-abs(c.x) * 40.0) * exp(-abs(c.y) * 4.0) + exp(-abs(c.y) * 40.0) * exp(-abs(c.x) * 4.0);
+    col = tint * (exp(-R2 * 30.0) * 1.7 + exp(-R2 * 7.0) * 0.55 + exp(-R2 * 2.0) * 0.05 + spikes * 0.45);
+  }
+  outColor = vec4(col * vInt.x * edge, 1.0);
+}`;
+
 // ------------------------------------------------------------------------------------------ cielo di fondo: Via Lattea cotta
 export const SKY_VERT = /* glsl */ `in vec2 aCorner;
 uniform vec2 uProj;
