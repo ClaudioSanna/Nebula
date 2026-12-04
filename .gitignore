@@ -1,2 +1,3 @@
 node_modules/
 tools/kosmico/dist-artifact/
+__pycache__/
