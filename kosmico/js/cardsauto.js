@@ -93,7 +93,10 @@ function bodyCard(app, ent, b) {
   if (b.parent && b.kind !== 'star') {
     const orb = w.orbitOf(b, app.jd);
     if (orb && isFinite(orb.a) && orb.e < 1) {
-      const per = orb.period / 86400;
+      let per = orb.period / 86400;
+      // orbite strettissime adattate con n ≈ 0 e precessione rapida (Dimorphos): la velocità angolare vera è n + periRate
+      const fit = s.el;
+      if (fit && fit.n !== undefined && Math.abs(fit.n) < 1e-3 && fit.periRate) per = 360 / Math.abs(fit.periRate / 365.25 + fit.n);
       card.facts.push({ v: both((l) => fmtDuration(per, l)), l: L('Periodo orbitale', 'Orbital period'), c: par ? both((l) => `${l === 'it' ? 'attorno a' : 'around'} ${par.name[l]}`) : null });
       card.numbers.push({ v: both((l) => distText(orb.a, l)), l: par ? L(`semiasse maggiore attorno a ${par.name.it}`, `semi-major axis around ${par.name.en}`) : L('semiasse maggiore dell’orbita', 'semi-major axis of the orbit'), c: L(`eccentricità ${num(orb.e, 2, 'it')}`, `eccentricity ${num(orb.e, 2, 'en')}`) });
       if (!par) {

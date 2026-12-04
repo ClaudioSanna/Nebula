@@ -39,7 +39,7 @@ const MOONS = [
   { id: 'dysnomia', n: N('Disnomia', 'Dysnomia'), p: 'eris', R: 307, gm: 5.5, app: ROCK([0.14, 0.14, 0.15], [0.3, 0.3, 0.32], [0.22, 0.22, 0.24], 1, 29), imp: 6, c: [0.5, 0.5, 0.55] },
   { id: 'hiiaka', n: N('Hiʻiaka', 'Hiʻiaka'), p: 'haumea', R: 160, axes: [240, 150, 110], gm: 1.2, app: ROCK([0.6, 0.62, 0.65], [0.9, 0.92, 0.95], [0.78, 0.8, 0.84], 0.4, 31), imp: 6, c: [0.9, 0.92, 0.95] },
   { id: 'namaka', n: N('Namaka', 'Namaka'), p: 'haumea', R: 85, gm: 0.12, app: ROCK([0.6, 0.62, 0.65], [0.9, 0.92, 0.95], [0.78, 0.8, 0.84], 0.4, 33), imp: 7, c: [0.9, 0.92, 0.95] },
-  { id: 'dimorphos', n: N('Dimorfo', 'Dimorphos'), p: 'didymos', R: 0.0815, gm: 3e-9, app: ROCK([0.25, 0.24, 0.22], [0.5, 0.47, 0.43], [0.4, 0.37, 0.34], 1, 35), imp: 8, c: [0.7, 0.65, 0.6] },
+  { id: 'dimorphos', n: N('Dimorphos', 'Dimorphos'), p: 'didymos', R: 0.0755, axes: [0.0885, 0.087, 0.058], gm: 2.9e-10, app: ROCK([0.25, 0.24, 0.22], [0.5, 0.47, 0.43], [0.4, 0.37, 0.34], 1, 35), imp: 8, c: [0.7, 0.65, 0.6] },
 ];
 
 // piccoli corpi con orbita eliocentrica: nome, tipo, raggio/semiassi (km), GM, aspetto, importanza, rotazione, colore del marcatore
@@ -60,7 +60,7 @@ const SMALL = [
   { id: 'eros', n: N('Eros', 'Eros'), k: 'asteroid', R: 8.4, axes: [17.2, 5.6, 5.6], gm: 4.46e-4, app: ROCK([0.3, 0.25, 0.2], [0.58, 0.5, 0.4], [0.45, 0.38, 0.3], 1.6, 67), imp: 5, rot: { period: 5.27 / 24, ra: 11.4, dec: 17.2 }, c: [0.85, 0.7, 0.5] },
   { id: 'bennu', n: N('Bennu', 'Bennu'), k: 'asteroid', R: 0.246, gm: 4.9e-9, app: ROCK([0.05, 0.05, 0.05], [0.14, 0.14, 0.14], [0.1, 0.1, 0.1], 2, 69), imp: 6, rot: { period: 4.296 / 24, ra: 86.6, dec: -65.1 }, c: [0.6, 0.6, 0.6] },
   { id: 'ryugu', n: N('Ryugu', 'Ryugu'), k: 'asteroid', R: 0.45, gm: 3e-8, app: ROCK([0.05, 0.05, 0.05], [0.13, 0.13, 0.13], [0.09, 0.09, 0.09], 2, 71), imp: 6, rot: { period: 7.63 / 24, ra: 96.4, dec: -66.4 }, c: [0.6, 0.6, 0.6] },
-  { id: 'apophis', n: N('Apophis', 'Apophis'), k: 'asteroid', R: 0.17, gm: 1e-9, app: ROCK([0.2, 0.19, 0.18], [0.4, 0.38, 0.35], [0.3, 0.28, 0.26], 1, 73), imp: 6, rot: { period: 30.4, ...ECL_POLE }, c: [0.8, 0.7, 0.6] },
+  { id: 'apophis', n: N('Apophis', 'Apophis'), k: 'asteroid', R: 0.17, gm: 3.6e-9, app: ROCK([0.2, 0.19, 0.18], [0.4, 0.38, 0.35], [0.3, 0.28, 0.26], 1, 73), imp: 6, rot: { period: 30.4, ...ECL_POLE }, c: [0.8, 0.7, 0.6] },
   { id: 'didymos', n: N('Didymos', 'Didymos'), k: 'asteroid', R: 0.39, gm: 3.5e-8, app: ROCK([0.22, 0.21, 0.2], [0.45, 0.43, 0.4], [0.34, 0.32, 0.3], 1, 75), imp: 6, rot: { period: 2.26 / 24, ra: 310, dec: -84 }, c: [0.8, 0.75, 0.7] },
   { id: 'arrokoth', n: N('Arrokoth', 'Arrokoth'), k: 'asteroid', R: 8.5, axes: [17.9, 9.95, 7.45], gm: 0, app: ROCK([0.3, 0.13, 0.08], [0.6, 0.3, 0.18], [0.46, 0.2, 0.12], 0.15, 77), imp: 5, rot: { period: 15.92 / 24, ra: 317.5, dec: -24.9 }, c: [0.85, 0.4, 0.3] },
   { id: 'chariklo', n: N('Cariclo', 'Chariklo'), k: 'asteroid', R: 125, gm: 0, app: ROCK([0.08, 0.08, 0.09], [0.2, 0.2, 0.22], [0.14, 0.14, 0.16], 1, 79), imp: 6, rot: { period: 7.004 / 24, ...ECL_POLE }, c: [0.55, 0.55, 0.6] },
