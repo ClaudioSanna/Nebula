@@ -31,14 +31,14 @@ const MOONS = [
   { id: 'titania', n: N('Titania', 'Titania'), p: 'uranus', R: 788.9, gm: 228.2, app: { kind: 0, tex: 'titania' }, imp: 4, c: [0.8, 0.78, 0.75] },
   { id: 'oberon', n: N('Oberon', 'Oberon'), p: 'uranus', R: 761.4, gm: 192.4, app: { kind: 0, tex: 'oberon' }, imp: 4, c: [0.72, 0.68, 0.65] },
   { id: 'triton', n: N('Tritone', 'Triton'), p: 'neptune', R: 1353.4, gm: 1427.6, app: { kind: 1, colA: L(0.62, 0.56, 0.54), colB: L(0.92, 0.86, 0.84), colC: L(0.78, 0.6, 0.55), crat: 0.25, seed: 17, atm: [0.8, 0.85, 1.0, 0.004, 0.08] }, imp: 3, c: [0.9, 0.82, 0.8] },
-  { id: 'nereid', n: N('Nereide', 'Nereid'), p: 'neptune', R: 170, gm: 2.06, app: ROCK([0.3, 0.3, 0.32], [0.55, 0.55, 0.58], [0.45, 0.45, 0.5], 1.2, 21), imp: 6, c: [0.7, 0.7, 0.75] },
-  { id: 'proteus', n: N('Proteo', 'Proteus'), p: 'neptune', R: 210, axes: [218, 208, 201], gm: 2.6, app: ROCK([0.2, 0.2, 0.21], [0.42, 0.42, 0.43], [0.32, 0.32, 0.33], 1.6, 23), imp: 5, c: [0.55, 0.55, 0.55] },
+  { id: 'nereid', n: N('Nereide', 'Nereid'), p: 'neptune', R: 170, gm: 2.06, approx: 2, app: ROCK([0.3, 0.3, 0.32], [0.55, 0.55, 0.58], [0.45, 0.45, 0.5], 1.2, 21), imp: 6, c: [0.7, 0.7, 0.75] },
+  { id: 'proteus', n: N('Proteo', 'Proteus'), p: 'neptune', R: 210, axes: [218, 208, 201], gm: 2.6, approx: 2, app: ROCK([0.2, 0.2, 0.21], [0.42, 0.42, 0.43], [0.32, 0.32, 0.33], 1.6, 23), imp: 5, c: [0.55, 0.55, 0.55] },
   { id: 'charon', n: N('Caronte', 'Charon'), p: 'pluto', R: 606, gm: 105.9, app: { kind: 0, tex: 'charon' }, imp: 3, c: [0.7, 0.68, 0.66] },
-  { id: 'nix', n: N('Notte', 'Nix'), p: 'pluto', R: 20.5, axes: [24.9, 16.6, 15.5], gm: 0.003, app: ROCK([0.5, 0.48, 0.46], [0.8, 0.78, 0.75], [0.65, 0.62, 0.6], 0.8, 25), imp: 6, c: [0.8, 0.78, 0.75] },
-  { id: 'hydra', n: N('Idra', 'Hydra'), p: 'pluto', R: 25, axes: [32.5, 22.5, 12.5], gm: 0.0032, app: ROCK([0.5, 0.5, 0.5], [0.82, 0.82, 0.82], [0.65, 0.65, 0.65], 0.8, 27), imp: 6, c: [0.85, 0.85, 0.85] },
-  { id: 'dysnomia', n: N('Disnomia', 'Dysnomia'), p: 'eris', R: 307, gm: 5.5, app: ROCK([0.14, 0.14, 0.15], [0.3, 0.3, 0.32], [0.22, 0.22, 0.24], 1, 29), imp: 6, c: [0.5, 0.5, 0.55] },
-  { id: 'hiiaka', n: N('Hiʻiaka', 'Hiʻiaka'), p: 'haumea', R: 160, axes: [240, 150, 110], gm: 1.2, app: ROCK([0.6, 0.62, 0.65], [0.9, 0.92, 0.95], [0.78, 0.8, 0.84], 0.4, 31), imp: 6, c: [0.9, 0.92, 0.95] },
-  { id: 'namaka', n: N('Namaka', 'Namaka'), p: 'haumea', R: 85, gm: 0.12, app: ROCK([0.6, 0.62, 0.65], [0.9, 0.92, 0.95], [0.78, 0.8, 0.84], 0.4, 33), imp: 7, c: [0.9, 0.92, 0.95] },
+  { id: 'nix', n: N('Notte', 'Nix'), p: 'pluto', R: 18.6, axes: [24.9, 16.6, 15.5], gm: 0.003, approx: 1, app: ROCK([0.5, 0.48, 0.46], [0.8, 0.78, 0.75], [0.65, 0.62, 0.6], 0.8, 25), imp: 6, c: [0.8, 0.78, 0.75] },
+  { id: 'hydra', n: N('Idra', 'Hydra'), p: 'pluto', R: 19.2, axes: [25.5, 18.0, 15.5], gm: 0.0032, approx: 1, app: ROCK([0.5, 0.5, 0.5], [0.82, 0.82, 0.82], [0.65, 0.65, 0.65], 0.8, 27), imp: 6, c: [0.85, 0.85, 0.85] },
+  { id: 'dysnomia', n: N('Disnomia', 'Dysnomia'), p: 'eris', R: 307, gm: 5.5, approx: 1, app: ROCK([0.14, 0.14, 0.15], [0.3, 0.3, 0.32], [0.22, 0.22, 0.24], 1, 29), imp: 6, c: [0.5, 0.5, 0.55] },
+  { id: 'hiiaka', n: N('Hiʻiaka', 'Hiʻiaka'), p: 'haumea', R: 160, gm: 1.2, approx: 1, app: ROCK([0.6, 0.62, 0.65], [0.9, 0.92, 0.95], [0.78, 0.8, 0.84], 0.4, 31), imp: 6, c: [0.9, 0.92, 0.95] },
+  { id: 'namaka', n: N('Namaka', 'Namaka'), p: 'haumea', R: 85, gm: 0.12, approx: 1, app: ROCK([0.6, 0.62, 0.65], [0.9, 0.92, 0.95], [0.78, 0.8, 0.84], 0.4, 33), imp: 7, c: [0.9, 0.92, 0.95] },
   { id: 'dimorphos', n: N('Dimorphos', 'Dimorphos'), p: 'didymos', R: 0.0755, axes: [0.0885, 0.087, 0.058], gm: 2.9e-10, app: ROCK([0.25, 0.24, 0.22], [0.5, 0.47, 0.43], [0.4, 0.37, 0.34], 1, 35), imp: 8, c: [0.7, 0.65, 0.6] },
 ];
 
@@ -111,7 +111,7 @@ export function buildSolarSpecs(solar) {
     const el = moonsEl[m.id];
     if (!el) continue;
     out.push({
-      id: m.id, kind: 'moon', name: m.n, R: m.R, axes: m.axes, gm: m.gm, parent: m.p, el, rot: { sync: true }, importance: m.imp, color: m.c, app: m.app,
+      id: m.id, kind: 'moon', name: m.n, R: m.R, axes: m.axes, gm: m.gm, approx: m.approx, parent: m.p, el, rot: { sync: true }, importance: m.imp, color: m.c, app: m.app,
     });
   }
   for (const p of PROBES) {

@@ -83,12 +83,15 @@ function bodyCard(app, ent, b) {
   card.subtitle = par ? both((l) => `${KIND[b.kind][l]} ${l === 'it' ? 'di' : 'of'} ${par.name[l]}`) : KIND[b.kind];
   card.crumb = both((l) => ['Sistema Solare'.replace('Sistema Solare', l === 'it' ? 'Sistema Solare' : 'Solar System'), ...(par ? [par.name[l]] : [])].join(' › '));
   const mass = b.gm > 0 ? b.gm * 1e9 / G : 0;
+  // masse mal vincolate (Notte, Idra, Disnomia, Hiʻiaka, Namaka…): poche cifre e un «≈», perché non si finga una precisione che non c’è
+  const sig = s.approx || 3, ap = s.approx ? '≈ ' : '';
+  const est = (it, en) => (s.approx ? L(it + ' (stima)', en + ' (estimate)') : L(it, en));
   const gsurf = b.gm > 0 && R > 0 ? b.gm * 1e3 / (R * R) : 0;                 // m/s² (GM in km³/s², R in km → km/s² → ×1000)
   // distanza dal Sole in questo istante
   const rSun = Math.hypot(...b.tpos);
   if (R > 0) card.facts.push({ v: both((l) => `${num(R, R >= 1000 ? 4 : 3, l)} km`), l: L('Raggio medio', 'Mean radius'), c: times(R / REARTH, 'la Terra', 'Earth') });
-  if (mass > 0) card.facts.push({ v: both((l) => `${num(mass, 3, l)} kg`), l: L('Massa', 'Mass'), c: times(mass / MEARTH, 'la Terra', 'Earth', mass / MEARTH < 0.01 ? 2 : 3) });
-  if (gsurf > 0) card.facts.push({ v: both((l) => `${num(gsurf, 3, l)} m/s²`), l: L('Gravità in superficie', 'Surface gravity'), c: times(gsurf / 9.80665, 'la Terra', 'Earth') });
+  if (mass > 0) card.facts.push({ v: both((l) => `${ap}${num(mass, sig, l)} kg`), l: est('Massa', 'Mass'), c: times(mass / MEARTH, 'la Terra', 'Earth', mass / MEARTH < 0.01 ? 2 : 3) });
+  if (gsurf > 0) card.facts.push({ v: both((l) => `${ap}${num(gsurf, sig, l)} m/s²`), l: est('Gravità in superficie', 'Surface gravity'), c: times(gsurf / 9.80665, 'la Terra', 'Earth') });
   // orbita
   if (b.parent && b.kind !== 'star') {
     const orb = w.orbitOf(b, app.jd);
@@ -112,9 +115,9 @@ function bodyCard(app, ent, b) {
   }
   if (b.gm > 0 && R > 0) {
     const rho = mass / (4 / 3 * Math.PI * Math.pow(R * 1000, 3));
-    card.numbers.push({ v: both((l) => `${num(rho / 1000, 3, l)} g/cm³`), l: L('densità media', 'mean density'), c: times(rho / 5514, 'la Terra', 'Earth') });
+    card.numbers.push({ v: both((l) => `${ap}${num(rho / 1000, sig, l)} g/cm³`), l: est('densità media', 'mean density'), c: times(rho / 5514, 'la Terra', 'Earth') });
     const vesc = Math.sqrt(2 * b.gm / R);
-    card.numbers.push({ v: both((l) => `${num(vesc, 3, l)} km/s`), l: L('velocità di fuga', 'escape velocity'), c: times(vesc / 11.186, 'la Terra', 'Earth') });
+    card.numbers.push({ v: both((l) => `${ap}${num(vesc, sig, l)} km/s`), l: est('velocità di fuga', 'escape velocity'), c: times(vesc / 11.186, 'la Terra', 'Earth') });
   }
   if (s.rot && s.rot.period) card.numbers.push({ v: both((l) => fmtDuration(s.rot.period, l)), l: L('periodo di rotazione', 'rotation period'), c: null });
   // dati SBDB
