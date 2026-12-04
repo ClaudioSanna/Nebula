@@ -39,9 +39,11 @@ export async function composeCard(app, ent, obj) {
   const auto = autoCard(app, ent, obj) || {};
   const g = await loadGroup(groupOf(ent, obj));
   // una voce può rimandare a un'altra con una stringa: per esempio il sistema dell'archivio dei pianeti che è la stessa stella del catalogo
-  let hand = g[ent.id] || null;
-  if (typeof hand === 'string') hand = g[hand] || null;
+  let hand = g[ent.id] || null, aliasOf = null;
+  if (typeof hand === 'string') { aliasOf = hand; hand = g[hand] || null; }
   const card = { id: ent.id, auto: !hand, ...auto };
+  // con un rimando la scheda prende anche il nome della voce a cui rimanda (es. "Epsilon Eridani" invece di "eps Eri")
+  if (aliasOf && hand && app.catalog && app.catalog.get) { const te = app.catalog.get(aliasOf); if (te) card.title = te.name; }
   if (hand) {
     for (const [k, v] of Object.entries(hand)) {
       // i numeri scritti a mano vengono prima di quelli calcolati; i dati chiave scritti a mano sostituiscono quelli automatici
