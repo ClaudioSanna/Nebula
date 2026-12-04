@@ -43,7 +43,9 @@ export async function composeCard(app, ent, obj) {
   if (hand) {
     for (const [k, v] of Object.entries(hand)) {
       // i numeri scritti a mano vengono prima di quelli calcolati; i dati chiave scritti a mano sostituiscono quelli automatici
-      if (k === 'numbers') { card[k] = [...(v || []), ...(card[k] || [])]; continue; }
+      // autoNumbers: false → i numeri calcolati dal catalogo si tolgono (per esempio quando la distanza del catalogo è superata)
+      if (k === 'autoNumbers') continue;
+      if (k === 'numbers') { card[k] = hand.autoNumbers === false ? [...(v || [])] : [...(v || []), ...(card[k] || [])]; continue; }
       card[k] = v;
     }
   }
