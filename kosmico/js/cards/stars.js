@@ -1779,4 +1779,331 @@ export default {
   'exo:Ross 128': 's:52436',
   'exo:GJ 15 A': 's:1365',
   'exo:eps Ind A': 's:99073',
+
+  // -------------------------------------------------------------------------------------------------------------- Ross 154
+  's:84147': {
+    lead: S('Una nana rossa giovane e irrequieta nel Sagittario, a meno di dieci anni luce. Nel cielo sta a pochi gradi da un ammasso di centinaia di migliaia di stelle mille volte più lontano: due profondità diverse nello stesso sguardo.',
+            'A young, restless red dwarf in Sagittarius, less than ten light-years away. In the sky it lies a few degrees from a cluster of hundreds of thousands of stars a thousand times farther away: two different depths in the same glance.'),
+    subtitle: S('Nana rossa · tipo M3.5 Ve · stella a brillamenti (V1216 Sagittarii)', 'Red dwarf · type M3.5 Ve · flare star (V1216 Sagittarii)'),
+    facts: [
+      f(S('9,7 anni luce', '9.7 light-years'), S('Distanza', 'Distance'), S('la stella più vicina nella direzione del centro galattico', 'the nearest star in the direction of the galactic centre')),
+      f(S('≈ 3300 K', '≈ 3,300 K'), S('Temperatura superficiale', 'Surface temperature'), S('poco più di metà del Sole', 'a little over half the Sun')),
+      f(S('≈ 0,004 L☉', '≈ 0.004 L☉'), S('Luminosità', 'Luminosity'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('≈ 0,2 R☉', '≈ 0.2 R☉'), S('Raggio', 'Radius'), S('il doppio di Giove', 'twice Jupiter')),
+      f(S('≈ 0,18 M☉', '≈ 0.18 M☉'), S('Massa', 'Mass'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('10,4', '10.4'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un telescopio', 'a telescope is needed')),
+    ],
+    origin: S('Ross 154 è una nana rossa di circa un sesto della massa del Sole, probabilmente giovane, forse meno di un miliardo di anni: ruota abbastanza in fretta ed è molto attiva. Produce brillamenti frequenti, visibili anche nei raggi X, durante i quali la sua luce può aumentare di molte volte in pochi minuti. Per questo ha un nome da stella variabile, V1216 Sagittarii.\n\nNon si conoscono pianeti attorno a lei.',
+              'Ross 154 is a red dwarf of about a sixth of the Sun’s mass, probably young, perhaps less than a billion years old: it spins fairly fast and is very active. It produces frequent flares, visible also in X-rays, during which its light can increase many times over within minutes. That is why it has a variable-star name, V1216 Sagittarii.\n\nNo planets are known around it.'),
+    principle: S('In una stella giovane che ruota in fretta, la convezione e la rotazione insieme generano campi magnetici intensi: più veloce la rotazione, più forte l’attività. Con il tempo il vento della stella porta via momento angolare, la rotazione rallenta e l’attività si calma. È lo stesso percorso che ha fatto il Sole: da giovane ruotava molto più in fretta ed era molto più attivo di oggi. Guardando nane rosse di età diverse si vede questa storia in sequenza, come fotogrammi della vita di una stella.',
+                 'In a young, fast-spinning star, convection and rotation together generate intense magnetic fields: the faster the rotation, the stronger the activity. Over time the star’s wind carries away angular momentum, the rotation slows and the activity calms down. It is the same path the Sun took: when young it spun much faster and was far more active than today. Looking at red dwarfs of different ages one sees this story in sequence, like frames from a star’s life.'),
+    rhythm: S('I suoi brillamenti si ripetono spesso. Sta nel Sagittario, nella direzione del centro della galassia: dalla Sardegna è bassa a sud nelle sere d’estate, nella regione più ricca della Via Lattea, a pochi gradi dall’ammasso globulare M22.',
+              'Its flares recur often. It lies in Sagittarius, in the direction of the galaxy’s centre: from Sardinia it is low in the south on summer evenings, in the richest region of the Milky Way, a few degrees from the globular cluster M22.'),
+    numbers: [
+      { v: S('> 10 000 anni luce', '> 10,000 light-years'), l: S('la distanza di M22, l’ammasso che le sta accanto nel cielo: mille volte più lontano', 'the distance of M22, the cluster beside it in the sky: a thousand times farther'), c: null },
+      { v: S('≈ 3°', '≈ 3°'), l: S('la distanza nel cielo fra Ross 154 e M22: sei volte la Luna piena', 'the distance in the sky between Ross 154 and M22: six full Moons'), c: null },
+      { v: S('< 1 miliardo di anni', '< 1 billion years'), l: S('la sua età stimata: giovane, per una nana rossa', 'its estimated age: young, for a red dwarf'), c: null },
+    ],
+    story: S('Ross 154 fu catalogata negli anni Venti del Novecento da Frank Elmore Ross per il suo moto proprio. Per decenni fu soprattutto una voce nelle liste delle stelle vicine. I satelliti a raggi X, a partire dagli anni Novanta, la mostrarono come una delle nane rosse più attive del vicinato solare, con brillamenti potenti e frequenti.\n\nNel cielo cade nel Sagittario, dove la Via Lattea è più densa: con un piccolo telescopio, nello stesso campo di qualche grado, si vedono una stella a meno di dieci anni luce e un ammasso globulare a più di diecimila.',
+             'Ross 154 was catalogued in the 1920s by Frank Elmore Ross for its proper motion. For decades it was mostly an entry in lists of nearby stars. X-ray satellites, from the 1990s on, showed it to be one of the most active red dwarfs in the solar neighbourhood, with powerful and frequent flares.\n\nIn the sky it falls in Sagittarius, where the Milky Way is densest: with a small telescope, within the same few degrees, one sees a star less than ten light-years away and a globular cluster more than ten thousand away.'),
+    etym: [
+      { word: 'Sagittario', lang: S('latino · sagittarius, da sagitta', 'Latin · sagittarius, from sagitta'), conf: 'certa', gloss: S('L’arciere, da sagitta, «freccia». Nel cielo è un centauro che tende l’arco verso lo Scorpione. Dalla stessa parola viene saetta, e in geometria la sagitta, la freccia di un arco di cerchio.', 'The archer, from sagitta, “arrow”. In the sky it is a centaur drawing his bow towards Scorpius. From the same word comes Italian saetta, a bolt, and in geometry the sagitta, the height of a circular arc.') },
+    ],
+    thought: {
+      modern: S('Il cielo che vediamo è piatto: tutte le stelle sembrano appese alla stessa volta. Ross 154 e M22 stanno vicine nel cielo, ma una è a dieci anni luce e l’altro a diecimila. Ogni sguardo verso il cielo attraversa profondità diverse nello stesso istante, e quindi anche tempi diversi: la luce di Ross 154 è partita dieci anni fa, quella di M22 quando sulla Terra si cominciava a coltivare la terra. Guardare in alto è guardare indietro, a distanze diverse insieme.',
+              'The sky we see is flat: all the stars seem to hang on the same vault. Ross 154 and M22 are close in the sky, but one is ten light-years away and the other ten thousand. Every glance at the sky crosses different depths at the same instant, and so different times too: Ross 154’s light left ten years ago, M22’s when farming was beginning on Earth. Looking up is looking back, at different distances at once.'),
+    },
+    sources: [
+      { t: S('Ross, nuove stelle con grande moto proprio, Astronomical Journal (elenchi 1925–1939)', 'Ross, new proper-motion stars, Astronomical Journal (lists 1925–1939)') },
+      { t: S('Wargelin et al. 2008, Astrophysical Journal 676, 610 (i brillamenti di Ross 154 visti dal satellite Chandra)', 'Wargelin et al. 2008, Astrophysical Journal 676, 610 (Ross 154’s flares seen by the Chandra satellite)') },
+      { t: S('RECONS, Research Consortium On Nearby Stars (distanze delle stelle vicine)', 'RECONS, Research Consortium On Nearby Stars (distances of nearby stars)') },
+    ],
+  },
+
+  // -------------------------------------------------------------------------------------------------------------- Ross 248
+  's:109364': {
+    lead: S('Una piccola nana rossa che corre verso di noi: fra circa trentaseimila anni sarà per qualche millennio la stella più vicina al Sole. E la sonda Voyager 2, nel suo viaggio senza ritorno, le passerà accanto.',
+            'A small red dwarf rushing towards us: in about thirty-six thousand years it will be, for a few millennia, the nearest star to the Sun. And the Voyager 2 probe, on its one-way journey, will pass by it.'),
+    subtitle: S('Nana rossa · tipo M6 V · stella a brillamenti (HH Andromedae)', 'Red dwarf · type M6 V · flare star (HH Andromedae)'),
+    facts: [
+      f(S('10,3 anni luce', '10.3 light-years'), S('Distanza', 'Distance'), S('si avvicina a circa 78 km/s', 'approaching at about 78 km/s')),
+      f(S('≈ 2800 K', '≈ 2,800 K'), S('Temperatura superficiale', 'Surface temperature'), S('meno di metà del Sole', 'less than half the Sun')),
+      f(S('≈ 0,0018 L☉', '≈ 0.0018 L☉'), S('Luminosità', 'Luminosity'), S('meno di due millesimi del Sole', 'less than two thousandths of the Sun')),
+      f(S('≈ 0,16 R☉', '≈ 0.16 R☉'), S('Raggio', 'Radius'), S('una volta e mezza Giove', 'one and a half times Jupiter')),
+      f(S('≈ 0,14 M☉', '≈ 0.14 M☉'), S('Massa', 'Mass'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('12,3', '12.3'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un telescopio', 'a telescope is needed')),
+    ],
+    origin: S('Ross 248 è una nana rossa piccola e fredda, con circa un settimo della massa del Sole, che ha brillamenti occasionali, da cui il nome di stella variabile HH Andromedae. Oggi sta a poco più di dieci anni luce, ma si avvicina a quasi 80 km/s.\n\nI calcoli dicono che fra circa 36 000 anni passerà a circa tre anni luce dal Sole, più vicina di quanto sarà allora Alfa Centauri: per qualche millennio sarà la stella più vicina a noi. Poi si allontanerà, e il primato passerà ad altre stelle.',
+              'Ross 248 is a small, cool red dwarf, with about a seventh of the Sun’s mass, which has occasional flares, hence its variable-star name HH Andromedae. Today it lies just over ten light-years away, but it is approaching at almost 80 km/s.\n\nCalculations say that in about 36,000 years it will pass about three light-years from the Sun, closer than Alpha Centauri will be then: for a few millennia it will be the nearest star to us. Then it will move away, and the title will pass to other stars.'),
+    principle: S('Le sonde Voyager, lanciate nel 1977, hanno lasciato il sistema solare e viaggiano nello spazio interstellare a circa 15–17 km/s. Seguendo le loro traiettorie e i moti delle stelle vicine, si può calcolare quali stelle incontreranno. Voyager 2 passerà a circa 1,7 anni luce da Ross 248 fra circa quarantamila anni: non un incontro ravvicinato, ma il più vicino fra quelli previsti nel prossimo futuro. A quel punto le sonde saranno spente da decine di migliaia di anni, ma porteranno ancora il loro disco d’oro con suoni e immagini della Terra.',
+                 'The Voyager probes, launched in 1977, have left the solar system and travel through interstellar space at about 15–17 km/s. Following their trajectories and the motions of nearby stars, one can calculate which stars they will meet. Voyager 2 will pass about 1.7 light-years from Ross 248 in about forty thousand years: not a close encounter, but the closest of those foreseen in the near future. By then the probes will have been silent for tens of thousands of years, but they will still carry their golden record with sounds and images of Earth.'),
+    rhythm: S('Ross 248 sta nell’Andromeda, alta nel cielo della Sardegna nelle sere d’autunno. Si avvicina di più di un’unità astronomica al mese, e la sua luminosità apparente cresce lentamente: fra trentaseimila anni sarà comunque troppo debole per essere vista a occhio nudo.',
+              'Ross 248 lies in Andromeda, high in the Sardinian sky on autumn evenings. It draws closer by more than one astronomical unit a month, and its apparent brightness slowly increases: in thirty-six thousand years it will still be too faint to be seen with the naked eye.'),
+    numbers: [
+      { v: S('≈ 36 000 anni', '≈ 36,000 years'), l: S('fra quanto sarà la stella più vicina al Sole, a circa tre anni luce', 'how long until it is the nearest star to the Sun, at about three light-years'), c: null },
+      { v: S('≈ 40 000 anni', '≈ 40,000 years'), l: S('fra quanto la sonda Voyager 2 le passerà a circa 1,7 anni luce', 'how long until the Voyager 2 probe passes about 1.7 light-years from it'), c: null },
+      { v: S('≈ 78 km/s', '≈ 78 km/s'), l: S('la velocità con cui si avvicina al Sole', 'the speed at which it is approaching the Sun'), c: null },
+    ],
+    story: S('Anche Ross 248 fu catalogata da Frank Elmore Ross negli anni Venti del Novecento, come tante delle stelle vicine che portano il suo nome. È diventata nota al pubblico soprattutto per due previsioni: il suo futuro primato di stella più vicina e l’incontro, lontanissimo, con Voyager 2. Il disco d’oro a bordo delle Voyager contiene, fra le altre cose, musiche di culture diverse, da Bach alle polifonie dei Pigmei, saluti in cinquantacinque lingue e il suono di un bacio.',
+             'Ross 248 too was catalogued by Frank Elmore Ross in the 1920s, like many of the nearby stars that bear his name. It became known to the public mainly for two predictions: its future title of nearest star and the very distant encounter with Voyager 2. The golden record aboard the Voyagers contains, among other things, music from different cultures, from Bach to Pygmy polyphonies, greetings in fifty-five languages and the sound of a kiss.'),
+    etym: [
+      { word: 'viaggio', lang: S('latino · viaticum', 'Latin · viaticum'), conf: 'certa', gloss: S('Il viaticum era la provvista per il cammino, da via, «strada»: il denaro, il cibo, ciò che serve per partire. Passato in provenzale e in francese come voyage, è tornato in italiano come viaggio. Le Voyager sono, letteralmente, «le viaggiatrici», e il disco d’oro è il loro viatico.', 'The viaticum was the provision for the road, from via, “way”: the money, the food, what one needs to set out. Passing into Provençal and French as voyage, it came back into Italian as viaggio. The Voyagers are, literally, “the travellers”, and the golden record is their viaticum.') },
+    ],
+    thought: {
+      modern: S('Fra quarantamila anni Voyager 2 passerà vicino a Ross 248, e nessuno, probabilmente, se ne accorgerà. Il disco d’oro è un messaggio in bottiglia gettato in un oceano immenso: la probabilità che qualcuno lo trovi è minima. Eppure lo abbiamo inciso con cura, scegliendo le musiche e le voci. Forse il suo destinatario più vero siamo noi: preparare un ritratto dell’umanità per qualcuno che non conosciamo ci costringe a chiederci che cosa vale la pena raccontare.',
+              'In forty thousand years Voyager 2 will pass near Ross 248, and no one, probably, will notice. The golden record is a message in a bottle thrown into an immense ocean: the chance that anyone finds it is minimal. Yet we engraved it with care, choosing the music and the voices. Perhaps its truest recipient is us: preparing a portrait of humanity for someone we do not know forces us to ask what is worth telling.'),
+    },
+    sources: [
+      { t: S('NASA/JPL, Voyager: la missione interstellare e il disco d’oro', 'NASA/JPL, Voyager: the interstellar mission and the golden record'), url: 'https://voyager.jpl.nasa.gov/' },
+      { t: S('Matthews 1994, Quarterly Journal of the Royal Astronomical Society 35, 1 (gli incontri futuri del Sole con le stelle vicine)', 'Matthews 1994, Quarterly Journal of the Royal Astronomical Society 35, 1 (the Sun’s future encounters with nearby stars)') },
+      { t: S('Sagan et al. 1978, Murmurs of Earth: The Voyager Interstellar Record', 'Sagan et al. 1978, Murmurs of Earth: The Voyager Interstellar Record') },
+    ],
+  },
+
+  // -------------------------------------------------------------------------------------------- Lacaille 9352 (Gliese 887)
+  's:103817': {
+    lead: S('Una nana rossa luminosa e insolitamente calma, nel Pesce Australe, con almeno due super-Terre calde. È una delle stelle che si muovono più in fretta nel cielo, e fu catalogata nel Settecento da un abate che mappò il cielo australe.',
+            'A bright and unusually calm red dwarf, in Piscis Austrinus, with at least two hot super-Earths. It is one of the fastest-moving stars in the sky, and was catalogued in the 18th century by an abbé who mapped the southern sky.'),
+    subtitle: S('Nana rossa · tipo M0.5 V · calma, con più pianeti', 'Red dwarf · type M0.5 V · calm, with several planets'),
+    facts: [
+      f(S('10,7 anni luce', '10.7 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3700 K', '≈ 3,700 K'), S('Temperatura superficiale', 'Surface temperature'), S('poco più di metà del Sole', 'a little over half the Sun')),
+      f(S('≈ 0,037 L☉', '≈ 0.037 L☉'), S('Luminosità', 'Luminosity'), S('meno di un ventesimo del Sole', 'less than a twentieth of the Sun')),
+      f(S('≈ 0,47 R☉', '≈ 0.47 R☉'), S('Raggio', 'Radius'), S('quasi metà del Sole', 'almost half the Sun')),
+      f(S('≈ 0,49 M☉', '≈ 0.49 M☉'), S('Massa', 'Mass'), S('metà del Sole', 'half the Sun')),
+      f(S('6,9″ all’anno', '6.9″ per year'), S('Moto proprio', 'Proper motion'), S('tra i più grandi del cielo', 'among the largest in the sky')),
+      f(S('7,3', '7.3'), S('Magnitudine apparente', 'Apparent magnitude'), S('basta un binocolo', 'binoculars are enough')),
+    ],
+    origin: S('Lacaille 9352, o Gliese 887, ha circa metà della massa del Sole: è una delle nane rosse più grandi e luminose del vicinato. È anche insolitamente tranquilla, con poche macchie e pochi brillamenti, il che la rende un bersaglio ideale per cercare pianeti.\n\nNel 2020 la campagna RedDots ha annunciato due super-Terre, con masse minime di circa quattro e sette volte la Terra e orbite di 9 e 22 giorni: troppo vicine alla stella per avere acqua liquida. Altri due pianeti sono stati proposti più di recente.',
+              'Lacaille 9352, or Gliese 887, has about half the Sun’s mass: it is one of the largest and brightest red dwarfs in the neighbourhood. It is also unusually quiet, with few spots and few flares, which makes it an ideal target for planet hunting.\n\nIn 2020 the RedDots campaign announced two super-Earths, with minimum masses of about four and seven times Earth’s and orbits of 9 and 22 days: too close to the star for liquid water. Two more planets have been proposed more recently.'),
+    principle: S('Nel 2003 Lacaille 9352 fu una delle prime nane rosse di cui si misurò direttamente il diametro, con l’interferometro VLTI in Cile. È importante: per le nane rosse il raggio si stima di solito con modelli, e una misura diretta su una stella vicina e brillante serve a tarare quei modelli. Conoscere bene il raggio della stella permette poi di ricavare meglio il raggio e la densità dei pianeti che le passano davanti.',
+                 'In 2003 Lacaille 9352 was one of the first red dwarfs whose diameter was measured directly, with the VLTI interferometer in Chile. This matters: for red dwarfs the radius is usually estimated with models, and a direct measurement of a nearby, bright star serves to calibrate those models. Knowing the star’s radius well then makes it possible to derive the radius and density of planets passing in front of it more accurately.'),
+    rhythm: S('Le due super-Terre le girano attorno in 9,3 e 21,8 giorni. Ogni anno la stella si sposta nel cielo di quasi sette secondi d’arco. Sta nel Pesce Australe, non lontano da Fomalhaut: dalla Sardegna è bassa a sud nelle sere d’autunno.',
+              'The two super-Earths orbit it in 9.3 and 21.8 days. Each year the star shifts across the sky by almost seven arcseconds. It lies in Piscis Austrinus, not far from Fomalhaut: from Sardinia it is low in the south on autumn evenings.'),
+    numbers: [
+      { v: S('9352', '9352'), l: S('il suo numero nel catalogo australe di Lacaille, di quasi diecimila stelle', 'its number in Lacaille’s southern catalogue, of almost ten thousand stars'), c: null },
+      { v: S('2020', '2020'), l: S('l’annuncio delle sue due super-Terre', 'the announcement of its two super-Earths'), c: null },
+      { v: S('2003', '2003'), l: S('la prima misura diretta del suo diametro, con l’interferometria', 'the first direct measurement of its diameter, by interferometry'), c: null },
+    ],
+    story: S('Fra il 1751 e il 1752 l’abate Nicolas-Louis de Lacaille, dal Capo di Buona Speranza, misurò le posizioni di quasi diecimila stelle del cielo australe con un piccolo telescopio, in poco più di un anno di notti. Il catalogo fu pubblicato nel 1763, dopo la sua morte, con il titolo Coelum australe stelliferum. Lacaille vi introdusse anche quattordici nuove costellazioni, quasi tutte dedicate agli strumenti delle arti e delle scienze.\n\nLa campagna RedDots, nel 2020, ha seguito la stella quasi ogni notte per mesi, unendo le misure di velocità con il controllo continuo dell’attività stellare.',
+             'Between 1751 and 1752 the abbé Nicolas-Louis de Lacaille, from the Cape of Good Hope, measured the positions of almost ten thousand stars of the southern sky with a small telescope, in little more than a year of nights. The catalogue was published in 1763, after his death, under the title Coelum australe stelliferum. Lacaille also introduced in it fourteen new constellations, almost all dedicated to the instruments of the arts and sciences.\n\nThe RedDots campaign, in 2020, followed the star almost every night for months, combining velocity measurements with continuous monitoring of stellar activity.'),
+    etym: [
+      { word: 'australe', lang: S('latino · australis, da auster', 'Latin · australis, from auster'), conf: 'certa', gloss: S('Auster era il vento del sud, caldo e umido, e per estensione il sud stesso. Da qui australe e, attraverso la Terra australis incognita dei cartografi, il nome dell’Australia.', 'Auster was the south wind, warm and humid, and by extension the south itself. Hence austral and, through the Terra australis incognita of the cartographers, the name of Australia.') },
+    ],
+    thought: {
+      modern: S('Molte nane rosse sono turbolente, e i loro pianeti vicini subiscono brillamenti continui. Lacaille 9352 mostra che non è una regola: esistono nane rosse calme, e attorno a loro i pianeti potrebbero conservare più facilmente un’atmosfera. Generalizzare a partire dai casi più rumorosi è un rischio, in astronomia come altrove: le eccezioni tranquille fanno meno notizia, ma cambiano il quadro.',
+              'Many red dwarfs are turbulent, and their close planets suffer continual flares. Lacaille 9352 shows that this is not a rule: calm red dwarfs exist, and around them planets might more easily keep an atmosphere. Generalising from the noisiest cases is a risk, in astronomy as elsewhere: the quiet exceptions make less news, but they change the picture.'),
+    },
+    sources: [
+      { t: S('Jeffers et al. 2020, Science 368, 1477 (le super-Terre di Gliese 887)', 'Jeffers et al. 2020, Science 368, 1477 (the super-Earths of Gliese 887)') },
+      { t: S('Ségransan et al. 2003, Astronomy & Astrophysics 397, L5 (i diametri di nane rosse con il VLTI)', 'Ségransan et al. 2003, Astronomy & Astrophysics 397, L5 (the diameters of red dwarfs with the VLTI)') },
+      { t: S('Lacaille 1763, Coelum australe stelliferum', 'Lacaille 1763, Coelum australe stelliferum') },
+    ],
+  },
+
+  // ------------------------------------------------------------------------------------------------------------ Struve 2398
+  's:83573': {
+    lead: S('Due nane rosse nel Dragone che si girano attorno a una distanza poco superiore a quella di Plutone dal Sole. Ciascuna sembra avere il suo pianeta: un caso raro, in cui entrambe le stelle di una coppia hanno un mondo proprio.',
+            'Two red dwarfs in Draco circling each other at a distance a little greater than Pluto’s from the Sun. Each seems to have its own planet: a rare case, in which both stars of a pair have a world of their own.'),
+    subtitle: S('Stella doppia · due nane rosse · tipo M3 V e M3.5 V', 'Double star · two red dwarfs · type M3 V and M3.5 V'),
+    facts: [
+      f(S('11,5 anni luce', '11.5 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3400 e 3300 K', '≈ 3,400 and 3,300 K'), S('Temperatura superficiale', 'Surface temperature'), S('le due stelle, A e B', 'the two stars, A and B')),
+      f(S('≈ 0,33 e 0,25 M☉', '≈ 0.33 and 0.25 M☉'), S('Masse', 'Masses'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('≈ 50 UA', '≈ 50 AU'), S('Distanza tra le due stelle', 'Distance between the two stars'), S('un po’ più di Plutone dal Sole', 'a little more than Pluto from the Sun')),
+      f(S('≈ 13″', '≈ 13″'), S('Separazione nel cielo', 'Separation in the sky'), S('un piccolo telescopio le divide', 'a small telescope splits them')),
+      f(S('8,9 e 9,7', '8.9 and 9.7'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un binocolo potente o un piccolo telescopio', 'strong binoculars or a small telescope are needed')),
+    ],
+    origin: S('Struve 2398 è una coppia di nane rosse simili, con un terzo e un quarto della massa del Sole. Si girano attorno a circa cinquanta unità astronomiche di distanza, in alcuni secoli. Vista da una delle due, l’altra sarebbe un punto di luce brillante quasi quanto la Luna piena.\n\nNel 2025 è stato annunciato un pianeta attorno ad A, con una massa minima di quasi tre Terre e un’orbita di 11 giorni; nel 2026 un altro attorno a B, di massa simile, con un’orbita di 38 giorni. Entrambi sono stati trovati con il metodo della velocità radiale.',
+              'Struve 2398 is a pair of similar red dwarfs, with a third and a quarter of the Sun’s mass. They circle each other about fifty astronomical units apart, over a few centuries. Seen from one of the two, the other would be a point of light almost as bright as the full Moon.\n\nIn 2025 a planet was announced around A, with a minimum mass of almost three Earths and an 11-day orbit; in 2026 another around B, of similar mass, with a 38-day orbit. Both were found with the radial-velocity method.'),
+    principle: S('In una stella doppia larga i pianeti possono avere orbite stabili attorno a una sola delle due stelle, se restano abbastanza vicini a essa: in genere entro un terzo o un quarto della distanza fra le stelle. Per Struve 2398 il limite è di diverse unità astronomiche, e i pianeti trovati, a pochi centesimi o decimi di unità astronomica, sono ben dentro la zona sicura. Ciascuna stella tiene il suo pianeta come se fosse sola, mentre l’altra le gira attorno da lontano.',
+                 'In a wide double star, planets can have stable orbits around just one of the two stars, if they stay close enough to it: generally within a third or a quarter of the distance between the stars. For Struve 2398 the limit is several astronomical units, and the planets found, at a few hundredths or tenths of an astronomical unit, are well inside the safe zone. Each star holds its planet as if it were alone, while the other circles it from afar.'),
+    rhythm: S('Le due stelle impiegano alcuni secoli a girarsi attorno; i pianeti, 11 e 38 giorni. Struve 2398 sta nel Dragone, a 60 gradi nord: dalla Sardegna è circumpolare, cioè non tramonta mai, e con un piccolo telescopio le due stelle si separano facilmente.',
+              'The two stars take a few centuries to circle each other; the planets, 11 and 38 days. Struve 2398 lies in Draco, at 60 degrees north: from Sardinia it is circumpolar, meaning it never sets, and a small telescope easily splits the two stars.'),
+    numbers: [
+      { v: S('2398', '2398'), l: S('il suo numero nel catalogo di stelle doppie di Friedrich Struve, del 1827', 'its number in Friedrich Struve’s 1827 catalogue of double stars'), c: null },
+      { v: S('2', '2'), l: S('i pianeti noti, uno per ciascuna stella', 'the known planets, one for each star'), c: null },
+      { v: S('≈ 50 UA', '≈ 50 AU'), l: S('la distanza fra le due stelle', 'the distance between the two stars'), c: null },
+    ],
+    story: S('Friedrich Georg Wilhelm Struve, all’osservatorio di Dorpat, l’attuale Tartu in Estonia, esaminò fra il 1824 e il 1827 circa centoventimila stelle con un grande rifrattore, alla ricerca di coppie. Ne catalogò più di tremila, con la sigla Σ seguita da un numero: questa è Σ 2398. Struve fu anche tra i primi a misurare la parallasse di una stella, Vega, e diresse la misura dell’Arco di Struve, una catena di triangolazioni di quasi tremila chilometri dal Mar Glaciale Artico al Mar Nero, oggi patrimonio dell’umanità.',
+             'Friedrich Georg Wilhelm Struve, at Dorpat observatory, today’s Tartu in Estonia, examined between 1824 and 1827 some one hundred and twenty thousand stars with a large refractor, searching for pairs. He catalogued more than three thousand, with the symbol Σ followed by a number: this one is Σ 2398. Struve was also among the first to measure the parallax of a star, Vega, and directed the measurement of the Struve Arc, a chain of triangulations almost three thousand kilometres long from the Arctic Ocean to the Black Sea, now a World Heritage site.'),
+    etym: [
+      { word: 'Dragone', lang: S('greco · δράκων (drákōn)', 'Greek · δράκων (drákōn)'), conf: 'probabile', gloss: S('Il serpente o drago dei miti, probabilmente legato al verbo δέρκομαι, «guardare fisso»: il drago era «quello dallo sguardo acuto», il guardiano che non dorme mai. Nel cielo il Dragone si avvolge attorno al polo, e infatti dalle nostre latitudini non tramonta mai.', 'The serpent or dragon of myth, probably linked to the verb δέρκομαι, “to stare”: the dragon was “the sharp-eyed one”, the guardian that never sleeps. In the sky Draco coils around the pole, and indeed from our latitudes it never sets.') },
+    ],
+    thought: {
+      modern: S('Circa metà delle stelle simili al Sole ha una compagna, e fra le nane rosse le coppie sono comunque frequenti. Per molto tempo si è pensato che le stelle doppie fossero luoghi difficili per i pianeti; oggi sappiamo che i pianeti nascono anche lì, attorno a una sola stella o attorno a entrambe. Il cielo di un mondo con due soli, che la fantascienza ha reso famoso, non è un’eccezione bizzarra: è una delle forme normali che un sistema planetario può prendere.',
+              'About half of Sun-like stars have a companion, and among red dwarfs pairs are still common. For a long time double stars were thought to be difficult places for planets; today we know that planets form there too, around one star or around both. The sky of a world with two suns, made famous by science fiction, is not a bizarre exception: it is one of the normal forms a planetary system can take.'),
+    },
+    sources: [
+      { t: S('Struve 1827, Catalogus novus stellarum duplicium', 'Struve 1827, Catalogus novus stellarum duplicium') },
+      { t: S('NASA Exoplanet Archive, i pianeti di Gl 725 A e Gl 725 B', 'NASA Exoplanet Archive, the planets of Gl 725 A and Gl 725 B'), url: 'https://exoplanetarchive.ipac.caltech.edu' },
+      { t: S('UNESCO, l’Arco geodetico di Struve', 'UNESCO, the Struve Geodetic Arc'), url: 'https://whc.unesco.org/en/list/1187' },
+    ],
+  },
+
+  // ---------------------------------------------------------------------------------------------------------- EZ Aquarii
+  's:109297': {
+    lead: S('Tre nane rosse minuscole, strette in uno spazio grande più o meno quanto l’orbita della Terra, a undici anni luce nell’Acquario. Due si girano attorno in meno di quattro giorni, la terza gira attorno a entrambe in poco più di due anni.',
+            'Three tiny red dwarfs, packed into a space about the size of Earth’s orbit, eleven light-years away in Aquarius. Two circle each other in under four days, the third circles both in just over two years.'),
+    subtitle: S('Sistema triplo · tre nane rosse · tipo M5 V', 'Triple system · three red dwarfs · type M5 V'),
+    facts: [
+      f(S('11,1 anni luce', '11.1 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3000 K', '≈ 3,000 K'), S('Temperatura superficiale', 'Surface temperature'), S('circa metà del Sole, per tutte e tre', 'about half the Sun, for all three')),
+      f(S('≈ 0,1 M☉', '≈ 0.1 M☉'), S('Masse', 'Masses'), S('ciascuna, poco più del limite delle stelle', 'each, just above the limit for stars')),
+      f(S('≈ 3,8 giorni', '≈ 3.8 days'), S('Orbita della coppia stretta', 'Orbit of the close pair'), S('A e C', 'A and C')),
+      f(S('≈ 2,3 anni', '≈ 2.3 years'), S('Orbita della terza stella', 'Orbit of the third star'), S('B attorno alla coppia', 'B around the pair')),
+      f(S('≈ 13', '≈ 13'), S('Magnitudine apparente', 'Apparent magnitude'), S('le tre insieme; serve un telescopio', 'all three together; a telescope is needed')),
+    ],
+    origin: S('EZ Aquarii, o Gliese 866, è un sistema di tre nane rosse di circa un decimo della massa del Sole ciascuna, vicine al limite sotto il quale un corpo non riesce più a essere una stella. Due di esse, A e C, sono così strette da girarsi attorno in meno di quattro giorni; la terza, B, gira attorno alla coppia a poco più di un’unità astronomica, in circa due anni e tre mesi.\n\nTutte e tre sono stelle a brillamenti, e il sistema intero è grande più o meno quanto l’orbita della Terra.',
+              'EZ Aquarii, or Gliese 866, is a system of three red dwarfs of about a tenth of the Sun’s mass each, close to the limit below which a body can no longer be a star. Two of them, A and C, are so close that they circle each other in under four days; the third, B, circles the pair at just over one astronomical unit, in about two years and three months.\n\nAll three are flare stars, and the whole system is about the size of Earth’s orbit.'),
+    principle: S('I sistemi tripli stabili sono quasi sempre gerarchici: una coppia stretta e una terza stella lontana, che vede la coppia come se fosse un’unica stella. Se le tre stelle fossero a distanze simili, le loro orbite si disturberebbero fino a espellerne una. EZ Aquarii segue la regola: la coppia interna ha un’orbita di pochi giorni, quella esterna di anni. Misurando entrambe le orbite si ricavano le masse delle tre stelle, preziose per capire come sono fatte le stelle più piccole.',
+                 'Stable triple systems are almost always hierarchical: a close pair and a distant third star, which sees the pair as if it were a single star. If the three stars were at similar distances, their orbits would disturb each other until one was ejected. EZ Aquarii follows the rule: the inner pair has an orbit of a few days, the outer one of years. Measuring both orbits gives the masses of the three stars, precious for understanding how the smallest stars are built.'),
+    rhythm: S('La coppia interna completa un giro in circa 3,8 giorni, la terza stella in circa 2,3 anni. EZ Aquarii sta nell’Acquario, vicino all’equatore celeste: dalla Sardegna si osserva nelle sere d’autunno, con un telescopio.',
+              'The inner pair completes an orbit in about 3.8 days, the third star in about 2.3 years. EZ Aquarii lies in Aquarius, near the celestial equator: from Sardinia it can be observed on autumn evenings, with a telescope.'),
+    numbers: [
+      { v: S('3', '3'), l: S('le stelle del sistema, tutte nane rosse', 'the stars in the system, all red dwarfs'), c: null },
+      { v: S('≈ 3,8 giorni', '≈ 3.8 days'), l: S('l’orbita della coppia più stretta', 'the orbit of the closest pair'), c: null },
+      { v: S('≈ 1 UA', '≈ 1 AU'), l: S('la distanza della terza stella dalla coppia: come la Terra dal Sole', 'the third star’s distance from the pair: like Earth from the Sun'), c: null },
+    ],
+    story: S('Per molto tempo EZ Aquarii sembrò una singola debole stella rossa. Le tecniche di interferometria a macchie, che correggono il tremolio dell’atmosfera combinando molte immagini brevissime, mostrarono che erano almeno due stelle; le misure di velocità radiale rivelarono poi che una delle due era a sua volta doppia. Nel 1999 Xavier Delfosse e colleghi pubblicarono le orbite e le masse di tutte e tre.',
+             'For a long time EZ Aquarii seemed a single faint red star. Speckle interferometry techniques, which correct atmospheric twinkling by combining many very short images, showed it was at least two stars; radial-velocity measurements then revealed that one of the two was itself double. In 1999 Xavier Delfosse and colleagues published the orbits and masses of all three.'),
+    etym: [
+      { word: 'Acquario', lang: S('latino · aquarius, da aqua', 'Latin · aquarius, from aqua'), conf: 'certa', gloss: S('«Il portatore d’acqua»: in latino aquarius era anche il mestiere di chi trasportava o sorvegliava l’acqua degli acquedotti. Nel cielo versa acqua da un’anfora verso la bocca del Pesce Australe, dove brilla Fomalhaut.', '“The water-bearer”: in Latin aquarius was also the trade of those who carried or supervised the water of the aqueducts. In the sky he pours water from an amphora towards the mouth of Piscis Austrinus, where Fomalhaut shines.') },
+    ],
+    thought: {
+      modern: S('Il problema dei tre corpi, cioè prevedere il moto di tre masse che si attraggono, non ha una soluzione generale: Henri Poincaré, alla fine dell’Ottocento, mostrò che il loro moto può essere caotico, sensibile a differenze minime. È una delle radici della teoria del caos. Eppure il cielo è pieno di sistemi tripli stabili da miliardi di anni. Non perché il caos non esista, ma perché quelli instabili si sono già disgregati: vediamo solo quelli che sono durati.',
+              'The three-body problem, predicting the motion of three masses attracting each other, has no general solution: Henri Poincaré, at the end of the 19th century, showed that their motion can be chaotic, sensitive to tiny differences. It is one of the roots of chaos theory. Yet the sky is full of triple systems stable for billions of years. Not because chaos does not exist, but because the unstable ones have already broken up: we only see the ones that lasted.'),
+    },
+    sources: [
+      { t: S('Delfosse et al. 1999, Astronomy & Astrophysics 350, L39 (il sistema triplo Gliese 866)', 'Delfosse et al. 1999, Astronomy & Astrophysics 350, L39 (the triple system Gliese 866)') },
+      { t: S('RECONS, Research Consortium On Nearby Stars (distanze delle stelle vicine)', 'RECONS, Research Consortium On Nearby Stars (distances of nearby stars)') },
+    ],
+  },
+
+  // ------------------------------------------------------------------------------------------------------- Stella di Luyten
+  's:33152': {
+    lead: S('Una nana rossa con un pianeta nella fascia temperata, a dodici anni luce, verso cui nel 2017 è stato inviato un messaggio radio fatto di musica. Arriverà intorno al 2029. Nel suo cielo, a poco più di un anno luce, splende Procione.',
+            'A red dwarf with a planet in the temperate zone, twelve light-years away, towards which a radio message made of music was sent in 2017. It will arrive around 2029. In its sky, just over a light-year away, shines Procyon.'),
+    subtitle: S('Nana rossa · tipo M3.5 V · con due pianeti', 'Red dwarf · type M3.5 V · with two planets'),
+    facts: [
+      f(S('12,3 anni luce', '12.3 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3400 K', '≈ 3,400 K'), S('Temperatura superficiale', 'Surface temperature'), S('poco più di metà del Sole', 'a little over half the Sun')),
+      f(S('≈ 0,009 L☉', '≈ 0.009 L☉'), S('Luminosità', 'Luminosity'), S('meno di un centesimo del Sole', 'less than a hundredth of the Sun')),
+      f(S('≈ 0,29 R☉', '≈ 0.29 R☉'), S('Raggio', 'Radius'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('≈ 0,26 M☉', '≈ 0.26 M☉'), S('Massa', 'Mass'), S('un quarto del Sole', 'a quarter of the Sun')),
+      f(S('≈ 1,1 anni luce', '≈ 1.1 light-years'), S('Distanza da Procione', 'Distance from Procyon'), S('più vicina a Procione che al Sole', 'closer to Procyon than to the Sun')),
+      f(S('9,9', '9.9'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un telescopio', 'a telescope is needed')),
+    ],
+    origin: S('La stella di Luyten è una nana rossa con un quarto della massa del Sole, tranquilla e probabilmente vecchia. Ha due pianeti noti: Luyten b, con una massa minima di circa tre volte la Terra e un’orbita di 18,6 giorni, che riceve circa la stessa luce che la Terra riceve dal Sole; e Luyten c, più piccolo e più vicino, con un’orbita di 4,7 giorni.\n\nNello spazio si trova a poco più di un anno luce da Procione: dal suo pianeta, Procione sarebbe la stella più brillante del cielo, luminosa come Venere vista dalla Terra.',
+              'Luyten’s Star is a red dwarf with a quarter of the Sun’s mass, quiet and probably old. It has two known planets: Luyten b, with a minimum mass of about three times Earth’s and an 18.6-day orbit, which receives about the same light Earth receives from the Sun; and Luyten c, smaller and closer, with a 4.7-day orbit.\n\nIn space it lies just over a light-year from Procyon: from its planet, Procyon would be the brightest star in the sky, as bright as Venus seen from Earth.'),
+    principle: S('Nell’ottobre 2017 il progetto «Sónar Calling GJ 273b», promosso dal festival di musica elettronica Sónar di Barcellona e dall’associazione METI, inviò verso Luyten b un messaggio radio dall’antenna EISCAT di Tromsø, in Norvegia. Il messaggio conteneva una breve lezione di matematica e di logica per insegnare a decodificarlo, seguita da trentatré brani musicali di dieci secondi. Viaggiando alla velocità della luce, arriverà intorno al 2029; una risposta, se ci fosse, non potrebbe arrivare prima del 2041.',
+                 'In October 2017 the project “Sónar Calling GJ 273b”, promoted by Barcelona’s Sónar electronic music festival and the METI association, sent a radio message towards Luyten b from the EISCAT antenna in Tromsø, Norway. The message contained a short lesson in mathematics and logic to teach how to decode it, followed by thirty-three ten-second pieces of music. Travelling at the speed of light, it will arrive around 2029; a reply, if there were one, could not arrive before 2041.'),
+    rhythm: S('Luyten b compie un giro in 18,6 giorni, Luyten c in 4,7. La stella sta nel Cane Minore, vicino a Procione anche nel cielo: dalla Sardegna si osserva nelle sere d’inverno con un telescopio.',
+              'Luyten b completes an orbit in 18.6 days, Luyten c in 4.7. The star lies in Canis Minor, close to Procyon in the sky too: from Sardinia it can be observed on winter evenings with a telescope.'),
+    numbers: [
+      { v: S('≈ 2029', '≈ 2029'), l: S('quando il messaggio musicale del 2017 arriverà al sistema', 'when the 2017 musical message will reach the system'), c: null },
+      { v: S('33', '33'), l: S('i brani musicali inviati, di dieci secondi ciascuno', 'the pieces of music sent, ten seconds each'), c: null },
+      { v: S('≈ 1,1 anni luce', '≈ 1.1 light-years'), l: S('la distanza da Procione, che nel suo cielo brilla come Venere nel nostro', 'the distance from Procyon, which in its sky shines like Venus in ours'), c: null },
+    ],
+    story: S('L’astronomo olandese-americano Willem Jacob Luyten dedicò gran parte della sua carriera a cercare stelle con grande moto proprio: ne catalogò centinaia di migliaia e scoprì molte delle nane rosse e delle nane bianche più vicine. Nel 1935 misurò, insieme a Edwin Ebbighausen, il moto rapido di questa stella, che prese il suo nome.\n\nNel 2017 i pianeti furono annunciati da un gruppo guidato da Nicola Astudillo-Defru, con lo spettrografo HARPS.',
+             'The Dutch-American astronomer Willem Jacob Luyten devoted much of his career to searching for stars with large proper motion: he catalogued hundreds of thousands and discovered many of the nearest red dwarfs and white dwarfs. In 1935 he measured, together with Edwin Ebbighausen, this star’s rapid motion, and it took his name.\n\nIn 2017 the planets were announced by a team led by Nicola Astudillo-Defru, with the HARPS spectrograph.'),
+    etym: [
+      { word: 'messaggio', lang: S('latino · missaticum, da missus', 'Latin · missaticum, from missus'), conf: 'certa', gloss: S('Dal participio missus di mittere, «mandare»: il messaggio è la cosa mandata. Dalla stessa famiglia vengono messo, missione, missiva, emettere e trasmettere: ogni segnale radio verso le stelle è, alla lettera, una missione.', 'From missus, the participle of mittere, “to send”: the message is the thing sent. From the same family come mission, missive, emit and transmit: every radio signal towards the stars is, literally, a mission.') },
+    ],
+    thought: {
+      modern: S('Ascoltare il cielo non disturba nessuno; parlargli è un’altra cosa. Alcuni scienziati sostengono che inviare messaggi verso le stelle sia un gesto innocuo e anzi bello; altri, fra cui Stephen Hawking, hanno invitato alla prudenza, perché non sappiamo chi potrebbe ascoltare. È una decisione che riguarda tutta l’umanità ed è stata presa finora da piccoli gruppi. Mandare musica, almeno, è forse il modo più gentile di presentarsi.',
+              'Listening to the sky disturbs no one; speaking to it is another matter. Some scientists argue that sending messages to the stars is a harmless and even beautiful gesture; others, including Stephen Hawking, have urged caution, because we do not know who might be listening. It is a decision that concerns all humanity and has so far been taken by small groups. Sending music, at least, is perhaps the kindest way to introduce oneself.'),
+    },
+    sources: [
+      { t: S('Astudillo-Defru et al. 2017, Astronomy & Astrophysics 602, A88 (i pianeti della stella di Luyten)', 'Astudillo-Defru et al. 2017, Astronomy & Astrophysics 602, A88 (the planets of Luyten’s Star)') },
+      { t: S('METI International, Sónar Calling GJ 273b (2017)', 'METI International, Sónar Calling GJ 273b (2017)'), url: 'https://meti.org/' },
+    ],
+  },
+
+  // ------------------------------------------------------------------------------------------------------ Stella di Kapteyn
+  's:22351': {
+    lead: S('Una stella antichissima che attraversa il disco della galassia controcorrente: appartiene all’alone, la popolazione più vecchia della Via Lattea, e forse è nata in un’altra galassia, inghiottita dalla nostra. È la seconda stella più veloce nel cielo.',
+            'An ancient star crossing the galaxy’s disc against the current: it belongs to the halo, the oldest population of the Milky Way, and was perhaps born in another galaxy, swallowed by ours. It is the second-fastest star in the sky.'),
+    subtitle: S('Subnana rossa · tipo sdM1 · stella dell’alone galattico', 'Red subdwarf · type sdM1 · galactic halo star'),
+    facts: [
+      f(S('12,8 anni luce', '12.8 light-years'), S('Distanza', 'Distance'), S('la stella dell’alone più vicina al Sole', 'the nearest halo star to the Sun')),
+      f(S('≈ 3600 K', '≈ 3,600 K'), S('Temperatura superficiale', 'Surface temperature'), S('poco più di metà del Sole', 'a little over half the Sun')),
+      f(S('≈ 0,012 L☉', '≈ 0.012 L☉'), S('Luminosità', 'Luminosity'), S('poco più di un centesimo del Sole', 'a little over a hundredth of the Sun')),
+      f(S('≈ 0,28 M☉', '≈ 0.28 M☉'), S('Massa', 'Mass'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('≈ 11 miliardi di anni', '≈ 11 billion years'), S('Età', 'Age'), S('più del doppio del Sole', 'more than twice the Sun')),
+      f(S('8,7″ all’anno', '8.7″ per year'), S('Moto proprio', 'Proper motion'), S('secondo solo alla stella di Barnard', 'second only to Barnard’s Star')),
+      f(S('8,9', '8.9'), S('Magnitudine apparente', 'Apparent magnitude'), S('basta un binocolo, dall’emisfero australe', 'binoculars are enough, from the southern hemisphere')),
+    ],
+    origin: S('La stella di Kapteyn è una subnana: una nana rossa povera di metalli, con circa un settimo degli elementi pesanti del Sole, nata quando la galassia era giovane, circa undici miliardi di anni fa. Non segue il disco della Via Lattea come il Sole: gira attorno al centro galattico in senso contrario, su un’orbita allungata e inclinata, ed è solo di passaggio nel nostro vicinato.\n\nIl suo moto e la sua composizione somigliano a quelli delle stelle di Omega Centauri, il grande ammasso che potrebbe essere il nucleo di una piccola galassia catturata dalla nostra. È possibile che la stella di Kapteyn venga da lì.',
+              'Kapteyn’s Star is a subdwarf: a metal-poor red dwarf, with about a seventh of the Sun’s heavy elements, born when the galaxy was young, about eleven billion years ago. It does not follow the Milky Way’s disc like the Sun: it orbits the galactic centre in the opposite direction, on an elongated, tilted orbit, and is only passing through our neighbourhood.\n\nIts motion and composition resemble those of the stars of Omega Centauri, the great cluster that may be the core of a small galaxy captured by ours. It is possible that Kapteyn’s Star comes from there.'),
+    principle: S('Le stelle della galassia appartengono a popolazioni diverse. Quelle del disco, come il Sole, girano tutte nello stesso senso su orbite quasi circolari e sono relativamente ricche di metalli. Quelle dell’alone sono vecchie, povere di metalli, con orbite disordinate che attraversano il disco da ogni direzione. Rispetto al Sole, la stella di Kapteyn si muove a quasi 300 km/s: non perché sia particolarmente veloce, ma perché va in un’altra direzione mentre il Sole, con tutto il disco, le sfreccia accanto a più di 200 km/s.',
+                 'The galaxy’s stars belong to different populations. Those of the disc, like the Sun, all orbit in the same direction on nearly circular orbits and are relatively rich in metals. Those of the halo are old, metal-poor, with disordered orbits crossing the disc from every direction. Relative to the Sun, Kapteyn’s Star moves at almost 300 km/s: not because it is especially fast, but because it is going in another direction while the Sun, with the whole disc, races past it at more than 200 km/s.'),
+    rhythm: S('Ogni anno si sposta nel cielo di 8,7 secondi d’arco: in circa due secoli percorre la larghezza della Luna piena. Si allontana da noi a circa 245 km/s. Sta nel Pittore, a 45 gradi sud: dalla Sardegna sale appena qualche grado sull’orizzonte nelle notti d’inverno, troppo basso per osservarla bene.',
+              'Each year it shifts across the sky by 8.7 arcseconds: in about two centuries it covers the width of the full Moon. It is receding from us at about 245 km/s. It lies in Pictor, at 45 degrees south: from Sardinia it rises barely a few degrees above the horizon on winter nights, too low to observe well.'),
+    numbers: [
+      { v: S('1897', '1897'), l: S('Jacobus Kapteyn ne scopre il moto record', 'Jacobus Kapteyn discovers its record motion'), c: null },
+      { v: S('≈ 245 km/s', '≈ 245 km/s'), l: S('la velocità con cui si allontana da noi', 'the speed at which it is receding from us'), c: null },
+      { v: S('≈ 11 miliardi di anni', '≈ 11 billion years'), l: S('la sua età: tra le stelle più vecchie del vicinato', 'its age: among the oldest stars in the neighbourhood'), c: null },
+    ],
+    story: S('Nel 1897 l’astronomo olandese Jacobus Kapteyn, analizzando le lastre fotografiche della grande mappa del cielo australe realizzata al Capo di Buona Speranza, trovò questa stella che si spostava più di ogni altra allora conosciuta. Il primato durò fino al 1916, quando Barnard trovò la sua.\n\nNel 2014 furono annunciati due pianeti attorno alla stella di Kapteyn; l’anno dopo si mostrò che il segnale del più interno era probabilmente prodotto dalla rotazione della stella. Il secondo resta nei cataloghi, ma è ancora discusso.',
+             'In 1897 the Dutch astronomer Jacobus Kapteyn, analysing the photographic plates of the great map of the southern sky made at the Cape of Good Hope, found this star moving more than any other then known. The record lasted until 1916, when Barnard found his.\n\nIn 2014 two planets were announced around Kapteyn’s Star; the following year it was shown that the inner one’s signal was probably produced by the star’s rotation. The second remains in the catalogues, but it is still debated.'),
+    etym: [
+      { word: 'Pittore', lang: S('latino · pictor, da pingere', 'Latin · pictor, from pingere'), conf: 'certa', gloss: S('La costellazione fu introdotta da Lacaille come Equuleus Pictoris, «il cavalletto del pittore». Da pingere, dipingere, vengono pittura, pigmento e anche pittoresco; la stessa radice indoeuropea, legata all’idea di decorare e di incidere, è forse nel greco ποικίλος, «variopinto».', 'The constellation was introduced by Lacaille as Equuleus Pictoris, “the painter’s easel”. From pingere, to paint, come painting, pigment and picturesque; the same Indo-European root, linked to the idea of decorating and incising, is perhaps in Greek ποικίλος, “many-coloured”.') },
+    ],
+    thought: {
+      revolution: S('Jacobus Kapteyn non è ricordato solo per questa stella. Contando le stelle in diverse direzioni, nel 1922 propose un modello della Via Lattea: un disco schiacciato di poche decine di migliaia di anni luce, con il Sole vicino al centro. Pochi anni prima Harlow Shapley, studiando gli ammassi globulari, aveva sostenuto che il centro era lontano, nel Sagittario. Aveva ragione Shapley: Kapteyn non poteva sapere che la polvere tra le stelle nascondeva le regioni lontane. Ancora una volta il nostro posto si è rivelato meno centrale di come sembrava.',
+                  'Jacobus Kapteyn is not remembered only for this star. Counting stars in different directions, in 1922 he proposed a model of the Milky Way: a flattened disc a few tens of thousands of light-years across, with the Sun near the centre. A few years earlier Harlow Shapley, studying globular clusters, had argued that the centre was far away, in Sagittarius. Shapley was right: Kapteyn could not know that dust between the stars hid the distant regions. Once again our place turned out to be less central than it seemed.'),
+    },
+    sources: [
+      { t: S('Kotoneva et al. 2005, Astronomy & Astrophysics 438, 957 (la stella di Kapteyn e Omega Centauri)', 'Kotoneva et al. 2005, Astronomy & Astrophysics 438, 957 (Kapteyn’s Star and Omega Centauri)') },
+      { t: S('Robertson et al. 2015, Astrophysical Journal Letters 805, L22 (il pianeta interno come effetto della rotazione)', 'Robertson et al. 2015, Astrophysical Journal Letters 805, L22 (the inner planet as a rotation effect)') },
+      { t: S('Kapteyn 1922, Astrophysical Journal 55, 302 (il modello della Via Lattea)', 'Kapteyn 1922, Astrophysical Journal 55, 302 (the model of the Milky Way)') },
+    ],
+  },
+
+  // ------------------------------------------------------------------------------------------------------- Lacaille 8760
+  's:95622': {
+    lead: S('La nana rossa più brillante del cielo: sotto un cielo molto buio, dall’emisfero australe, è appena visibile a occhio nudo. Sta nel Microscopio, una delle costellazioni con cui un abate del Settecento riempì il cielo del sud di strumenti delle arti e delle scienze.',
+            'The brightest red dwarf in the sky: under a very dark sky, from the southern hemisphere, it is just visible to the naked eye. It lies in Microscopium, one of the constellations with which an 18th-century abbé filled the southern sky with instruments of the arts and sciences.'),
+    subtitle: S('Nana rossa · tipo M0 V · stella a brillamenti (AX Microscopii)', 'Red dwarf · type M0 V · flare star (AX Microscopii)'),
+    facts: [
+      f(S('12,9 anni luce', '12.9 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3900 K', '≈ 3,900 K'), S('Temperatura superficiale', 'Surface temperature'), S('due terzi del Sole', 'two-thirds of the Sun')),
+      f(S('≈ 0,07 L☉', '≈ 0.07 L☉'), S('Luminosità', 'Luminosity'), S('la nana rossa più luminosa del vicinato', 'the most luminous red dwarf in the neighbourhood')),
+      f(S('≈ 0,51 R☉', '≈ 0.51 R☉'), S('Raggio', 'Radius'), S('metà del Sole', 'half the Sun')),
+      f(S('≈ 0,6 M☉', '≈ 0.6 M☉'), S('Massa', 'Mass'), S('al confine con le nane arancioni', 'at the boundary with orange dwarfs')),
+      f(S('6,7', '6.7'), S('Magnitudine apparente', 'Apparent magnitude'), S('al limite dell’occhio nudo, sotto un cielo perfetto', 'at the naked-eye limit, under a perfect sky')),
+    ],
+    origin: S('Lacaille 8760 ha circa sei decimi della massa del Sole: è fra le nane rosse più massicce, al confine con le nane arancioni. Questo la rende la più luminosa fra le nane rosse vicine e l’unica che, in condizioni ideali, si possa intravedere senza strumenti. È una stella a brillamenti, con il nome di variabile AX Microscopii, anche se i suoi brillamenti sono relativamente rari.\n\nNon si conoscono pianeti attorno a lei.',
+              'Lacaille 8760 has about six-tenths of the Sun’s mass: it is among the most massive red dwarfs, at the boundary with orange dwarfs. This makes it the most luminous of the nearby red dwarfs and the only one that, in ideal conditions, can be glimpsed without instruments. It is a flare star, with the variable name AX Microscopii, though its flares are relatively rare.\n\nNo planets are known around it.'),
+    principle: S('La differenza fra una nana rossa e una nana arancione è una questione di massa e temperatura, e il passaggio è graduale. Le nane rosse più piccole sono completamente convettive, mescolate da cima a fondo; quelle più grandi, come Lacaille 8760, hanno invece un nucleo dove l’energia viaggia per irraggiamento, come nel Sole, circondato da un involucro convettivo. È una delle ragioni per cui stelle di massa diversa hanno attività e destini diversi.',
+                 'The difference between a red dwarf and an orange dwarf is a matter of mass and temperature, and the transition is gradual. The smallest red dwarfs are fully convective, mixed from top to bottom; larger ones, like Lacaille 8760, instead have a core where energy travels by radiation, as in the Sun, surrounded by a convective envelope. It is one of the reasons why stars of different mass have different activity and fates.'),
+    rhythm: S('Sta nel Microscopio, a 39 gradi sud: dalla Sardegna sale appena una decina di gradi sull’orizzonte sud nelle sere di fine estate, e la foschia dell’orizzonte la rende difficile anche con un binocolo.',
+              'It lies in Microscopium, at 39 degrees south: from Sardinia it rises barely ten degrees above the southern horizon on late-summer evenings, and the haze near the horizon makes it hard even with binoculars.'),
+    numbers: [
+      { v: S('6,7', '6.7'), l: S('la sua magnitudine: la nana rossa più brillante del cielo', 'its magnitude: the brightest red dwarf in the sky'), c: null },
+      { v: S('14', '14'), l: S('le costellazioni introdotte da Lacaille, quasi tutte strumenti', 'the constellations introduced by Lacaille, almost all instruments'), c: null },
+      { v: S('1763', '1763'), l: S('la pubblicazione del catalogo australe di Lacaille', 'the publication of Lacaille’s southern catalogue'), c: null },
+    ],
+    story: S('Nel suo soggiorno al Capo di Buona Speranza, nel 1751 e 1752, Lacaille riempì le zone del cielo australe ancora senza nome con figure nuove. Non scelse eroi o animali, ma gli strumenti dell’Illuminismo: il Microscopio, il Telescopio, l’Orologio, il Compasso, la Squadra, il Reticolo, la Macchina pneumatica, la Fornace del chimico, lo Scultore, il Bulino dell’incisore, il Cavalletto del pittore, la Bussola, l’Ottante e la Tavola, dal nome della montagna che domina Città del Capo.',
+             'During his stay at the Cape of Good Hope, in 1751 and 1752, Lacaille filled the still-unnamed areas of the southern sky with new figures. He did not choose heroes or animals, but the instruments of the Enlightenment: the Microscope, the Telescope, the Clock, the Compasses, the Set Square, the Reticle, the Air Pump, the Chemist’s Furnace, the Sculptor, the Engraver’s Chisel, the Painter’s Easel, the Compass, the Octant and the Table, named after the mountain overlooking Cape Town.'),
+    etym: [
+      { word: 'microscopio', lang: S('greco · μικρός (mikrós) + σκοπέω (skopéō)', 'Greek · μικρός (mikrós) + σκοπέω (skopéō)'), conf: 'certa', gloss: S('«Strumento per osservare il piccolo». La parola fu coniata nel 1625 da Giovanni Faber, medico e membro dell’Accademia dei Lincei, per lo strumento di Galileo, sul modello di telescopio, «osservare il lontano», coniato pochi anni prima negli stessi ambienti.', '“Instrument for looking at the small”. The word was coined in 1625 by Giovanni Faber, physician and member of the Accademia dei Lincei, for Galileo’s instrument, on the model of telescope, “looking at the far”, coined a few years earlier in the same circles.') },
+    ],
+    thought: {
+      revolution: S('Le costellazioni antiche raccontano miti: eroi, mostri, dèi trasformati. Quelle di Lacaille raccontano un’altra fede, quella nella conoscenza: strumenti per misurare, osservare, costruire, dipingere. Nel cielo del sud convivono così due visioni del mondo, quella del racconto e quella dello strumento. Non si escludono: anche la scienza è un modo di raccontare, e anche il mito è un modo di misurare il mondo.',
+                  'The ancient constellations tell myths: heroes, monsters, transformed gods. Lacaille’s tell of another faith, faith in knowledge: instruments for measuring, observing, building, painting. In the southern sky two world views thus live side by side, that of the story and that of the instrument. They do not exclude each other: science too is a way of telling, and myth too is a way of measuring the world.'),
+    },
+    sources: [
+      { t: S('Lacaille 1763, Coelum australe stelliferum (il catalogo e le nuove costellazioni)', 'Lacaille 1763, Coelum australe stelliferum (the catalogue and the new constellations)') },
+      { t: S('Ridpath, Star Tales (la storia delle costellazioni di Lacaille)', 'Ridpath, Star Tales (the history of Lacaille’s constellations)'), url: 'https://www.ianridpath.com/startales/contents.html' },
+      { t: S('RECONS, Research Consortium On Nearby Stars (distanze delle stelle vicine)', 'RECONS, Research Consortium On Nearby Stars (distances of nearby stars)') },
+    ],
+  },
+  'exo:GJ 887': 's:103817',
+  's:83575': 's:83573',
+  'exo:Gl 725 A': 's:83573',
+  'exo:Gl 725 B': 's:83573',
+  'exo:GJ 273': 's:33152',
+  'exo:Kapteyn': 's:22351',
 };
