@@ -97,9 +97,14 @@ function bodyCard(app, ent, b) {
     const orb = w.orbitOf(b, app.jd);
     if (orb && isFinite(orb.a) && orb.e < 1) {
       let per = orb.period / 86400;
-      // orbite strettissime adattate con n ≈ 0 e precessione rapida (Dimorphos): la velocità angolare vera è n + periRate
+      // con elementi adattati alle effemeridi il periodo siderale viene dal moto della longitudine media (n + precessioni),
+      // più fedele della terza legge applicata a un semiasse medio (Disnomia: 15,79 giorni misurati, non 15,7);
+      // vale anche per le orbite strettissime con n ≈ 0 e precessione rapida (Dimorphos)
       const fit = s.el;
-      if (fit && fit.n !== undefined && Math.abs(fit.n) < 1e-3 && fit.periRate) per = 360 / Math.abs(fit.periRate / 365.25 + fit.n);
+      if (fit && fit.n !== undefined) {
+        const lr = fit.n + ((fit.periRate || 0) + (fit.nodeRate || 0)) / 365.25;   // gradi al giorno
+        if (Math.abs(lr) > 1e-6) per = 360 / Math.abs(lr);
+      }
       card.facts.push({ v: both((l) => fmtDuration(per, l)), l: L('Periodo orbitale', 'Orbital period'), c: par ? both((l) => `${l === 'it' ? 'attorno a' : 'around'} ${par.name[l]}`) : null });
       card.numbers.push({ v: both((l) => distText(orb.a, l)), l: par ? L(`semiasse maggiore attorno a ${par.name.it}`, `semi-major axis around ${par.name.en}`) : L('semiasse maggiore dell’orbita', 'semi-major axis of the orbit'), c: L(`eccentricità ${num(orb.e, 2, 'it')}`, `eccentricity ${num(orb.e, 2, 'en')}`) });
       if (!par) {
