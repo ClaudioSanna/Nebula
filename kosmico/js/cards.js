@@ -7,7 +7,7 @@ import { autoCard } from './cardsauto.js';
 
 // importazioni con percorso scritto per intero: così il pacchettatore le riconosce e ne fa pezzi a parte
 const GROUPS = {
-  solar: [() => import('./cards/solar.js'), () => import('./cards/solar-earth.js'), () => import('./cards/solar-outer.js'), () => import('./cards/solar-moons.js'), () => import('./cards/solar-small.js')],
+  solar: [() => import('./cards/solar.js'), () => import('./cards/solar-earth.js'), () => import('./cards/solar-outer.js'), () => import('./cards/solar-moons.js'), () => import('./cards/solar-small.js'), () => import('./cards/solar-saturn-minor.js')],
   stars: [() => import('./cards/stars.js')],
   deep: [() => import('./cards/deep.js')],
   galaxy: [() => import('./cards/galaxy.js')],
@@ -51,7 +51,13 @@ export async function composeCard(app, ent, obj) {
 }
 
 // ------------------------------------------------------------------------------------------ disegno della scheda
-const T = (o) => tr(o);
+// spazi non separabili: "181 000 km" o "10 g/cm³" non devono spezzarsi a fine riga
+const NBSP = ' ';
+const nb = (s) => (typeof s === 'string'
+  ? s.replace(/([\d⁰¹²³⁴-⁹]) (?=\d{3}(?![\d]))/g, '$1' + NBSP)
+    .replace(/([\d⁰¹²³⁴-⁹]) (?=(?:km|kg|g|m|K|UA|AU|ly|ore|giorni|anni|hours|days|years)(?![\p{L}\d]))/gu, '$1' + NBSP)
+  : s);
+const T = (o) => nb(tr(o));
 function para(text, more) {
   const frag = [];
   const s = T(text);
