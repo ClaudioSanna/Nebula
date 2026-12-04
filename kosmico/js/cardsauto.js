@@ -89,7 +89,12 @@ function bodyCard(app, ent, b) {
   const gsurf = b.gm > 0 && R > 0 ? b.gm * 1e3 / (R * R) : 0;                 // m/s² (GM in km³/s², R in km → km/s² → ×1000)
   // distanza dal Sole in questo istante
   const rSun = Math.hypot(...b.tpos);
-  if (R > 0) card.facts.push({ v: both((l) => `${num(R, R >= 1000 ? 4 : 3, l)} km`), l: L('Raggio medio', 'Mean radius'), c: times(R / REARTH, 'la Terra', 'Earth') });
+  // una sonda non ha un «raggio medio»: al suo posto la velocità rispetto al Sole in questo istante
+  if (R > 0 && b.kind !== 'probe') card.facts.push({ v: both((l) => `${num(R, R >= 1000 ? 4 : 3, l)} km`), l: L('Raggio medio', 'Mean radius'), c: times(R / REARTH, 'la Terra', 'Earth') });
+  if (b.kind === 'probe' && b.active !== false) {
+    const vSun = Math.hypot(...b.tvel);
+    if (vSun > 0) card.facts.push({ v: both((l) => `${num(vSun, 3, l)} km/s`), l: L('Velocità rispetto al Sole, adesso', 'Speed relative to the Sun, now'), c: both((l) => `${num(vSun * 3600, 3, l)} km/h`) });
+  }
   if (mass > 0) card.facts.push({ v: both((l) => `${ap}${num(mass, sig, l)} kg`), l: est('Massa', 'Mass'), c: times(mass / MEARTH, 'la Terra', 'Earth', mass / MEARTH < 0.01 ? 2 : 3) });
   if (gsurf > 0) card.facts.push({ v: both((l) => `${ap}${num(gsurf, sig, l)} m/s²`), l: est('Gravità in superficie', 'Surface gravity'), c: times(gsurf / 9.80665, 'la Terra', 'Earth') });
   // orbita
@@ -156,7 +161,9 @@ function bodyCard(app, ent, b) {
   if (generic) { card.origin = generic.origin; card.principle = generic.principle; }
   if (b.kind === 'moon' && s.rot && s.rot.sync) card.rhythm = L('Mostra sempre la stessa faccia al suo pianeta: il tempo che impiega a ruotare su sé stessa è uguale a quello che serve per un giro attorno a lui.', 'It always shows the same face to its planet: its rotation takes exactly as long as one trip around it.');
   if (s.activeFrom) {
-    card.data.push({ l: L('Lancio', 'Launch'), v: both((l) => dateText(s.activeFrom, l)) });
+    // la traiettoria comincia poco dopo il lancio: la data vera, se c’è, viene dalle specifiche
+    const lj = s.launch ? Date.parse(s.launch + 'T12:00:00Z') / 86400000 + 2440587.5 : s.activeFrom;
+    card.data.push({ l: L('Lancio', 'Launch'), v: both((l) => dateText(lj, l)) });
   }
   if (!b.active) card.data.push({ l: L('Nota', 'Note'), v: L('Non ancora lanciata (o traiettoria non più nota) alla data della simulazione.', 'Not yet launched (or trajectory no longer known) at the simulation date.') });
   return card;

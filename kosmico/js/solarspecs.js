@@ -77,17 +77,17 @@ const SMALL = [
   { id: 'atlas3i', n: N('3I/ATLAS', '3I/ATLAS'), k: 'interstellar', R: 1.5, gm: 0, app: ROCK([0.04, 0.04, 0.04], [0.1, 0.1, 0.1], [0.07, 0.07, 0.07], 1, 97), imp: 4, rot: { period: 0.3, ...ECL_POLE }, c: [0.6, 0.85, 1.0], tail: 1.0 },
 ];
 
-// sonde: tabella di stato (traj) oppure elementi (el). activeFrom/To: giorni giuliani
+// sonde: tabella di stato (traj) oppure elementi (el). activeFrom/To: giorni giuliani; launch: data del lancio (UTC), da mostrare nella scheda
 const PROBES = [
-  { id: 'voyager1', n: N('Voyager 1', 'Voyager 1'), from: 2443392.5, c: [0.45, 1.0, 0.7], imp: 3 },
-  { id: 'voyager2', n: N('Voyager 2', 'Voyager 2'), from: 2443376.5, c: [0.45, 1.0, 0.7], imp: 3 },
-  { id: 'pioneer10', n: N('Pioneer 10', 'Pioneer 10'), from: 2441379.5, c: [0.45, 1.0, 0.7], imp: 4 },
-  { id: 'pioneer11', n: N('Pioneer 11', 'Pioneer 11'), from: 2441778.5, c: [0.45, 1.0, 0.7], imp: 4 },
-  { id: 'newhorizons', n: N('New Horizons', 'New Horizons'), from: 2453754.5, c: [0.45, 1.0, 0.7], imp: 3 },
-  { id: 'parker', n: N('Parker Solar Probe', 'Parker Solar Probe'), from: 2458342.5, c: [0.45, 1.0, 0.7], imp: 4 },
-  { id: 'jwst', n: N('Telescopio James Webb', 'James Webb Space Telescope'), from: 2459574.5, c: [0.45, 1.0, 0.7], imp: 3 },
-  { id: 'europaclipper', n: N('Europa Clipper', 'Europa Clipper'), from: 2460597.5, c: [0.45, 1.0, 0.7], imp: 4 },
-  { id: 'juice', n: N('Juice', 'Juice'), from: 2460048.5, c: [0.45, 1.0, 0.7], imp: 4 },
+  { id: 'voyager1', n: N('Voyager 1', 'Voyager 1'), from: 2443392.5, launch: '1977-09-05', c: [0.45, 1.0, 0.7], imp: 3 },
+  { id: 'voyager2', n: N('Voyager 2', 'Voyager 2'), from: 2443376.5, launch: '1977-08-20', c: [0.45, 1.0, 0.7], imp: 3 },
+  { id: 'pioneer10', n: N('Pioneer 10', 'Pioneer 10'), from: 2441379.5, launch: '1972-03-03', c: [0.45, 1.0, 0.7], imp: 4 },
+  { id: 'pioneer11', n: N('Pioneer 11', 'Pioneer 11'), from: 2441778.5, launch: '1973-04-06', c: [0.45, 1.0, 0.7], imp: 4 },
+  { id: 'newhorizons', n: N('New Horizons', 'New Horizons'), from: 2453754.5, launch: '2006-01-19', c: [0.45, 1.0, 0.7], imp: 3 },
+  { id: 'parker', n: N('Parker Solar Probe', 'Parker Solar Probe'), from: 2458342.5, launch: '2018-08-12', c: [0.45, 1.0, 0.7], imp: 4 },
+  { id: 'jwst', n: N('Telescopio James Webb', 'James Webb Space Telescope'), from: 2459574.5, launch: '2021-12-25', c: [0.45, 1.0, 0.7], imp: 3 },
+  { id: 'europaclipper', n: N('Europa Clipper', 'Europa Clipper'), from: 2460597.5, launch: '2024-10-14', c: [0.45, 1.0, 0.7], imp: 4 },
+  { id: 'juice', n: N('Juice', 'Juice'), from: 2460048.5, launch: '2023-04-14', c: [0.45, 1.0, 0.7], imp: 4 },
 ];
 
 // Costruisce le specifiche dei corpi da aggiungere al mondo di base.
@@ -117,7 +117,7 @@ export function buildSolarSpecs(solar) {
   for (const p of PROBES) {
     const t = probesEl[p.id];
     if (!t) continue;
-    const spec = { id: p.id, kind: 'probe', name: p.n, R: 0.004, parent: 'sun', importance: p.imp, color: p.c, activeFrom: p.from, app: { kind: 1, colA: [0.5, 0.5, 0.5], colB: [0.8, 0.8, 0.8], colC: [0.6, 0.6, 0.6], crat: 0, seed: 1 } };
+    const spec = { id: p.id, kind: 'probe', name: p.n, R: 0.004, parent: 'sun', importance: p.imp, color: p.c, activeFrom: p.from, launch: p.launch, app: { kind: 1, colA: [0.5, 0.5, 0.5], colB: [0.8, 0.8, 0.8], colC: [0.6, 0.6, 0.6], crat: 0, seed: 1 } };
     if (t.jd) spec.traj = { jd: t.jd, p: t.p, v: t.v };
     else if (t.el) spec.el = t.el;
     else continue;

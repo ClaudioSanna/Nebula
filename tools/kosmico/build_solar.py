@@ -201,7 +201,7 @@ PROBES = [
     ("newhorizons", "-98", "2006-01-20", "2032-01-01", 15),
     ("jwst", "-170", "2021-12-26", "2032-01-01", 4),
     ("europaclipper", "-159", "2024-10-15", "2032-01-01", 4),
-    ("juice", "-121", "2023-04-15", "2032-01-01", 4),
+    ("juice", "-28", "2023-04-15", "2032-01-01", 4),   # -121 è BepiColombo: Juice è -28
     # Parker Solar Probe: orbita attuale (dopo l'ultimo passaggio presso Venere, 2024) come elementi kepleriani
 ]
 
@@ -276,7 +276,8 @@ def main():
             r = parse_table(txt)[0]
             AUKM = 149597870.7
             probes["parker"] = {"el": {"a": float(r[11]), "e": float(r[2]), "i": float(r[4]), "node": float(r[5]), "peri": float(r[6]), "M0": float(r[9]), "epoch": float(r[0]),
-                                       "n": float(r[8]), "frame": "ecl"}, "note": "orbita attuale; prima del 24 dicembre 2024 le orbite erano diverse"}
+                                       "n": float(r[8]) * 86400.0, "frame": "ecl"},   # Horizons dà N in gradi al secondo
+                                "note": "orbita attuale; prima del 24 dicembre 2024 le orbite erano diverse"}
             print("sonda parker ok (elementi)", flush=True)
         except Exception as e:  # noqa
             print("sonda parker ERRORE", str(e)[:200], flush=True)
