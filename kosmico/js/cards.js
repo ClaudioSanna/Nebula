@@ -38,7 +38,9 @@ async function loadGroup(g) {
 export async function composeCard(app, ent, obj) {
   const auto = autoCard(app, ent, obj) || {};
   const g = await loadGroup(groupOf(ent, obj));
-  const hand = g[ent.id] || null;
+  // una voce può rimandare a un'altra con una stringa: per esempio il sistema dell'archivio dei pianeti che è la stessa stella del catalogo
+  let hand = g[ent.id] || null;
+  if (typeof hand === 'string') hand = g[hand] || null;
   const card = { id: ent.id, auto: !hand, ...auto };
   if (hand) {
     for (const [k, v] of Object.entries(hand)) {

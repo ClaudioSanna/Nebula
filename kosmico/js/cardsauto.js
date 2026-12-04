@@ -312,7 +312,9 @@ function exoplanetCard(app, ent) {
   const cls = rE ? classify(rE, P) : L('esopianeta', 'exoplanet');
   card.subtitle = both((l) => `${cls[l]} · ${h.name}`);
   card.crumb = both((l) => `${l === 'it' ? 'Via Lattea' : 'Milky Way'} › ${h.name}`);
-  if (rE) card.facts.push({ v: both((l) => `${num(rE, 3, l)} R⊕`), l: L(`Raggio${rEst ? ' (stimato dalla massa)' : ''}`, `Radius${rEst ? ' (estimated from mass)' : ''}`), c: times(rE / 11.2, 'Giove', 'Jupiter', 2) });
+  // fuori dai transiti il raggio dell'archivio non è misurato ma ricavato (dalla massa o dai modelli)
+  const rCalc = !rEst && p.pl_rade && !/Transit/.test(p.discoverymethod || '');
+  if (rE) card.facts.push({ v: both((l) => `${num(rE, 3, l)} R⊕`), l: L(`Raggio${rEst ? ' (stimato dalla massa)' : rCalc ? ' (stimato, non misurato)' : ''}`, `Radius${rEst ? ' (estimated from mass)' : rCalc ? ' (estimated, not measured)' : ''}`), c: times(rE / 11.2, 'Giove', 'Jupiter', 2) });
   if (p.pl_bmasse) card.facts.push({ v: both((l) => `${num(p.pl_bmasse, 3, l)} M⊕`), l: L(`Massa${p.pl_bmassprov && p.pl_bmassprov !== 'Mass' ? ' (minima, M·sin i)' : ''}`, `Mass${p.pl_bmassprov && p.pl_bmassprov !== 'Mass' ? ' (minimum, M·sin i)' : ''}`), c: times(p.pl_bmasse / 317.8, 'Giove', 'Jupiter', 2) });
   card.facts.push({ v: both((l) => fmtDuration(P, l)), l: L(`Durata dell’anno${p.pl_orbper ? '' : ' (stimata)'}`, `Length of the year${p.pl_orbper ? '' : ' (estimated)'}`), c: null });
   card.facts.push({ v: both((l) => `${num(a, 3, l)} ${l === 'it' ? 'UA' : 'AU'}`), l: L(`Distanza dalla stella${p.pl_orbsmax ? '' : ' (stimata)'}`, `Distance from the star${p.pl_orbsmax ? '' : ' (estimated)'}`), c: times(a, 'la Terra', 'Earth', 2) });

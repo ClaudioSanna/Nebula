@@ -16,6 +16,7 @@ const GREEK_NAME = { alp: 'alpha', bet: 'beta', gam: 'gamma', del: 'delta', eps:
 const IT_STAR = {
   Sirius: 'Sirio', Polaris: 'Polare', Arcturus: 'Arturo', Procyon: 'Procione', Regulus: 'Regolo', Canopus: 'Canopo', Pollux: 'Polluce', Castor: 'Castore',
   'Rigil Kentaurus': 'Alfa Centauri A (Rigil Kentaurus)', Toliman: 'Alfa Centauri B (Toliman)', "Barnard's Star": 'Stella di Barnard', "Van Maanen's Star": 'Stella di van Maanen',
+  "Kapteyn's Star": 'Stella di Kapteyn', "Luyten's Star": 'Stella di Luyten', Ran: 'Ran (Epsilon Eridani)', Keid: 'Keid (40 Eridani A)',
   Spica: 'Spica', Capella: 'Capella', Vega: 'Vega', Altair: 'Altair', Deneb: 'Deneb', Antares: 'Antares', Aldebaran: 'Aldebaran', Fomalhaut: 'Fomalhaut', Betelgeuse: 'Betelgeuse', Rigel: 'Rigel',
 };
 const EN_ALIAS_IT = { 'Sirio': 'Sirius', 'Polare': 'Polaris', 'Stella Polare': 'Polaris', 'Arturo': 'Arcturus', 'Procione': 'Procyon', 'Regolo': 'Regulus', 'Canopo': 'Canopus', 'Polluce': 'Pollux', 'Castore': 'Castor' };
@@ -93,7 +94,8 @@ export class Catalog {
     else if (r.gl) designation = r.gl;
     else designation = `HYG ${i}`;
     let nameIt = r.proper ? (IT_STAR[r.proper] || r.proper) : designation;
-    let nameEn = r.proper || designation;
+    const EN_STAR = { Ran: 'Ran (Epsilon Eridani)', Keid: 'Keid (40 Eridani A)' };
+    let nameEn = r.proper ? (EN_STAR[r.proper] || r.proper) : designation;
     const keys = [norm(r.proper), norm(nameIt), norm(designation)];
     if (g && r.con) {
       const gl = GREEK_NAME[bay[0].toLowerCase()];
@@ -224,7 +226,15 @@ export class Catalog {
     if (e.row.hd) cand.push('HD ' + e.row.hd);
     if (e.row.hip) cand.push('HIP ' + e.row.hip);
     if (e.row.proper) cand.push(e.row.proper);
-    if (e.row.gl) cand.push(e.row.gl.replace('Gl ', 'GJ '));
+    if (e.row.gl) {
+      cand.push(e.row.gl.replace('Gl ', 'GJ '));
+      // "Gl 15A" nel catalogo HYG, "GJ 15 A" o "Gl 725 A" nell'archivio: si prova anche con lo spazio prima della lettera
+      const m = /^(?:Gl|GJ) ([\d.]+)([A-C])$/.exec(e.row.gl);
+      if (m) cand.push(`GJ ${m[1]} ${m[2]}`, `Gl ${m[1]} ${m[2]}`);
+    }
+    // nomi propri che l'archivio scrive in un altro modo
+    const EXO_ALIAS = { 'Proxima Centauri': 'Proxima Cen', "Barnard's Star": "Barnard's star", "Kapteyn's Star": 'Kapteyn' };
+    if (e.row.proper && EXO_ALIAS[e.row.proper]) cand.push(EXO_ALIAS[e.row.proper]);
     for (const c of cand) {
       const h = this.exo.hosts.get(c);
       if (h) { star.exoLink = c; return; }
@@ -233,7 +243,7 @@ export class Catalog {
     if (e.row.con) {
       const gl = e.row.bayer ? GREEK_NAME[e.row.bayer.split('-')[0].toLowerCase()] : null;
       const names = [];
-      if (gl) names.push(`${gl.slice(0, 3)} ${e.row.con}`.toLowerCase());
+      if (gl) names.push(`${gl.slice(0, 3)} ${e.row.con}`.toLowerCase(), `${gl.slice(0, 3)} ${e.row.con} a`.toLowerCase());
       if (e.row.flam) names.push(`${e.row.flam} ${e.row.con}`.toLowerCase());
       for (const h of this.exo.hosts.values()) {
         if (names.includes(h.name.toLowerCase())) { star.exoLink = h.name; return; }
