@@ -8,7 +8,7 @@ import { autoCard } from './cardsauto.js';
 // importazioni con percorso scritto per intero: così il pacchettatore le riconosce e ne fa pezzi a parte
 const GROUPS = {
   solar: [() => import('./cards/solar.js'), () => import('./cards/solar-earth.js'), () => import('./cards/solar-outer.js'), () => import('./cards/solar-moons.js'), () => import('./cards/solar-small.js'), () => import('./cards/solar-saturn-minor.js'), () => import('./cards/solar-uranus-moons.js'), () => import('./cards/solar-far-moons.js'), () => import('./cards/solar-minor.js'), () => import('./cards/solar-comets.js'), () => import('./cards/solar-probes.js')],
-  stars: [() => import('./cards/stars.js')],
+  stars: [() => import('./cards/stars.js'), () => import('./cards/exo.js')],
   deep: [() => import('./cards/deep.js')],
   galaxy: [() => import('./cards/galaxy.js')],
 };

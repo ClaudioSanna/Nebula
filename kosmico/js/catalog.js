@@ -18,6 +18,17 @@ const EXO_HOST_NAME = {
   "Teegarden's Star": { it: 'Stella di Teegarden', en: 'Teegarden\u2019s Star' },
   'YZ Cet': { it: 'YZ Ceti', en: 'YZ Ceti' },
   'Luhman 16 A': { it: 'Luhman 16', en: 'Luhman 16' },
+  // nomi d'archivio diversi da quelli con cui i sistemi sono famosi: pfx sostituisce il nome del sistema anche in quello dei pianeti
+  'KOI-351': { it: 'Kepler-90', en: 'Kepler-90', pfx: 'Kepler-90' },
+  '2MASS J12073346-3932539': { it: '2M1207', en: '2M1207', pfx: '2M1207' },
+};
+// pianeti famosi con un nome proprio (Unione Astronomica Internazionale, NameExoWorlds) o un soprannome
+const EXO_PL_NAME = {
+  '51 Peg b': { it: '51 Pegasi b (Dimidium)', en: '51 Pegasi b (Dimidium)' },
+  'HD 209458 b': { it: 'HD 209458 b (Osiride)', en: 'HD 209458 b (Osiris)' },
+  'PSR B1257+12 b': { it: 'PSR B1257+12 b (Draugr)', en: 'PSR B1257+12 b (Draugr)' },
+  'PSR B1257+12 c': { it: 'PSR B1257+12 c (Poltergeist)', en: 'PSR B1257+12 c (Poltergeist)' },
+  'PSR B1257+12 d': { it: 'PSR B1257+12 d (Phobetor)', en: 'PSR B1257+12 d (Phobetor)' },
 };
 // stelle vicine senza nome proprio nel catalogo HYG ma note con un nome di stella variabile o di scopritore
 const GL_NAME = {
@@ -26,11 +37,13 @@ const GL_NAME = {
   'Gl 54.1': { name: 'YZ Ceti', keys: ['yz ceti', 'yz cet'] },
   'GJ 1111': { name: 'DX Cancri', keys: ['dx cancri', 'dx cnc'] },
 };
-const EN_STAR = { Ran: 'Ran (Epsilon Eridani)', Keid: 'Keid (40 Eridani A)' };
+const EN_STAR = { Ran: 'Ran (Epsilon Eridani)', Keid: 'Keid (40 Eridani A)', Helvetios: '51 Pegasi (Helvetios)', Copernicus: '55 Cancri (Copernicus)' };
+// stelle senza nome proprio né lettera, note con un'altra sigla (indice HYG → nome)
+const HYG_DESIG = { 103943: 'HR 8799' };
 const IT_STAR = {
   Sirius: 'Sirio', Polaris: 'Polare', Arcturus: 'Arturo', Procyon: 'Procione', Regulus: 'Regolo', Canopus: 'Canopo', Pollux: 'Polluce', Castor: 'Castore',
   'Rigil Kentaurus': 'Alfa Centauri A (Rigil Kentaurus)', Toliman: 'Alfa Centauri B (Toliman)', "Barnard's Star": 'Stella di Barnard', "Van Maanen's Star": 'Stella di van Maanen',
-  "Kapteyn's Star": 'Stella di Kapteyn', "Luyten's Star": 'Stella di Luyten', Ran: 'Ran (Epsilon Eridani)', Keid: 'Keid (40 Eridani A)',
+  "Kapteyn's Star": 'Stella di Kapteyn', "Luyten's Star": 'Stella di Luyten', Ran: 'Ran (Epsilon Eridani)', Keid: 'Keid (40 Eridani A)', Helvetios: '51 Pegasi (Helvetios)', Copernicus: '55 Cancri (Copernico)',
   Spica: 'Spica', Capella: 'Capella', Vega: 'Vega', Altair: 'Altair', Deneb: 'Deneb', Antares: 'Antares', Aldebaran: 'Aldebaran', Fomalhaut: 'Fomalhaut', Betelgeuse: 'Betelgeuse', Rigel: 'Rigel',
 };
 const EN_ALIAS_IT = { 'Sirio': 'Sirius', 'Polare': 'Polaris', 'Stella Polare': 'Polaris', 'Arturo': 'Arcturus', 'Procione': 'Procyon', 'Regolo': 'Regulus', 'Canopo': 'Canopus', 'Polluce': 'Pollux', 'Castore': 'Castor' };
@@ -111,6 +124,7 @@ export class Catalog {
     else designation = `HYG ${i}`;
     const gn = !r.proper && r.gl ? GL_NAME[r.gl] : null;
     if (gn) designation = gn.name;
+    if (HYG_DESIG[i]) designation = HYG_DESIG[i];
     let nameIt = r.proper ? (IT_STAR[r.proper] || r.proper) : designation;
     let nameEn = r.proper ? (EN_STAR[r.proper] || r.proper) : designation;
     const keys = [norm(r.proper), norm(nameIt), norm(designation), ...(gn ? gn.keys : [])];
@@ -146,8 +160,9 @@ export class Catalog {
     const np = h.planets.length;
     this._push({ id, kind: 'system', name: nm, keys, imp: 6, sub: { it: `Sistema con ${np} ${np === 1 ? 'pianeta' : 'pianeti'}`, en: `System with ${np} planet${np === 1 ? '' : 's'}` }, host: h });
     for (const p of h.planets) {
-      const pn = tp(p.pl_name);
-      this._push({ id: 'exop:' + p.pl_name, kind: 'exoplanet', name: { it: pn, en: pn }, keys: [norm(p.pl_name)], imp: 7, sub: { it: `Esopianeta · ${nm.it}`, en: `Exoplanet · ${nm.en}` }, host: h, planet: p });
+      const pn = nm.pfx && p.pl_name.startsWith(h.name) ? nm.pfx + p.pl_name.slice(h.name.length) : tp(p.pl_name);
+      const pd = EXO_PL_NAME[p.pl_name];
+      this._push({ id: 'exop:' + p.pl_name, kind: 'exoplanet', name: pd || { it: pn, en: pn }, keys: [norm(p.pl_name), norm(pn), ...(pd ? [norm(pd.it), norm(pd.en)] : [])], imp: 7, sub: { it: `Esopianeta · ${nm.it}`, en: `Exoplanet · ${nm.en}` }, host: h, planet: p });
     }
   }
 
@@ -252,6 +267,7 @@ export class Catalog {
     if (e.row.hd) cand.push('HD ' + e.row.hd);
     if (e.row.hip) cand.push('HIP ' + e.row.hip);
     if (e.row.proper) cand.push(e.row.proper);
+    if (e.row.hr) cand.push('HR ' + e.row.hr);
     if (e.row.gl) {
       cand.push(e.row.gl.replace('Gl ', 'GJ '));
       // "Gl 15A" nel catalogo HYG, "GJ 15 A" o "Gl 725 A" nell'archivio: si prova anche con lo spazio prima della lettera
