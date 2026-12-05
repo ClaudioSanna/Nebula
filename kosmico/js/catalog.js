@@ -23,6 +23,15 @@ const GL_NAME = {
 const EN_STAR = { Ran: 'Ran (Epsilon Eridani)', Keid: 'Keid (40 Eridani A)', Helvetios: '51 Pegasi (Helvetios)', Copernicus: '55 Cancri (Copernicus)' };
 // stelle senza nome proprio né lettera, note con un'altra sigla (indice HYG → nome)
 const HYG_DESIG = { 103943: 'HR 8799' };
+// stelle celebri aggiunte in coda al catalogo (vedi build_stars.py): sigle per la ricerca e grandezze fisiche dalla letteratura,
+// perché per queste stelle, arrossate dalla polvere o avvolte da nebulose, la stima da magnitudine e colore sarebbe molto lontana dal vero
+const STAR_KEYS = { 'VY Canis Majoris': ['vy cma'], 'UY Scuti': ['uy sct'], 'Stephenson 2-18': ['st2-18', 'st 2-18', 'stephenson 2 18', 'rsgc2-18'] };
+const STAR_PHYS = {
+  'hd:93308': { T: 35000, R: 60, L: 5e6 },               // Eta Carinae A (stima: la stella è nascosta dal suo vento e dalla nebulosa)
+  'VY Canis Majoris': { T: 3490, R: 1420, L: 2.7e5 },    // Wittkowski et al. 2012
+  'UY Scuti': { T: 3365, R: 1000, L: 1.17e5 },           // Arroyo-Torres et al. 2013, riportati alla distanza di ~1,7 kpc
+  'Stephenson 2-18': { T: 3200, R: 2150, L: 4.4e5 },     // valori molto incerti
+};
 const IT_STAR = {
   Sirius: 'Sirio', Polaris: 'Polare', Arcturus: 'Arturo', Procyon: 'Procione', Regulus: 'Regolo', Canopus: 'Canopo', Pollux: 'Polluce', Castor: 'Castore',
   'Rigil Kentaurus': 'Alfa Centauri A (Rigil Kentaurus)', Toliman: 'Alfa Centauri B (Toliman)', "Barnard's Star": 'Stella di Barnard', "Van Maanen's Star": 'Stella di van Maanen',
@@ -117,6 +126,7 @@ export class Catalog {
       if (gl === 'alpha' || gl === 'beta' || gl === 'gamma') keys.push(norm(`${gl} ${conName(r.con, 'it')}`));
     }
     if (r.flam && r.con) keys.push(norm(`${r.flam} ${genitive}`), norm(`${r.flam} ${r.con}`));
+    if (STAR_KEYS[r.proper]) keys.push(...STAR_KEYS[r.proper]);
     if (r.hd) keys.push('hd ' + r.hd); if (r.hip) keys.push('hip ' + r.hip); if (r.hr) keys.push('hr ' + r.hr); if (r.gl) {
       keys.push(norm(r.gl));
       const gm = /^(?:Gl|GJ) ([\d.]+) ?([A-C])?$/.exec(r.gl);
@@ -210,6 +220,8 @@ export class Catalog {
     const R = Math.sqrt(L) * Math.pow(5772 / T, 2);
     const dpc = Math.hypot(f[o], f[o + 1], f[o + 2]);
     const mApp = absmag + 5 * Math.log10(Math.max(dpc, 1e-3) / 10);
+    const ov = row && (STAR_PHYS[row.proper] || STAR_PHYS['hd:' + row.hd]);
+    if (ov) return { T: ov.T, L: ov.L, R: ov.R, absmag, bv, dpc, mApp };
     return { T, L, R, absmag, bv, dpc, mApp };
   }
 
