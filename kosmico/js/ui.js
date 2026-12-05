@@ -667,8 +667,8 @@ export class UI {
       'Stars: <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG v4.1</a> catalogue (CC BY-SA 4.0). Constellations: <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> (BSD-3). Exoplanets: <a href="https://exoplanetarchive.ipac.caltech.edu" target="_blank" rel="noopener">NASA Exoplanet Archive</a>.'));
     g.append(P('Orbite e posizioni: NASA/JPL (Horizons, Small-Body Database) e <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (MIT). Texture dei corpi: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a> (pubblico dominio).',
       'Orbits and positions: NASA/JPL (Horizons, Small-Body Database) and <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (MIT). Body textures: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a> (public domain).'));
-    g.append(P('Grafica 3D: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Caratteri: Inter, Source Serif 4, JetBrains Mono, Cormorant Garamond (SIL OFL 1.1).',
-      '3D graphics: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Typefaces: Inter, Source Serif 4, JetBrains Mono, Cormorant Garamond (SIL OFL 1.1).'));
+    g.append(P('Grafica 3D: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Caratteri: Manrope, Inter, JetBrains Mono (SIL OFL 1.1).',
+      '3D graphics: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Typefaces: Manrope, Inter, JetBrains Mono (SIL OFL 1.1).'));
     return g;
   }
 
