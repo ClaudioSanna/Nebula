@@ -2413,4 +2413,246 @@ export default {
     ],
   },
   'exo:Wolf 1061': 's:73699',
+
+  // --------------------------------------------------------------------------------------- Luyten 726-8 · UV Ceti
+  's:107861': {
+    lead: S('Due nane rosse minuscole che si girano attorno a meno di nove anni luce. Una delle due, UV Ceti, ha dato il nome a un’intera famiglia di stelle: quelle che all’improvviso, in pochi secondi, diventano molte volte più luminose.',
+            'Two tiny red dwarfs circling each other less than nine light-years away. One of them, UV Ceti, gave its name to a whole family of stars: those that suddenly, within seconds, become many times brighter.'),
+    subtitle: S('Stella doppia · due nane rosse · tipo M5.5 Ve · prototipo delle stelle a brillamenti', 'Double star · two red dwarfs · type M5.5 Ve · prototype of flare stars'),
+    facts: [
+      f(S('8,7 anni luce', '8.7 light-years'), S('Distanza', 'Distance'), S('il sesto sistema stellare più vicino, senza contare le nane brune', 'the sixth nearest star system, not counting brown dwarfs')),
+      f(S('≈ 2700 K', '≈ 2,700 K'), S('Temperatura superficiale', 'Surface temperature'), S('meno di metà del Sole', 'less than half the Sun')),
+      f(S('≈ 0,12 M☉', '≈ 0.12 M☉'), S('Massa', 'Mass'), S('ciascuna delle due', 'each of the two')),
+      f(S('≈ 26 anni', '≈ 26 years'), S('Orbita', 'Orbit'), S('l’una attorno all’altra', 'around each other')),
+      f(S('≈ 5,5 UA', '≈ 5.5 AU'), S('Distanza tra le due stelle', 'Distance between the two stars'), S('poco più di Giove dal Sole', 'a little more than Jupiter from the Sun')),
+      f(S('12,5 e 13,0', '12.5 and 13.0'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un telescopio', 'a telescope is needed')),
+    ],
+    origin: S('Luyten 726-8 è una coppia di nane rosse quasi gemelle, ciascuna con circa un ottavo della massa del Sole, vicine al limite sotto il quale un corpo non riesce più a essere una stella. Si girano attorno in circa 26 anni, a una distanza media poco superiore a quella fra Giove e il Sole.\n\nLa componente A è chiamata anche BL Ceti, la B è UV Ceti. Sono entrambe stelle a brillamenti, ma UV Ceti è la più spettacolare: durante i brillamenti più forti la sua luce può crescere di decine di volte in meno di un minuto, e poi tornare normale in pochi minuti.',
+              'Luyten 726-8 is a pair of nearly twin red dwarfs, each with about an eighth of the Sun’s mass, close to the limit below which a body can no longer be a star. They circle each other in about 26 years, at an average distance a little greater than that between Jupiter and the Sun.\n\nComponent A is also called BL Ceti, B is UV Ceti. Both are flare stars, but UV Ceti is the more spectacular: during the strongest flares its light can increase tens of times in less than a minute, and then return to normal within minutes.'),
+    principle: S('Un brillamento è un’improvvisa liberazione dell’energia accumulata nei campi magnetici della stella. Le linee del campo, attorcigliate dai moti del gas, si spezzano e si riconnettono come elastici tesi troppo, scaldando il plasma a decine di milioni di gradi. Nel Sole succede lo stesso, ma su una stella grande e luminosa l’effetto si nota appena. Su una nana rossa debolissima come UV Ceti, un brillamento di energia simile può superare per qualche istante tutta la luce della stella.',
+                 'A flare is a sudden release of the energy stored in the star’s magnetic fields. The field lines, twisted by the motions of the gas, snap and reconnect like over-stretched rubber bands, heating the plasma to tens of millions of degrees. The same happens on the Sun, but on a large, bright star the effect is barely noticeable. On an extremely faint red dwarf like UV Ceti, a flare of similar energy can for a few moments outshine the whole star.'),
+    rhythm: S('Le due stelle completano un giro in circa 26 anni. I brillamenti di UV Ceti arrivano senza preavviso, anche più volte al giorno. La coppia sta nella Balena, vicino all’equatore celeste: dalla Sardegna si osserva nelle sere d’autunno con un telescopio, e un buon strumento separa le due stelle, distanti fra loro pochi secondi d’arco.',
+              'The two stars complete an orbit in about 26 years. UV Ceti’s flares arrive without warning, even several times a day. The pair lies in Cetus, near the celestial equator: from Sardinia it can be observed on autumn evenings with a telescope, and a good instrument splits the two stars, a few arcseconds apart.'),
+    numbers: [
+      { v: S('1948', '1948'), l: S('Willem Luyten scopre la coppia; lo stesso anno si osserva il primo brillamento di UV Ceti', 'Willem Luyten discovers the pair; the same year the first flare of UV Ceti is observed'), c: null },
+      { v: S('decine di volte', 'tens of times'), l: S('l’aumento di luce di UV Ceti nei brillamenti più forti, in meno di un minuto', 'the increase in UV Ceti’s light in the strongest flares, in under a minute'), c: null },
+      { v: S('≈ 26 anni', '≈ 26 years'), l: S('il periodo dell’orbita delle due stelle', 'the orbital period of the two stars'), c: null },
+    ],
+    story: S('Willem Luyten scoprì la coppia nel 1948, cercando stelle con grande moto proprio; la sigla significa semplicemente «la stella numero 8 della regione 726» del suo catalogo. Pochi mesi dopo Alfred Joy e Milton Humason, all’osservatorio di Monte Wilson, notarono che lo spettro della componente più debole cambiava in pochi minuti, come se la stella si accendesse. Fu uno dei primi brillamenti stellari documentati, e UV Ceti divenne il prototipo della classe.\n\nNegli anni Sessanta, a Jodrell Bank in Inghilterra, si scoprì che i brillamenti di UV Ceti emettono anche potenti lampi di onde radio.',
+             'Willem Luyten discovered the pair in 1948, searching for high proper-motion stars; the designation simply means “star number 8 of region 726” in his catalogue. A few months later Alfred Joy and Milton Humason, at Mount Wilson Observatory, noticed that the fainter component’s spectrum changed within minutes, as if the star were switching on. It was one of the first documented stellar flares, and UV Ceti became the prototype of the class.\n\nIn the 1960s, at Jodrell Bank in England, it was discovered that UV Ceti’s flares also emit powerful bursts of radio waves.'),
+    etym: [
+      { word: 'brillare', lang: S('italiano · da brillo, «berillo»', 'Italian · from brillo, “beryl”'), conf: 'probabile', gloss: S('Brillare viene probabilmente da brillo, antica variante di berillo, la pietra preziosa trasparente, dal latino beryllus e dal greco βήρυλλος. Brillare era, in origine, «scintillare come un berillo». Dalla stessa pietra viene il francese briller e, attraverso le lenti di berillo usate come occhiali, il tedesco Brille, «occhiali».', 'Italian brillare, to shine, probably comes from brillo, an old variant of berillo, beryl, the transparent gem, from Latin beryllus and Greek βήρυλλος. To shine was originally “to sparkle like a beryl”. From the same stone comes French briller and, through the beryl lenses once used as spectacles, German Brille, “glasses”.') },
+    ],
+    thought: {
+      modern: S('Pensiamo alle stelle come lampade tranquille, ma non lo sono. Anche il Sole ha i suoi brillamenti: nel 1859 l’astronomo Richard Carrington ne vide uno a occhio, proiettando l’immagine del Sole, e il giorno dopo le aurore arrivarono fino ai Caraibi mentre i telegrafi sprizzavano scintille. Un evento così, oggi, danneggerebbe satelliti e reti elettriche. Stelle come UV Ceti ci ricordano che vivere accanto a una stella significa vivere accanto a una forza che non si lascia addomesticare.',
+              'We think of stars as quiet lamps, but they are not. The Sun too has its flares: in 1859 the astronomer Richard Carrington saw one by eye, projecting the image of the Sun, and the next day auroras reached as far as the Caribbean while telegraphs threw sparks. Such an event today would damage satellites and power grids. Stars like UV Ceti remind us that living next to a star means living next to a force that refuses to be tamed.'),
+    },
+    sources: [
+      { t: S('Joy e Humason 1949, Publications of the Astronomical Society of the Pacific 61, 133 (i primi brillamenti di L 726-8)', 'Joy and Humason 1949, Publications of the Astronomical Society of the Pacific 61, 133 (the first flares of L 726-8)') },
+      { t: S('Kervella et al. 2016, Astronomy & Astrophysics 593, A127 (masse e orbita di Gliese 65 A e B)', 'Kervella et al. 2016, Astronomy & Astrophysics 593, A127 (masses and orbit of Gliese 65 A and B)') },
+      { t: S('RECONS, Research Consortium On Nearby Stars (distanze delle stelle vicine)', 'RECONS, Research Consortium On Nearby Stars (distances of nearby stars)') },
+    ],
+  },
+
+  // ----------------------------------------------------------------------------------------------------------- YZ Ceti
+  's:5201': {
+    lead: S('Una nana rossa con tre piccoli pianeti stretti attorno a sé, tutti con anni di pochi giorni. Dal sistema arrivano lampi radio che sembrano seguire il ritmo del pianeta più interno: forse un’aurora, e forse il primo indizio del campo magnetico di un pianeta di un’altra stella.',
+            'A red dwarf with three small planets packed close around it, all with years of a few days. From the system come radio bursts that seem to follow the rhythm of the innermost planet: perhaps an aurora, and perhaps the first hint of the magnetic field of a planet around another star.'),
+    subtitle: S('Nana rossa · tipo M4.5 V · con tre pianeti', 'Red dwarf · type M4.5 V · with three planets'),
+    facts: [
+      f(S('12,1 anni luce', '12.1 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3100 K', '≈ 3,100 K'), S('Temperatura superficiale', 'Surface temperature'), S('poco più di metà del Sole', 'a little over half the Sun')),
+      f(S('≈ 0,002 L☉', '≈ 0.002 L☉'), S('Luminosità', 'Luminosity'), S('due millesimi del Sole', 'two thousandths of the Sun')),
+      f(S('≈ 0,16 R☉', '≈ 0.16 R☉'), S('Raggio', 'Radius'), S('una volta e mezza Giove', 'one and a half times Jupiter')),
+      f(S('≈ 0,13 M☉', '≈ 0.13 M☉'), S('Massa', 'Mass'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('12,1', '12.1'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un telescopio', 'a telescope is needed')),
+    ],
+    origin: S('YZ Ceti, o Gliese 54.1, è una nana rossa piccola e moderatamente attiva. Nel 2017 lo spettrografo HARPS ha rivelato attorno a lei tre pianeti di massa simile alla Terra, con orbite di 2,0, 3,1 e 4,7 giorni: tutti e tre stanno molto più vicini alla stella di quanto Mercurio stia al Sole, e sono troppo caldi per avere acqua liquida.\n\nI loro periodi sono quasi in rapporto di numeri piccoli, come accade spesso nei sistemi compatti, dove i pianeti si spingono l’un l’altro in configurazioni regolari.',
+              'YZ Ceti, or Gliese 54.1, is a small, moderately active red dwarf. In 2017 the HARPS spectrograph revealed around it three planets of Earth-like mass, with orbits of 2.0, 3.1 and 4.7 days: all three lie much closer to the star than Mercury is to the Sun, and are too hot for liquid water.\n\nTheir periods are almost in ratios of small numbers, as often happens in compact systems, where planets nudge each other into regular configurations.'),
+    principle: S('Il pianeta più interno, YZ Ceti b, gira dentro il campo magnetico della stella. Se ha anche lui un campo magnetico, i due campi interagiscono: le particelle della stella scorrono lungo le linee di campo e producono lampi di onde radio, come accade fra Giove e la sua luna Io. Nel 2023 il radiotelescopio VLA ha registrato lampi radio da YZ Ceti che si ripetono in accordo con il periodo di b. Non è ancora una prova, ma è il segnale più promettente finora di un campo magnetico su un pianeta roccioso di un’altra stella.',
+                 'The innermost planet, YZ Ceti b, orbits inside the star’s magnetic field. If it has a magnetic field of its own, the two fields interact: particles from the star flow along the field lines and produce bursts of radio waves, as happens between Jupiter and its moon Io. In 2023 the VLA radio telescope recorded radio bursts from YZ Ceti that repeat in step with b’s period. It is not yet proof, but it is the most promising signal so far of a magnetic field on a rocky planet around another star.'),
+    rhythm: S('I tre pianeti compiono un giro in 2,0, 3,1 e 4,7 giorni. I lampi radio sembrano ripetersi a ogni giro del pianeta b. YZ Ceti sta nella Balena, a pochi gradi da Tau Ceti: dalla Sardegna si osserva nelle sere d’autunno, con un telescopio.',
+              'The three planets complete an orbit in 2.0, 3.1 and 4.7 days. The radio bursts seem to repeat with each orbit of planet b. YZ Ceti lies in Cetus, a few degrees from Tau Ceti: from Sardinia it can be observed on autumn evenings, with a telescope.'),
+    numbers: [
+      { v: S('2,0 giorni', '2.0 days'), l: S('l’anno del pianeta più interno, YZ Ceti b', 'the year of the innermost planet, YZ Ceti b'), c: null },
+      { v: S('≈ 0,7', '≈ 0.7'), l: S('la massa minima di b, in masse terrestri: fra i pianeti meno massicci trovati con la velocità radiale', 'b’s minimum mass, in Earth masses: among the least massive planets found by radial velocity'), c: null },
+      { v: S('2023', '2023'), l: S('i lampi radio che seguono il ritmo del pianeta b', 'the radio bursts that follow planet b’s rhythm'), c: null },
+    ],
+    story: S('I tre pianeti furono annunciati nel 2017 da Nicola Astudillo-Defru e colleghi, dopo anni di misure con lo spettrografo HARPS in Cile. Il segnale di YZ Ceti b corrisponde a un dondolio della stella di meno di due metri al secondo.\n\nNel 2023 due gruppi, guidati da Sebastian Pineda e Jackie Villadsen negli Stati Uniti e da Corrado Trigilio in Italia, hanno pubblicato osservazioni radio del sistema. Sulla Terra le aurore polari esistono perché il campo magnetico guida le particelle del Sole verso i poli: vedere qualcosa di simile su un altro pianeta significherebbe poter misurare la sua «armatura».',
+             'The three planets were announced in 2017 by Nicola Astudillo-Defru and colleagues, after years of measurements with the HARPS spectrograph in Chile. YZ Ceti b’s signal corresponds to a wobble of the star of less than two metres per second.\n\nIn 2023 two teams, led by Sebastian Pineda and Jackie Villadsen in the United States and by Corrado Trigilio in Italy, published radio observations of the system. On Earth the polar auroras exist because the magnetic field guides the Sun’s particles towards the poles: seeing something similar on another planet would mean being able to measure its “armour”.'),
+    etym: [
+      { word: 'Balena', lang: S('latino · ballaena, dal greco φάλαινα (phálaina)', 'Latin · ballaena, from Greek φάλαινα (phálaina)'), conf: 'certa', gloss: S('La costellazione greca era Κῆτος, il mostro marino inviato contro Andromeda, da cui il latino Cetus e l’italiano cetaceo. In italiano la chiamiamo Balena, da una parola greca diversa, φάλαινα. Nel cielo il mostro e la balena sono diventati la stessa figura.', 'The Greek constellation was Κῆτος, the sea monster sent against Andromeda, from which Latin Cetus and English cetacean. In Italian it is called Balena, “whale”, from a different Greek word, φάλαινα. In the sky the monster and the whale became the same figure.') },
+    ],
+    thought: {
+      modern: S('Il campo magnetico della Terra è invisibile, ma senza di lui il vento del Sole avrebbe eroso lentamente la nostra atmosfera, come è probabilmente successo su Marte. È una delle condizioni silenziose della vita: non si vede, non si tocca, e se ne accorge solo chi guarda le aurore. Cercarlo su altri pianeti è come chiedersi se, oltre a un luogo dove stare, abbiano anche uno scudo.',
+              'Earth’s magnetic field is invisible, but without it the Sun’s wind would have slowly eroded our atmosphere, as probably happened on Mars. It is one of the silent conditions of life: it cannot be seen or touched, and only those who watch the auroras notice it. Looking for it on other planets is like asking whether, besides a place to be, they also have a shield.'),
+    },
+    sources: [
+      { t: S('Astudillo-Defru et al. 2017, Astronomy & Astrophysics 605, L11 (i tre pianeti di YZ Ceti)', 'Astudillo-Defru et al. 2017, Astronomy & Astrophysics 605, L11 (the three planets of YZ Ceti)') },
+      { t: S('Pineda e Villadsen 2023, Nature Astronomy 7, 569 (lampi radio da YZ Ceti)', 'Pineda and Villadsen 2023, Nature Astronomy 7, 569 (radio bursts from YZ Ceti)') },
+      { t: S('NASA Exoplanet Archive, i pianeti di YZ Ceti', 'NASA Exoplanet Archive, the planets of YZ Ceti'), url: 'https://exoplanetarchive.ipac.caltech.edu' },
+    ],
+  },
+
+  // ----------------------------------------------------------------------------------------------------------- GJ 1061
+  's:108016': {
+    lead: S('Una nana rossa debolissima che fino al 1997 nessuno sapeva così vicina: fu la prima scoperta di un consorzio nato per contare le stelle del vicinato. Ha tre pianeti di massa terrestre, e due di loro stanno nella fascia temperata.',
+            'An extremely faint red dwarf that until 1997 nobody knew was so close: it was the first discovery of a consortium created to count the stars of the neighbourhood. It has three Earth-mass planets, and two of them lie in the temperate zone.'),
+    subtitle: S('Nana rossa · tipo M5.5 V · con tre pianeti', 'Red dwarf · type M5.5 V · with three planets'),
+    facts: [
+      f(S('12,0 anni luce', '12.0 light-years'), S('Distanza', 'Distance'), S('misura recente; il catalogo della mappa dice 14', 'recent measurement; the map’s catalogue says 14')),
+      f(S('≈ 2950 K', '≈ 2,950 K'), S('Temperatura superficiale', 'Surface temperature'), S('metà del Sole', 'half the Sun')),
+      f(S('≈ 0,0017 L☉', '≈ 0.0017 L☉'), S('Luminosità', 'Luminosity'), S('meno di due millesimi del Sole', 'less than two thousandths of the Sun')),
+      f(S('≈ 0,15 R☉', '≈ 0.15 R☉'), S('Raggio', 'Radius'), S('una volta e mezza Giove', 'one and a half times Jupiter')),
+      f(S('≈ 0,12 M☉', '≈ 0.12 M☉'), S('Massa', 'Mass'), S('un ottavo del Sole', 'an eighth of the Sun')),
+      f(S('13,0', '13.0'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un telescopio', 'a telescope is needed')),
+    ],
+    origin: S('GJ 1061 è una nana rossa con circa un ottavo della massa del Sole, vecchia e sorprendentemente tranquilla per una stella così piccola. Nel 2019 la campagna Red Dots, con lo spettrografo HARPS, ha annunciato tre pianeti con masse fra una e due volte la Terra e orbite di 3,2, 6,7 e 13 giorni.\n\nIl pianeta c riceve circa un terzo di luce in più di quella che la Terra riceve dal Sole, al bordo interno della fascia temperata; il pianeta d poco più di metà, ben dentro la fascia. La calma della stella rende il sistema uno dei più interessanti del vicinato.',
+              'GJ 1061 is a red dwarf with about an eighth of the Sun’s mass, old and surprisingly quiet for such a small star. In 2019 the Red Dots campaign, with the HARPS spectrograph, announced three planets with masses between one and two times Earth’s and orbits of 3.2, 6.7 and 13 days.\n\nPlanet c receives about a third more light than Earth receives from the Sun, at the inner edge of the temperate zone; planet d a little over half, well inside the zone. The star’s calm makes the system one of the most interesting in the neighbourhood.'),
+    principle: S('La distanza di una stella si misura con la parallasse: il piccolo spostamento apparente che la stella compie nel cielo mentre la Terra gira attorno al Sole. Per GJ 1061 è meno di tre decimi di secondo d’arco, l’angolo sotto cui si vedrebbe una moneta a quasi venti chilometri. Il catalogo usato da questa mappa riporta una parallasse più piccola e quindi una distanza di circa 14 anni luce; le misure più recenti la collocano a 12. Anche fra le stelle vicine, la distanza resta una misura da affinare.',
+                 'A star’s distance is measured by parallax: the small apparent shift the star makes in the sky as Earth orbits the Sun. For GJ 1061 it is less than three tenths of an arcsecond, the angle at which one would see a coin almost twenty kilometres away. The catalogue used by this map reports a smaller parallax and therefore a distance of about 14 light-years; the most recent measurements place it at 12. Even among nearby stars, distance remains a measurement to be refined.'),
+    rhythm: S('I tre pianeti compiono un giro in 3,2, 6,7 e 13 giorni. GJ 1061 sta nell’Orologio, a 44 gradi sud: dalla Sardegna sale al massimo di cinque o sei gradi sopra l’orizzonte sud, nelle notti d’autunno e d’inverno.',
+              'The three planets complete an orbit in 3.2, 6.7 and 13 days. GJ 1061 lies in Horologium, at 44 degrees south: from Sardinia it rises at most five or six degrees above the southern horizon, on autumn and winter nights.'),
+    numbers: [
+      { v: S('1997', '1997'), l: S('il consorzio RECONS misura la sua distanza: è fra le venti stelle più vicine', 'the RECONS consortium measures its distance: it is among the twenty nearest stars'), c: null },
+      { v: S('2', '2'), l: S('i pianeti nella fascia temperata, c e d', 'the planets in the temperate zone, c and d'), c: null },
+      { v: S('< 0,3″', '< 0.3″'), l: S('la sua parallasse: una moneta vista da quasi venti chilometri', 'its parallax: a coin seen from almost twenty kilometres'), c: null },
+    ],
+    story: S('La stella era nota da decenni come un puntino debole con un discreto moto proprio, senza distanza misurata. Nel 1997 Todd Henry e il gruppo RECONS, il consorzio di ricerca sulle stelle vicine fondato pochi anni prima, ne misurarono la parallasse dall’osservatorio di Cerro Tololo, in Cile, e scoprirono che era fra le venti stelle più vicine al Sole. Fu la prima di una lunga serie di «nuove» vicine trovate dal consorzio.\n\nVentidue anni dopo, la campagna Red Dots seguì la stella quasi ogni notte per mesi e trovò i suoi tre pianeti.',
+             'The star had been known for decades as a faint dot with a fair proper motion, with no measured distance. In 1997 Todd Henry and the RECONS group, the research consortium on nearby stars founded a few years earlier, measured its parallax from Cerro Tololo Observatory, in Chile, and discovered that it was among the twenty nearest stars to the Sun. It was the first of a long series of “new” neighbours found by the consortium.\n\nTwenty-two years later, the Red Dots campaign followed the star almost every night for months and found its three planets.'),
+    etym: [
+      { word: 'Orologio', lang: S('greco · ὡρολόγιον (hōrológion)', 'Greek · ὡρολόγιον (hōrológion)'), conf: 'certa', gloss: S('«Ciò che dice l’ora», da ὥρα, «ora, stagione», e λέγω, «dire». La costellazione fu introdotta da Lacaille nel Settecento per rendere omaggio all’orologio a pendolo, lo strumento che aveva reso possibili misure astronomiche precise. Dalla stessa ὥρα vengono ora, oroscopo e, attraverso il latino, anche l’inglese hour.', '“That which tells the hour”, from ὥρα, “hour, season”, and λέγω, “to say”. The constellation was introduced by Lacaille in the 18th century in tribute to the pendulum clock, the instrument that had made precise astronomical measurements possible. From the same ὥρα come hour, horoscope and Italian ora.') },
+    ],
+    thought: {
+      modern: S('Nel 1997 una stella a dodici anni luce era ancora «nuova». La mappa del nostro vicinato non è finita: ogni pochi anni si aggiunge una nana rossa debole, una nana bruna, un mondo freddo che non si vedeva. È un buon esercizio di umiltà: se non conosciamo ancora del tutto le stelle a pochi passi, quanto è provvisoria la nostra immagine del resto dell’universo?',
+              'In 1997 a star twelve light-years away was still “new”. The map of our neighbourhood is not finished: every few years a faint red dwarf, a brown dwarf, a cold world that went unseen is added. It is a good exercise in humility: if we do not yet fully know the stars a few steps away, how provisional is our picture of the rest of the universe?'),
+    },
+    sources: [
+      { t: S('Henry et al. 1997, Astronomical Journal 114, 388 (la scoperta della ventesima stella più vicina)', 'Henry et al. 1997, Astronomical Journal 114, 388 (the discovery of the twentieth nearest star system)') },
+      { t: S('Dreizler et al. 2020, Monthly Notices of the Royal Astronomical Society 493, 536 (i pianeti di GJ 1061)', 'Dreizler et al. 2020, Monthly Notices of the Royal Astronomical Society 493, 536 (the planets of GJ 1061)') },
+      { t: S('RECONS, Research Consortium On Nearby Stars', 'RECONS, Research Consortium On Nearby Stars') },
+    ],
+  },
+
+  // ----------------------------------------------------------------------------------------------------------- GJ 1002
+  's:107741': {
+    lead: S('Una nana rossa vecchia e calma, con due pianeti di massa simile alla Terra nella fascia temperata. È uno dei bersagli preferiti per i telescopi del futuro, che proveranno a scomporre la luce dei pianeti per leggere la loro aria.',
+            'An old, calm red dwarf, with two planets of Earth-like mass in the temperate zone. It is one of the favourite targets for the telescopes of the future, which will try to split the planets’ light to read their air.'),
+    subtitle: S('Nana rossa · tipo M5.5 V · con due pianeti temperati', 'Red dwarf · type M5.5 V · with two temperate planets'),
+    facts: [
+      f(S('15,8 anni luce', '15.8 light-years'), S('Distanza', 'Distance'), S('misura recente; il catalogo della mappa dice 15,3', 'recent measurement; the map’s catalogue says 15.3')),
+      f(S('≈ 3000 K', '≈ 3,000 K'), S('Temperatura superficiale', 'Surface temperature'), S('metà del Sole', 'half the Sun')),
+      f(S('≈ 0,0014 L☉', '≈ 0.0014 L☉'), S('Luminosità', 'Luminosity'), S('poco più di un millesimo del Sole', 'a little over a thousandth of the Sun')),
+      f(S('≈ 0,14 R☉', '≈ 0.14 R☉'), S('Raggio', 'Radius'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('≈ 0,12 M☉', '≈ 0.12 M☉'), S('Massa', 'Mass'), S('un ottavo del Sole', 'an eighth of the Sun')),
+      f(S('13,8', '13.8'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un telescopio', 'a telescope is needed')),
+    ],
+    origin: S('GJ 1002 è una nana rossa con circa un ottavo della massa del Sole, vecchia di diversi miliardi di anni e molto tranquilla: niente brillamenti violenti, poche macchie. Nel 2022 sono stati annunciati due pianeti con masse minime di circa 1,1 e 1,4 volte la Terra e orbite di 10,3 e 21,2 giorni.\n\nGJ 1002 b riceve circa due terzi della luce che la Terra riceve dal Sole, GJ 1002 c circa un quarto: entrambi stanno dentro la fascia temperata, b verso il centro e c verso il bordo esterno, più freddo.',
+              'GJ 1002 is a red dwarf with about an eighth of the Sun’s mass, several billion years old and very quiet: no violent flares, few spots. In 2022 two planets were announced with minimum masses of about 1.1 and 1.4 times Earth’s and orbits of 10.3 and 21.2 days.\n\nGJ 1002 b receives about two-thirds of the light Earth receives from the Sun, GJ 1002 c about a quarter: both lie inside the temperate zone, b towards the middle and c towards the colder outer edge.'),
+    principle: S('I due pianeti furono trovati combinando due spettrografi: ESPRESSO, al Very Large Telescope in Cile, capace di misurare velocità di pochi decimetri al secondo, e CARMENES, a Calar Alto in Spagna, che osserva nell’infrarosso, dove le nane rosse emettono gran parte della loro luce. Per quanto se ne sa non passano davanti alla stella, quindi non se ne può studiare l’atmosfera per trasparenza. Ma sono abbastanza vicini e lontani dalla stella da poter essere separati, in futuro, da telescopi giganti o da interferometri spaziali che ne raccolgano direttamente la luce.',
+                 'The two planets were found by combining two spectrographs: ESPRESSO, at the Very Large Telescope in Chile, able to measure speeds of a few tenths of a metre per second, and CARMENES, at Calar Alto in Spain, which observes in the infrared, where red dwarfs emit most of their light. As far as is known they do not pass in front of the star, so their atmosphere cannot be studied by transmission. But they are close enough to us, and far enough from their star, to be separated in the future by giant telescopes or space interferometers collecting their light directly.'),
+    rhythm: S('I due pianeti compiono un giro in 10,3 e 21,2 giorni. GJ 1002 sta nella Balena, quasi sull’equatore celeste: dalla Sardegna si osserva nelle sere d’autunno, ma è così debole che serve un telescopio di almeno trenta centimetri.',
+              'The two planets complete an orbit in 10.3 and 21.2 days. GJ 1002 lies in Cetus, almost on the celestial equator: from Sardinia it can be observed on autumn evenings, but it is so faint that a telescope of at least thirty centimetres is needed.'),
+    numbers: [
+      { v: S('2', '2'), l: S('i pianeti di massa terrestre nella fascia temperata', 'the Earth-mass planets in the temperate zone'), c: null },
+      { v: S('≈ 2/3 e 1/4', '≈ 2/3 and 1/4'), l: S('la luce che ricevono b e c, rispetto a quella che la Terra riceve dal Sole', 'the light b and c receive, relative to what Earth receives from the Sun'), c: null },
+      { v: S('2022', '2022'), l: S('l’annuncio dei due pianeti', 'the announcement of the two planets'), c: null },
+    ],
+    story: S('La scoperta fu guidata da Alejandro Suárez Mascareño, dell’Istituto di Astrofisica delle Canarie, e pubblicata all’inizio del 2023. Il gruppo sottolineò subito che il sistema è fra i migliori bersagli per la futura missione LIFE, un progetto europeo di interferometro spaziale pensato per raccogliere la luce infrarossa dei pianeti temperati vicini e cercare nelle loro atmosfere i segni di gas come ossigeno, acqua e metano.',
+             'The discovery was led by Alejandro Suárez Mascareño, of the Instituto de Astrofísica de Canarias, and published in early 2023. The team immediately pointed out that the system is among the best targets for the future LIFE mission, a European space interferometer project designed to collect the infrared light of nearby temperate planets and look in their atmospheres for signs of gases such as oxygen, water and methane.'),
+    etym: [
+      { word: 'temperato', lang: S('latino · temperatus, da temperare', 'Latin · temperatus, from temperare'), conf: 'certa', gloss: S('Temperare significava «mescolare nella giusta misura»: il vino con l’acqua, i colori fra loro, i suoni di uno strumento. Dalla stessa radice vengono temperatura, temperamento e tempera, la pittura in cui i pigmenti si stemperano nell’uovo. Anche il «temperamento equabile» della musica, che divide l’ottava in dodici parti uguali, è un compromesso di giuste misure. Una fascia temperata è un luogo dove caldo e freddo sono mescolati nella proporzione giusta.', 'Temperare meant “to mix in the right measure”: wine with water, colours with each other, the sounds of an instrument. From the same root come temperature, temperament and tempera, the paint in which pigments are mixed with egg. The “equal temperament” of music, which divides the octave into twelve equal parts, is also a compromise of right measures. A temperate zone is a place where heat and cold are mixed in the right proportion.') },
+    ],
+    thought: {
+      greeks: S('Epicuro, fra il IV e il III secolo avanti Cristo, scriveva che esistono mondi infiniti, alcuni simili al nostro e altri diversi. Era una deduzione filosofica: se gli atomi sono infiniti e lo spazio è infinito, non c’è ragione perché si siano combinati in un mondo solo. Per più di duemila anni è rimasta un’ipotesi. Oggi abbiamo una lista di pianeti di massa terrestre in zone temperate, a pochi anni luce: non sappiamo ancora se siano simili al nostro, ma la domanda di Epicuro è diventata una domanda a cui gli strumenti possono rispondere.',
+              'Epicurus, between the 4th and 3rd centuries BC, wrote that there are infinite worlds, some like ours and others unlike it. It was a philosophical deduction: if atoms are infinite and space is infinite, there is no reason they should have combined into a single world. For more than two thousand years it remained a hypothesis. Today we have a list of Earth-mass planets in temperate zones, a few light-years away: we do not yet know if they are like ours, but Epicurus’s question has become one that instruments can answer.'),
+    },
+    sources: [
+      { t: S('Suárez Mascareño et al. 2023, Astronomy & Astrophysics 670, A5 (due pianeti temperati attorno a GJ 1002)', 'Suárez Mascareño et al. 2023, Astronomy & Astrophysics 670, A5 (two temperate planets orbiting GJ 1002)') },
+      { t: S('Epicuro, Lettera a Erodoto 45 (i mondi infiniti)', 'Epicurus, Letter to Herodotus 45 (the infinite worlds)') },
+      { t: S('NASA Exoplanet Archive, i pianeti di GJ 1002', 'NASA Exoplanet Archive, the planets of GJ 1002'), url: 'https://exoplanetarchive.ipac.caltech.edu' },
+    ],
+  },
+
+  // -------------------------------------------------------------------------------------------------------- Luhman 16
+  'exo:Luhman 16 A': {
+    lead: S('Due nane brune, corpi troppo piccoli per essere stelle e troppo grandi per essere pianeti, a sei anni luce e mezzo: il terzo sistema più vicino al Sole. Sono state scoperte solo nel 2013, e su una delle due si è disegnata la prima mappa delle nuvole di un mondo fuori dal sistema solare.',
+            'Two brown dwarfs, bodies too small to be stars and too large to be planets, six and a half light-years away: the third nearest system to the Sun. They were discovered only in 2013, and on one of them the first map of clouds on a world outside the solar system was drawn.'),
+    subtitle: S('Nana bruna doppia · tipo L7.5 e T0.5', 'Double brown dwarf · type L7.5 and T0.5'),
+    facts: [
+      f(S('6,5 anni luce', '6.5 light-years'), S('Distanza', 'Distance'), S('il terzo sistema più vicino, dopo Alfa Centauri e Barnard', 'the third nearest system, after Alpha Centauri and Barnard')),
+      f(S('≈ 1300 K', '≈ 1,300 K'), S('Temperatura', 'Temperature'), S('come la lava appena uscita', 'like freshly erupted lava')),
+      f(S('≈ 35 e 29 MJ', '≈ 35 and 29 MJ'), S('Masse', 'Masses'), S('in masse di Giove', 'in Jupiter masses')),
+      f(S('≈ 0,1 R☉', '≈ 0.1 R☉'), S('Raggio', 'Radius'), S('come Giove, entrambe', 'like Jupiter, both')),
+      f(S('≈ 27 anni', '≈ 27 years'), S('Orbita', 'Orbit'), S('l’una attorno all’altra, a circa 3,5 UA', 'around each other, about 3.5 AU apart')),
+      f(S('≈ 5 ore', '≈ 5 hours'), S('Rotazione di B', 'Rotation of B'), S('un giorno brevissimo', 'a very short day')),
+    ],
+    origin: S('Luhman 16 è una coppia di nane brune: corpi con poche decine di masse di Giove, troppo leggeri per accendere stabilmente la fusione dell’idrogeno nel nucleo. Nascono come le stelle, dal collasso di una nube, ma non diventano mai stelle vere: dopo una breve fase in cui bruciano il deuterio, si raffreddano lentamente per sempre.\n\nLe due componenti hanno temperature di circa mille gradi Celsius e atmosfere con nuvole di silicati e di ferro, che piovono verso l’interno. Brillano soprattutto nell’infrarosso: alla luce visibile sono debolissime.',
+              'Luhman 16 is a pair of brown dwarfs: bodies with a few tens of Jupiter masses, too light to sustain hydrogen fusion in their core. They form like stars, from the collapse of a cloud, but never become true stars: after a brief phase of burning deuterium, they cool slowly forever.\n\nThe two components have temperatures of about a thousand degrees Celsius and atmospheres with clouds of silicates and iron, which rain inwards. They shine mostly in the infrared: in visible light they are extremely faint.'),
+    principle: S('Nel 2014 un gruppo guidato da Ian Crossfield usò lo spettrografo CRIRES del Very Large Telescope per ricostruire la mappa delle nuvole di Luhman 16 B. La tecnica, l’imaging Doppler, sfrutta la rotazione: le macchie sul lato che si avvicina spostano le righe dello spettro verso il blu, quelle sul lato che si allontana verso il rosso. Seguendo come cambiano le righe durante un giro completo, si ricostruisce dove stanno le zone chiare e scure. Fu la prima mappa del «meteo» di un oggetto fuori dal sistema solare.',
+                 'In 2014 a team led by Ian Crossfield used the CRIRES spectrograph of the Very Large Telescope to reconstruct the cloud map of Luhman 16 B. The technique, Doppler imaging, exploits rotation: spots on the approaching side shift the spectral lines towards the blue, those on the receding side towards the red. By following how the lines change during a full rotation, one reconstructs where the bright and dark areas lie. It was the first “weather” map of an object outside the solar system.'),
+    rhythm: S('Le due nane brune si girano attorno in circa 27 anni. B ruota su se stessa in circa cinque ore, e la sua luminosità varia anche di una decina di percento di ora in ora, mentre le nuvole si formano e si disfano. Il sistema sta nelle Vele, a 53 gradi sud: dalla Sardegna non sorge mai.',
+              'The two brown dwarfs circle each other in about 27 years. B rotates in about five hours, and its brightness varies by as much as ten percent from hour to hour, as clouds form and break up. The system lies in Vela, at 53 degrees south: from Sardinia it never rises.'),
+    numbers: [
+      { v: S('2013', '2013'), l: S('Kevin Luhman la scopre nei dati del satellite WISE', 'Kevin Luhman discovers it in data from the WISE satellite'), c: null },
+      { v: S('3°', '3rd'), l: S('sistema più vicino al Sole', 'nearest system to the Sun'), c: null },
+      { v: S('13–80', '13–80'), l: S('le masse di Giove fra cui un corpo è una nana bruna, più o meno', 'the range of Jupiter masses within which a body is a brown dwarf, roughly'), c: null },
+    ],
+    story: S('Nel 2013 Kevin Luhman, della Pennsylvania State University, confrontando le immagini infrarosse del satellite WISE prese a mesi di distanza, notò un oggetto che si spostava molto in fretta: era a soli due parsec. Era sempre stato lì, anche su lastre fotografiche di decenni prima, ma cade vicino al piano della Via Lattea, in un campo affollatissimo di stelle, e nessuno lo aveva notato.\n\nFu la scoperta di una vicina più importante dal 1916, quando Barnard trovò la sua stella.',
+             'In 2013 Kevin Luhman, of Pennsylvania State University, comparing infrared images from the WISE satellite taken months apart, noticed an object moving very fast: it was only two parsecs away. It had always been there, even on photographic plates from decades before, but it lies near the plane of the Milky Way, in an extremely crowded field of stars, and nobody had noticed it.\n\nIt was the most important discovery of a neighbour since 1916, when Barnard found his star.'),
+    etym: [
+      { word: 'nana bruna', lang: S('inglese · brown dwarf, 1975', 'English · brown dwarf, 1975'), conf: 'certa', gloss: S('Il nome fu proposto nel 1975 dall’astronoma Jill Tarter, nella sua tesi di dottorato. Il colore vero di questi corpi è un rosso cupo, quasi magenta, ma «bruno» indicava ciò che sta fra il rosso delle stelle più piccole e il nero dei corpi spenti. Prima si parlava di «nane nere», che però erano già il nome teorico delle nane bianche completamente raffreddate.', 'The name was proposed in 1975 by the astronomer Jill Tarter, in her doctoral thesis. The true colour of these bodies is a dark red, almost magenta, but “brown” indicated what lies between the red of the smallest stars and the black of dead bodies. Before then people spoke of “black dwarfs”, but that was already the theoretical name of fully cooled white dwarfs.') },
+    ],
+    thought: {
+      revolution: S('Dov’è il confine fra una stella e un pianeta? Le nane brune mostrano che non c’è una linea netta: c’è una sequenza continua di masse, dai pianeti più piccoli alle stelle più grandi, e le categorie le tracciamo noi. Una nana bruna leggera e un pianeta gigante pesante possono essere quasi identici; li distinguiamo per come sono nati, o per una soglia di massa scelta per convenzione. La natura non legge le nostre etichette.',
+                  'Where is the boundary between a star and a planet? Brown dwarfs show that there is no sharp line: there is a continuous sequence of masses, from the smallest planets to the largest stars, and we draw the categories. A light brown dwarf and a heavy giant planet can be almost identical; we tell them apart by how they formed, or by a mass threshold chosen by convention. Nature does not read our labels.'),
+    },
+    sources: [
+      { t: S('Luhman 2013, Astrophysical Journal Letters 767, L1 (la scoperta)', 'Luhman 2013, Astrophysical Journal Letters 767, L1 (the discovery)') },
+      { t: S('Crossfield et al. 2014, Nature 505, 654 (la mappa delle nuvole di Luhman 16 B)', 'Crossfield et al. 2014, Nature 505, 654 (the cloud map of Luhman 16 B)') },
+      { t: S('Garcia et al. 2017, Astrophysical Journal 846, 97 (le masse delle due nane brune)', 'Garcia et al. 2017, Astrophysical Journal 846, 97 (the masses of the two brown dwarfs)') },
+    ],
+  },
+
+  // -------------------------------------------------------------------------------------------------------- DX Cancri
+  's:108320': {
+    lead: S('Una delle stelle più piccole del vicinato, appena sopra il limite sotto il quale un corpo non riesce più a essere una stella. Brucia il suo idrogeno così lentamente che splenderà per migliaia di miliardi di anni, molto dopo che il Sole sarà spento.',
+            'One of the smallest stars in the neighbourhood, just above the limit below which a body can no longer be a star. It burns its hydrogen so slowly that it will shine for thousands of billions of years, long after the Sun has gone out.'),
+    subtitle: S('Nana rossa · tipo M6.5 Ve · stella a brillamenti', 'Red dwarf · type M6.5 Ve · flare star'),
+    facts: [
+      f(S('11,7 anni luce', '11.7 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 2800 K', '≈ 2,800 K'), S('Temperatura superficiale', 'Surface temperature'), S('meno di metà del Sole', 'less than half the Sun')),
+      f(S('≈ 0,0003 L☉', '≈ 0.0003 L☉'), S('Luminosità', 'Luminosity'), S('tremila volte meno del Sole', 'three thousand times less than the Sun')),
+      f(S('≈ 0,1 M☉', '≈ 0.1 M☉'), S('Massa', 'Mass'), S('poco sopra il limite delle stelle', 'just above the limit for stars')),
+      f(S('14,8', '14.8'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un telescopio grande', 'a large telescope is needed')),
+    ],
+    origin: S('DX Cancri è una nana rossa di circa un decimo della massa del Sole, fra le stelle più piccole e fredde entro una dozzina di anni luce. Sotto circa 0,08 masse solari la pressione e la temperatura nel nucleo non bastano più a mantenere la fusione dell’idrogeno: DX Cancri sta appena sopra questa soglia. È una stella a brillamenti, e ogni tanto la sua luce aumenta all’improvviso.\n\nNon si conoscono pianeti attorno a lei.',
+              'DX Cancri is a red dwarf of about a tenth of the Sun’s mass, among the smallest and coolest stars within a dozen light-years. Below about 0.08 solar masses the pressure and temperature in the core are no longer enough to sustain hydrogen fusion: DX Cancri lies just above this threshold. It is a flare star, and now and then its light suddenly increases.\n\nNo planets are known around it.'),
+    principle: S('Le stelle più piccole sono le più longeve. In una nana rossa minuscola il gas è mescolato da cima a fondo dalla convezione, così la stella può bruciare quasi tutto il suo idrogeno, e non solo quello del nucleo come fa il Sole. In più lo brucia con estrema parsimonia. I calcoli dicono che una stella di un decimo di massa solare può restare accesa per alcune migliaia di miliardi di anni: centinaia di volte l’età attuale dell’universo. Nessuna nana rossa così piccola ha ancora finito la sua vita.',
+                 'The smallest stars are the longest-lived. In a tiny red dwarf the gas is mixed from top to bottom by convection, so the star can burn almost all its hydrogen, not just that of the core as the Sun does. On top of that it burns it extremely sparingly. Calculations say that a star of a tenth of a solar mass can stay lit for a few thousand billion years: hundreds of times the present age of the universe. No red dwarf this small has yet ended its life.'),
+    rhythm: S('Non ha ritmi regolari visibili: solo i suoi brillamenti improvvisi. Sta nel Cancro, non lontano dall’ammasso del Presepe: dalla Sardegna si osserva nelle sere di fine inverno e primavera, ma solo con un telescopio di almeno trenta-quaranta centimetri.',
+              'It has no visible regular rhythms: only its sudden flares. It lies in Cancer, not far from the Beehive cluster: from Sardinia it can be observed on late-winter and spring evenings, but only with a telescope of at least thirty to forty centimetres.'),
+    numbers: [
+      { v: S('≈ 0,08 M☉', '≈ 0.08 M☉'), l: S('la massa minima per essere una stella; DX Cancri ne ha poco più', 'the minimum mass to be a star; DX Cancri has a little more'), c: null },
+      { v: S('migliaia di miliardi di anni', 'thousands of billions of years'), l: S('la durata prevista della sua vita', 'its expected lifetime'), c: null },
+      { v: S('≈ 3000', '≈ 3,000'), l: S('quante volte è meno luminosa del Sole', 'how many times fainter than the Sun it is'), c: null },
+    ],
+    story: S('DX Cancri compare nei cataloghi di stelle con grande moto proprio di metà Novecento con sigle come G 51-15 e LHS 248, e nel catalogo di Gliese come GJ 1111. La sua vicinanza fu confermata dalle misure di parallasse, e la sua attività da osservazioni che registrarono brillamenti improvvisi: per questo porta un nome da stella variabile, DX Cancri, assegnato secondo le regole dei cataloghi di variabili, che usano una o due lettere seguite dal nome latino della costellazione al genitivo.',
+             'DX Cancri appears in the mid-20th-century catalogues of high proper-motion stars with designations such as G 51-15 and LHS 248, and in Gliese’s catalogue as GJ 1111. Its proximity was confirmed by parallax measurements, and its activity by observations recording sudden flares: that is why it bears a variable-star name, DX Cancri, assigned according to the rules of variable-star catalogues, which use one or two letters followed by the Latin genitive of the constellation.'),
+    etym: [
+      { word: 'Cancro', lang: S('latino · cancer, cancri', 'Latin · cancer, cancri'), conf: 'certa', gloss: S('Il granchio, in greco καρκίνος. Ippocrate usò la stessa parola per certi tumori, perché le vene gonfie attorno sembravano le zampe di un granchio: da qui il nome della malattia. Il tropico del Cancro si chiama così perché, duemila anni fa, il Sole vi si trovava al solstizio d’estate, quando raggiunge il punto più a nord.', 'The crab, in Greek καρκίνος. Hippocrates used the same word for certain tumours, because the swollen veins around them looked like a crab’s legs: hence the name of the disease. The Tropic of Cancer is so called because, two thousand years ago, the Sun was in this constellation at the summer solstice, when it reaches its northernmost point.') },
+    ],
+    thought: {
+      modern: S('Fra cento miliardi di anni le stelle come il Sole saranno tutte spente da tempo. Le galassie saranno illuminate quasi soltanto da nane rosse come DX Cancri, tenui e rossastre, che continueranno a brillare per un tempo che fatichiamo a immaginare. Viviamo all’inizio della storia delle stelle, non alla fine: l’età dell’universo è un istante rispetto alla vita di queste piccole stelle pazienti.',
+              'In a hundred billion years stars like the Sun will all have long gone out. Galaxies will be lit almost only by red dwarfs like DX Cancri, faint and reddish, which will go on shining for a time we can hardly imagine. We live at the beginning of the history of stars, not at the end: the age of the universe is an instant compared with the life of these small, patient stars.'),
+    },
+    sources: [
+      { t: S('Laughlin, Bodenheimer e Adams 1997, Astrophysical Journal 482, 420 (la fine della sequenza principale: la vita delle stelle più piccole)', 'Laughlin, Bodenheimer and Adams 1997, Astrophysical Journal 482, 420 (the end of the main sequence: the lives of the smallest stars)') },
+      { t: S('RECONS, Research Consortium On Nearby Stars (distanze delle stelle vicine)', 'RECONS, Research Consortium On Nearby Stars (distances of nearby stars)') },
+    ],
+  },
+  's:107860': 's:107861',
+  'exo:YZ Cet': 's:5201',
+  'exo:GJ 1061': 's:108016',
+  'exo:GJ 1002': 's:107741',
 };
