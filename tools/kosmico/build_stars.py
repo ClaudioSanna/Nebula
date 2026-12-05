@@ -5,7 +5,8 @@
 Produce, in kosmico/data/:
   stars.bin        Float32 × 8 per stella: x y z (pc, equatoriale J2000, eliocentrico),
                    vx vy vz (pc/anno), magnitudine assoluta, indice di colore B-V
-  stars-names.json elenco compatto delle stelle con nome proprio o magnitudine <= 6.5
+  stars-names.json elenco compatto delle stelle con nome proprio, magnitudine <= 6.5
+                   o distanza <= 10 pc (le vicine deboli, con la loro sigla Gliese)
   stars.meta.json  conteggi, versione e licenza
 
 Le stelle senza parallasse (distanza segnaposto di 100000 pc) sono escluse dal 3D.
@@ -59,7 +60,7 @@ def main(src):
         idx = len(buf) // 32
         buf += struct.pack("<8f", x, y, z, vx, vy, vz, absmag, ci)
         mag = num(r["mag"], 99)
-        if r["proper"] or mag <= 6.5:
+        if r["proper"] or mag <= 6.5 or dist <= 10:
             names.append([idx, r["proper"], r["bayer"], r["flam"], r["con"], r["hd"], r["hip"],
                           r["hr"], r["gl"], r["spect"], round(mag, 2)])
     count = len(buf) // 32

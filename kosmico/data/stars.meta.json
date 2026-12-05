@@ -2,7 +2,7 @@
  "count": 109400,
  "rowsInSource": 119626,
  "skippedNoDistance": 10225,
- "namedOrBright": 8817,
+ "namedOrBright": 9064,
  "record": "float32[8]: x,y,z,vx,vy,vz,absmag,ci",
  "units": "pc, pc/yr",
  "frame": "equatorial J2000, heliocentric",

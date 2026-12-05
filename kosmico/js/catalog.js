@@ -19,6 +19,13 @@ const EXO_HOST_NAME = {
   'YZ Cet': { it: 'YZ Ceti', en: 'YZ Ceti' },
   'Luhman 16 A': { it: 'Luhman 16', en: 'Luhman 16' },
 };
+// stelle vicine senza nome proprio nel catalogo HYG ma note con un nome di stella variabile o di scopritore
+const GL_NAME = {
+  'Gl 65A': { name: 'Luyten 726-8 A', keys: ['bl ceti', 'bl cet', 'luyten 726-8', 'luyten 726 8'] },
+  'Gl 65B': { name: 'UV Ceti', keys: ['uv ceti', 'uv cet', 'luyten 726-8 b', 'luyten 726 8 b'] },
+  'Gl 54.1': { name: 'YZ Ceti', keys: ['yz ceti', 'yz cet'] },
+  'GJ 1111': { name: 'DX Cancri', keys: ['dx cancri', 'dx cnc'] },
+};
 const EN_STAR = { Ran: 'Ran (Epsilon Eridani)', Keid: 'Keid (40 Eridani A)' };
 const IT_STAR = {
   Sirius: 'Sirio', Polaris: 'Polare', Arcturus: 'Arturo', Procyon: 'Procione', Regulus: 'Regolo', Canopus: 'Canopo', Pollux: 'Polluce', Castor: 'Castore',
@@ -96,20 +103,28 @@ export class Catalog {
     let designation = '';
     if (g && r.con) designation = `${g}${sup} ${genitive}`;
     else if (r.flam && r.con) designation = `${r.flam} ${genitive}`;
+    // le vicine deboli si conoscono con la sigla del catalogo Gliese, non con il numero HD o HIP
+    else if (r.gl && r.mag > 6.5 && /^(Gl|GJ) /.test(r.gl)) designation = r.gl.replace(/^Gl /, 'Gliese ').replace(/^(Gliese|GJ) ([\d.]+)([A-C])$/, '$1 $2 $3');
     else if (r.hd) designation = `HD ${r.hd}`;
     else if (r.hip) designation = `HIP ${r.hip}`;
     else if (r.gl) designation = r.gl;
     else designation = `HYG ${i}`;
+    const gn = !r.proper && r.gl ? GL_NAME[r.gl] : null;
+    if (gn) designation = gn.name;
     let nameIt = r.proper ? (IT_STAR[r.proper] || r.proper) : designation;
     let nameEn = r.proper ? (EN_STAR[r.proper] || r.proper) : designation;
-    const keys = [norm(r.proper), norm(nameIt), norm(designation)];
+    const keys = [norm(r.proper), norm(nameIt), norm(designation), ...(gn ? gn.keys : [])];
     if (g && r.con) {
       const gl = GREEK_NAME[bay[0].toLowerCase()];
       for (const c of [genitive, r.con, conName(r.con, 'it'), conName(r.con, 'en')]) { keys.push(norm(`${gl} ${c}`), norm(`${g} ${c}`)); }
       if (gl === 'alpha' || gl === 'beta' || gl === 'gamma') keys.push(norm(`${gl} ${conName(r.con, 'it')}`));
     }
     if (r.flam && r.con) keys.push(norm(`${r.flam} ${genitive}`), norm(`${r.flam} ${r.con}`));
-    if (r.hd) keys.push('hd ' + r.hd); if (r.hip) keys.push('hip ' + r.hip); if (r.hr) keys.push('hr ' + r.hr); if (r.gl) keys.push(norm(r.gl));
+    if (r.hd) keys.push('hd ' + r.hd); if (r.hip) keys.push('hip ' + r.hip); if (r.hr) keys.push('hr ' + r.hr); if (r.gl) {
+      keys.push(norm(r.gl));
+      const gm = /^(?:Gl|GJ) ([\d.]+) ?([A-C])?$/.exec(r.gl);
+      if (gm) for (const pre of ['gl', 'gj', 'gliese']) keys.push(`${pre} ${gm[1]}${gm[2] ? ' ' + gm[2].toLowerCase() : ''}`);
+    }
     const m = r.mag;
     const imp = r.proper && m < 2.2 ? 2 : m < 1.5 ? 2 : m < 3 ? 3 : m < 4.6 ? 4 : m < 6.2 ? 5 : 6;
     const sub = { it: r.con ? `Stella · ${conName(r.con, 'it')}` : 'Stella', en: r.con ? `Star · ${conName(r.con, 'en')}` : 'Star' };
@@ -150,7 +165,8 @@ export class Catalog {
         for (const qq of qs) {
           let s = 0;
           if (k === qq) s = 100;
-          else if (k.startsWith(qq)) s = 78 - Math.min(20, k.length - qq.length);
+          // "gliese 412" non deve preferire "gliese 4126": se la sigla continua con altre cifre la corrispondenza vale poco
+          else if (k.startsWith(qq)) s = /\d$/.test(qq) && /^[\d.]/.test(k.slice(qq.length)) ? 30 : 78 - Math.min(20, k.length - qq.length);
           else if (k.includes(' ' + qq)) s = 56;
           else if (qq.length >= 4 && k.includes(qq)) s = 36;
           if (s > best) best = s;
@@ -245,6 +261,8 @@ export class Catalog {
     // nomi propri che l'archivio scrive in un altro modo
     const EXO_ALIAS = { 'Proxima Centauri': 'Proxima Cen', "Barnard's Star": "Barnard's star", "Kapteyn's Star": 'Kapteyn' };
     if (e.row.proper && EXO_ALIAS[e.row.proper]) cand.push(EXO_ALIAS[e.row.proper]);
+    const EXO_ALIAS_GL = { 'Gl 54.1': 'YZ Cet' };
+    if (e.row.gl && EXO_ALIAS_GL[e.row.gl]) cand.push(EXO_ALIAS_GL[e.row.gl]);
     for (const c of cand) {
       const h = this.exo.hosts.get(c);
       if (h) { star.exoLink = c; return; }
