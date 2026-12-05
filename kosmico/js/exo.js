@@ -10,7 +10,7 @@ export const EXO_HOST_NAME = {
   'YZ Cet': { it: 'YZ Ceti', en: 'YZ Ceti' },
   'Luhman 16 A': { it: 'Luhman 16', en: 'Luhman 16' },
   // sistemi dell'archivio che sono stelle note: la sigla inglese abbreviata diventa il nome per esteso
-  '51 Peg': { it: '51 Pegasi', en: '51 Pegasi', pfx: '51 Pegasi' }, '55 Cnc': { it: '55 Cancri', en: '55 Cancri', pfx: '55 Cancri' }, 'bet Pic': { it: 'β Pictoris', en: 'β Pictoris', pfx: 'β Pictoris' },
+  '51 Peg': { it: '51 Pegasi', en: '51 Pegasi', pfx: '51 Pegasi' }, 'WASP-39': { it: 'WASP-39 (Malmok)', en: 'WASP-39 (Malmok)', pfx: 'WASP-39' }, '55 Cnc': { it: '55 Cancri', en: '55 Cancri', pfx: '55 Cancri' }, 'bet Pic': { it: 'β Pictoris', en: 'β Pictoris', pfx: 'β Pictoris' },
   'eps Eri': { it: 'Epsilon Eridani', en: 'Epsilon Eridani', pfx: 'Epsilon Eridani' }, 'tau Cet': { it: 'Tau Ceti', en: 'Tau Ceti', pfx: 'Tau Ceti' }, 'eps Ind A': { it: 'Epsilon Indi A', en: 'Epsilon Indi A', pfx: 'Epsilon Indi A' },
   'Proxima Cen': { it: 'Proxima Centauri', en: 'Proxima Centauri', pfx: 'Proxima Centauri' }, "Barnard's star": { it: 'Stella di Barnard', en: 'Barnard\u2019s Star' },
   // nomi d'archivio diversi da quelli con cui i sistemi sono famosi: pfx sostituisce il nome del sistema anche in quello dei pianeti
@@ -20,6 +20,7 @@ export const EXO_HOST_NAME = {
 // pianeti famosi con un nome proprio (Unione Astronomica Internazionale, NameExoWorlds) o un soprannome
 export const EXO_PL_NAME = {
   '51 Peg b': { it: '51 Pegasi b (Dimidium)', en: '51 Pegasi b (Dimidium)' },
+  'WASP-39 b': { it: 'WASP-39 b (Bocaprins)', en: 'WASP-39 b (Bocaprins)' },
   'HD 209458 b': { it: 'HD 209458 b (Osiride)', en: 'HD 209458 b (Osiris)' },
   'PSR B1257+12 b': { it: 'PSR B1257+12 b (Draugr)', en: 'PSR B1257+12 b (Draugr)' },
   'PSR B1257+12 c': { it: 'PSR B1257+12 c (Poltergeist)', en: 'PSR B1257+12 c (Poltergeist)' },
