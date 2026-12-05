@@ -43,7 +43,8 @@ export async function composeCard(app, ent, obj) {
   if (typeof hand === 'string') { aliasOf = hand; hand = g[hand] || null; }
   const card = { id: ent.id, auto: !hand, ...auto };
   // con un rimando la scheda prende anche il nome della voce a cui rimanda (es. "Epsilon Eridani" invece di "eps Eri")
-  if (aliasOf && hand && app.catalog && app.catalog.get) { const te = app.catalog.get(aliasOf); if (te) card.title = te.name; }
+  // solo i sistemi dell'archivio degli esopianeti prendono il nome della stella; le compagne (61 Cygni B) tengono il proprio
+  if (aliasOf && hand && String(ent.id).startsWith('exo:') && app.catalog && app.catalog.get) { const te = app.catalog.get(aliasOf); if (te) card.title = te.name; }
   if (hand) {
     for (const [k, v] of Object.entries(hand)) {
       // i numeri scritti a mano vengono prima di quelli calcolati; i dati chiave scritti a mano sostituiscono quelli automatici

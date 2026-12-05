@@ -16,6 +16,7 @@ Uso:  python3 -I build_stars.py /percorso/hygdata_v41.csv
 import csv
 import json
 import os
+import re
 import struct
 import sys
 
@@ -56,7 +57,9 @@ def main(src):
         vx, vy, vz = (num(r[k], 0.0) for k in ("vx", "vy", "vz"))
         ci = num(r["ci"])
         if ci is None:
-            ci = CI_BY_CLASS.get((r["spect"] or "M")[:1].upper(), 0.9)
+            # "dM5.5e" e "sdM1" sono nane rosse (d = nana, sd = subnana), non nane bianche di classe D
+            sp = re.sub(r"^(sd|d)(?=[OBAFGKM])", "", (r["spect"] or "M").strip())
+            ci = CI_BY_CLASS.get(sp[:1].upper(), 0.9)
         idx = len(buf) // 32
         buf += struct.pack("<8f", x, y, z, vx, vy, vz, absmag, ci)
         mag = num(r["mag"], 99)

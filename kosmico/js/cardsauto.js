@@ -196,6 +196,9 @@ const GENERIC = {
 // ------------------------------------------------------------------------------------------ stelle
 function parseSpect(sp) {
   if (!sp) return {};
+  // prefissi vecchio stile: "dM5.5e" = nana, "sdM1" = subnana
+  const pre = /^(sd|d)(?=[OBAFGKM])/.exec(sp.trim());
+  if (pre) { const r = parseSpect(sp.trim().slice(pre[1].length)); return { ...r, lc: r.lc || (pre[1] === 'sd' ? 'VI' : 'V') }; }
   const m = /^([OBAFGKMLTDW])(\d(?:\.\d)?)?/.exec(sp.trim());
   const cls = m ? m[1] : null;
   const lc = /(Ia\+|Iab|Ia|Ib|III|II|IV|V|VI|VII|I)(?![A-Za-z])/.exec(sp.replace(/^[A-Z]\d(?:\.\d)?/, ''));
