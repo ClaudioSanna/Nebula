@@ -80,7 +80,8 @@ function para(text, more) {
 }
 // *corsivo* e **grassetto** minimi; il resto è testo
 function inline(s) {
-  const esc = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/(Sagittarius|Sgr) A\*/g, '$1 A&#42;'); // l’asterisco del nome non è corsivo
   return esc.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
 }
 const section = (key, title, ...kids) => {
