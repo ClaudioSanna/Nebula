@@ -4,6 +4,7 @@ import { AU, PC, LY, DEG, J2000, C_KMS } from './util.js';
 import * as A from './astro.js';
 import { conName, conGen } from './i18n.js';
 import { SPECT_CLASS } from './catalog.js';
+import { hostDisp } from './exo.js';
 
 // ------------------------------------------------------------------------------------------ formattazione bilingue
 const NF = {};
@@ -312,9 +313,10 @@ function exoplanetCard(app, ent) {
   let rE = p.pl_rade, rEst = false;
   if (!rE && p.pl_bmasse) { rE = ex ? require_radius(p.pl_bmasse) : 2; rEst = true; }
   const card = { kind: 'exoplanet', title: ent.name, facts: [], numbers: [], data: [], sources: [] };
+  const hn = hostDisp(h.name);
   const cls = rE ? classify(rE, P) : L('esopianeta', 'exoplanet');
-  card.subtitle = both((l) => `${cls[l]} · ${h.name}`);
-  card.crumb = both((l) => `${l === 'it' ? 'Via Lattea' : 'Milky Way'} › ${h.name}`);
+  card.subtitle = both((l) => `${cls[l]} · ${hn[l]}`);
+  card.crumb = both((l) => `${l === 'it' ? 'Via Lattea' : 'Milky Way'} › ${hn[l]}`);
   // fuori dai transiti il raggio dell'archivio non è misurato ma ricavato (dalla massa o dai modelli)
   const rCalc = !rEst && p.pl_rade && !/Transit/.test(p.discoverymethod || '');
   if (rE) card.facts.push({ v: both((l) => `${num(rE, 3, l)} R⊕`), l: L(`Raggio${rEst ? ' (stimato dalla massa)' : rCalc ? ' (stimato, non misurato)' : ''}`, `Radius${rEst ? ' (estimated from mass)' : rCalc ? ' (estimated, not measured)' : ''}`), c: times(rE / 11.2, 'Giove', 'Jupiter', 2) });
@@ -324,7 +326,7 @@ function exoplanetCard(app, ent) {
   if (p.pl_eqt) card.facts.push({ v: both((l) => `${num(p.pl_eqt, 3, l)} K`), l: L('Temperatura di equilibrio', 'Equilibrium temperature'), c: both((l) => `${num(p.pl_eqt - 273.15, 3, l)} °C`) });
   if (p.pl_insol) card.facts.push({ v: both((l) => `${num(p.pl_insol, 3, l)} S⊕`), l: L('Luce ricevuta dalla stella', 'Starlight received'), c: L('1 = come la Terra dal Sole', '1 = as Earth from the Sun') });
   card.facts.push({ v: both((l) => `${num(dLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza da noi', 'Distance from us'), c: null });
-  card.lead = both((l) => l === 'it' ? `${cls.it[0].toUpperCase() + cls.it.slice(1)} attorno a ${h.name}, a ${num(dLy, 3, 'it')} anni luce.` : `${cls.en[0].toUpperCase() + cls.en.slice(1)} around ${h.name}, ${num(dLy, 3, 'en')} light-years away.`);
+  card.lead = both((l) => l === 'it' ? `${cls.it[0].toUpperCase() + cls.it.slice(1)} attorno a ${hn[l]}, a ${num(dLy, 3, 'it')} anni luce.` : `${cls.en[0].toUpperCase() + cls.en.slice(1)} around ${hn[l]}, ${num(dLy, 3, 'en')} light-years away.`);
   const m = METHOD[p.discoverymethod];
   if (m) card.principle = both((l) => (l === 'it' ? 'Scoperto con il metodo del ' : 'Found with the method of ') + m[l] + '.');
   card.story = both((l) => l === 'it'

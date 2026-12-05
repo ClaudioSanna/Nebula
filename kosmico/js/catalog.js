@@ -5,7 +5,7 @@ import * as A from './astro.js';
 import { DEEPSKY } from './deepsky.js';
 import { tr, conName, conGen, GREEK, CONSTELLATIONS, getLang } from './i18n.js';
 import { Place } from './place.js';
-import { ExoSystems, starPhysics } from './exo.js';
+import { ExoSystems, starPhysics, hostDisp, planetDisp } from './exo.js';
 
 export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[ʻ’'`´‘]/g, '').replace(/[−–—]/g, '-').replace(/[^a-z0-9α-ω*+\-. ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -13,23 +13,6 @@ const GREEK_LAT = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsi
 const GREEK_NAME = { alp: 'alpha', bet: 'beta', gam: 'gamma', del: 'delta', eps: 'epsilon', zet: 'zeta', eta: 'eta', the: 'theta', iot: 'iota', kap: 'kappa', lam: 'lambda', mu: 'mu', nu: 'nu', xi: 'xi', omi: 'omicron', pi: 'pi', rho: 'rho', sig: 'sigma', tau: 'tau', ups: 'upsilon', phi: 'phi', chi: 'chi', psi: 'psi', ome: 'omega' };
 
 // nomi italiani delle stelle più note
-// nomi dei sistemi che esistono solo nell'archivio degli esopianeti
-const EXO_HOST_NAME = {
-  "Teegarden's Star": { it: 'Stella di Teegarden', en: 'Teegarden\u2019s Star' },
-  'YZ Cet': { it: 'YZ Ceti', en: 'YZ Ceti' },
-  'Luhman 16 A': { it: 'Luhman 16', en: 'Luhman 16' },
-  // nomi d'archivio diversi da quelli con cui i sistemi sono famosi: pfx sostituisce il nome del sistema anche in quello dei pianeti
-  'KOI-351': { it: 'Kepler-90', en: 'Kepler-90', pfx: 'Kepler-90' },
-  '2MASS J12073346-3932539': { it: '2M1207', en: '2M1207', pfx: '2M1207' },
-};
-// pianeti famosi con un nome proprio (Unione Astronomica Internazionale, NameExoWorlds) o un soprannome
-const EXO_PL_NAME = {
-  '51 Peg b': { it: '51 Pegasi b (Dimidium)', en: '51 Pegasi b (Dimidium)' },
-  'HD 209458 b': { it: 'HD 209458 b (Osiride)', en: 'HD 209458 b (Osiris)' },
-  'PSR B1257+12 b': { it: 'PSR B1257+12 b (Draugr)', en: 'PSR B1257+12 b (Draugr)' },
-  'PSR B1257+12 c': { it: 'PSR B1257+12 c (Poltergeist)', en: 'PSR B1257+12 c (Poltergeist)' },
-  'PSR B1257+12 d': { it: 'PSR B1257+12 d (Phobetor)', en: 'PSR B1257+12 d (Phobetor)' },
-};
 // stelle vicine senza nome proprio nel catalogo HYG ma note con un nome di stella variabile o di scopritore
 const GL_NAME = {
   'Gl 65A': { name: 'Luyten 726-8 A', keys: ['bl ceti', 'bl cet', 'luyten 726-8', 'luyten 726 8'] },
@@ -154,15 +137,13 @@ export class Catalog {
   _addExoHost(h) {
     const id = 'exo:' + h.name;
     // nomi da mostrare: l'archivio usa sigle inglesi e l'apostrofo dritto
-    const tp = (x) => x.replace(/'/g, '\u2019');
-    const nm = EXO_HOST_NAME[h.name] || { it: tp(h.name), en: tp(h.name) };
+    const nm = hostDisp(h.name);
     const keys = [norm(h.name), 'exo ' + norm(h.name), norm(nm.it), norm(nm.en)];
     const np = h.planets.length;
     this._push({ id, kind: 'system', name: nm, keys, imp: 6, sub: { it: `Sistema con ${np} ${np === 1 ? 'pianeta' : 'pianeti'}`, en: `System with ${np} planet${np === 1 ? '' : 's'}` }, host: h });
     for (const p of h.planets) {
-      const pn = nm.pfx && p.pl_name.startsWith(h.name) ? nm.pfx + p.pl_name.slice(h.name.length) : tp(p.pl_name);
-      const pd = EXO_PL_NAME[p.pl_name];
-      this._push({ id: 'exop:' + p.pl_name, kind: 'exoplanet', name: pd || { it: pn, en: pn }, keys: [norm(p.pl_name), norm(pn), ...(pd ? [norm(pd.it), norm(pd.en)] : [])], imp: 7, sub: { it: `Esopianeta · ${nm.it}`, en: `Exoplanet · ${nm.en}` }, host: h, planet: p });
+      const pd = planetDisp(p.pl_name, h.name);
+      this._push({ id: 'exop:' + p.pl_name, kind: 'exoplanet', name: pd, keys: [norm(p.pl_name), norm(pd.it), norm(pd.en)], imp: 7, sub: { it: `Esopianeta · ${nm.it}`, en: `Exoplanet · ${nm.en}` }, host: h, planet: p });
     }
   }
 

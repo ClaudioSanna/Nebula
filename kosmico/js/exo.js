@@ -4,6 +4,36 @@
 import { PC, DEG, J2000, mulberry32, starHDR } from './util.js';
 import * as A from './astro.js';
 import { GM_SUN } from './world.js';
+// nomi dei sistemi che esistono solo nell'archivio degli esopianeti
+export const EXO_HOST_NAME = {
+  "Teegarden's Star": { it: 'Stella di Teegarden', en: 'Teegarden\u2019s Star' },
+  'YZ Cet': { it: 'YZ Ceti', en: 'YZ Ceti' },
+  'Luhman 16 A': { it: 'Luhman 16', en: 'Luhman 16' },
+  // sistemi dell'archivio che sono stelle note: la sigla inglese abbreviata diventa il nome per esteso
+  '51 Peg': { it: '51 Pegasi', en: '51 Pegasi', pfx: '51 Pegasi' }, '55 Cnc': { it: '55 Cancri', en: '55 Cancri', pfx: '55 Cancri' }, 'bet Pic': { it: 'β Pictoris', en: 'β Pictoris', pfx: 'β Pictoris' },
+  'eps Eri': { it: 'Epsilon Eridani', en: 'Epsilon Eridani', pfx: 'Epsilon Eridani' }, 'tau Cet': { it: 'Tau Ceti', en: 'Tau Ceti', pfx: 'Tau Ceti' }, 'eps Ind A': { it: 'Epsilon Indi A', en: 'Epsilon Indi A', pfx: 'Epsilon Indi A' },
+  'Proxima Cen': { it: 'Proxima Centauri', en: 'Proxima Centauri', pfx: 'Proxima Centauri' }, "Barnard's star": { it: 'Stella di Barnard', en: 'Barnard\u2019s Star' },
+  // nomi d'archivio diversi da quelli con cui i sistemi sono famosi: pfx sostituisce il nome del sistema anche in quello dei pianeti
+  'KOI-351': { it: 'Kepler-90', en: 'Kepler-90', pfx: 'Kepler-90' },
+  '2MASS J12073346-3932539': { it: '2M1207', en: '2M1207', pfx: '2M1207' },
+};
+// pianeti famosi con un nome proprio (Unione Astronomica Internazionale, NameExoWorlds) o un soprannome
+export const EXO_PL_NAME = {
+  '51 Peg b': { it: '51 Pegasi b (Dimidium)', en: '51 Pegasi b (Dimidium)' },
+  'HD 209458 b': { it: 'HD 209458 b (Osiride)', en: 'HD 209458 b (Osiris)' },
+  'PSR B1257+12 b': { it: 'PSR B1257+12 b (Draugr)', en: 'PSR B1257+12 b (Draugr)' },
+  'PSR B1257+12 c': { it: 'PSR B1257+12 c (Poltergeist)', en: 'PSR B1257+12 c (Poltergeist)' },
+  'PSR B1257+12 d': { it: 'PSR B1257+12 d (Phobetor)', en: 'PSR B1257+12 d (Phobetor)' },
+};
+const tp = (x) => String(x).replace(/'/g, '\u2019');
+// nome da mostrare per un sistema e per un pianeta dell'archivio
+export function hostDisp(name) { return EXO_HOST_NAME[name] || { it: tp(name), en: tp(name) }; }
+export function planetDisp(plName, hostName) {
+  if (EXO_PL_NAME[plName]) return EXO_PL_NAME[plName];
+  const nm = EXO_HOST_NAME[hostName];
+  const pn = nm && nm.pfx && plName.startsWith(hostName) ? nm.pfx + plName.slice(hostName.length) : tp(plName);
+  return { it: pn, en: pn };
+}
 
 const AU = 149597870.7;
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -45,8 +75,11 @@ export class ExoSystems {
     this.planets = new Map();    // nome del pianeta → riga
     this.loaded = [];            // ordine di caricamento
     const ix = {}; data.cols.forEach((c, i) => { ix[c] = i; });
+    // lo stesso sistema sotto due nomi d'archivio: Kepler-90 i è registrato come "Kepler-90", gli altri sette come "KOI-351"
+    const HOST_MERGE = { 'Kepler-90': 'KOI-351' };
     for (const r of data.rows) {
       const o = {}; for (const c of data.cols) o[c] = r[ix[c]];
+      if (HOST_MERGE[o.hostname]) o.hostname = HOST_MERGE[o.hostname];
       let h = this.hosts.get(o.hostname);
       if (!h) {
         h = { name: o.hostname, ra: o.ra, dec: o.dec, dist: o.sy_dist, snum: o.sy_snum, hd: o.hd_name, hip: o.hip_name,
@@ -107,7 +140,7 @@ export class ExoSystems {
     if (!h) return null;
     const ph = starPhysics(h.star);
     const pos = this.posOf(h);
-    const nm = { it: h.name, en: h.name };
+    const nm = hostDisp(h.name);
     w.add({
       id, kind: 'star', name: nm, R: ph.R * 695700, gm: (h.star.mass || 1) * GM_SUN, getPos: () => pos, card: id, importance: 5,
       color: [1, 0.9, 0.7], app: { kind: 3, T: ph.T, L: starHDR(ph.T) }, exoHost: h,
@@ -123,7 +156,7 @@ export class ExoSystems {
       if (!mE) mE = massFromRadius(rE);
       const inc = p.pl_orbincl ?? (p.discoverymethod === 'Transit' ? 89 + rnd() : Math.acos(1 - 2 * rnd()) / DEG);
       const spec = {
-        id: this.planetId(p.pl_name), kind: 'planet', name: { it: p.pl_name, en: p.pl_name }, R: rE * 6371, gm: 398600.436 * mE, parent: id,
+        id: this.planetId(p.pl_name), kind: 'planet', name: planetDisp(p.pl_name, h.name), R: rE * 6371, gm: 398600.436 * mE, parent: id,
         el: { a: a * AU, e: Math.min(0.95, p.pl_orbeccen ?? 0), i: inc, node: rnd() * 360, peri: p.pl_orblper ?? rnd() * 360, M0: rnd() * 360, epoch: J2000, n: 360 / P, pole },
         importance: 6, color: [0.8, 0.85, 1.0], app: this.look(p, rE, hash(p.pl_name)), card: this.planetId(p.pl_name), exo: p, exoEst: { orbit: est, radius: rEst },
       };
