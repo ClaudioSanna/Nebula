@@ -185,6 +185,7 @@ export class UI {
     if (!target) return [MW];
     const tid = target.id;
     const own = { id: tid, name: target.name, size: Math.max((target.drad || 1) * 3, 1), dist: cat.viewDistFor(target), goto: tid };
+    if (tid === 'localgroup') return [LG];
     if (target.deep && target.deep.kind === 'galaxy' && target.deep.id !== 'milkyway') return [LG, { ...own, size: target.sizeKm || own.size }];
     if (target.deep) { out.push(MW); if ((target.deep.dLy || (target.deep.dPc || 0) * 3.26) < 3000) out.push(ARM); out.push({ ...own, size: target.sizeKm || own.size, dist: target.viewDist || own.dist }); return out; }
     if (tid === 'milkyway') return [LG, MW];
@@ -229,7 +230,7 @@ export class UI {
   _goCrumb(n) {
     const app = this.app;
     let o = null;
-    if (n.id === 'lg') o = this.cat.ensure('m31');
+    if (n.id === 'lg') o = this.cat.ensure('localgroup') || this.cat.ensure('m31');
     else o = this.cat.ensure(n.goto) || app.find(n.goto);
     if (!o) return;
     app.fly(o, { dist: n.view || n.dist });

@@ -7,7 +7,7 @@ export const DEEPSKY = [
   // ----------------------------------------------------------------------------- struttura della Via Lattea
   { id: 'galcenter', kind: 'structure', name: N('Centro galattico', 'Galactic Center'), gal: [0, 0], dPc: 8180, sizeLy: 2000, style: 'core', color: [1.0, 0.85, 0.6], imp: 2, aliases: ['Centro della Via Lattea'] },
   { id: 'bar', kind: 'structure', name: N('Barra galattica', 'Galactic Bar'), gal: [0, 0], dPc: 8180, sizeLy: 27000, style: 'bar', color: [1.0, 0.82, 0.55], imp: 3, aliases: ['Barra centrale'] },
-  { id: 'bulge', kind: 'structure', name: N('Bulge galattico', 'Galactic Bulge'), gal: [0, 0], dPc: 8180, sizeLy: 10000, style: 'bulge', color: [1.0, 0.8, 0.5], imp: 3, aliases: ['Rigonfiamento centrale', 'Bulge'] },
+  { id: 'bulge', kind: 'structure', name: N('Rigonfiamento centrale', 'Galactic Bulge'), gal: [0, 0], dPc: 8180, sizeLy: 10000, style: 'bulge', color: [1.0, 0.8, 0.5], imp: 3, aliases: ['Bulge galattico', 'Bulge'] },
   { id: 'thindisk', kind: 'structure', name: N('Disco sottile', 'Thin Disk'), gal: [0, 0], dPc: 8180, sizeLy: 100000, style: 'none', color: [0.8, 0.85, 1.0], imp: 4, aliases: ['Disco galattico'] },
   { id: 'thickdisk', kind: 'structure', name: N('Disco spesso', 'Thick Disk'), gal: [0, 0], dPc: 8180, sizeLy: 100000, style: 'none', color: [1.0, 0.85, 0.7], imp: 5 },
   { id: 'halo', kind: 'structure', name: N('Alone stellare', 'Stellar Halo'), gal: [0, 0], dPc: 8180, sizeLy: 300000, style: 'none', color: [0.8, 0.82, 0.9], imp: 4, aliases: ['Alone galattico', 'Galactic halo'] },
@@ -22,6 +22,9 @@ export const DEEPSKY = [
   { id: 'gouldbelt', kind: 'structure', name: N('Cintura di Gould', 'Gould Belt'), gal: [0, 0], dPc: 0, sizeLy: 3000, style: 'none', color: [0.7, 0.85, 1.0], imp: 4, aliases: ['Gould Belt'] },
   { id: 'fermi', kind: 'structure', name: N('Bolle di Fermi', 'Fermi Bubbles'), gal: [0, 0], dPc: 8180, sizeLy: 50000, style: 'none', color: [0.7, 0.6, 1.0], imp: 5, aliases: ['Fermi bubbles'] },
   { id: 'sunpath', kind: 'structure', name: N('Orbita del Sole', 'Orbit of the Sun'), gal: [0, 0], dPc: 0, sizeLy: 52000, style: 'none', color: [1.0, 0.85, 0.4], imp: 3, aliases: ['Percorso del Sole', 'Anno galattico'] },
+  { id: 'arm-3kpc', kind: 'structure', name: N('Bracci dei 3 kiloparsec', '3-kiloparsec Arms'), gal: [0, 0], dPc: 8180, sizeLy: 20000, style: 'none', color: [0.85, 0.85, 1.0], imp: 5, aliases: ['Braccio dei 3 kpc', '3 kpc arm', 'Near 3 kpc arm', 'Far 3 kpc arm'] },
+  { id: 'radcliffe', kind: 'structure', name: N('Onda di Radcliffe', 'Radcliffe Wave'), gal: [160, 0], dPc: 300, sizeLy: 9000, style: 'none', color: [0.7, 0.85, 1.0], imp: 4, aliases: ['Radcliffe Wave'] },
+  { id: 'gse', kind: 'structure', name: N('Gaia-Encelado', 'Gaia-Enceladus'), gal: [0, 0], dPc: 8180, sizeLy: 200000, style: 'none', color: [0.9, 0.8, 0.7], imp: 5, aliases: ['Gaia-Enceladus', 'Gaia-Sausage-Enceladus', 'Gaia Salsiccia', 'GSE'] },
   // ----------------------------------------------------------------------------- nebulose e ammassi
   { id: 'm42', kind: 'nebula', name: N('Nebulosa di Orione (M42)', 'Orion Nebula (M42)'), eq: [83.8221, -5.3911], dLy: 1344, sizeLy: 24, style: 'emission', color: [1.0, 0.55, 0.7], imp: 3, aliases: ['M42', 'NGC 1976', 'Orion Nebula'] },
   { id: 'm45', kind: 'cluster', name: N('Pleiadi (M45)', 'Pleiades (M45)'), eq: [56.75, 24.1167], dLy: 444, sizeLy: 43, style: 'open', color: [0.6, 0.75, 1.0], imp: 3, aliases: ['M45', 'Sette Sorelle', 'Pleiades', 'Subaru'] },
@@ -45,6 +48,10 @@ export const DEEPSKY = [
   { id: 'westerlund1', kind: 'cluster', name: N('Westerlund 1', 'Westerlund 1'), eq: [251.7667, -45.85], dLy: 12000, sizeLy: 15, style: 'open', color: [0.8, 0.8, 1.0], imp: 5, aliases: ['Wd 1', 'Westerlund 1'] },
   { id: 'arches', kind: 'cluster', name: N('Ammasso degli Archi', 'Arches Cluster'), eq: [266.46, -28.82], dLy: 25000, sizeLy: 3, style: 'open', color: [0.8, 0.8, 1.0], imp: 5, aliases: ['Arches Cluster'] },
   { id: 'ngc2244', kind: 'nebula', name: N('Nebulosa Rosetta (NGC 2237)', 'Rosette Nebula (NGC 2237)'), eq: [97.98, 4.95], dLy: 5200, sizeLy: 130, style: 'emission', color: [1.0, 0.5, 0.6], imp: 5, aliases: ['NGC 2237', 'NGC 2244', 'Rosette Nebula', 'Rosetta'] },
+  { id: 'ic2118', kind: 'nebula', name: N('Nebulosa Testa di Strega (IC 2118)', 'Witch Head Nebula (IC 2118)'), eq: [75.5, -7.9], dLy: 900, sizeLy: 50, style: 'emission', color: [0.55, 0.7, 1.0], imp: 5, aliases: ['IC 2118', 'Testa di Strega', 'Witch Head'] },
+  { id: 'barnardloop', kind: 'nebula', name: N('Anello di Barnard', 'Barnard’s Loop'), eq: [83.0, -2.0], dLy: 1400, sizeLy: 300, style: 'emission', color: [1.0, 0.45, 0.5], imp: 5, aliases: ['Sh2-276', 'Barnard Loop', 'Barnards Loop'] },
+  { id: 'coalsack', kind: 'nebula', name: N('Sacco di Carbone', 'Coalsack'), eq: [192.5, -62.5], dLy: 620, sizeLy: 60, style: 'dark', color: [0.3, 0.25, 0.2], imp: 4, aliases: ['Coalsack', 'Caldwell 99'] },
+  { id: 'm4', kind: 'cluster', name: N('M4', 'M4'), eq: [245.897, -26.526], dLy: 7200, sizeLy: 75, style: 'globular', color: [1.0, 0.9, 0.75], imp: 5, aliases: ['NGC 6121', 'Messier 4'] },
   { id: 'tarantula', kind: 'nebula', name: N('Nebulosa Tarantola (30 Doradus)', 'Tarantula Nebula (30 Doradus)'), eq: [84.676, -69.101], dLy: 160000, sizeLy: 650, style: 'emission', color: [1.0, 0.5, 0.6], imp: 4, aliases: ['30 Doradus', 'NGC 2070', 'Tarantula Nebula', 'Tarantola'] },
   // ----------------------------------------------------------------------------- oggetti estremi
   { id: 'sgra', kind: 'extreme', name: N('Sagittarius A*', 'Sagittarius A*'), gal: [359.9442, -0.0462], dPc: 8180, sizeLy: 0.0000013, style: 'bh', color: [1.0, 0.7, 0.3], imp: 2, aliases: ['Sgr A*', 'Buco nero centrale', 'Black hole', 'Buco nero della Via Lattea'] },
@@ -55,6 +62,13 @@ export const DEEPSKY = [
   { id: 'r136a1', kind: 'extreme', name: N('R136a1', 'R136a1'), eq: [84.6764, -69.1012], dLy: 163000, sizeLy: 0.00001, style: 'hyper', color: [0.55, 0.7, 1.0], imp: 5, aliases: ['R136a1'] },
   { id: 'ss433', kind: 'extreme', name: N('SS 433', 'SS 433'), eq: [287.9565, 4.9825], dLy: 18000, sizeLy: 0.00000001, style: 'bh', color: [0.7, 0.8, 1.0], imp: 5, aliases: ['SS433', 'Microquasar'] },
   { id: 'geminga', kind: 'extreme', name: N('Geminga', 'Geminga'), eq: [98.4757, 17.7703], dLy: 800, sizeLy: 0.000000002, style: 'pulsar', color: [0.6, 0.8, 1.0], imp: 5, aliases: ['PSR J0633+1746'] },
+  { id: 'psr1919', kind: 'extreme', name: N('PSR B1919+21 (la prima pulsar)', 'PSR B1919+21 (the first pulsar)'), eq: [290.437, 21.884], dLy: 1000, sizeLy: 0.000000002, style: 'pulsar', color: [0.6, 0.8, 1.0], imp: 5, aliases: ['PSR B1919+21', 'CP 1919', 'LGM-1', 'Prima pulsar'] },
+  { id: 'psr1748ad', kind: 'extreme', name: N('PSR J1748−2446ad', 'PSR J1748−2446ad'), eq: [267.02, -24.779], dLy: 19000, sizeLy: 0.000000002, style: 'pulsar', color: [0.6, 0.8, 1.0], imp: 6, aliases: ['PSR J1748-2446ad', 'Terzan 5ad', 'Pulsar più veloce'] },
+  { id: 'gaiabh3', kind: 'extreme', name: N('Gaia BH3', 'Gaia BH3'), eq: [294.83, 14.93], dLy: 1930, sizeLy: 0.00000001, style: 'bh', color: [0.7, 0.8, 1.0], imp: 5, aliases: ['Gaia BH3', 'Gaia DR4 BH3'] },
+  { id: 'casa', kind: 'nebula', name: N('Cassiopea A', 'Cassiopeia A'), eq: [350.85, 58.815], dLy: 11000, sizeLy: 10, style: 'supernova', color: [0.6, 0.85, 1.0], imp: 5, aliases: ['Cas A', 'Cassiopeia A', '3C 461'] },
+  { id: 'sn1572', kind: 'nebula', name: N('Supernova di Tycho (1572)', 'Tycho’s Supernova (1572)'), eq: [6.32, 64.144], dLy: 8000, sizeLy: 20, style: 'supernova', color: [0.6, 0.8, 1.0], imp: 5, aliases: ['SN 1572', 'Tycho', '3C 10', 'B Cassiopeiae'] },
+  { id: 'sn1604', kind: 'nebula', name: N('Supernova di Keplero (1604)', 'Kepler’s Supernova (1604)'), eq: [262.675, -21.483], dLy: 16000, sizeLy: 14, style: 'supernova', color: [0.7, 0.8, 1.0], imp: 5, aliases: ['SN 1604', 'Kepler', 'Keplers Supernova', 'V843 Oph'] },
+  { id: 'wr104', kind: 'extreme', name: N('WR 104', 'WR 104'), eq: [270.517, -23.628], dLy: 8400, sizeLy: 0.003, style: 'hyper', color: [0.6, 0.75, 1.0], imp: 6, aliases: ['WR 104', 'Pinwheel', 'Girandola'] },
   // ----------------------------------------------------------------------------- galassie vicine
   { id: 'lmc', kind: 'galaxy', name: N('Grande Nube di Magellano', 'Large Magellanic Cloud'), eq: [80.894, -69.756], dLy: 163000, sizeLy: 32000, style: 'irregular', color: [0.85, 0.9, 1.0], imp: 2, aliases: ['LMC', 'Nube di Magellano', 'Large Magellanic Cloud'] },
   { id: 'smc', kind: 'galaxy', name: N('Piccola Nube di Magellano', 'Small Magellanic Cloud'), eq: [13.187, -72.829], dLy: 200000, sizeLy: 19000, style: 'irregular', color: [0.85, 0.9, 1.0], imp: 3, aliases: ['SMC', 'Small Magellanic Cloud'] },
@@ -62,4 +76,5 @@ export const DEEPSKY = [
   { id: 'm33', kind: 'galaxy', name: N('Galassia del Triangolo (M33)', 'Triangulum Galaxy (M33)'), eq: [23.4621, 30.6602], dLy: 2730000, sizeLy: 60000, style: 'spiral', color: [0.8, 0.9, 1.0], imp: 2, aliases: ['M33', 'Triangolo', 'Triangulum', 'NGC 598'], tilt: [53, 22] },
   { id: 'sgrdwarf', kind: 'galaxy', name: N('Nana del Sagittario', 'Sagittarius Dwarf'), eq: [283.8313, -30.5453], dLy: 70000, sizeLy: 10000, style: 'irregular', color: [1.0, 0.9, 0.7], imp: 4, aliases: ['Sagittarius Dwarf Spheroidal', 'SagDEG', 'Nana ellittica del Sagittario'] },
   { id: 'ngc6822', kind: 'galaxy', name: N('Galassia di Barnard (NGC 6822)', 'Barnard’s Galaxy (NGC 6822)'), eq: [296.2342, -14.8031], dLy: 1630000, sizeLy: 7000, style: 'irregular', color: [0.85, 0.9, 1.0], imp: 5, aliases: ['NGC 6822', 'Barnard Galaxy'] },
+  { id: 'localgroup', kind: 'galaxy', name: N('Gruppo Locale', 'Local Group'), eq: [10.68, 41.27], dLy: 1200000, sizeLy: 10000000, style: 'none', color: [0.8, 0.8, 1.0], imp: 3, aliases: ['Local Group'] },
 ];

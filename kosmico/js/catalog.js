@@ -72,6 +72,8 @@ export class Catalog {
       if (r.hip) this.hygByHip.set('HIP ' + r.hip, r.i);
       if (r.proper) this.hygByProper.set(norm(r.proper), r.i);
     }
+    // la galassia intera: un luogo del mondo, con la sua scheda
+    this._push({ id: 'milkyway', kind: 'galaxy', name: { it: 'Via Lattea', en: 'Milky Way' }, keys: ['via lattea', 'milky way', 'la nostra galassia', 'galassia'], imp: 1, sub: { it: 'La nostra galassia', en: 'Our galaxy' } });
     // cielo profondo
     for (const d of DEEPSKY) this._addDeep(d);
     // esopianeti

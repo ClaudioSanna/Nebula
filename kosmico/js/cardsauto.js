@@ -347,7 +347,7 @@ function deepCard(app, ent) {
   const d = ent.deep;
   const card = { kind: d.kind, title: d.name, facts: [], numbers: [], data: [], sources: [] };
   card.subtitle = ent.sub;
-  card.crumb = both((l) => l === 'it' ? 'Via Lattea' : 'Milky Way');
+  card.crumb = d.id === 'localgroup' ? L('Universo vicino', 'Nearby universe') : d.kind === 'galaxy' ? L('Gruppo Locale', 'Local Group') : both((l) => l === 'it' ? 'Via Lattea' : 'Milky Way');
   const dLy = d.dLy ?? (d.dPc ? d.dPc * PC / LY : 0);
   if (dLy > 0) card.facts.push({ v: both((l) => `${num(dLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza dal Sole', 'Distance from the Sun'), c: null });
   if (d.sizeLy) card.facts.push({ v: both((l) => `${num(d.sizeLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Dimensione', 'Size'), c: null });

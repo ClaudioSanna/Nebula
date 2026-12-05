@@ -18,6 +18,7 @@ const loaded = {};
 function groupOf(ent, obj) {
   if (!ent) return 'solar';
   if (ent.id === 'sun') return 'solar';
+  if (ent.id === 'milkyway') return 'galaxy';
   if (ent.kind === 'star' || ent.kind === 'system' || ent.kind === 'exoplanet') return 'stars';
   if (ent.deep) return ent.kind === 'structure' ? 'galaxy' : 'deep';
   return 'solar';
