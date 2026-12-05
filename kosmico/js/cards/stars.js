@@ -2655,4 +2655,279 @@ export default {
   'exo:YZ Cet': 's:5201',
   'exo:GJ 1061': 's:108016',
   'exo:GJ 1002': 's:107741',
+
+  // -------------------------------------------------------------------------------------------------------- Gliese 876
+  's:102861': {
+    lead: S('La prima nana rossa attorno a cui si scoprì un pianeta. Oggi se ne conoscono quattro, e tre di loro girano a tempo come in un canone: per ogni giro del più esterno, il secondo ne compie due e il terzo quattro.',
+            'The first red dwarf around which a planet was discovered. Today four are known, and three of them orbit in time as in a canon: for every orbit of the outermost, the second completes two and the third four.'),
+    subtitle: S('Nana rossa · tipo M4 V · con quattro pianeti in risonanza', 'Red dwarf · type M4 V · with four planets in resonance'),
+    facts: [
+      f(S('15,2 anni luce', '15.2 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3300 K', '≈ 3,300 K'), S('Temperatura superficiale', 'Surface temperature'), S('poco più di metà del Sole', 'a little over half the Sun')),
+      f(S('≈ 0,012 L☉', '≈ 0.012 L☉'), S('Luminosità', 'Luminosity'), S('poco più di un centesimo del Sole', 'a little over a hundredth of the Sun')),
+      f(S('≈ 0,33 M☉', '≈ 0.33 M☉'), S('Massa', 'Mass'), S('un terzo del Sole', 'a third of the Sun')),
+      f(S('1 : 2 : 4', '1 : 2 : 4'), S('Risonanza di Laplace', 'Laplace resonance'), S('i periodi di c, b ed e', 'the periods of c, b and e')),
+      f(S('10,2', '10.2'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un telescopio', 'a telescope is needed')),
+    ],
+    origin: S('Gliese 876 è una nana rossa con circa un terzo della massa del Sole. Attorno a lei girano quattro pianeti noti: d, una super-Terra rovente con un anno di meno di due giorni; c, un gigante di circa tre quarti di Giove, in 30 giorni; b, un gigante di più di due masse di Giove, in 61 giorni; ed e, di massa simile a Urano, in 124 giorni.\n\nI due giganti stanno nella fascia temperata della stella: non hanno superficie, ma eventuali lune grandi potrebbero avere temperature compatibili con l’acqua liquida.',
+              'Gliese 876 is a red dwarf with about a third of the Sun’s mass. Four known planets orbit it: d, a scorching super-Earth with a year of less than two days; c, a giant of about three-quarters of Jupiter, in 30 days; b, a giant of more than two Jupiter masses, in 61 days; and e, of Uranus-like mass, in 124 days.\n\nThe two giants lie in the star’s temperate zone: they have no surface, but any large moons might have temperatures compatible with liquid water.'),
+    principle: S('I pianeti c, b ed e hanno periodi in rapporto quasi esatto di 1 a 2 a 4: è una risonanza di Laplace, la stessa che lega tre lune di Giove, Io, Europa e Ganimede. I pianeti si danno spinte regolari sempre negli stessi punti delle orbite, e queste spinte, invece di disordinare il sistema, lo tengono stabile. Le interazioni sono così forti che si misurano direttamente nel moto della stella: per questo, caso raro, conosciamo le masse vere dei pianeti e non solo quelle minime.',
+                 'Planets c, b and e have periods in an almost exact ratio of 1 to 2 to 4: it is a Laplace resonance, the same that links three of Jupiter’s moons, Io, Europa and Ganymede. The planets give each other regular nudges always at the same points of their orbits, and these nudges, instead of disordering the system, keep it stable. The interactions are so strong that they can be measured directly in the star’s motion: that is why, in a rare case, we know the planets’ true masses and not just their minimum ones.'),
+    rhythm: S('I quattro pianeti compiono un giro in 1,9, 30, 61 e 124 giorni. Gliese 876 sta nell’Acquario, a 14 gradi sud: dalla Sardegna si osserva nelle sere d’autunno, con un telescopio.',
+              'The four planets complete an orbit in 1.9, 30, 61 and 124 days. Gliese 876 lies in Aquarius, at 14 degrees south: from Sardinia it can be observed on autumn evenings, with a telescope.'),
+    numbers: [
+      { v: S('1998', '1998'), l: S('il primo pianeta scoperto attorno a una nana rossa, Gliese 876 b', 'the first planet discovered around a red dwarf, Gliese 876 b'), c: null },
+      { v: S('1 : 2 : 4', '1 : 2 : 4'), l: S('i periodi di c, b ed e: come Io, Europa e Ganimede attorno a Giove', 'the periods of c, b and e: like Io, Europa and Ganymede around Jupiter'), c: null },
+      { v: S('4', '4'), l: S('i pianeti noti, dalla super-Terra rovente al pianeta di massa simile a Urano', 'the known planets, from the scorching super-Earth to the Uranus-mass planet'), c: null },
+    ],
+    story: S('Nel 1998 due gruppi annunciarono quasi insieme il pianeta b: quello di Geoffrey Marcy e Paul Butler negli Stati Uniti, e quello di Xavier Delfosse e colleghi a Ginevra e Grenoble. Fino ad allora molti pensavano che le nane rosse, piccole e fredde, avessero pochi pianeti giganti. Nel 2001 arrivò c, nel 2005 d, la prima super-Terra trovata attorno a una stella normale, e nel 2010 e, che completò la risonanza. Oggi sappiamo che le nane rosse hanno in media più pianeti delle stelle come il Sole, ma soprattutto piccoli: i giganti di Gliese 876 restano un’eccezione.',
+             'In 1998 two teams announced planet b almost simultaneously: that of Geoffrey Marcy and Paul Butler in the United States, and that of Xavier Delfosse and colleagues in Geneva and Grenoble. Until then many thought that red dwarfs, small and cool, had few giant planets. In 2001 came c, in 2005 d, the first super-Earth found around a normal star, and in 2010 e, which completed the resonance. Today we know that red dwarfs have on average more planets than Sun-like stars, but mostly small ones: Gliese 876’s giants remain an exception.'),
+    etym: [
+      { word: 'risonanza', lang: S('latino · resonare', 'Latin · resonare'), conf: 'certa', gloss: S('Da re-, «di nuovo», e sonare, «suonare»: risuonare, rimandare il suono. In fisica una risonanza si ha quando una spinta arriva sempre allo stesso ritmo di un movimento naturale, come chi spinge un’altalena al momento giusto. Le orbite in risonanza sono, letteralmente, orbite che «risuonano» l’una con l’altra.', 'From re-, “again”, and sonare, “to sound”: to sound again, to send back sound. In physics a resonance occurs when a push always arrives at the same rhythm as a natural motion, like someone pushing a swing at the right moment. Resonant orbits are, literally, orbits that “resound” with each other.') },
+    ],
+    analogy: S('Periodi in rapporto 1 a 2 a 4 sono, in musica, tre note a distanza di un’ottava l’una dall’altra: la stessa nota in tre registri, come un basso, un tenore e un soprano che cantano all’unisono a ottave diverse. Se i tre pianeti di Gliese 876 fossero suoni, il sistema sarebbe un accordo perfettamente consonante. È più di un gioco di parole: nell’ottava come in queste orbite, ciò che conta è la semplicità del rapporto fra i periodi.',
+                  'Periods in a ratio of 1 to 2 to 4 are, in music, three notes an octave apart from each other: the same note in three registers, like a bass, a tenor and a soprano singing in unison at different octaves. If Gliese 876’s three planets were sounds, the system would be a perfectly consonant chord. It is more than wordplay: in the octave as in these orbits, what matters is the simplicity of the ratio between the periods.'),
+    thought: {
+      greeks: S('Pitagora e i suoi seguaci immaginavano che i pianeti, muovendosi, producessero suoni in rapporti armonici: l’armonia delle sfere, una musica che non sentiamo solo perché ci accompagna dalla nascita. Keplero, duemila anni dopo, cercò ancora quei rapporti nelle orbite e intitolò un libro Harmonices Mundi. Le loro armonie erano sbagliate nei dettagli. Ma attorno a Gliese 876 tre pianeti girano davvero in rapporti d’ottava, tenuti insieme proprio da quell’ordine numerico che i Greci sognavano.',
+              'Pythagoras and his followers imagined that the planets, as they moved, produced sounds in harmonic ratios: the harmony of the spheres, a music we do not hear only because it has accompanied us since birth. Kepler, two thousand years later, still searched for those ratios in the orbits and titled a book Harmonices Mundi. Their harmonies were wrong in the details. But around Gliese 876 three planets really do orbit in octave ratios, held together by exactly the kind of numerical order the Greeks dreamed of.'),
+    },
+    sources: [
+      { t: S('Marcy et al. 1998, Astrophysical Journal Letters 505, L147; Delfosse et al. 1998, Astronomy & Astrophysics 338, L67 (la scoperta di b)', 'Marcy et al. 1998, Astrophysical Journal Letters 505, L147; Delfosse et al. 1998, Astronomy & Astrophysics 338, L67 (the discovery of b)') },
+      { t: S('Rivera et al. 2010, Astrophysical Journal 719, 890 (il quarto pianeta e la risonanza di Laplace)', 'Rivera et al. 2010, Astrophysical Journal 719, 890 (the fourth planet and the Laplace resonance)') },
+      { t: S('Keplero 1619, Harmonices Mundi', 'Kepler 1619, Harmonices Mundi') },
+    ],
+  },
+
+  'exop:GJ 876 d': {
+    lead: S('La prima super-Terra trovata attorno a una stella normale: un pianeta di quasi sette masse terrestri che compie un giro in meno di due giorni, a una temperatura da forno. Ha aperto la strada al tipo di pianeta più comune della galassia, che nel sistema solare non esiste.',
+            'The first super-Earth found around a normal star: a planet of almost seven Earth masses completing an orbit in less than two days, at oven-like temperatures. It opened the way to the most common type of planet in the galaxy, which does not exist in the solar system.'),
+    subtitle: S('Super-Terra · rovente · attorno a Gliese 876', 'Super-Earth · scorching · around Gliese 876'),
+    origin: S('GJ 876 d ha una massa di circa 6,8 volte la Terra, una delle poche masse vere, non minime, conosciute per un pianeta trovato con la velocità radiale. Gira a circa due centesimi di unità astronomica dalla sua stella, in 1,94 giorni, e riceve quasi trenta volte la luce che la Terra riceve dal Sole: la sua superficie, se è roccioso, dovrebbe essere a diverse centinaia di gradi.\n\nNon sappiamo se sia una grande Terra rocciosa, un mondo ricco d’acqua sotto pressione o un piccolo Nettuno con un involucro di gas.',
+              'GJ 876 d has a mass of about 6.8 times Earth’s, one of the few true, not minimum, masses known for a planet found by radial velocity. It orbits about two hundredths of an astronomical unit from its star, in 1.94 days, and receives almost thirty times the light Earth receives from the Sun: its surface, if rocky, should be at several hundred degrees.\n\nWe do not know whether it is a large rocky Earth, a water-rich world under pressure or a small Neptune with a gas envelope.'),
+    principle: S('Nel sistema solare c’è un salto fra i pianeti rocciosi, il più grande dei quali è la Terra, e i giganti di ghiaccio come Urano e Nettuno, di quattordici-diciassette masse terrestri. In mezzo, nulla. Attorno alle altre stelle, invece, i pianeti fra una e dieci masse terrestri sono i più comuni di tutti. Li chiamiamo super-Terre o mini-Nettuni a seconda della densità, ma il confine fra i due tipi è incerto: sotto circa una volta e mezza il raggio terrestre sono quasi sempre rocciosi, sopra circa due quasi sempre avvolti di gas.',
+                 'In the solar system there is a gap between the rocky planets, the largest of which is Earth, and the ice giants like Uranus and Neptune, of fourteen to seventeen Earth masses. In between, nothing. Around other stars, however, planets between one and ten Earth masses are the most common of all. We call them super-Earths or mini-Neptunes depending on their density, but the boundary between the two types is uncertain: below about one and a half Earth radii they are almost always rocky, above about two almost always wrapped in gas.'),
+    rhythm: S('Un anno di GJ 876 d dura 1,94 giorni: 46 ore e mezza. Probabilmente mostra alla stella sempre la stessa faccia, con un emisfero rovente e uno in ombra perenne. Dal suo cielo i due giganti del sistema, più lontani, apparirebbero come stelle brillanti che cambiano posizione di settimana in settimana.',
+              'A year on GJ 876 d lasts 1.94 days: 46 and a half hours. It probably always shows the same face to the star, with one scorching hemisphere and one in perpetual shade. From its sky the system’s two giants, farther out, would appear as bright stars changing position from week to week.'),
+    numbers: [
+      { v: S('1,94 giorni', '1.94 days'), l: S('la durata del suo anno', 'the length of its year'), c: null },
+      { v: S('≈ 6,8', '≈ 6.8'), l: S('la sua massa vera, in masse terrestri', 'its true mass, in Earth masses'), c: null },
+      { v: S('2005', '2005'), l: S('la prima super-Terra attorno a una stella di sequenza principale', 'the first super-Earth around a main-sequence star'), c: null },
+    ],
+    story: S('Il pianeta fu annunciato nel 2005 da Eugenio Rivera e colleghi, con il telescopio Keck alle Hawaii. Era il pianeta meno massiccio mai trovato attorno a una stella di sequenza principale; gli unici più piccoli conosciuti allora giravano attorno a una pulsar, il cadavere di una stella esplosa. Il termine «super-Terra», che si diffuse proprio in quegli anni, era nuovo: indicava un tipo di pianeta che nessuno aveva mai visto, e che si sarebbe rivelato ovunque.',
+             'The planet was announced in 2005 by Eugenio Rivera and colleagues, with the Keck telescope in Hawaii. It was the least massive planet ever found around a main-sequence star; the only smaller ones known then orbited a pulsar, the corpse of an exploded star. The term “super-Earth”, which spread precisely in those years, was new: it indicated a type of planet nobody had ever seen, and which would turn out to be everywhere.'),
+    etym: [
+      { word: 'Terra', lang: S('latino · terra', 'Latin · terra'), conf: 'probabile', gloss: S('Probabilmente dalla radice indoeuropea *ters-, «secco»: la terra era «l’asciutto», in opposizione al mare. Dalla stessa radice vengono torrido, tostare e il latino torrere, «seccare al fuoco». Una super-Terra rovente come GJ 876 d è, alla lettera, una terra torrida.', 'Probably from the Indo-European root *ters-, “dry”: earth was “the dry land”, as opposed to the sea. From the same root come torrid, toast and Latin torrere, “to parch with fire”. A scorching super-Earth like GJ 876 d is, literally, a torrid earth.') },
+    ],
+    thought: {
+      modern: S('Per secoli abbiamo pensato al sistema solare come al modello di tutti i sistemi planetari. Le super-Terre hanno mostrato il contrario: il tipo di pianeta più comune della galassia è proprio quello che a noi manca. Non siamo il caso tipico, e forse nemmeno un caso raro: siamo uno dei tanti modi possibili. Capire perché il nostro sistema non ha formato una super-Terra è oggi una delle domande aperte sulla nostra origine.',
+              'For centuries we thought of the solar system as the model for all planetary systems. Super-Earths showed the opposite: the most common type of planet in the galaxy is precisely the one we lack. We are not the typical case, and perhaps not even a rare one: we are one of many possible ways. Understanding why our system did not form a super-Earth is today one of the open questions about our origin.'),
+    },
+    sources: [
+      { t: S('Rivera et al. 2005, Astrophysical Journal 634, 625 (un pianeta di circa 7,5 masse terrestri attorno a GJ 876)', 'Rivera et al. 2005, Astrophysical Journal 634, 625 (a ~7.5 Earth-mass planet orbiting GJ 876)') },
+      { t: S('Fulton et al. 2017, Astronomical Journal 154, 109 (il confine fra super-Terre e mini-Nettuni)', 'Fulton et al. 2017, Astronomical Journal 154, 109 (the boundary between super-Earths and mini-Neptunes)') },
+    ],
+  },
+
+  // -------------------------------------------------------------------------------------------------------- Gliese 687
+  's:78563': {
+    lead: S('Una nana rossa vicino al polo dell’eclittica, che dalla Sardegna non tramonta mai. Il suo primo pianeta, di massa simile a Nettuno, fu trovato da un telescopio robotico che osserva da solo ogni notte.',
+            'A red dwarf near the pole of the ecliptic, which from Sardinia never sets. Its first planet, of Neptune-like mass, was found by a robotic telescope that observes on its own every night.'),
+    subtitle: S('Nana rossa · tipo M3 V · con due pianeti di massa nettuniana', 'Red dwarf · type M3 V · with two Neptune-mass planets'),
+    facts: [
+      f(S('14,8 anni luce', '14.8 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3400 K', '≈ 3,400 K'), S('Temperatura superficiale', 'Surface temperature'), S('poco più di metà del Sole', 'a little over half the Sun')),
+      f(S('≈ 0,02 L☉', '≈ 0.02 L☉'), S('Luminosità', 'Luminosity'), S('due centesimi del Sole', 'two hundredths of the Sun')),
+      f(S('≈ 0,42 R☉', '≈ 0.42 R☉'), S('Raggio', 'Radius'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('≈ 0,4 M☉', '≈ 0.4 M☉'), S('Massa', 'Mass'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('9,2', '9.2'), S('Magnitudine apparente', 'Apparent magnitude'), S('basta un piccolo telescopio', 'a small telescope is enough')),
+    ],
+    origin: S('Gliese 687 è una nana rossa con circa due quinti della massa del Sole, vecchia e piuttosto tranquilla. Ha due pianeti noti, entrambi di massa simile a Nettuno: b, di almeno 17 masse terrestri, compie un giro in 38 giorni e riceve circa quattro quinti della luce che la Terra riceve dal Sole, cioè sta nella fascia temperata; c, di massa simile, impiega circa due anni ed è freddo.\n\nPianeti così hanno spessi involucri di gas e nessuna superficie solida, ma attorno a b potrebbero girare lune grandi abbastanza da trattenere un’atmosfera.',
+              'Gliese 687 is a red dwarf with about two-fifths of the Sun’s mass, old and fairly quiet. It has two known planets, both of Neptune-like mass: b, of at least 17 Earth masses, completes an orbit in 38 days and receives about four-fifths of the light Earth receives from the Sun, meaning it lies in the temperate zone; c, of similar mass, takes about two years and is cold.\n\nPlanets like these have thick gas envelopes and no solid surface, but around b there might orbit moons large enough to hold an atmosphere.'),
+    principle: S('Il pianeta b fu tra le prime scoperte dell’Automated Planet Finder, un telescopio di 2,4 metri all’osservatorio Lick, in California, progettato per lavorare senza nessuno in cupola. Ogni sera un programma decide quali stelle osservare secondo il meteo, la Luna e le priorità scientifiche, apre la cupola, punta, misura e richiude all’alba. Per cercare pianeti con la velocità radiale servono centinaia di misure nell’arco di anni: un astronomo robot, paziente e instancabile, è lo strumento ideale.',
+                 'Planet b was among the first discoveries of the Automated Planet Finder, a 2.4-metre telescope at Lick Observatory, in California, designed to work with no one in the dome. Every evening a program decides which stars to observe according to the weather, the Moon and scientific priorities, opens the dome, points, measures and closes again at dawn. Searching for planets by radial velocity requires hundreds of measurements over years: a robot astronomer, patient and tireless, is the ideal instrument.'),
+    rhythm: S('Il pianeta b compie un giro in 38 giorni, c in circa due anni. Gliese 687 sta nel Dragone, a 68 gradi nord, vicino al polo nord dell’eclittica: dalla Sardegna è circumpolare e si può osservare in ogni notte dell’anno, con un piccolo telescopio.',
+              'Planet b completes an orbit in 38 days, c in about two years. Gliese 687 lies in Draco, at 68 degrees north, near the north pole of the ecliptic: from Sardinia it is circumpolar and can be observed on any night of the year, with a small telescope.'),
+    numbers: [
+      { v: S('38 giorni', '38 days'), l: S('l’anno del pianeta b, nella fascia temperata', 'the year of planet b, in the temperate zone'), c: null },
+      { v: S('≈ 17', '≈ 17'), l: S('la massa minima di b, in masse terrestri: come Nettuno', 'b’s minimum mass, in Earth masses: like Neptune'), c: null },
+      { v: S('365', '365'), l: S('le notti all’anno in cui dalla Sardegna è sopra l’orizzonte', 'the nights a year on which it is above the horizon from Sardinia'), c: null },
+    ],
+    story: S('Il pianeta b fu annunciato nel 2014 da Jennifer Burt e colleghi, combinando misure di molti anni dello spettrografo HIRES del telescopio Keck con le nuove misure dell’Automated Planet Finder. Il pianeta c fu aggiunto nel 2020 da Fabo Feng e colleghi, rianalizzando insieme i dati di diversi strumenti. Con i suoi due pianeti di massa nettuniana, è uno dei sistemi di questo tipo più vicini al Sole.',
+             'Planet b was announced in 2014 by Jennifer Burt and colleagues, combining many years of measurements from the Keck telescope’s HIRES spectrograph with new measurements from the Automated Planet Finder. Planet c was added in 2020 by Fabo Feng and colleagues, reanalysing the data from several instruments together. With its two Neptune-mass planets, it is one of the nearest systems of this kind to the Sun.'),
+    etym: [
+      { word: 'Nettuno', lang: S('latino · Neptunus', 'Latin · Neptunus'), conf: 'discussa', gloss: S('Il dio romano delle acque, poi identificato con il greco Poseidone. L’origine del nome è incerta: alcuni lo collegano alla radice indoeuropea *nebh-, «umido, nuvola», la stessa di nebbia e nube; altri a un antico dio delle acque dolci. Il pianeta Nettuno, scoperto nel 1846, ha dato il nome alla categoria dei pianeti «nettuniani», da una decina a qualche decina di masse terrestri.', 'The Roman god of waters, later identified with the Greek Poseidon. The origin of the name is uncertain: some link it to the Indo-European root *nebh-, “damp, cloud”, the same as in nebula and Italian nebbia, fog; others to an ancient god of fresh water. The planet Neptune, discovered in 1846, gave its name to the category of “Neptunian” planets, from about ten to a few tens of Earth masses.') },
+    ],
+    thought: {
+      modern: S('Quando pensiamo a un mondo abitabile pensiamo a un pianeta. Ma nel sistema solare alcuni dei luoghi più promettenti per la vita sono lune: Europa ed Encelado, con oceani sotto il ghiaccio, o Titano, con laghi e piogge di metano. Un pianeta gigante nella fascia temperata, come Gliese 687 b, potrebbe avere lune con oceani in superficie. Le esolune sono ancora quasi impossibili da rilevare, ma potrebbero essere più numerose dei pianeti stessi.',
+              'When we think of a habitable world we think of a planet. But in the solar system some of the most promising places for life are moons: Europa and Enceladus, with oceans under the ice, or Titan, with lakes and rains of methane. A giant planet in the temperate zone, like Gliese 687 b, might have moons with surface oceans. Exomoons are still almost impossible to detect, but they might be more numerous than the planets themselves.'),
+    },
+    sources: [
+      { t: S('Burt et al. 2014, Astrophysical Journal 789, 114 (Gliese 687 b)', 'Burt et al. 2014, Astrophysical Journal 789, 114 (Gliese 687 b)') },
+      { t: S('Feng et al. 2020, Astrophysical Journal Supplement Series 250, 29 (nuovi pianeti fra cui Gliese 687 c)', 'Feng et al. 2020, Astrophysical Journal Supplement Series 250, 29 (new planets including Gliese 687 c)') },
+    ],
+  },
+
+  // -------------------------------------------------------------------------------------------------------- Gliese 674
+  's:77981': {
+    lead: S('Una nana rossa macchiata e irrequieta nell’Altare, con un pianeta grande quasi come Nettuno che le gira attorno in meno di cinque giorni. La sua scoperta fu una piccola lezione su come distinguere un pianeta dalle macchie di una stella.',
+            'A spotted, restless red dwarf in Ara, with a planet almost as large as Neptune orbiting it in less than five days. Its discovery was a small lesson in how to tell a planet from a star’s spots.'),
+    subtitle: S('Nana rossa · tipo M2.5 V · con un pianeta', 'Red dwarf · type M2.5 V · with one planet'),
+    facts: [
+      f(S('14,8 anni luce', '14.8 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3500 K', '≈ 3,500 K'), S('Temperatura superficiale', 'Surface temperature'), S('poco più di metà del Sole', 'a little over half the Sun')),
+      f(S('≈ 0,016 L☉', '≈ 0.016 L☉'), S('Luminosità', 'Luminosity'), S('meno di due centesimi del Sole', 'less than two hundredths of the Sun')),
+      f(S('≈ 0,35 M☉', '≈ 0.35 M☉'), S('Massa', 'Mass'), S('un terzo del Sole', 'a third of the Sun')),
+      f(S('≈ 35 giorni', '≈ 35 days'), S('Rotazione', 'Rotation'), S('il periodo delle sue macchie', 'the period of its spots')),
+      f(S('9,4', '9.4'), S('Magnitudine apparente', 'Apparent magnitude'), S('basta un piccolo telescopio', 'a small telescope is enough')),
+    ],
+    origin: S('Gliese 674 è una nana rossa con circa un terzo della massa del Sole, coperta di macchie e soggetta a brillamenti. Il suo pianeta, Gliese 674 b, ha una massa minima di circa 11 volte la Terra, come un piccolo Nettuno, e compie un giro in 4,7 giorni, a meno di quattro centesimi di unità astronomica dalla stella: è un mondo caldissimo.\n\nLe sue osservazioni ultraviolette, fatte con il telescopio spaziale Hubble, hanno mostrato quanta radiazione energetica ricevono i pianeti vicini a stelle così attive.',
+              'Gliese 674 is a red dwarf with about a third of the Sun’s mass, covered in spots and prone to flares. Its planet, Gliese 674 b, has a minimum mass of about 11 times Earth’s, like a small Neptune, and completes an orbit in 4.7 days, less than four hundredths of an astronomical unit from the star: it is a very hot world.\n\nUltraviolet observations of it, made with the Hubble Space Telescope, have shown how much energetic radiation planets close to such active stars receive.'),
+    principle: S('Una macchia scura che ruota con la stella può imitare il segnale di un pianeta: quando si trova sul lato che si avvicina, toglie luce spostata verso il blu, e lo spettro sembra muoversi; mezzo giro dopo l’effetto si rovescia. Nel 2007 il gruppo di Xavier Bonfils trovò in Gliese 674 due segnali: uno di 4,7 giorni e uno di circa 35. Confrontando le righe spettrali sensibili all’attività magnetica e la luminosità della stella, mostrarono che il secondo era la rotazione macchiata della stella, mentre il primo era un pianeta.',
+                 'A dark spot rotating with the star can mimic a planet’s signal: when it is on the approaching side, it removes blueshifted light, and the spectrum seems to move; half a rotation later the effect reverses. In 2007 Xavier Bonfils’s team found two signals in Gliese 674: one of 4.7 days and one of about 35. By comparing the spectral lines sensitive to magnetic activity and the star’s brightness, they showed that the second was the star’s spotted rotation, while the first was a planet.'),
+    rhythm: S('Il pianeta compie un giro in 4,7 giorni; la stella ruota su se stessa in circa 35. Gliese 674 sta nell’Altare, a 47 gradi sud: dalla Sardegna non sorge mai, o al massimo sfiora l’orizzonte.',
+              'The planet completes an orbit in 4.7 days; the star rotates in about 35. Gliese 674 lies in Ara, at 47 degrees south: from Sardinia it never rises, or at most grazes the horizon.'),
+    numbers: [
+      { v: S('4,7 giorni', '4.7 days'), l: S('l’anno del pianeta', 'the planet’s year'), c: null },
+      { v: S('≈ 11', '≈ 11'), l: S('la massa minima del pianeta, in masse terrestri', 'the planet’s minimum mass, in Earth masses'), c: null },
+      { v: S('≈ 35 giorni', '≈ 35 days'), l: S('il falso segnale prodotto dalle macchie della stella', 'the false signal produced by the star’s spots'), c: null },
+    ],
+    story: S('Il pianeta fu annunciato nel 2007 con lo spettrografo HARPS, all’osservatorio di La Silla, in Cile. Il titolo stesso dell’articolo lo presentava come un pianeta attorno a una nana rossa «macchiata»: era uno dei primi casi in cui un gruppo dimostrava esplicitamente di aver separato il segnale di un pianeta da quello dell’attività stellare nello stesso insieme di dati. Negli anni successivi questa verifica è diventata una tappa obbligata di ogni scoperta.',
+             'The planet was announced in 2007 with the HARPS spectrograph, at La Silla Observatory, in Chile. The paper’s very title presented it as a planet around a “spotted” red dwarf: it was one of the first cases in which a team explicitly showed it had separated a planet’s signal from that of stellar activity in the same dataset. In the following years this check became a mandatory step in every discovery.'),
+    etym: [
+      { word: 'Altare', lang: S('latino · altare e ara', 'Latin · altare and ara'), conf: 'probabile', gloss: S('La costellazione latina è Ara, l’altare su cui gli dèi giurarono alleanza prima della guerra contro i Titani. Ara viene probabilmente da una radice che significa «bruciare, essere secco», la stessa di ardere e arido: l’altare era il luogo del fuoco. Altare, invece, è legato ad altus: il luogo elevato.', 'The Latin constellation is Ara, the altar on which the gods swore alliance before the war against the Titans. Ara probably comes from a root meaning “to burn, to be dry”, the same as in ardent and arid: the altar was the place of fire. Italian altare, instead, is linked to altus: the high place.') },
+    ],
+    thought: {
+      modern: S('Ogni misura contiene il segnale cercato e un rumore che gli somiglia. Il lavoro più difficile, in astronomia come altrove, non è trovare un segnale, ma dimostrare che non è qualcos’altro. Le macchie di Gliese 674 imitavano un pianeta; altre volte, in altre stelle, i pianeti annunciati si sono rivelati macchie. Il dubbio metodico non è sfiducia: è il modo in cui una scoperta diventa affidabile.',
+              'Every measurement contains the signal sought and a noise that resembles it. The hardest work, in astronomy as elsewhere, is not finding a signal, but showing that it is not something else. Gliese 674’s spots imitated a planet; other times, around other stars, announced planets turned out to be spots. Methodical doubt is not distrust: it is how a discovery becomes reliable.'),
+    },
+    sources: [
+      { t: S('Bonfils et al. 2007, Astronomy & Astrophysics 474, 293 (un pianeta di 11 masse terrestri attorno alla nana rossa macchiata GJ 674)', 'Bonfils et al. 2007, Astronomy & Astrophysics 474, 293 (an 11 Earth-mass planet around the spotted M dwarf GJ 674)') },
+      { t: S('NASA Exoplanet Archive, il pianeta di GJ 674', 'NASA Exoplanet Archive, the planet of GJ 674'), url: 'https://exoplanetarchive.ipac.caltech.edu' },
+    ],
+  },
+
+  // -------------------------------------------------------------------------------------------------------- Gliese 832
+  's:96862': {
+    lead: S('Una nana rossa nella Gru con un pianeta che somiglia a Giove: gira lontano dalla sua stella, in circa dieci anni. Un secondo pianeta, annunciato come una super-Terra temperata, si è poi rivelato un’illusione prodotta dalla rotazione della stella.',
+            'A red dwarf in Grus with a planet resembling Jupiter: it orbits far from its star, in about ten years. A second planet, announced as a temperate super-Earth, later turned out to be an illusion produced by the star’s rotation.'),
+    subtitle: S('Nana rossa · tipo M1.5 V · con un analogo di Giove', 'Red dwarf · type M1.5 V · with a Jupiter analogue'),
+    facts: [
+      f(S('16,2 anni luce', '16.2 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3500 K', '≈ 3,500 K'), S('Temperatura superficiale', 'Surface temperature'), S('poco più di metà del Sole', 'a little over half the Sun')),
+      f(S('≈ 0,026 L☉', '≈ 0.026 L☉'), S('Luminosità', 'Luminosity'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('≈ 0,45 M☉', '≈ 0.45 M☉'), S('Massa', 'Mass'), S('poco meno di metà del Sole', 'a little under half the Sun')),
+      f(S('≈ 10 anni', '≈ 10 years'), S('Orbita del pianeta b', 'Orbit of planet b'), S('a circa 3,7 UA', 'at about 3.7 AU')),
+      f(S('8,7', '8.7'), S('Magnitudine apparente', 'Apparent magnitude'), S('basta un binocolo, dall’emisfero australe', 'binoculars are enough, from the southern hemisphere')),
+    ],
+    origin: S('Gliese 832 è una nana rossa con poco meno di metà della massa del Sole. Il suo pianeta, Gliese 832 b, ha una massa simile a quella di Giove e gira a circa 3,7 unità astronomiche dalla stella, in circa dieci anni: per una nana rossa così piccola, è un’orbita ampia e fredda, un vero analogo di Giove.\n\nI pianeti giganti lontani attorno alle nane rosse sono rari: la maggior parte di queste stelle ha soprattutto pianeti piccoli e vicini. Gliese 832 è uno dei pochi esempi vicini al Sole.',
+              'Gliese 832 is a red dwarf with a little under half the Sun’s mass. Its planet, Gliese 832 b, has a mass similar to Jupiter’s and orbits about 3.7 astronomical units from the star, in about ten years: for such a small red dwarf, it is a wide, cold orbit, a true Jupiter analogue.\n\nDistant giant planets around red dwarfs are rare: most of these stars have mainly small, close planets. Gliese 832 is one of the few examples near the Sun.'),
+    principle: S('Nel 2014 fu annunciato un secondo pianeta, Gliese 832 c, una super-Terra di circa cinque masse terrestri con un’orbita di 36 giorni, nella fascia temperata. Per qualche anno comparve nelle liste dei pianeti potenzialmente abitabili più vicini. Nel 2022 nuove misure, più numerose e con più strumenti, mostrarono che il segnale era vicino al periodo di rotazione della stella, poco più di un mese, e cambiava nel tempo come fanno le macchie, non come un pianeta. Quasi certamente, Gliese 832 c non esiste.',
+                 'In 2014 a second planet was announced, Gliese 832 c, a super-Earth of about five Earth masses with a 36-day orbit, in the temperate zone. For a few years it appeared in lists of the nearest potentially habitable planets. In 2022 new measurements, more numerous and with more instruments, showed that the signal was close to the star’s rotation period, a little over a month, and changed over time as spots do, not as a planet would. Almost certainly, Gliese 832 c does not exist.'),
+    rhythm: S('Il pianeta b compie un giro in circa dieci anni e mezzo. Gliese 832 sta nella Gru, a 49 gradi sud: dalla Sardegna non sorge mai.',
+              'Planet b completes an orbit in about ten and a half years. Gliese 832 lies in Grus, at 49 degrees south: from Sardinia it never rises.'),
+    numbers: [
+      { v: S('≈ 10 anni', '≈ 10 years'), l: S('l’anno del pianeta b, un gigante freddo', 'the year of planet b, a cold giant'), c: null },
+      { v: S('2008', '2008'), l: S('la scoperta di b con l’Anglo-Australian Telescope', 'the discovery of b with the Anglo-Australian Telescope'), c: null },
+      { v: S('2014 → 2022', '2014 → 2022'), l: S('il pianeta c annunciato, poi riconosciuto come attività della stella', 'planet c announced, then recognised as stellar activity'), c: null },
+    ],
+    story: S('Il pianeta b fu scoperto dal programma Anglo-Australian Planet Search, che per più di dieci anni misurò con pazienza la velocità di centinaia di stelle dal telescopio anglo-australiano, in Australia. Per trovare un pianeta con un’orbita di dieci anni bisogna osservare almeno dieci anni: le scoperte dei giganti lontani sono quasi sempre il frutto di programmi lunghissimi, spesso portati avanti da più generazioni di ricercatori.',
+             'Planet b was discovered by the Anglo-Australian Planet Search programme, which for more than ten years patiently measured the velocities of hundreds of stars from the Anglo-Australian Telescope, in Australia. To find a planet with a ten-year orbit one must observe for at least ten years: discoveries of distant giants are almost always the fruit of very long programmes, often carried forward by several generations of researchers.'),
+    etym: [
+      { word: 'Gru', lang: S('latino · grus', 'Latin · grus'), conf: 'certa', gloss: S('L’uccello migratore dal collo lungo. La costellazione fu introdotta alla fine del Cinquecento dai navigatori olandesi che mapparono il cielo australe. In italiano la stessa parola indica la macchina per sollevare i pesi, così chiamata perché il suo braccio ricorda il collo dell’uccello; lo stesso accade in inglese con crane e in francese con grue.', 'The long-necked migratory bird. The constellation was introduced at the end of the 16th century by the Dutch navigators who mapped the southern sky. In Italian the same word means the machine for lifting loads, so called because its arm recalls the bird’s neck; the same happens in English with crane and in French with grue.') },
+    ],
+    thought: {
+      modern: S('Per molto tempo si è detto che Giove fa da scudo alla Terra, deviando le comete che altrimenti la colpirebbero. Le simulazioni più recenti raccontano una storia più complicata: Giove ne devia alcune lontano, ma ne spinge altre verso l’interno. I pianeti giganti lontani plasmano l’architettura di un sistema intero, nel bene e nel male. Trovarne attorno ad altre stelle, come Gliese 832 b, serve a capire quanto il nostro sistema sia stato modellato dal suo gigante.',
+              'For a long time it was said that Jupiter shields Earth, deflecting comets that would otherwise strike it. More recent simulations tell a more complicated story: Jupiter deflects some away, but pushes others inwards. Distant giant planets shape the architecture of a whole system, for better and for worse. Finding them around other stars, like Gliese 832 b, helps us understand how much our system was shaped by its giant.'),
+    },
+    sources: [
+      { t: S('Bailey et al. 2009, Astrophysical Journal 690, 743 (un pianeta simile a Giove attorno a GJ 832)', 'Bailey et al. 2009, Astrophysical Journal 690, 743 (a Jupiter-like planet orbiting GJ 832)') },
+      { t: S('Gorrini et al. 2022, Astronomy & Astrophysics 664, A64 (GJ 832 c è attività stellare)', 'Gorrini et al. 2022, Astronomy & Astrophysics 664, A64 (GJ 832 c is stellar activity)') },
+    ],
+  },
+
+  // -------------------------------------------------------------------------------------------------------- Gliese 581
+  's:68325': {
+    lead: S('La nana rossa più famosa degli anni Duemila: attorno a lei si annunciarono, uno dopo l’altro, i primi pianeti «forse abitabili». Alcuni si sono rivelati illusioni. Verso uno di questi è stato inviato un messaggio, che arriverà intorno al 2030 a un pianeta che non esiste.',
+            'The most famous red dwarf of the 2000s: around it the first “perhaps habitable” planets were announced, one after another. Some turned out to be illusions. A message was sent towards one of these, which will arrive around 2030 at a planet that does not exist.'),
+    subtitle: S('Nana rossa · tipo M3 V · con tre pianeti', 'Red dwarf · type M3 V · with three planets'),
+    facts: [
+      f(S('20,5 anni luce', '20.5 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3500 K', '≈ 3,500 K'), S('Temperatura superficiale', 'Surface temperature'), S('poco più di metà del Sole', 'a little over half the Sun')),
+      f(S('≈ 0,012 L☉', '≈ 0.012 L☉'), S('Luminosità', 'Luminosity'), S('poco più di un centesimo del Sole', 'a little over a hundredth of the Sun')),
+      f(S('≈ 0,3 M☉', '≈ 0.3 M☉'), S('Massa', 'Mass'), S('rispetto al Sole', 'relative to the Sun')),
+      f(S('3', '3'), S('Pianeti confermati', 'Confirmed planets'), S('altri tre annunciati e ritirati', 'three more announced and withdrawn')),
+      f(S('10,6', '10.6'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un telescopio', 'a telescope is needed')),
+    ],
+    origin: S('Gliese 581 è una nana rossa con circa un terzo della massa del Sole, vecchia e tranquilla. Ha tre pianeti confermati, tutti vicini alla stella: e, di circa due masse terrestri e mezzo, in 3,1 giorni; b, di massa simile a Nettuno, in 5,4 giorni; c, di circa sette masse terrestri, in 12,9 giorni. Attorno al sistema c’è anche un disco di polveri fredde, come una fascia di Kuiper.\n\nAltri tre pianeti annunciati non hanno retto: d e g, presentati nella fascia temperata, sono stati riconosciuti nel 2014 come effetti dell’attività della stella, e f non è mai stato confermato.',
+              'Gliese 581 is a red dwarf with about a third of the Sun’s mass, old and quiet. It has three confirmed planets, all close to the star: e, of about two and a half Earth masses, in 3.1 days; b, of Neptune-like mass, in 5.4 days; c, of about seven Earth masses, in 12.9 days. Around the system there is also a disc of cold dust, like a Kuiper belt.\n\nThree more announced planets did not hold up: d and g, presented in the temperate zone, were recognised in 2014 as effects of the star’s activity, and f was never confirmed.'),
+    principle: S('Nel 2007 Gliese 581 c fu presentato come il primo pianeta forse abitabile: poi si capì che era troppo vicino e troppo caldo. L’attenzione passò a d, al bordo esterno della fascia temperata, e nel 2010 a g, annunciato proprio nel mezzo. Nel 2014 Paul Robertson e colleghi mostrarono che il segnale di d cadeva a metà del periodo di rotazione della stella e si indeboliva quando la stella era meno attiva; corretto l’effetto dell’attività, anche quello di g svaniva. Erano macchie, non mondi. La storia di Gliese 581 è diventata un esempio di scuola per tutti i cacciatori di pianeti.',
+                 'In 2007 Gliese 581 c was presented as the first perhaps habitable planet: then it was understood to be too close and too hot. Attention moved to d, at the outer edge of the temperate zone, and in 2010 to g, announced right in the middle. In 2014 Paul Robertson and colleagues showed that d’s signal fell at half the star’s rotation period and weakened when the star was less active; once the effect of activity was corrected, g’s signal vanished too. They were spots, not worlds. The story of Gliese 581 has become a textbook example for all planet hunters.'),
+    rhythm: S('I tre pianeti compiono un giro in 3,1, 5,4 e 12,9 giorni. La stella ruota in circa 130 giorni. Gliese 581 sta nella Bilancia, a 8 gradi sud: dalla Sardegna si osserva nelle sere di tarda primavera, con un telescopio.',
+              'The three planets complete an orbit in 3.1, 5.4 and 12.9 days. The star rotates in about 130 days. Gliese 581 lies in Libra, at 8 degrees south: from Sardinia it can be observed on late-spring evenings, with a telescope.'),
+    numbers: [
+      { v: S('2007', '2007'), l: S('Gliese 581 c, il primo pianeta presentato come forse abitabile', 'Gliese 581 c, the first planet presented as perhaps habitable'), c: null },
+      { v: S('3', '3'), l: S('i pianeti annunciati e poi ritirati: d, f e g', 'the planets announced and then withdrawn: d, f and g'), c: null },
+      { v: S('≈ 2029', '≈ 2029'), l: S('quando arriverà il messaggio radio inviato nel 2008', 'when the radio message sent in 2008 will arrive'), c: null },
+    ],
+    story: S('Nell’ottobre 2008 il messaggio «A Message From Earth», cinquecento testi, immagini e disegni scelti dagli utenti di un social network, fu trasmesso verso Gliese 581 dal radiotelescopio RT-70 di Eupatoria, in Crimea. L’anno dopo il progetto australiano «Hello from Earth» inviò verso Gliese 581 d più di venticinquemila messaggi scritti da persone di tutto il mondo. I segnali viaggiano ancora, e arriveranno fra il 2029 e il 2030: d nel frattempo è scomparso dai cataloghi, ma la stella e i suoi tre pianeti veri sono lì ad aspettarli.',
+             'In October 2008 the message “A Message From Earth”, five hundred texts, images and drawings chosen by the users of a social network, was transmitted towards Gliese 581 from the RT-70 radio telescope in Yevpatoria, Crimea. The following year the Australian project “Hello from Earth” sent towards Gliese 581 d more than twenty-five thousand messages written by people from all over the world. The signals are still travelling, and will arrive between 2029 and 2030: d has meanwhile disappeared from the catalogues, but the star and its three real planets are there waiting for them.'),
+    etym: [
+      { word: 'Bilancia', lang: S('latino · bilanx, bilancis', 'Latin · bilanx, bilancis'), conf: 'certa', gloss: S('Da bi-, «due», e lanx, «piatto»: lo strumento a due piatti. È l’unica costellazione dello zodiaco che rappresenta un oggetto e non un essere vivente. In epoca antica le sue stelle erano le chele dello Scorpione; i Romani ne fecero una bilancia, forse perché il Sole vi si trovava all’equinozio d’autunno, quando giorno e notte si equilibrano.', 'From bi-, “two”, and lanx, “plate”: the instrument with two pans. It is the only zodiac constellation representing an object and not a living being. In ancient times its stars were the claws of Scorpius; the Romans made them a balance, perhaps because the Sun was there at the autumn equinox, when day and night are in balance.') },
+    ],
+    thought: {
+      modern: S('Abbiamo inviato un messaggio a un mondo che poi abbiamo scoperto non esistere. Si può sorriderne, ma c’è qualcosa di profondo: il desiderio di parlare con qualcuno è arrivato prima della certezza che ci fosse qualcuno. Forse è sempre così, anche fra le persone. E il messaggio non andrà perduto: la stella esiste, i pianeti veri esistono, e la luce porterà comunque le nostre parole fino a loro.',
+              'We sent a message to a world we later discovered did not exist. One can smile at it, but there is something profound in it: the desire to speak to someone came before the certainty that someone was there. Perhaps it is always so, even between people. And the message will not be lost: the star exists, the real planets exist, and light will carry our words to them all the same.'),
+    },
+    sources: [
+      { t: S('Robertson et al. 2014, Science 345, 440 (l’attività stellare che imita pianeti nella fascia temperata di Gliese 581)', 'Robertson et al. 2014, Science 345, 440 (stellar activity masquerading as planets in the habitable zone of Gliese 581)') },
+      { t: S('Udry et al. 2007, Astronomy & Astrophysics 469, L43 (Gliese 581 c e d)', 'Udry et al. 2007, Astronomy & Astrophysics 469, L43 (Gliese 581 c and d)') },
+      { t: S('Lestrade et al. 2012, Astronomy & Astrophysics 548, A86 (il disco di polveri di Gliese 581)', 'Lestrade et al. 2012, Astronomy & Astrophysics 548, A86 (the debris disc of Gliese 581)') },
+    ],
+  },
+
+  // ------------------------------------------------------------------------------------------------------ Gliese 667 C
+  's:108923': {
+    lead: S('Una nana rossa che fa parte di un sistema triplo: nel suo cielo due soli arancioni brillano come due lune piene puntiformi. Ha almeno due pianeti, e uno di loro sta nella fascia temperata.',
+            'A red dwarf that belongs to a triple system: in its sky two orange suns shine like two pinpoint full moons. It has at least two planets, and one of them lies in the temperate zone.'),
+    subtitle: S('Nana rossa in un sistema triplo · tipo M1.5 V · con pianeti', 'Red dwarf in a triple system · type M1.5 V · with planets'),
+    facts: [
+      f(S('23,6 anni luce', '23.6 light-years'), S('Distanza', 'Distance'), S('rispetto al Sole', 'from the Sun')),
+      f(S('≈ 3400 K', '≈ 3,400 K'), S('Temperatura superficiale', 'Surface temperature'), S('poco più di metà del Sole', 'a little over half the Sun')),
+      f(S('≈ 0,014 L☉', '≈ 0.014 L☉'), S('Luminosità', 'Luminosity'), S('poco più di un centesimo del Sole', 'a little over a hundredth of the Sun')),
+      f(S('≈ 0,33 M☉', '≈ 0.33 M☉'), S('Massa', 'Mass'), S('un terzo del Sole', 'a third of the Sun')),
+      f(S('≈ 230 UA', '≈ 230 AU'), S('Distanza dalla coppia A–B', 'Distance from the A–B pair'), S('due nane arancioni', 'two orange dwarfs')),
+      f(S('10,6', '10.6'), S('Magnitudine apparente', 'Apparent magnitude'), S('serve un telescopio', 'a telescope is needed')),
+    ],
+    origin: S('Gliese 667 è un sistema di tre stelle: A e B, due nane arancioni che si girano attorno in circa 42 anni, e C, una nana rossa con un terzo della massa del Sole, che gira attorno alla coppia a circa 230 unità astronomiche. Tutte e tre sono povere di metalli rispetto al Sole.\n\nAttorno a C sono confermati almeno due pianeti: b, di circa sei masse terrestri, in 7,2 giorni, e c, di almeno quattro masse terrestri, in 28 giorni, che riceve poco meno luce della Terra e sta nella fascia temperata. Altri tre segnali, e, f e g, restano incerti.',
+              'Gliese 667 is a system of three stars: A and B, two orange dwarfs circling each other in about 42 years, and C, a red dwarf with a third of the Sun’s mass, orbiting the pair at about 230 astronomical units. All three are metal-poor compared with the Sun.\n\nAround C at least two planets are confirmed: b, of about six Earth masses, in 7.2 days, and c, of at least four Earth masses, in 28 days, which receives a little less light than Earth and lies in the temperate zone. Three more signals, e, f and g, remain uncertain.'),
+    principle: S('Nel 2013 un gruppo guidato da Guillem Anglada-Escudé propose che attorno a Gliese 667 C girassero fino a sette pianeti, tre dei quali nella fascia temperata: sarebbe stato il sistema più affollato di mondi potenzialmente abitabili. Altri gruppi, rianalizzando gli stessi dati con metodi diversi, conclusero che solo due o tre segnali erano solidi e che gli altri potevano essere prodotti dall’attività della stella o dal modo di trattare il rumore. È un dibattito ancora aperto: gli stessi numeri, letti con ipotesi diverse, raccontano storie diverse.',
+                 'In 2013 a team led by Guillem Anglada-Escudé proposed that up to seven planets orbited Gliese 667 C, three of them in the temperate zone: it would have been the system most crowded with potentially habitable worlds. Other teams, reanalysing the same data with different methods, concluded that only two or three signals were solid and that the others might be produced by the star’s activity or by the way the noise was treated. The debate is still open: the same numbers, read with different assumptions, tell different stories.'),
+    rhythm: S('I pianeti confermati compiono un giro in 7,2 e 28 giorni; A e B si girano attorno in circa 42 anni; C impiega alcune migliaia di anni a girare attorno alla coppia. Il sistema sta nello Scorpione, a 35 gradi sud: dalla Sardegna è basso sull’orizzonte nelle sere d’estate, e A e B insieme, di magnitudine 5,9, sono al limite della visibilità a occhio nudo.',
+              'The confirmed planets complete an orbit in 7.2 and 28 days; A and B circle each other in about 42 years; C takes a few thousand years to orbit the pair. The system lies in Scorpius, at 35 degrees south: from Sardinia it is low on the horizon on summer evenings, and A and B together, at magnitude 5.9, are at the limit of naked-eye visibility.'),
+    numbers: [
+      { v: S('3', '3'), l: S('le stelle del sistema: due arancioni e una rossa', 'the stars in the system: two orange and one red'), c: null },
+      { v: S('28 giorni', '28 days'), l: S('l’anno del pianeta c, nella fascia temperata', 'the year of planet c, in the temperate zone'), c: null },
+      { v: S('7 → 2', '7 → 2'), l: S('i pianeti proposti nel 2013 e quelli oggi considerati certi', 'the planets proposed in 2013 and those considered certain today'), c: null },
+    ],
+    story: S('Il primo pianeta, b, emerse dalle misure di HARPS, lo spettrografo di La Silla, alla fine degli anni Duemila. Nel 2012 arrivò c, presentato come una delle super-Terre temperate più promettenti. Dal pianeta c, i due soli arancioni A e B sarebbero due punti di luce brillanti più o meno quanto la Luna piena, sempre vicini fra loro nel cielo: quando si trovano dalla parte opposta al sole rosso, illuminerebbero la notte come una luna doppia. E ogni tanto tutti e tre i soli sarebbero sopra l’orizzonte insieme.',
+             'The first planet, b, emerged from the measurements of HARPS, the La Silla spectrograph, at the end of the 2000s. In 2012 came c, presented as one of the most promising temperate super-Earths. From planet c, the two orange suns A and B would be two points of light roughly as bright as the full Moon, always close together in the sky: when they are on the side opposite the red sun, they would light the night like a double moon. And now and then all three suns would be above the horizon together.'),
+    etym: [
+      { word: 'sistema', lang: S('greco · σύστημα (sýstēma)', 'Greek · σύστημα (sýstēma)'), conf: 'certa', gloss: S('«Ciò che sta insieme», da συνίστημι, «mettere insieme, comporre». In greco indicava un corpo d’armata, un collegio, una composizione musicale: in musica, il σύστημα era una successione ordinata di suoni, una scala. Un sistema stellare è un insieme di corpi che stanno insieme perché si attraggono.', '“That which stands together”, from συνίστημι, “to put together, to compose”. In Greek it meant an army corps, a college, a musical composition: in music, the σύστημα was an ordered succession of sounds, a scale. A star system is a group of bodies that stand together because they attract each other.') },
+    ],
+    thought: {
+      modern: S('Su un pianeta con tre soli la notte vera sarebbe rara: per circa metà di ogni anno, quando il sole rosso tramonta, i due soli arancioni lontani continuano a illuminare il cielo. I ritmi del giorno, delle stagioni, del sonno, che per noi sembrano naturali, sono il prodotto di un solo Sole e di una sola Luna. Ogni forma di vita nata altrove avrebbe un calendario diverso, e forse un’idea diversa di che cosa sia il buio.',
+              'On a planet with three suns true night would be rare: for about half of every year, when the red sun sets, the two distant orange suns go on lighting the sky. The rhythms of day, seasons and sleep, which seem natural to us, are the product of a single Sun and a single Moon. Any form of life born elsewhere would have a different calendar, and perhaps a different idea of what darkness is.'),
+    },
+    sources: [
+      { t: S('Anglada-Escudé et al. 2013, Astronomy & Astrophysics 556, A126 (fino a sette pianeti attorno a GJ 667 C)', 'Anglada-Escudé et al. 2013, Astronomy & Astrophysics 556, A126 (up to seven planets around GJ 667 C)') },
+      { t: S('Feroz e Hobson 2014, Monthly Notices of the Royal Astronomical Society 437, 3540 (un’analisi bayesiana che conferma solo due pianeti)', 'Feroz and Hobson 2014, Monthly Notices of the Royal Astronomical Society 437, 3540 (a Bayesian analysis confirming only two planets)') },
+      { t: S('NASA Exoplanet Archive, i pianeti di GJ 667 C', 'NASA Exoplanet Archive, the planets of GJ 667 C'), url: 'https://exoplanetarchive.ipac.caltech.edu' },
+    ],
+  },
+  'exo:GJ 876': 's:102861',
+  'exo:GJ 687': 's:78563',
+  'exo:GJ 674': 's:77981',
+  'exo:GJ 832': 's:96862',
+  'exo:GJ 581': 's:68325',
+  'exo:GJ 667 C': 's:108923',
 };
