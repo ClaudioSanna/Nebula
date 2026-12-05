@@ -13,6 +13,13 @@ const GREEK_LAT = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsi
 const GREEK_NAME = { alp: 'alpha', bet: 'beta', gam: 'gamma', del: 'delta', eps: 'epsilon', zet: 'zeta', eta: 'eta', the: 'theta', iot: 'iota', kap: 'kappa', lam: 'lambda', mu: 'mu', nu: 'nu', xi: 'xi', omi: 'omicron', pi: 'pi', rho: 'rho', sig: 'sigma', tau: 'tau', ups: 'upsilon', phi: 'phi', chi: 'chi', psi: 'psi', ome: 'omega' };
 
 // nomi italiani delle stelle più note
+// nomi dei sistemi che esistono solo nell'archivio degli esopianeti
+const EXO_HOST_NAME = {
+  "Teegarden's Star": { it: 'Stella di Teegarden', en: 'Teegarden\u2019s Star' },
+  'YZ Cet': { it: 'YZ Ceti', en: 'YZ Ceti' },
+  'Luhman 16 A': { it: 'Luhman 16', en: 'Luhman 16' },
+};
+const EN_STAR = { Ran: 'Ran (Epsilon Eridani)', Keid: 'Keid (40 Eridani A)' };
 const IT_STAR = {
   Sirius: 'Sirio', Polaris: 'Polare', Arcturus: 'Arturo', Procyon: 'Procione', Regulus: 'Regolo', Canopus: 'Canopo', Pollux: 'Polluce', Castor: 'Castore',
   'Rigil Kentaurus': 'Alfa Centauri A (Rigil Kentaurus)', Toliman: 'Alfa Centauri B (Toliman)', "Barnard's Star": 'Stella di Barnard', "Van Maanen's Star": 'Stella di van Maanen',
@@ -94,7 +101,6 @@ export class Catalog {
     else if (r.gl) designation = r.gl;
     else designation = `HYG ${i}`;
     let nameIt = r.proper ? (IT_STAR[r.proper] || r.proper) : designation;
-    const EN_STAR = { Ran: 'Ran (Epsilon Eridani)', Keid: 'Keid (40 Eridani A)' };
     let nameEn = r.proper ? (EN_STAR[r.proper] || r.proper) : designation;
     const keys = [norm(r.proper), norm(nameIt), norm(designation)];
     if (g && r.con) {
@@ -118,11 +124,15 @@ export class Catalog {
 
   _addExoHost(h) {
     const id = 'exo:' + h.name;
-    const keys = [norm(h.name), 'exo ' + norm(h.name)];
+    // nomi da mostrare: l'archivio usa sigle inglesi e l'apostrofo dritto
+    const tp = (x) => x.replace(/'/g, '\u2019');
+    const nm = EXO_HOST_NAME[h.name] || { it: tp(h.name), en: tp(h.name) };
+    const keys = [norm(h.name), 'exo ' + norm(h.name), norm(nm.it), norm(nm.en)];
     const np = h.planets.length;
-    this._push({ id, kind: 'system', name: { it: h.name, en: h.name }, keys, imp: 6, sub: { it: `Sistema con ${np} ${np === 1 ? 'pianeta' : 'pianeti'}`, en: `System with ${np} planet${np === 1 ? '' : 's'}` }, host: h });
+    this._push({ id, kind: 'system', name: nm, keys, imp: 6, sub: { it: `Sistema con ${np} ${np === 1 ? 'pianeta' : 'pianeti'}`, en: `System with ${np} planet${np === 1 ? '' : 's'}` }, host: h });
     for (const p of h.planets) {
-      this._push({ id: 'exop:' + p.pl_name, kind: 'exoplanet', name: { it: p.pl_name, en: p.pl_name }, keys: [norm(p.pl_name)], imp: 7, sub: { it: `Esopianeta · ${h.name}`, en: `Exoplanet · ${h.name}` }, host: h, planet: p });
+      const pn = tp(p.pl_name);
+      this._push({ id: 'exop:' + p.pl_name, kind: 'exoplanet', name: { it: pn, en: pn }, keys: [norm(p.pl_name)], imp: 7, sub: { it: `Esopianeta · ${nm.it}`, en: `Exoplanet · ${nm.en}` }, host: h, planet: p });
     }
   }
 
