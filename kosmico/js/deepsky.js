@@ -14,7 +14,7 @@ export const DEEPSKY = [
   { id: 'darkhalo', kind: 'structure', name: N('Alone di materia oscura', 'Dark Matter Halo'), gal: [0, 0], dPc: 8180, sizeLy: 1500000, style: 'none', color: [0.5, 0.4, 0.8], imp: 4, aliases: ['Materia oscura', 'Dark matter'] },
   { id: 'arm-orion', kind: 'structure', name: N('Braccio di Orione', 'Orion Arm'), gal: [75, 0], dPc: 900, style: 'none', color: [0.8, 0.9, 1.0], imp: 3, aliases: ['Orion Spur', 'Braccio locale', 'Sperone di Orione'] },
   { id: 'arm-sagittarius', kind: 'structure', name: N('Braccio del Sagittario–Carena', 'Sagittarius–Carina Arm'), gal: [0, 0], dPc: 1580, style: 'none', color: [0.8, 0.9, 1.0], imp: 4, aliases: ['Braccio del Sagittario', 'Carina-Sagittarius'] },
-  { id: 'arm-perseus', kind: 'structure', name: N('Braccio di Perseo', 'Perseus Arm'), gal: [180, 0], dPc: 1320, style: 'none', color: [0.8, 0.9, 1.0], imp: 4 },
+  { id: 'arm-perseus', kind: 'structure', name: N('Braccio di Perseo', 'Perseus Arm'), gal: [180, 0], dPc: 1950, style: 'none', color: [0.8, 0.9, 1.0], imp: 4 },
   { id: 'arm-scutum', kind: 'structure', name: N('Braccio dello Scudo–Centauro', 'Scutum–Centaurus Arm'), gal: [0, 0], dPc: 3580, style: 'none', color: [0.8, 0.9, 1.0], imp: 4, aliases: ['Scutum-Centaurus'] },
   { id: 'arm-outer', kind: 'structure', name: N('Braccio Esterno', 'Outer Arm'), gal: [180, 0], dPc: 5520, style: 'none', color: [0.8, 0.9, 1.0], imp: 5, aliases: ['Outer Arm', 'Norma-Outer'] },
   { id: 'localbubble', kind: 'structure', name: N('Bolla Locale', 'Local Bubble'), gal: [0, 0], dPc: 0, sizeLy: 1000, style: 'none', color: [0.7, 0.8, 1.0], imp: 3, aliases: ['Local Bubble'] },
