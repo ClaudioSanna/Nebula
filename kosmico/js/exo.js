@@ -24,6 +24,12 @@ export const EXO_PL_NAME = {
   'PSR B1257+12 b': { it: 'PSR B1257+12 b (Draugr)', en: 'PSR B1257+12 b (Draugr)' },
   'PSR B1257+12 c': { it: 'PSR B1257+12 c (Poltergeist)', en: 'PSR B1257+12 c (Poltergeist)' },
   'PSR B1257+12 d': { it: 'PSR B1257+12 d (Phobetor)', en: 'PSR B1257+12 d (Phobetor)' },
+  '55 Cnc b': { it: '55 Cancri b (Galileo)', en: '55 Cancri b (Galileo)' },
+  '55 Cnc c': { it: '55 Cancri c (Brahe)', en: '55 Cancri c (Brahe)' },
+  '55 Cnc d': { it: '55 Cancri d (Lipperhey)', en: '55 Cancri d (Lipperhey)' },
+  '55 Cnc e': { it: '55 Cancri e (Janssen)', en: '55 Cancri e (Janssen)' },
+  '55 Cnc f': { it: '55 Cancri f (Harriot)', en: '55 Cancri f (Harriot)' },
+  'eps Eri b': { it: 'Epsilon Eridani b (Ægir)', en: 'Epsilon Eridani b (Ægir)' },
 };
 const tp = (x) => String(x).replace(/'/g, '\u2019');
 // nome da mostrare per un sistema e per un pianeta dell'archivio
