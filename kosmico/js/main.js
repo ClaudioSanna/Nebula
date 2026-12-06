@@ -13,7 +13,7 @@ import { Place } from './place.js';
 import { buildSolarSpecs } from './solarspecs.js';
 import { Catalog } from './catalog.js';
 import { UI } from './ui.js';
-import { Intro, STORE_SEEN } from './intro.js';
+import { Intro, STORE_SEEN, SITE } from './intro.js';
 import { Tours } from './tours.js';
 import { Sound } from './sound.js';
 import { Studio } from './studio.js';
@@ -84,7 +84,16 @@ export class Kosmico {
     this.catalog = new Catalog(this);
     this.catalog.build(exo);
     for (const e of this.catalog.list) if (e.deep) this.catalog.ensure(e.id);
+    // Monte d'Accoddi: il luogo da cui parte l'apertura, sulla superficie della Terra
+    this.addPlace(new Place('accoddi', { kind: 'place', name: { it: 'Monte d’Accoddi', en: 'Monte d’Accoddi' }, importance: 2, drad: 3, card: 'accoddi', getPos: (k) => {
+      const e = k.world.get('earth'), la = SITE.lat * DEG, lo = SITE.lon * DEG, M = e.rotM;
+      const v = [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
+      const n = [M[0][0] * v[0] + M[0][1] * v[1] + M[0][2] * v[2], M[1][0] * v[0] + M[1][1] * v[1] + M[1][2] * v[2], M[2][0] * v[0] + M[2][1] * v[1] + M[2][2] * v[2]];
+      return vadd(e.dpos, vscale(n, e.drad));
+    } }));
     this.updatePlaces();
+    this.catalog._push({ id: 'accoddi', kind: 'place', name: { it: 'Monte d’Accoddi', en: 'Monte d’Accoddi' }, keys: ['monte d accoddi', 'accoddi', 'altare di monte d accoddi', 'sassari', 'altare preistorico'], imp: 2, sub: { it: 'Sito archeologico · Sassari', en: 'Archaeological site · Sassari' } });
+    this.catalog.list.sort((a, b) => a.imp - b.imp);
     this.progress(0.8);
     this.sunSide('earth', 6e5);     // inquadratura di ripiego, se non c'è né apertura né stato salvato
     this.sound = new Sound(this);
@@ -104,6 +113,8 @@ export class Kosmico {
       else this.restoreState();
     }
     this._bindLifecycle();
+    // uso senza rete: si attiva solo su indirizzi pubblici (https), o con ?sw in locale
+    if ('serviceWorker' in navigator && !q.has('nosw') && (location.protocol === 'https:' || q.has('sw')) && (!/^(localhost|127\.)/.test(location.hostname) || q.has('sw'))) navigator.serviceWorker.register('./sw.js').catch(() => {});
     this.ready = true;
     this.progress(1);
     this.emit('ready');
