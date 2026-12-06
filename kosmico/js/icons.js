@@ -33,4 +33,4 @@ export const ICONS = {
 };
 export const icon = (k) => ICONS[k] || '';
 // logo provvisorio: una K dentro un cerchio (finché non arrivano i file di Affinity)
-export const LOGO_SVG = `<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Kosmico"><circle cx="24" cy="24" r="20.5"/><path d="M17.5 13.5v21M17.5 25l12.5-11.5M21.8 22 31 34.5"/></svg>`;
+export const LOGO_SVG = `<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Kosmico"><circle cx="24" cy="24" r="20.5"/><path fill="currentColor" stroke="none" d="M16.34 8.71L16.34 39.29A17.1 17.1 0 0 0 21.45 40.91L21.45 28.42L35.58 36.58A17.1 17.1 0 0 0 38.81 32.55L24 24L38.81 15.45A17.1 17.1 0 0 0 35.58 11.42L21.45 19.58L21.45 7.09A17.1 17.1 0 0 0 16.34 8.71Z"/></svg>`;
