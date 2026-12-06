@@ -55,6 +55,7 @@ export class Renderer {
     this.composer.addPass(this.bloom);
     this.composer.addPass(this.out);
     this.quality = 'equilibrata';
+    this.forceSize = null;                  // dimensione esatta in pixel imposta (foto e video dello Studio): { w, h }
     this.autoScale = 1;                     // riduzione automatica della risoluzione se i fotogrammi calano
     this.pix = 1; this.cssW = 1; this.cssH = 1;
     const ctx = gl.getContext();
@@ -86,6 +87,15 @@ export class Renderer {
     const w = Math.max(1, Math.round(c.clientWidth || window.innerWidth));
     const h = Math.max(1, Math.round(c.clientHeight || window.innerHeight));
     const dpr = window.devicePixelRatio || 1;
+    if (this.forceSize) {
+      const { w: fw, h: fh } = this.forceSize, k = fw / w, key = fw + 'x' + fh + '@' + w;
+      if (!force && this._fkey === key) return false;
+      this._fkey = key; this.cssW = fw / k; this.cssH = fh / k; this.pix = k;
+      this.gl.setPixelRatio(1); this.gl.setSize(fw, fh, false);
+      this.composer.setPixelRatio(1); this.composer.setSize(fw, fh);
+      return true;
+    }
+    this._fkey = null;
     const pix = clamp(Math.min(dpr, this.q.pixelCap) * this.autoScale, 0.5, 4);
     if (!force && w === this.cssW && h === this.cssH && Math.abs(pix - this.pix) < 1e-3) return false;
     this.cssW = w; this.cssH = h; this.pix = pix;

@@ -85,6 +85,7 @@ export class UI {
     $('#btn-settings').onclick = () => this.openSettings();
     $('#btn-brand').onclick = () => this.openSettings('credits');
     $('#btn-tours').onclick = () => app.tours.openList();
+    $('#btn-studio').onclick = () => app.studio.start();
     $('#btn-tavola').onclick = () => { this.nav.tavola = !this.nav.tavola; this.updateFabs(); };
     $('#btn-scale').onclick = () => { this.s.scaleTrue = !this.s.scaleTrue; app.mixTarget = this.s.scaleTrue ? 1 : 0; this._save(); this.updateFabs(); this._buildSettings(); };
     $('#chip-go').onclick = () => { if (this.sel) this.go(this.sel); };
