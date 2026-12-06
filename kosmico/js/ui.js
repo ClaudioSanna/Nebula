@@ -7,7 +7,12 @@ import { QUALITY, QUALITY_ORDER } from './render.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const STORE = 'kosmico.settings';
-const SPEEDS = [1, 60, 3600, 86400, 604800, 2629800, 31557600, 315576000, 3155760000];
+const SPEEDS = [1, 60, 3600, 86400, 604800, 2629800, 31557600, 315576000, 3155760000, 31557600000, 31557600000000, 315576000000000];
+// salti nel tempo: [anno, italiano, inglese]. Le posizioni dei pianeti lontano dal presente sono un modello, non una previsione.
+const DEEP = [[-2699, '2700 a.C. · Thuban, vicina al polo nord celeste', '2700 BCE · Thuban near the north celestial pole'], [1054.5, '1054 · esplode la supernova del Granchio', '1054 · the Crab supernova explodes'],
+  [1572.85, '1572 · la supernova di Tycho', '1572 · Tycho’s supernova'], [1604.78, '1604 · la supernova di Keplero', '1604 · Kepler’s supernova'], [1969.55, '1969 · Apollo 11 sulla Luna', '1969 · Apollo 11 on the Moon'],
+  [2061.57, '2061 · ritorno della cometa di Halley', '2061 · Halley’s comet returns'], [13727, '13 727 · Vega, stella polare', '13,727 · Vega, the pole star'],
+  [1002000, '+1 milione di anni', '+1 million years'], [100002000, '+100 milioni di anni', '+100 million years'], [230002000, '+230 milioni di anni · un giro del Sole nella galassia', '+230 million years · one turn of the Sun around the galaxy'], [1000002000, '+1 miliardo di anni', '+1 billion years']];
 const LN10 = Math.LN10;
 
 export class UI {
@@ -105,7 +110,7 @@ export class UI {
   _speedPop() {
     const pop = $('#t-pop');
     if (!pop.hidden) { pop.hidden = true; return; }
-    pop.innerHTML = '';
+    pop.innerHTML = ''; pop.style.gridTemplateColumns = '';
     const cur = Math.abs(this.app.speed), sgn = this.app.speed < 0 ? -1 : 1;
     for (const sp of SPEEDS) {
       const b = el('button', { class: Math.abs(cur - sp) < 1e-6 ? 'on' : '' }, (sgn < 0 ? '− ' : '') + t('s_' + sp));
@@ -114,7 +119,14 @@ export class UI {
     }
     const full = el('div', { class: 'full' });
     const rev = el('button', {}, sgn < 0 ? '▶ ' + t('play') : '◀ −'); rev.onclick = () => { this.app.speed = -this.app.speed; this.updateTime(true); this.closePops(); };
-    full.append(rev); pop.append(full);
+    const deep = el('button', {}, t('deepTime')); deep.onclick = (e) => { e.stopPropagation(); this._deepPop(); };
+    full.append(rev, deep); pop.append(full);
+    pop.hidden = false;
+  }
+  _deepPop() {
+    const pop = $('#t-pop'), L = getLang(); pop.innerHTML = ''; pop.style.gridTemplateColumns = '1fr';
+    for (const [yr, it, en] of DEEP) { const b = el('button', {}, L === 'it' ? it : en); b.onclick = () => { this.app.jd = J2000 + (yr - 2000) * 365.25; this.updateTime(true); this.closePops(); }; pop.append(b); }
+    pop.append(el('p', { class: 'set-note' }, L === 'it' ? 'Lontano dal presente le posizioni sono un modello, non una previsione.' : 'Far from the present the positions are a model, not a forecast.'));
     pop.hidden = false;
   }
   updateFabs() {

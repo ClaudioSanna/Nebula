@@ -286,3 +286,4 @@ body.map-on #labels { visibility: hidden; }
 body.studio-on #labels { display: none; } body.studio-on #app { background: #000; }
 #studio .seg button { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
 #studio .st-l { width: 64px; } #studio .set-h { margin-bottom: 0; } #studio .set-h h2 { font-size: 1.2rem; }
+.pop .set-note { grid-column: 1 / -1; margin: 4px 4px 0; max-width: 300px; } .pop { max-height: 60vh; overflow-y: auto; }
