@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1330" width="2000" height="1330" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<rect width="2000" height="1330" fill="#ffffff"/>
+<defs><clipPath id="zona"><rect x="0" y="150" width="2000" height="790"/></clipPath></defs>
+<text x="80" y="82" font-size="46" font-weight="700" fill="#111">Squalo · costruzione aurea</text>
+<text x="80" y="122" font-size="23" fill="#444">Ogni curva è un arco di cerchio. Ogni raggio è R(n) = 1000 ÷ φⁿ, con φ = 1,618034</text>
+<g clip-path="url(#zona)">
+<g fill="none" stroke-width="1.3" opacity="0.42">
+<circle cx="1284.6" cy="1895.6" r="1500.0" stroke="#1f4fd8"/>
+<circle cx="1028.1" cy="1383.2" r="927.1" stroke="#e03e36"/>
+<circle cx="1330.6" cy="1324.5" r="927.1" stroke="#e03e36"/>
+<circle cx="1430.1" cy="760.2" r="354.1" stroke="#f2a100"/>
+<circle cx="871.2" cy="1550.1" r="927.1" stroke="#e03e36"/>
+<circle cx="1509.6" cy="1460.6" r="927.1" stroke="#e03e36"/>
+<circle cx="1284.6" cy="1895.6" r="1531.9" stroke="#7a7f88"/>
+<circle cx="562.7" cy="1132.1" r="927.1" stroke="#e03e36"/>
+<circle cx="442.1" cy="393.9" r="218.8" stroke="#8e44ad"/>
+<circle cx="751.0" cy="563.8" r="218.8" stroke="#8e44ad"/>
+<circle cx="2015.3" cy="1628.5" r="1500.0" stroke="#1f4fd8"/>
+<circle cx="1064.5" cy="613.1" r="135.3" stroke="#00a3b4"/>
+<circle cx="1115.7" cy="605.9" r="135.3" stroke="#00a3b4"/>
+<circle cx="1147.3" cy="601.5" r="135.3" stroke="#00a3b4"/>
+<circle cx="1198.5" cy="594.3" r="135.3" stroke="#00a3b4"/>
+<circle cx="1230.1" cy="589.9" r="135.3" stroke="#00a3b4"/>
+<circle cx="1281.2" cy="582.7" r="135.3" stroke="#00a3b4"/>
+<circle cx="1312.8" cy="578.2" r="135.3" stroke="#00a3b4"/>
+<circle cx="1509.6" cy="1460.6" r="875.4" stroke="#7a7f88"/>
+<circle cx="1368.1" cy="676.5" r="218.8" stroke="#8e44ad"/>
+<circle cx="1495.1" cy="285.6" r="218.8" stroke="#8e44ad"/>
+<circle cx="1242.7" cy="449.0" r="354.1" stroke="#f2a100"/>
+<circle cx="892.3" cy="-725.3" r="1500.0" stroke="#1f4fd8"/>
+<circle cx="1598.8" cy="499.0" r="135.3" stroke="#00a3b4"/>
+<circle cx="1495.1" cy="284.9" r="354.1" stroke="#f2a100"/>
+</g>
+<g stroke="#222" stroke-width="1.2" stroke-dasharray="7 6" opacity="0.55" fill="none">
+<line x1="1284.6" y1="1895.6" x2="613.0" y2="554.3"/>
+<line x1="1284.6" y1="1895.6" x2="1404.9" y2="400.4"/>
+<line x1="1330.6" y1="1324.5" x2="1491.5" y2="411.5"/>
+</g>
+<path d="M1097.82 375.06A927.05 927.05 0 0 0 552.61 205.05A218.85 218.85 0 0 1 626.1 512.38A1531.93 1531.93 0 0 1 1097.82 375.06Z" fill="#111" fill-opacity="0.20" fill-rule="evenodd" stroke="none"/>
+<path d="M1166.95 655.02A875.39 875.39 0 0 1 1194.57 643.82A135.25 135.25 0 0 1 1178.59 594.62A927.05 927.05 0 0 1 1720.63 557.84A354.1 354.1 0 0 0 1481.62 409.79A927.05 927.05 0 0 0 1384.51 398.88A1500 1500 0 0 0 596.42 562.82A927.05 927.05 0 0 0 279.36 836.57A927.05 927.05 0 0 1 901.7 623.54A1500 1500 0 0 0 777.61 781.05A218.85 218.85 0 0 0 942.07 670.59A135.25 135.25 0 0 1 1071.61 478.05A135.25 135.25 0 0 0 1042.91 719.95A875.39 875.39 0 0 1 1063.29 707.5A135.25 135.25 0 0 1 1154.39 466.42A135.25 135.25 0 0 0 1099.92 686.96A875.39 875.39 0 0 1 1124.51 674.42A135.25 135.25 0 0 1 1237.17 454.79A135.25 135.25 0 0 0 1166.95 655.02ZM1503.19 504.31A218.85 218.85 0 0 1 1360.04 457.8A218.85 218.85 0 0 1 1503.19 504.31Z" fill="#111" fill-opacity="0.20" fill-rule="evenodd" stroke="none"/>
+<path d="M1079.11 763.05A354.1 354.1 0 0 0 1551.61 622.05A1500 1500 0 0 1 1079.11 763.05Z" fill="#111" fill-opacity="0.20" fill-rule="evenodd" stroke="none"/>
+<path d="M1720.63 557.84A354.1 354.1 0 0 1 1569.61 631.05A135.25 135.25 0 0 0 1720.63 557.84Z" fill="#111" fill-opacity="0.20" fill-rule="evenodd" stroke="none"/>
+<path d="M1097.82 375.06A927.05 927.05 0 0 0 552.61 205.05" fill="none" stroke="#e03e36" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M552.61 205.05A218.85 218.85 0 0 1 626.10 512.38" fill="none" stroke="#8e44ad" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M626.10 512.38A1531.93 1531.93 0 0 1 1097.82 375.06" fill="none" stroke="#7a7f88" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1166.95 655.02A875.39 875.39 0 0 1 1194.57 643.82" fill="none" stroke="#7a7f88" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1194.57 643.82A135.25 135.25 0 0 1 1178.59 594.62" fill="none" stroke="#00a3b4" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1178.59 594.62A927.05 927.05 0 0 1 1720.63 557.84" fill="none" stroke="#e03e36" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1720.63 557.84A354.10 354.10 0 0 0 1481.62 409.79" fill="none" stroke="#f2a100" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1481.62 409.79A927.05 927.05 0 0 0 1384.51 398.88" fill="none" stroke="#e03e36" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1384.51 398.88A1500.00 1500.00 0 0 0 596.42 562.82" fill="none" stroke="#1f4fd8" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M596.42 562.82A927.05 927.05 0 0 0 279.36 836.57" fill="none" stroke="#e03e36" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M279.36 836.57A927.05 927.05 0 0 1 901.70 623.54" fill="none" stroke="#e03e36" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M901.70 623.54A1500.00 1500.00 0 0 0 777.61 781.05" fill="none" stroke="#1f4fd8" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M777.61 781.05A218.85 218.85 0 0 0 942.07 670.59" fill="none" stroke="#8e44ad" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M942.07 670.59A135.25 135.25 0 0 1 1071.61 478.05" fill="none" stroke="#00a3b4" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1071.61 478.05A135.25 135.25 0 0 0 1042.91 719.95" fill="none" stroke="#00a3b4" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1042.91 719.95A875.39 875.39 0 0 1 1063.29 707.50" fill="none" stroke="#7a7f88" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1063.29 707.50A135.25 135.25 0 0 1 1154.39 466.42" fill="none" stroke="#00a3b4" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1154.39 466.42A135.25 135.25 0 0 0 1099.92 686.96" fill="none" stroke="#00a3b4" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1099.92 686.96A875.39 875.39 0 0 1 1124.51 674.42" fill="none" stroke="#7a7f88" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1124.51 674.42A135.25 135.25 0 0 1 1237.17 454.79" fill="none" stroke="#00a3b4" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1237.17 454.79A135.25 135.25 0 0 0 1166.95 655.02" fill="none" stroke="#00a3b4" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1503.19 504.31A218.85 218.85 0 0 1 1360.04 457.80" fill="none" stroke="#8e44ad" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1360.04 457.80A218.85 218.85 0 0 1 1503.19 504.31" fill="none" stroke="#8e44ad" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1079.11 763.05A354.10 354.10 0 0 0 1551.61 622.05" fill="none" stroke="#f2a100" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1551.61 622.05A1500.00 1500.00 0 0 1 1079.11 763.05" fill="none" stroke="#1f4fd8" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1720.63 557.84A354.10 354.10 0 0 1 1569.61 631.05" fill="none" stroke="#f2a100" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M1569.61 631.05A135.25 135.25 0 0 0 1720.63 557.84" fill="none" stroke="#00a3b4" stroke-width="3.6" stroke-linecap="round"/>
+<circle cx="613.0" cy="554.3" r="7" fill="#fff" stroke="#111" stroke-width="2.4"/>
+<circle cx="1404.9" cy="400.4" r="7" fill="#fff" stroke="#111" stroke-width="2.4"/>
+<circle cx="1491.5" cy="411.5" r="7" fill="#fff" stroke="#111" stroke-width="2.4"/>
+<g stroke="#f2a100" stroke-width="2"><line x1="1423.1" y1="760.2" x2="1437.1" y2="760.2"/><line x1="1430.1" y1="753.2" x2="1430.1" y2="767.2"/></g>
+<g stroke="#8e44ad" stroke-width="2"><line x1="435.1" y1="393.9" x2="449.1" y2="393.9"/><line x1="442.1" y1="386.9" x2="442.1" y2="400.9"/></g>
+<g stroke="#8e44ad" stroke-width="2"><line x1="744.0" y1="563.8" x2="758.0" y2="563.8"/><line x1="751.0" y1="556.8" x2="751.0" y2="570.8"/></g>
+<g stroke="#00a3b4" stroke-width="2"><line x1="1057.5" y1="613.1" x2="1071.5" y2="613.1"/><line x1="1064.5" y1="606.1" x2="1064.5" y2="620.1"/></g>
+<g stroke="#8e44ad" stroke-width="2"><line x1="1361.1" y1="676.5" x2="1375.1" y2="676.5"/><line x1="1368.1" y1="669.5" x2="1368.1" y2="683.5"/></g>
+<g stroke="#8e44ad" stroke-width="2"><line x1="1488.1" y1="285.6" x2="1502.1" y2="285.6"/><line x1="1495.1" y1="278.6" x2="1495.1" y2="292.6"/></g>
+<g stroke="#f2a100" stroke-width="2"><line x1="1235.7" y1="449.0" x2="1249.7" y2="449.0"/><line x1="1242.7" y1="442.0" x2="1242.7" y2="456.0"/></g>
+<g stroke="#00a3b4" stroke-width="2"><line x1="1591.8" y1="499.0" x2="1605.8" y2="499.0"/><line x1="1598.8" y1="492.0" x2="1598.8" y2="506.0"/></g>
+<g stroke="#f2a100" stroke-width="2"><line x1="1488.1" y1="284.9" x2="1502.1" y2="284.9"/><line x1="1495.1" y1="277.9" x2="1495.1" y2="291.9"/></g>
+<text x="844.7" y="228.0" font-size="21" font-weight="700" fill="#e03e36" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">FL · R1 = 618</text>
+<text x="674.4" y="338.4" font-size="21" font-weight="700" fill="#8e44ad" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">FT · R4 = 146</text>
+<text x="1445" y="586" font-size="21" font-weight="700" fill="#e03e36" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">M · R1 = 618</text>
+<text x="1627.0" y="442.1" font-size="21" font-weight="700" fill="#f2a100" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">B3 · R3 = 236</text>
+<text x="1435.4" y="383.2" font-size="21" font-weight="700" fill="#e03e36" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">B2 · R1 = 618</text>
+<text x="900" y="478" font-size="21" font-weight="700" fill="#1f4fd8" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">B1 · R0 = 1000</text>
+<text x="409.2" y="666.4" font-size="21" font-weight="700" fill="#e03e36" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">T · R1 = 618</text>
+<text x="564.5" y="654.1" font-size="21" font-weight="700" fill="#e03e36" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">V · R1 = 618</text>
+<text x="884.2" y="762.1" font-size="21" font-weight="700" fill="#8e44ad" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">P1 · R4 = 146</text>
+<text x="1270" y="628" font-size="21" font-weight="700" fill="#00a3b4" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">G0–G6 · R5 = 90</text>
+<text x="1441.9" y="449.3" font-size="21" font-weight="700" fill="#8e44ad" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">E1+E2 · R4 = 146</text>
+<text x="1350" y="836" font-size="21" font-weight="700" fill="#f2a100" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">J1 · R3 = 236</text>
+<text x="1666.6" y="638.7" font-size="21" font-weight="700" fill="#00a3b4" text-anchor="middle" stroke="#fff" stroke-width="6" paint-order="stroke" stroke-linejoin="round">F1 · R5 = 90</text>
+</g>
+<line x1="80" y1="945" x2="1920" y2="945" stroke="#ddd" stroke-width="2"/>
+<text x="80" y="979" font-size="22" font-weight="700" fill="#111">Rettangolo aureo 1,618 : 1</text>
+<rect x="80" y="997" width="339.8" height="210.0" fill="none" stroke="#999" stroke-width="1.6"/>
+<rect x="80.0" y="997.0" width="210.0" height="210.0" fill="#1f4fd8" fill-opacity="0.10" stroke="#1f4fd8" stroke-width="1.1"/>
+<path d="M80.00 1207.00A210.00 210.00 0 0 1 290.00 997.00" fill="none" stroke="#1f4fd8" stroke-width="3"/>
+<rect x="290.0" y="997.0" width="129.8" height="129.8" fill="#e03e36" fill-opacity="0.10" stroke="#e03e36" stroke-width="1.1"/>
+<path d="M290.00 997.00A129.79 129.79 0 0 1 419.79 1126.79" fill="none" stroke="#e03e36" stroke-width="3"/>
+<rect x="339.6" y="1126.8" width="80.2" height="80.2" fill="#12a06a" fill-opacity="0.10" stroke="#12a06a" stroke-width="1.1"/>
+<path d="M419.79 1126.79A80.21 80.21 0 0 1 339.57 1207.00" fill="none" stroke="#12a06a" stroke-width="3"/>
+<rect x="290.0" y="1157.4" width="49.6" height="49.6" fill="#f2a100" fill-opacity="0.10" stroke="#f2a100" stroke-width="1.1"/>
+<path d="M339.57 1207.00A49.57 49.57 0 0 1 290.00 1157.43" fill="none" stroke="#f2a100" stroke-width="3"/>
+<rect x="290.0" y="1126.8" width="30.6" height="30.6" fill="#8e44ad" fill-opacity="0.10" stroke="#8e44ad" stroke-width="1.1"/>
+<path d="M290.00 1157.43A30.64 30.64 0 0 1 320.64 1126.79" fill="none" stroke="#8e44ad" stroke-width="3"/>
+<rect x="320.6" y="1126.8" width="18.9" height="18.9" fill="#00a3b4" fill-opacity="0.10" stroke="#00a3b4" stroke-width="1.1"/>
+<path d="M320.64 1126.79A18.94 18.94 0 0 1 339.57 1145.72" fill="none" stroke="#00a3b4" stroke-width="3"/>
+<rect x="327.9" y="1145.7" width="11.7" height="11.7" fill="#d81b78" fill-opacity="0.10" stroke="#d81b78" stroke-width="1.1"/>
+<path d="M339.57 1145.72A11.70 11.70 0 0 1 327.87 1157.43" fill="none" stroke="#d81b78" stroke-width="3"/>
+<rect x="320.6" y="1150.2" width="7.2" height="7.2" fill="#6b6f76" fill-opacity="0.10" stroke="#6b6f76" stroke-width="1.1"/>
+<path d="M327.87 1157.43A7.23 7.23 0 0 1 320.64 1150.19" fill="none" stroke="#6b6f76" stroke-width="3"/>
+<rect x="320.6" y="1145.7" width="4.5" height="4.5" fill="#9c7a45" fill-opacity="0.10" stroke="#9c7a45" stroke-width="1.1"/>
+<path d="M320.64 1150.19A4.47 4.47 0 0 1 325.11 1145.72" fill="none" stroke="#9c7a45" stroke-width="3"/>
+<text x="80" y="1241" font-size="19" fill="#555">il lato di ogni quadrato = un raggio della serie</text>
+<text x="560" y="979" font-size="22" font-weight="700" fill="#111">La scala dei raggi e dove si usano</text>
+<circle cx="570" cy="1012.0" r="8" fill="#1f4fd8"/>
+<text x="590" y="1019.0" font-size="20" font-weight="700" fill="#1f4fd8">R0</text>
+<text x="646" y="1019.0" font-size="20" font-weight="700" fill="#222">1000.0</text>
+<text x="736" y="1019.0" font-size="19" fill="#444">dorso B1 · pettorale P2 · mandibola J2</text>
+<circle cx="570" cy="1040.5" r="8" fill="#e03e36"/>
+<text x="590" y="1047.5" font-size="20" font-weight="700" fill="#e03e36">R1</text>
+<text x="646" y="1047.5" font-size="20" font-weight="700" fill="#222">618.0</text>
+<text x="736" y="1047.5" font-size="19" fill="#444">coda T · testa B2 · ventre V · bocca M · pinna FL</text>
+<circle cx="570" cy="1069.0" r="8" fill="#12a06a"/>
+<text x="590" y="1076.0" font-size="20" font-weight="700" fill="#12a06a">R2</text>
+<text x="646" y="1076.0" font-size="20" font-weight="700" fill="#222">382.0</text>
+<text x="736" y="1076.0" font-size="19" fill="#444">distanza fra i centri della catena del dorso</text>
+<circle cx="570" cy="1097.5" r="8" fill="#f2a100"/>
+<text x="590" y="1104.5" font-size="20" font-weight="700" fill="#f2a100">R3</text>
+<text x="646" y="1104.5" font-size="20" font-weight="700" fill="#222">236.1</text>
+<text x="736" y="1104.5" font-size="19" fill="#444">muso B3 · mandibola J1 · zanna F2</text>
+<circle cx="570" cy="1126.0" r="8" fill="#8e44ad"/>
+<text x="590" y="1133.0" font-size="20" font-weight="700" fill="#8e44ad">R4</text>
+<text x="646" y="1133.0" font-size="20" font-weight="700" fill="#222">145.9</text>
+<text x="736" y="1133.0" font-size="19" fill="#444">occhio E1+E2 · pinna FT · pettorale P1</text>
+<circle cx="570" cy="1154.5" r="8" fill="#00a3b4"/>
+<text x="590" y="1161.5" font-size="20" font-weight="700" fill="#00a3b4">R5</text>
+<text x="646" y="1161.5" font-size="20" font-weight="700" fill="#222">90.2</text>
+<text x="736" y="1161.5" font-size="19" fill="#444">branchie G0–G6 · zanna F1</text>
+<circle cx="570" cy="1183.0" r="8" fill="#d81b78"/>
+<text x="590" y="1190.0" font-size="20" font-weight="700" fill="#d81b78">R6</text>
+<text x="646" y="1190.0" font-size="20" font-weight="700" fill="#222">55.7</text>
+<text x="736" y="1190.0" font-size="19" fill="#444">passo delle branchie (R7 + R8)</text>
+<circle cx="570" cy="1211.5" r="8" fill="#6b6f76"/>
+<text x="590" y="1218.5" font-size="20" font-weight="700" fill="#6b6f76">R7</text>
+<text x="646" y="1218.5" font-size="20" font-weight="700" fill="#222">34.4</text>
+<text x="736" y="1218.5" font-size="19" fill="#444">passo bianco · taglio delle lame</text>
+<circle cx="570" cy="1240.0" r="8" fill="#9c7a45"/>
+<text x="590" y="1247.0" font-size="20" font-weight="700" fill="#9c7a45">R8</text>
+<text x="646" y="1247.0" font-size="20" font-weight="700" fill="#222">21.3</text>
+<text x="736" y="1247.0" font-size="19" fill="#444">passo nero · fessura pinna/dorso</text>
+<circle cx="570" cy="1268.5" r="8" fill="#3a3f47"/>
+<text x="590" y="1275.5" font-size="20" font-weight="700" fill="#3a3f47">R9</text>
+<text x="646" y="1275.5" font-size="20" font-weight="700" fill="#222">13.2</text>
+<text x="736" y="1275.5" font-size="19" fill="#444">—</text>
+<text x="1310" y="979" font-size="22" font-weight="700" fill="#111">Le regole usate</text>
+<text x="1310" y="1021" font-size="20" fill="#222" xml:space="preserve">1 · R(n) − R(n+1) = R(n+2)</text>
+<text x="1310" y="1051" font-size="20" fill="#222" xml:space="preserve">     1000 − 618 = 382 · 618 − 382 = 236</text>
+<text x="1310" y="1081" font-size="20" fill="#222" xml:space="preserve">2 · Il dorso è una sola curva: T, B1, B2, B3</text>
+<text x="1310" y="1111" font-size="20" fill="#222" xml:space="preserve">     tangenti, centri sempre a R2 = 382</text>
+<text x="1310" y="1141" font-size="20" fill="#222" xml:space="preserve">3 · Branchie: R7 + R8 = R6  (34 + 21 = 56)</text>
+<text x="1310" y="1171" font-size="20" fill="#222" xml:space="preserve">4 · Occhio = vesica di due cerchi R4</text>
+<text x="1310" y="1201" font-size="20" fill="#222" xml:space="preserve">5 · Pinna e dorso: vuoto di R8 = 21</text>
+<text x="1310" y="1231" font-size="20" fill="#222" xml:space="preserve">6 · Ogni forma = cerchi sommati,</text>
+<text x="1310" y="1261" font-size="20" fill="#222" xml:space="preserve">     sottratti o intersecati (Geometria)</text>
+</svg>
