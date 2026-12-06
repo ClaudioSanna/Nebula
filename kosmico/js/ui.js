@@ -84,6 +84,7 @@ export class UI {
     $('#btn-search').onclick = () => this.openSearch();
     $('#btn-settings').onclick = () => this.openSettings();
     $('#btn-brand').onclick = () => this.openSettings('credits');
+    $('#btn-tours').onclick = () => app.tours.openList();
     $('#btn-tavola').onclick = () => { this.nav.tavola = !this.nav.tavola; this.updateFabs(); };
     $('#btn-scale').onclick = () => { this.s.scaleTrue = !this.s.scaleTrue; app.mixTarget = this.s.scaleTrue ? 1 : 0; this._save(); this.updateFabs(); this._buildSettings(); };
     $('#chip-go').onclick = () => { if (this.sel) this.go(this.sel); };
@@ -636,6 +637,11 @@ export class UI {
     const toggle = (label, on, fn) => { const sw = el('span', { class: 'sw' + (on ? ' on' : '') }); const r = el('button', { class: 'tg', role: 'switch', 'aria-checked': String(on), onclick: () => fn(!on) }, el('span', {}, label), sw); return r; };
     // grafica
     box.append(grp(t('graphics'), seg(QUALITY_ORDER.map((q) => [q, t('q_' + q)]), s.quality, (q) => { s.quality = q; app.setQuality(q); this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('qHelp'))));
+    // suono
+    box.append(grp(t('sound'), toggle(t('soundOn'), app.sound.on, (v) => { app.sound.enable(v); this._buildSettings(); }),
+      seg([['pure', t('tunePure')], ['eq', t('tuneEqual')]], app.sound.tuned ? 'eq' : 'pure', (k) => { app.sound.setTuned(k === 'eq'); this._buildSettings(); }),
+      seg([['bell', t('tb_bell')], ['sine', t('tb_sine')], ['organ', t('tb_organ')]], app.sound.timbre, (k) => { app.sound.setTimbre(k); this._buildSettings(); }),
+      el('p', { class: 'set-note' }, t('soundNote'))));
     // lingua
     box.append(grp(t('language'), seg([['it', 'Italiano'], ['en', 'English']], getLang(), (l) => setLang(l))));
     // scala

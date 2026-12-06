@@ -14,6 +14,8 @@ import { buildSolarSpecs } from './solarspecs.js';
 import { Catalog } from './catalog.js';
 import { UI } from './ui.js';
 import { Intro, STORE_SEEN } from './intro.js';
+import { Tours } from './tours.js';
+import { Sound } from './sound.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -38,7 +40,7 @@ export class Kosmico {
     this.listeners = {};
     this.ready = false;
     this.paused = false;             // sospende il ciclo (per prove e per il rendering fotogramma per fotogramma)
-    this.features = { tours: false, studio: false };
+    this.features = { tours: true, studio: false };
     this.installPrompt = null;
   }
 
@@ -82,9 +84,11 @@ export class Kosmico {
     this.updatePlaces();
     this.progress(0.8);
     this.sunSide('earth', 6e5);     // inquadratura di ripiego, se non c'è né apertura né stato salvato
+    this.sound = new Sound(this);
     this.ui = new UI(this);
     this.ui.init();
     this.intro = new Intro(this);
+    this.tours = new Tours(this);
     this.ui._buildSettings();
     // all'avvio: la prima volta (o con ?intro) l'apertura da Monte d'Accoddi; poi si riparte da dove si era rimasti (o ?nointro per saltare tutto)
     const q = new URLSearchParams(location.search);
