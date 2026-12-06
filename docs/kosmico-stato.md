@@ -29,5 +29,5 @@
 - **In locale**: servire la cartella `kosmico/` con un server statico qualsiasi (`python3 -m http.server`) e aprire `index.html`. Parametri utili: `?intro` (rivede l'apertura), `?nointro` (salta tutto), `?sw` (attiva il service worker anche in locale).
 - **Schede**: `node` con il validatore delle schede controlla struttura e lunghezza; non è nel repository.
 
-## Pubblicazione (quando vuoi)
-Servono due cose: una richiesta di merge sul ramo principale e l'attivazione di GitHub Pages. Pages da ramo accetta solo la radice o la cartella `/docs`, non `kosmico/`: quindi la strada pulita è un piccolo flusso di lavoro GitHub Actions che pubblica la cartella `kosmico/`, e poi, da Android in Chrome, GitHub › Settings › Pages › Source: «GitHub Actions». Non ho creato né la richiesta di merge né il flusso di lavoro: li preparo se me lo chiedi.
+## Pubblicazione
+Il repository ha già GitHub Pages attivo e la radice con `index.html`: quando questo ramo sarà fuso nel ramo principale, Kosmico dovrebbe comparire nella sottocartella `/kosmico/` dell'indirizzo del sito (per esempio `https://claudiosanna.github.io/nebula/kosmico/`). Non ho potuto leggere le impostazioni di Pages, quindi l'indirizzo esatto e la sorgente (ramo o GitHub Actions) vanno controllati dopo la fusione: GitHub › Settings › Pages. Ho provato l'app servita da una sottocartella, anche senza rete, e funziona. Su Android: apri l'indirizzo in Chrome › menu › Installa app.
