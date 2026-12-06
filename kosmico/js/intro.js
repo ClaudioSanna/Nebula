@@ -1,0 +1,644 @@
+// Kosmico — l'apertura. Si parte dall'altare preistorico di Monte d'Accoddi (Sassari), visto dall'alto su una mappa
+// disegnata in vettori, e ci si allontana una potenza di dieci alla volta: la Sardegna, la Terra, il Sistema Solare,
+// le stelle vicine, la Via Lattea intera. Un tocco ferma il volo; "Salta" porta direttamente alla galassia.
+//
+// La scala è una sola variabile, e = log10 dell'altezza dello schermo in metri. Fino a e ≈ 7 la vista è una mappa 2D
+// (proiezione azimutale equidistante centrata sul sito, con anelli a distanza nota); poi si dissolve nel globo 3D e
+// la camera del motore prende il comando, con il fuoco che passa dal sito alla Terra, al Sole, al centro della galassia.
+import { clamp, lerp, smoothstep, vscale, vsub, vadd, vnorm, vdot, vcross, DEG } from './util.js';
+import { tr, getLang, t, onLang } from './i18n.js';
+import { Place } from './place.js';
+
+export const SITE = { lat: 40.7911, lon: 8.4489 };          // Monte d'Accoddi, 40°47′28″ N 8°26′56″ E
+const RE = 6371008.8;                                          // raggio medio della Terra (m)
+const LN10 = Math.LN10;
+const E_MIN = 1.5, E0 = 2.1, E_END = 21.35;                    // log10 dell'altezza dello schermo (m): si parte con l'altare intero nello schermo
+const E_OUT0 = 6.5, E_OUT1 = 7.1;                              // dissolvenza dalla mappa al globo
+const FINAL = { yaw: 0.9, pitch: 0.62 };                        // inquadratura finale (nel riferimento galattico)
+export const STORE_SEEN = 'kosmico.introSeen';
+
+// velocità del volo (decadi al secondo): piano sull'altare, spedita dove la mappa è vuota, di nuovo piano in vista della galassia
+const rate = (e) => {
+  const base = 0.17 + 0.13 * smoothstep(2.4, 3.0, e) + 0.05 * smoothstep(7, 9, e) + 0.12 * Math.exp(-Math.pow((e - 19.8) / 0.6, 2));
+  return base * (0.5 + 0.5 * (1 - smoothstep(20.4, E_END, e)));
+};
+
+// ------------------------------------------------------------------------------------------ testi
+const UNIT = {
+  it: ['1 metro', '10 metri', '100 metri', '1 chilometro', '10 chilometri', '100 chilometri', '1.000 chilometri', '10.000 chilometri', '100.000 chilometri', '1 milione di km', '10 milioni di km', '100 milioni di km', '1 miliardo di km', '10 miliardi di km', '100 miliardi di km', '1.000 miliardi di km', 'circa 1 anno luce', 'circa 10 anni luce', 'circa 100 anni luce', 'circa 1.000 anni luce', 'circa 10.000 anni luce', 'circa 100.000 anni luce'],
+  en: ['1 metre', '10 metres', '100 metres', '1 kilometre', '10 kilometres', '100 kilometres', '1,000 kilometres', '10,000 kilometres', '100,000 kilometres', '1 million km', '10 million km', '100 million km', '1 billion km', '10 billion km', '100 billion km', '1 trillion km', 'about 1 light-year', 'about 10 light-years', 'about 100 light-years', 'about 1,000 light-years', 'about 10,000 light-years', 'about 100,000 light-years'],
+};
+// ciò che si vede (o ciò che c'è) a quella scala
+const CAP = {
+  start: { it: ['Monte d’Accoddi', 'Sassari, Sardegna. Un altare preistorico di 37 × 30 metri con una rampa di 42, costruito tra seimila e quattromila anni fa.'], en: ['Monte d’Accoddi', 'Sassari, Sardinia. A prehistoric altar of 37 × 30 metres with a 42-metre ramp, built between six and four thousand years ago.'] },
+  3: { it: 'La campagna della Nurra, nel nord-ovest della Sardegna.', en: 'The countryside of the Nurra, in north-west Sardinia.' },
+  4: { it: 'Porto Torres e il Golfo dell’Asinara. Sassari è a undici chilometri.', en: 'Porto Torres and the Gulf of Asinara. Sassari is eleven kilometres away.' },
+  5: { it: 'La Sardegna settentrionale e, oltre il mare, la Corsica.', en: 'Northern Sardinia and, across the sea, Corsica.' },
+  6: { it: 'Il Mediterraneo occidentale, dalla Provenza alla Tunisia.', en: 'The western Mediterranean, from Provence to Tunisia.' },
+  7: { it: 'La Terra intera: 12.742 chilometri di diametro.', en: 'The whole Earth: 12,742 kilometres across.' },
+  8: { it: 'A 36.000 chilometri d’altezza orbitano i satelliti geostazionari.', en: 'Geostationary satellites orbit 36,000 kilometres up.' },
+  9: { it: 'La Luna gira attorno alla Terra a 384.000 chilometri.', en: 'The Moon circles the Earth at 384,000 kilometres.' },
+  10: { it: 'Terra e Luna sono ormai un puntino; il Sole è ancora a 150 milioni di chilometri.', en: 'Earth and Moon are now a speck; the Sun is still 150 million kilometres away.' },
+  11: { it: 'L’orbita della Terra: 150 milioni di chilometri dal Sole, una unità astronomica.', en: 'The Earth’s orbit: 150 million kilometres from the Sun, one astronomical unit.' },
+  12: { it: 'Il Sistema Solare interno: Mercurio, Venere, Terra, Marte e la fascia degli asteroidi.', en: 'The inner Solar System: Mercury, Venus, Earth, Mars and the asteroid belt.' },
+  13: { it: 'I pianeti giganti: Giove, Saturno, Urano e Nettuno, a 4,5 miliardi di chilometri.', en: 'The giant planets: Jupiter, Saturn, Uranus and Neptune, 4.5 billion kilometres out.' },
+  14: { it: 'Oltre Nettuno: la fascia di Kuiper e le due Voyager, uscite dall’eliosfera.', en: 'Beyond Neptune: the Kuiper belt and the two Voyagers, out of the heliosphere.' },
+  15: { it: 'Qui, a migliaia di unità astronomiche dal Sole, comincia la nube di Oort, il serbatoio delle comete.', en: 'Here, thousands of astronomical units from the Sun, the Oort cloud begins: the reservoir of comets.' },
+  16: { it: 'Un anno luce: la strada che la luce percorre in un anno, 9.461 miliardi di chilometri.', en: 'One light-year: the distance light travels in a year, 9,461 billion kilometres.' },
+  17: { it: 'Le stelle più vicine: Proxima Centauri è a 4,2 anni luce.', en: 'The nearest stars: Proxima Centauri is 4.2 light-years away.' },
+  18: { it: 'Sirio, Vega, Arturo: molte delle stelle che vediamo a occhio nudo vivono qui, entro cento anni luce.', en: 'Sirius, Vega, Arcturus: many of the stars we see with the naked eye live here, within a hundred light-years.' },
+  19: { it: 'Mille anni luce: la Bolla Locale, e le Pleiadi a 444 anni luce.', en: 'A thousand light-years: the Local Bubble, and the Pleiades at 444 light-years.' },
+  20: { it: 'Un tratto del Braccio di Orione. Il centro della galassia è a circa 26.000 anni luce.', en: 'A stretch of the Orion Arm. The galactic centre is about 26,000 light-years away.' },
+  21: { it: 'La Via Lattea: un disco di centinaia di miliardi di stelle, largo circa centomila anni luce.', en: 'The Milky Way: a disc of hundreds of billions of stars, about a hundred thousand light-years across.' },
+  end: { it: ['Questa è la nostra galassia', 'Il Sole è un punto di questo disco, a metà strada tra il centro e il bordo.'], en: ['This is our galaxy', 'The Sun is a point in this disc, about halfway between the centre and the edge.'] },
+};
+
+// ------------------------------------------------------------------------------------------ luoghi sulla mappa
+// h0–h1: altezze dello schermo (m) entro cui il nome compare. imp: 1 grande città … 3 piccolo centro; kind: city | region | sea
+const N = (it, en) => ({ it, en: en ?? it });
+const PLACES = [
+  { n: N('Sassari'), lat: 40.7259, lon: 8.5556, h0: 6e3, h1: 1.6e6, imp: 1, k: 'city' },
+  { n: N('Porto Torres'), lat: 40.8408, lon: 8.4020, h0: 3e3, h1: 3.5e5, imp: 2, k: 'city' },
+  { n: N('Sorso'), lat: 40.7967, lon: 8.5778, h0: 4e3, h1: 5e4, imp: 3, k: 'city' },
+  { n: N('Stintino'), lat: 40.9356, lon: 8.2214, h0: 1.5e4, h1: 2.5e5, imp: 3, k: 'city' },
+  { n: N('Alghero'), lat: 40.5580, lon: 8.3190, h0: 1.5e4, h1: 1.2e6, imp: 2, k: 'city' },
+  { n: N('Castelsardo'), lat: 40.9125, lon: 8.7140, h0: 2.5e4, h1: 3e5, imp: 3, k: 'city' },
+  { n: N('Olbia'), lat: 40.9235, lon: 9.4964, h0: 6e4, h1: 2.5e6, imp: 2, k: 'city' },
+  { n: N('Nuoro'), lat: 40.3210, lon: 9.3300, h0: 6e4, h1: 2.5e6, imp: 2, k: 'city' },
+  { n: N('Oristano'), lat: 39.9060, lon: 8.5880, h0: 1.5e5, h1: 3e6, imp: 2, k: 'city' },
+  { n: N('Cagliari'), lat: 39.2238, lon: 9.1217, h0: 2e5, h1: 6e6, imp: 1, k: 'city' },
+  { n: N('Ajaccio'), lat: 41.9192, lon: 8.7386, h0: 3e5, h1: 3e6, imp: 2, k: 'city' },
+  { n: N('Bastia'), lat: 42.7026, lon: 9.4500, h0: 4e5, h1: 3e6, imp: 3, k: 'city' },
+  { n: N('Genova', 'Genoa'), lat: 44.4056, lon: 8.9463, h0: 5e5, h1: 6e6, imp: 2, k: 'city' },
+  { n: N('Roma', 'Rome'), lat: 41.9028, lon: 12.4964, h0: 5e5, h1: 8e6, imp: 1, k: 'city' },
+  { n: N('Napoli', 'Naples'), lat: 40.8518, lon: 14.2681, h0: 1e6, h1: 8e6, imp: 2, k: 'city' },
+  { n: N('Palermo'), lat: 38.1157, lon: 13.3615, h0: 1e6, h1: 8e6, imp: 2, k: 'city' },
+  { n: N('Tunisi', 'Tunis'), lat: 36.8065, lon: 10.1815, h0: 7e5, h1: 8e6, imp: 1, k: 'city' },
+  { n: N('Marsiglia', 'Marseille'), lat: 43.2965, lon: 5.3698, h0: 7e5, h1: 8e6, imp: 1, k: 'city' },
+  { n: N('Barcellona', 'Barcelona'), lat: 41.3874, lon: 2.1686, h0: 2e6, h1: 8e6, imp: 1, k: 'city' },
+  { n: N('Algeri', 'Algiers'), lat: 36.7538, lon: 3.0588, h0: 2e6, h1: 8e6, imp: 1, k: 'city' },
+  { n: N('Nurra'), lat: 40.72, lon: 8.28, h0: 4e3, h1: 1.5e5, imp: 3, k: 'region' },
+  { n: N('Golfo dell’Asinara', 'Gulf of Asinara'), lat: 41.06, lon: 8.52, h0: 1.5e4, h1: 4e5, imp: 2, k: 'sea' },
+  { n: N('Sardegna', 'Sardinia'), lat: 40.05, lon: 9.0, h0: 1e5, h1: 6e6, imp: 1, k: 'region' },
+  { n: N('Corsica'), lat: 42.1, lon: 9.1, h0: 2.5e5, h1: 4e6, imp: 2, k: 'region' },
+  { n: N('Sicilia', 'Sicily'), lat: 37.6, lon: 14.2, h0: 1e6, h1: 8e6, imp: 2, k: 'region' },
+  { n: N('Italia', 'Italy'), lat: 42.9, lon: 12.2, h0: 2e6, h1: 9e6, imp: 1, k: 'region' },
+  { n: N('Mar Tirreno', 'Tyrrhenian Sea'), lat: 39.8, lon: 12.2, h0: 6e5, h1: 6e6, imp: 2, k: 'sea' },
+  { n: N('Mar Mediterraneo', 'Mediterranean Sea'), lat: 37.9, lon: 5.0, h0: 2e6, h1: 9e6, imp: 1, k: 'sea' },
+];
+
+// ------------------------------------------------------------------------------------------ geometria della mappa
+// proiezione azimutale equidistante centrata sul sito → metri (x verso est, y verso nord)
+const lat0 = SITE.lat * DEG, lon0 = SITE.lon * DEG, sinL0 = Math.sin(lat0), cosL0 = Math.cos(lat0);
+function ae(latDeg, lonDeg) {
+  const la = latDeg * DEG, dl = lonDeg * DEG - lon0;
+  const cosc = clamp(sinL0 * Math.sin(la) + cosL0 * Math.cos(la) * Math.cos(dl), -1, 1);
+  const c = Math.acos(cosc), s = Math.sin(c);
+  const k = s < 1e-9 ? 1 : c / s;
+  return [RE * k * Math.cos(la) * Math.sin(dl), RE * k * (cosL0 * Math.sin(la) - sinL0 * Math.cos(la) * Math.cos(dl))];
+}
+function hex(c) {
+  c = (c || '#000').trim();
+  if (c[0] !== '#') return [0, 0, 0];
+  if (c.length === 4) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+  return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+}
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+function fmtLen(m, lang) {
+  const f = (x) => (lang === 'it' ? x.toLocaleString('it-IT') : x.toLocaleString('en-US'));
+  if (m < 1000) return f(m) + ' m';
+  return f(m / 1000) + ' km';
+}
+
+export class Intro {
+  constructor(app) {
+    this.app = app;
+    this.active = false;
+    this.mode = 'idle';          // play | hold
+    this.e = E0;
+    this.mapAlpha = 0;
+    this.focus = new Place('intro-focus', { kind: 'focus', name: { it: '', en: '' }, drad: 1e-9 });
+    this.lods = null;
+    this.places = PLACES.map((p) => ({ ...p, xy: ae(p.lat, p.lon) }));
+    this._k = null;
+    this._loaded = false;
+    this._endT = 0; this._endBy = '';
+    this._timeSave = null;
+    this._buildDom();
+    this._bindNav();
+    onLang(() => { if (this.active) { this._texts(); this._caption(true); } });
+  }
+
+  // i gesti: sulla mappa un tocco ferma il volo (poi pizzico e rotellina girano la scala); dal globo in poi si riprende il comando
+  _bindNav() {
+    this.app.nav.on('interact', () => {
+      if (!this.active) return;
+      if (this.e > E_OUT1 + 0.05) this.finish('user');
+      else if (this.mode === 'play') this.hold();
+    });
+  }
+  // il tocco che ha interrotto il volo non deve anche selezionare ciò che c'è sotto il dito
+  swallow() { return this.active || (this._endBy === 'user' && performance.now() - this._endT < 500); }
+
+  // ----------------------------------------------------------------------------------------- dati
+  async load(url = './data/map-coste.json') {
+    try {
+      const j = await (await fetch(url)).json();
+      const q = j.q;
+      this.lods = j.lods.map((L) => {
+        const rings = L.rings.map((flat) => {
+          const n = flat.length / 2;
+          const xy = new Float32Array(flat.length);
+          let x = 0, y = 0, minX = 1e12, maxX = -1e12, minY = 1e12, maxY = -1e12;
+          for (let i = 0; i < n; i++) {
+            if (i === 0) { x = flat[0]; y = flat[1]; } else { x += flat[2 * i]; y += flat[2 * i + 1]; }
+            const p = ae(y / q, x / q);
+            xy[2 * i] = p[0]; xy[2 * i + 1] = p[1];
+            if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0]; if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+          }
+          // distanza minima dall'origine al rettangolo dell'anello (per scartare quelli fuori vista)
+          const dx = Math.max(minX, 0, -maxX) , dy = Math.max(minY, 0, -maxY);
+          return { xy, n, near: Math.hypot(minX > 0 ? minX : maxX < 0 ? -maxX : 0, minY > 0 ? minY : maxY < 0 ? -maxY : 0) };
+        });
+        const [w, s, e, n] = L.bbox;
+        const rcover = Math.min((n - SITE.lat) * 111195, (SITE.lat - s) * 111195, (e - SITE.lon) * 111195 * Math.cos(lat0), (SITE.lon - w) * 111195 * Math.cos(lat0));
+        return { name: L.name, tolM: L.tol * 111195, rings, rcover };
+      }).sort((a, b) => b.tolM - a.tolM);          // dal più grossolano al più fine
+      this._loaded = true;
+    } catch (err) { console.warn('mappa non disponibile', err); this.lods = []; }
+  }
+
+  // ----------------------------------------------------------------------------------------- DOM
+  _buildDom() {
+    const app = document.getElementById('app');
+    const labels = document.getElementById('labels');
+    this.map = document.createElement('canvas'); this.map.id = 'map'; this.map.setAttribute('aria-hidden', 'true');
+    app.insertBefore(this.map, labels);
+    this.mctx = this.map.getContext('2d');
+    const ui = document.createElement('div'); ui.id = 'intro-ui'; ui.hidden = true;
+    ui.innerHTML = `
+      <div id="is-top"><div id="is-exp" aria-hidden="true"></div><div id="is-unit"></div></div>
+      <div id="is-cap" aria-live="polite"><div id="is-title"></div><p id="is-text"></p></div>
+      <div id="is-hint"></div>
+      <div id="is-btns"><button id="is-resume" class="btn primary" hidden></button><button id="is-skip" class="btn"></button></div>
+      <div id="is-bar"><i></i></div>`;
+    app.appendChild(ui);
+    this.ui = ui;
+    this.$ = (s) => ui.querySelector(s);
+    this.$('#is-skip').onclick = () => this.finish('skip');
+    this.$('#is-resume').onclick = () => this.resume();
+  }
+
+  _texts() {
+    this.$('#is-skip').textContent = t('skipIntro') + ' ›';
+    this.$('#is-resume').textContent = t('introResume') + ' ▶';
+    this.$('#is-hint').textContent = this.mode === 'hold' ? '' : t('introHint');
+  }
+
+  _resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth, h = window.innerHeight;
+    if (this.W === w && this.H === h && this.dpr === dpr) return;
+    this.W = w; this.H = h; this.dpr = dpr;
+    this.map.width = Math.round(w * dpr); this.map.height = Math.round(h * dpr);
+    this.mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (this.active) this._measure();
+  }
+
+  _colors() {
+    const cs = getComputedStyle(document.documentElement);
+    const g = (k) => cs.getPropertyValue(k).trim();
+    const bg = hex(g('--bg')), ink = hex(g('--ink')), ink2 = hex(g('--ink2')), acc = hex(g('--accent'));
+    const sea = [bg[0] + 5, bg[1] + 9, bg[2] + 16].map((v) => clamp(v, 0, 255));
+    return { bg, ink, ink2, acc, sea, fUi: g('--f-ui') || 'sans-serif', fDisp: g('--f-disp') || 'serif', fMono: g('--f-mono') || 'monospace', cap: g('--cap') === 'uppercase', identity: document.documentElement.dataset.identity };
+  }
+
+  // ----------------------------------------------------------------------------------------- avvio e fine
+  async start() {
+    const app = this.app;
+    if (!this._loaded) await this.load();
+    this._resize();
+    this.colors = this._colors();
+    this.active = true; this.mode = 'play'; this.e = E0; this._k = null;
+    document.body.classList.add('intro');
+    this.ui.hidden = false;
+    app.mix = app.mixTarget = 1;                 // l'apertura usa le dimensioni e le distanze vere
+    if (app.ui) { app.ui.closeSettings(); app.ui.closeSearch(); app.ui.closeSheet(); app.ui.clearSel(); }
+    // il tempo scorre in tempo reale per tutta l'apertura (la Terra gira, ma piano); poi si rimette com'era
+    if (!this._timeSave) this._timeSave = { speed: app.speed, playing: app.playing };
+    app.speed = 1; app.playing = true;
+    this._pickDaylight();
+    this._setupHandoff();
+    this._lastLogT = null;
+    this._texts();
+    this._caption(true);
+    this.update(0);
+    this._hintT = 6;
+  }
+
+  // se al sito è notte, si sposta l'orologio alla prossima mattina: sul globo si vedrà il lato illuminato
+  _pickDaylight() {
+    const app = this.app, w = app.world;
+    const light = (jd) => { w.update(jd, 1); app.updatePlaces(); return vdot(this._normal(), vnorm(vsub(w.sun.dpos, w.get('earth').dpos))); };
+    if (light(app.jd) > 0.35) return;
+    for (let k = 1; k <= 48; k++) { const jd = app.jd + k / 48; if (light(jd) > 0.55) { app.jd = jd; break; } }
+    w.update(app.jd, app.mix);
+  }
+
+  // versore verso l'alto sulla superficie al sito, in coordinate equatoriali
+  _normal() {
+    const R = this.app.world.get('earth').rotM, la = SITE.lat * DEG, lo = SITE.lon * DEG;
+    const v = [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
+    return vnorm([R[0][0] * v[0] + R[0][1] * v[1] + R[0][2] * v[2], R[1][0] * v[0] + R[1][1] * v[1] + R[1][2] * v[2], R[2][0] * v[0] + R[2][1] * v[1] + R[2][2] * v[2]]);
+  }
+  _surfacePoint() { const eth = this.app.world.get('earth'); return vadd(eth.dpos, vscale(this._normal(), eth.drad)); }
+
+  // angoli della camera perché guardi dritto giù sul sito, e rotazione della mappa che combacia con il globo
+  _setupHandoff() {
+    const app = this.app, nav = app.nav;
+    app.world.update(app.jd, app.mix); app.updatePlaces();
+    this.focus.dpos = this._surfacePoint();
+    this._tavolaSave = nav.tavola;
+    nav.target = this.focus; nav.flight = null; nav.tavola = false; nav.tavolaMix = 0;
+    nav.logDist = nav.logDistT = Math.log(3000);
+    this._align();
+    this.mw = app.find('milkyway');
+  }
+
+  // la camera guarda dritto giù sul sito: gli angoli che lo realizzano nel riferimento del motore, e di quanto
+  // il "su" dello schermo si discosta dal nord locale (la mappa si ruota di quell'angolo per combaciare con il globo)
+  _align() {
+    const nav = this.app.nav, eth = this.app.world.get('earth');
+    const n = this._normal();
+    nav._setFromWorldDir(n, this.focus);
+    this.yaw0 = nav.yaw; this.pitch0 = clamp(nav.pitch, -1.5, 1.5); nav.pitch = this.pitch0;
+    nav._compute();
+    const up = nav.cam.up;
+    const Nn = vnorm(vsub(eth.north, vscale(n, vdot(eth.north, n)))), Ee = vcross(Nn, n);
+    this.theta = Math.atan2(vdot(up, Ee), vdot(up, Nn));
+  }
+
+  resume() { if (!this.active) return; this.mode = 'play'; this.$('#is-resume').hidden = true; this._texts(); }
+  hold() {
+    if (!this.active || this.mode !== 'play') return;
+    this.mode = 'hold';
+    this.$('#is-resume').hidden = false; this._texts();
+  }
+
+  // fine del viaggio: 'end' (arrivato), 'skip' (salta alla galassia), 'user' (ha preso i comandi)
+  finish(how) {
+    if (!this.active) return;
+    const app = this.app, nav = app.nav;
+    this.active = false; this.mode = 'idle';
+    this._endT = performance.now(); this._endBy = how;
+    document.body.classList.remove('intro', 'map-on');
+    this.ui.hidden = true; this.map.style.opacity = 0; this.mapAlpha = 0;
+    app.mixTarget = app.ui ? (app.ui.s.scaleTrue ? 1 : 0) : 0;
+    if (this._timeSave) { app.speed = this._timeSave.speed; app.playing = this._timeSave.playing; this._timeSave = null; app.ui && app.ui.updateTime(true); }
+    const mw = this.mw || app.find('milkyway');
+    if (how === 'skip' || how === 'end') {
+      nav.jumpTo(mw, this._dist(E_END), FINAL.yaw, FINAL.pitch);
+    } else {
+      const e = this.e;
+      const real = e < 9.8 ? app.find('earth') : e < 17.2 ? app.find('sun') : mw;
+      nav.setTarget(real, true);
+    }
+    nav.yawV = nav.pitchV = 0;
+    if (this._tavolaSave !== undefined) { nav.tavola = this._tavolaSave; nav.tavolaMix = this._tavolaSave ? 1 : 0; }
+    try { localStorage.setItem(STORE_SEEN, '1'); } catch (err) { /* niente */ }
+    app.emit('introend', how);
+    app.saveState && app.saveState();
+  }
+
+  // ----------------------------------------------------------------------------------------- camera
+  _dist(e) {
+    const nav = this.app.nav;
+    const fov = nav.fovBase * (nav.fovScale || 1);
+    return Math.pow(10, e - 3) / (2 * Math.tan(fov / 2));          // km dal fuoco perché lo schermo copra 10^e metri
+  }
+
+  _focusPos(e) {
+    const app = this.app, w = app.world;
+    const eth = w.get('earth');
+    const w1 = smoothstep(7.1, 8.3, e), w2 = smoothstep(11.0, 13.4, e), w3 = smoothstep(17.6, 21.0, e);   // il fuoco resta sulla Terra finché si vede la Luna, poi scivola al Sole
+    let F = vadd(vscale(this._surfacePoint(), 1 - w1), vscale(eth.dpos, w1));
+    if (w2 > 0) F = vadd(vscale(F, 1 - w2), vscale(w.sun.dpos, w2));
+    if (w3 > 0) { const mw = this.mw; F = vadd(vscale(F, 1 - w3), vscale(mw.dpos, w3)); }
+    return F;
+  }
+
+  _angles(e) {
+    // dalla vista dall'alto sul sito, passando per un'inclinazione che mostra le orbite come ellissi, fino alla galassia
+    const s1 = smoothstep(6.8, 10.5, e), s2 = smoothstep(14.0, 21.0, e);
+    const wrap = (a) => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    const yawMid = this.yaw0 + 0.55, pitchMid = 0.78;
+    let yaw = this.yaw0 + wrap(yawMid - this.yaw0) * s1;
+    let pitch = lerp(this.pitch0, pitchMid, s1);
+    yaw = yaw + wrap(FINAL.yaw - yaw) * s2;
+    pitch = lerp(pitch, FINAL.pitch, s2);
+    pitch += 0.42 * Math.exp(-Math.pow((e - 19.9) / 0.75, 2));      // uscendo dal disco si guarda più dall'alto: niente sprite vicini sfocati attorno alla camera
+    return { yaw, pitch };
+  }
+
+  // ----------------------------------------------------------------------------------------- aggiornamento (prima della camera)
+  update(dt) {
+    if (!this.active) return;
+    const app = this.app, nav = app.nav;
+    if (this._loaded === false) return;
+    this._resize();
+    // avanzamento della scala
+    if (this.mode === 'play') this.e += rate(this.e) * dt;
+    else if (this.mode === 'hold' && this._lastLogT !== null) {
+      const dl = nav.logDistT - this._lastLogT;
+      if (Math.abs(dl) > 1e-7) this.e = clamp(this.e + dl / LN10, E_MIN, E_OUT1 + 0.3);
+    }
+    if (this.e >= E_END) { this.e = E_END; this.finish('end'); return; }
+    if (this.mode === 'hold' && this.e > E_OUT1 + 0.12) { this.finish('user'); return; }
+    const e = this.e;
+    // fuoco e camera del motore
+    this.focus.dpos = this._focusPos(e);
+    nav.target = this.focus; nav.flight = null; nav.shift[0] = nav.shift[1] = nav.shiftT[0] = nav.shiftT[1] = 0;
+    nav.logDist = nav.logDistT = Math.log(Math.max(this._dist(e), 0.02));
+    nav.tavolaMix = 0;
+    if (e < 8) this._align();                       // finché guarda il sito, la camera ne segue la rotazione con la Terra
+    const a = this._angles(e);
+    nav.yaw = a.yaw; nav.pitch = a.pitch; nav.yawV = nav.pitchV = 0;
+    this._lastLogT = nav.logDistT;
+    // mappa
+    this.mapAlpha = 1 - smoothstep(E_OUT0, E_OUT1, e);
+    const on = this.mapAlpha > 0.003;
+    document.body.classList.toggle('map-on', this.mapAlpha > 0.35);
+    this.map.style.opacity = on ? String(this.mapAlpha) : '0';
+    if (on) this._drawMap(e, this.theta * smoothstep(2.0, 6.4, e));
+    // testi
+    this._caption(false);
+    this.$('#is-bar').firstElementChild.style.width = (100 * (e - E0) / (E_END - E0)).toFixed(2) + '%';
+    if (this._hintT > 0) { this._hintT -= dt; if (this._hintT <= 0) this.$('#is-hint').classList.add('off'); }
+  }
+
+  _caption(force) {
+    const e = this.e, lang = getLang();
+    const k = clamp(Math.round(e), 2, 21);                              // l'ordine di grandezza che si legge in alto
+    const mode = e < 2.7 ? 'start' : e > E_END - 0.55 ? 'end' : 'mid';
+    const key = k + mode + lang;
+    if (!force && key === this._k) return;
+    this._k = key;
+    const blk = this.ui;
+    blk.classList.remove('swap'); void blk.offsetWidth; blk.classList.add('swap');
+    const exp = this.$('#is-exp'), unit = this.$('#is-unit'), title = this.$('#is-title'), text = this.$('#is-text');
+    exp.innerHTML = `10<sup>${k}</sup> m`;
+    unit.textContent = UNIT[lang][k] || '';
+    if (mode === 'mid') { title.textContent = ''; text.textContent = CAP[k][lang]; }
+    else { const c = CAP[mode][lang]; title.textContent = c[0]; text.textContent = c[1]; }
+    this._measure();
+  }
+
+  // gli ingombri dei testi dell'interfaccia: sulla mappa i nomi e le quote non ci finiscono sotto
+  _measure() {
+    const pad = 8, out = [];
+    for (const id of ['#is-top', '#is-cap', '#is-btns']) {
+      const n = this.$(id);
+      if (!n || n.hidden) continue;
+      const r = n.getBoundingClientRect();
+      if (r.width > 0) out.push({ x: r.left - pad, y: r.top - pad, w: r.width + 2 * pad, h: r.height + 2 * pad });
+    }
+    this.reserved = out;
+  }
+  _blocked(r) {
+    for (const p of this.reserved || []) if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y) return true;
+    return false;
+  }
+
+  // ----------------------------------------------------------------------------------------- disegno della mappa
+  _pickLod(mpp, rv) {
+    const L = this.lods;
+    if (!L || !L.length) return null;
+    // il più grossolano la cui tolleranza regge a questa scala (≤ ~0,9 pixel) e che copre la vista
+    let i = L.length - 1;
+    for (let k = 0; k < L.length; k++) if (L[k].tolM <= 0.9 * mpp) { i = k; break; }
+    while (i > 0 && L[i].rcover < rv) i--;
+    return L[i];
+  }
+
+  _drawMap(e, rot) {
+    const g = this.mctx, W = this.W, H = this.H, C = this.colors;
+    const h = Math.pow(10, e), mpp = h / H;
+    const cx = W / 2, cy = H * 0.46;
+    const cr = Math.cos(rot), sr = Math.sin(rot);
+    // sui primi metri è l'insieme altare + rampa (che va da +15 a −57 m) a stare al centro dello schermo, non il suo punto zero
+    const oy = -21 * (1 - smoothstep(2.6, 4.2, e));
+    const X = (mx, my) => { const sx = mx / mpp, sy = -(my - oy) / mpp; return cx + sx * cr + sy * sr; };
+    const Y = (mx, my) => { const sx = mx / mpp, sy = -(my - oy) / mpp; return cy - sx * sr + sy * cr; };
+    const px0 = X(0, 0), py0 = Y(0, 0);                 // dov'è il sito sullo schermo
+    // mare
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = rgba(C.sea, 1); g.fillRect(0, 0, W, H);
+    const vg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(W, H) * 0.62);
+    vg.addColorStop(0, 'rgba(255,255,255,0.04)'); vg.addColorStop(1, 'rgba(0,0,0,0.38)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    // costa
+    const rv = 0.5 * Math.hypot(W, H) * mpp * 1.06;
+    const lod = this._pickLod(mpp, rv);
+    if (lod) {
+      const smooth = mpp < lod.tolM * 12;
+      g.save();
+      g.beginPath();
+      let drawn = 0;
+      for (const r of lod.rings) {
+        if (r.near > rv) continue;
+        const n = r.n, xy = r.xy;
+        if (n < 3) continue;
+        drawn++;
+        if (smooth) {
+          const sx = this._sx || (this._sx = new Float32Array(1)), need = n * 2;
+          if (this._buf === undefined || this._buf.length < need) this._buf = new Float32Array(Math.max(need, 4096));
+          const b = this._buf;
+          for (let i = 0; i < n; i++) { b[2 * i] = X(xy[2 * i], xy[2 * i + 1]); b[2 * i + 1] = Y(xy[2 * i], xy[2 * i + 1]); }
+          g.moveTo((b[0] + b[2 * n - 2]) / 2, (b[1] + b[2 * n - 1]) / 2);
+          for (let i = 0; i < n; i++) { const j = (i + 1) % n; g.quadraticCurveTo(b[2 * i], b[2 * i + 1], (b[2 * i] + b[2 * j]) / 2, (b[2 * i + 1] + b[2 * j + 1]) / 2); }
+          g.closePath();
+        } else {
+          g.moveTo(X(xy[0], xy[1]), Y(xy[0], xy[1]));
+          for (let i = 1; i < n; i++) g.lineTo(X(xy[2 * i], xy[2 * i + 1]), Y(xy[2 * i], xy[2 * i + 1]));
+          g.closePath();
+        }
+      }
+      if (drawn) {
+        g.fillStyle = rgba(C.ink, C.identity === 'B' ? 0.1 : 0.075); g.fill('evenodd');
+        g.lineJoin = 'round';
+        g.strokeStyle = rgba(C.ink, 0.045); g.lineWidth = 9; g.stroke();
+        g.strokeStyle = rgba(C.ink, 0.07); g.lineWidth = 4.5; g.stroke();
+        g.strokeStyle = rgba(C.ink, 0.82); g.lineWidth = 1.15; g.stroke();
+      }
+      g.restore();
+    }
+    this._occ = [];                                     // ingombri già disegnati: i nomi non ci finiscono sopra
+    // anelli di distanza
+    this._rings(g, px0, py0, mpp, W, H, C);
+    // schema dell'altare
+    this._altar(g, px0, py0, mpp, cr, sr, C);
+    // il sito
+    this._pin(g, px0, py0, mpp, C);
+    // nomi
+    this._names(g, e, X, Y, W, H, C);
+    // nord
+    this._north(g, W, H, rot, C);
+  }
+
+  _rings(g, cx, cy, mpp, W, H, C) {
+    const lang = getLang();
+    const maxPx = Math.hypot(W, H) * 0.62;
+    const ringA = 1 - smoothstep(2.5, 5, 1 / mpp);          // sull'altare bastano le quote: gli anelli si spengono
+    if (ringA < 0.02) return;
+    const j0 = Math.floor(Math.log10(mpp * 22)), j1 = Math.ceil(Math.log10(mpp * maxPx));
+    g.save();
+    g.globalAlpha = ringA;
+    g.font = `500 10.5px ${C.fMono}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let j = j0; j <= j1; j++) {
+      for (const m of [1, 2, 5]) {
+        const r = m * Math.pow(10, j), px = r / mpp;
+        if (px < 22 || px > maxPx) continue;
+        const major = m === 1;
+        g.beginPath(); g.arc(cx, cy, px, 0, Math.PI * 2);
+        g.setLineDash(major ? [] : [2, 5]);
+        g.strokeStyle = rgba(C.ink2, major ? 0.30 : 0.13); g.lineWidth = major ? 1 : 0.8; g.stroke();
+        if (major) {
+          const lx = cx, ly = cy - px;
+          const txt = fmtLen(r, lang);
+          const tw = g.measureText(txt).width + 10;
+          if (ly > 8 && ly < H - 8 && !this._blocked({ x: lx - tw / 2, y: ly - 8, w: tw, h: 16 })) {
+            g.setLineDash([]);
+            g.fillStyle = rgba(C.sea, 0.95); g.fillRect(lx - tw / 2, ly - 8, tw, 16);
+            g.fillStyle = rgba(C.ink, 0.78); g.fillText(txt, lx, ly + 0.5);
+            this._occ.push({ x: lx - tw / 2 - 3, y: ly - 11, w: tw + 6, h: 22 });
+          }
+        }
+      }
+    }
+    g.restore();
+  }
+
+  _altar(g, cx, cy, mpp, cr, sr, C) {
+    const ppm = 1 / mpp;                           // pixel per metro
+    if (ppm < 0.3 || ppm > 60) return;
+    const lang = getLang();
+    const P = (mx, my) => { const sx = mx * ppm, sy = -my * ppm; return [cx + sx * cr + sy * sr, cy - sx * sr + sy * cr]; };
+    // schema: piattaforma 37 × 30 m e rampa lunga 42 m (le misure sono quelle note; la disposizione è indicativa)
+    const plat = [[-18.5, -15], [18.5, -15], [18.5, 15], [-18.5, 15]];
+    const ramp = [[-6, -15], [6, -15], [6, -57], [-6, -57]];
+    const fade = smoothstep(0.3, 1.0, ppm) * (1 - smoothstep(30, 60, ppm));
+    g.save();
+    g.globalAlpha = fade;
+    const poly = (pts) => { g.beginPath(); pts.forEach((p, i) => { const q = P(p[0], p[1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); };
+    poly(ramp); g.fillStyle = rgba(C.acc, 0.10); g.fill(); g.strokeStyle = rgba(C.acc, 0.85); g.lineWidth = 1.2; g.stroke();
+    // gradini della rampa
+    for (let k = 1; k < 8; k++) { const a = P(-6, -15 - k * 42 / 8), b = P(6, -15 - k * 42 / 8); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = rgba(C.acc, 0.28); g.lineWidth = 0.8; g.stroke(); }
+    poly(plat); g.fillStyle = rgba(C.acc, 0.16); g.fill(); g.strokeStyle = rgba(C.acc, 0.95); g.lineWidth = 1.6; g.stroke();
+    // terrazza superiore (tratteggio)
+    const top = [[-12, -9], [12, -9], [12, 9], [-12, 9]]; poly(top); g.setLineDash([3, 4]); g.strokeStyle = rgba(C.acc, 0.5); g.lineWidth = 1; g.stroke(); g.setLineDash([]);
+    // quote, e la nota che è uno schema
+    const dimA = smoothstep(3.5, 6, ppm);
+    if (dimA > 0.01) {
+      g.globalAlpha = fade * dimA;
+      const dim = (a, b, off, label) => {
+        // linea di quota tra due punti (metri) spostata di 'off' metri sul lato (normale a sinistra di a→b)
+        const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+        const A = P(a[0] + nx * off, a[1] + ny * off), B = P(b[0] + nx * off, b[1] + ny * off);
+        g.strokeStyle = rgba(C.ink, 0.8); g.fillStyle = rgba(C.ink, 0.95); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();
+        for (const [S, T] of [[A, B], [B, A]]) { const ux = S[0] - T[0], uy = S[1] - T[1], ul = Math.hypot(ux, uy) || 1; const tx = ux / ul, ty = uy / ul; g.beginPath(); g.moveTo(S[0], S[1]); g.lineTo(S[0] + (-ty) * 4 - tx * 7, S[1] + tx * 4 - ty * 7); g.lineTo(S[0] + ty * 4 - tx * 7, S[1] - tx * 4 - ty * 7); g.closePath(); g.fill(); }
+        g.font = `600 11.5px ${C.fMono}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, tw = g.measureText(label).width + 10;
+        g.fillStyle = rgba(C.sea, 0.92); g.fillRect(mx - tw / 2, my - 8, tw, 16); g.fillStyle = rgba(C.ink, 0.98); g.fillText(label, mx, my + 0.5);
+      };
+      dim([-18.5, 15], [18.5, 15], 5, '37 m');
+      dim([18.5, 15], [18.5, -15], -4.5, '30 m');
+      dim([-6, -15], [-6, -57], -6, '42 m');
+      g.font = `500 10px ${C.fMono}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = rgba(C.ink2, 0.9);
+      const q = P(-17.4, 12.6); g.fillText(lang === 'it' ? 'schema indicativo' : 'indicative sketch', q[0], q[1]);
+    }
+    g.restore();
+  }
+
+  _pin(g, cx, cy, mpp, C) {
+    const lang = getLang();
+    const ppm = 1 / mpp;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 420);
+    const big = smoothstep(2.2, 0.6, ppm);        // a scale grandi il sito è un punto; da vicino lo schema dell'altare
+    if (big <= 0.01) return;
+    g.save();
+    g.globalAlpha = big;
+    g.beginPath(); g.arc(cx, cy, 11 + 4 * pulse, 0, Math.PI * 2); g.strokeStyle = rgba(C.acc, 0.35 + 0.25 * (1 - pulse)); g.lineWidth = 1.2; g.stroke();
+    g.beginPath(); g.arc(cx, cy, 4.2, 0, Math.PI * 2); g.fillStyle = rgba(C.acc, 1); g.fill();
+    let name = "Monte d’Accoddi"; if (C.cap) name = name.toUpperCase();
+    g.font = `600 13px ${C.fUi}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const tw = g.measureText(name).width;
+    g.lineWidth = 3; g.strokeStyle = rgba(C.sea, 0.9); g.strokeText(name, cx + 17, cy + 1);
+    g.fillStyle = rgba(C.ink, 0.98); g.fillText(name, cx + 17, cy + 1);
+    g.restore();
+    this._occ.push({ x: cx - 18, y: cy - 18, w: 38 + tw, h: 36 });
+  }
+
+  _names(g, e, X, Y, W, H, C) {
+    const lang = getLang();
+    const placed = [];
+    const hit = (r) => { if (this._blocked(r)) return true; for (const p of this._occ) if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y) return true; for (const p of placed) if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y) return true; return false; };
+    // al di sotto del livello "regione" i nomi di mare e regione ingrandiscono con la scala
+    const list = this.places.filter((p) => e >= Math.log10(p.h0) - 0.2 && e <= Math.log10(p.h1) + 0.2).sort((a, b) => a.imp - b.imp);
+    g.save();
+    g.textBaseline = 'middle';
+    for (const p of list) {
+      const a = Math.min(smoothstep(Math.log10(p.h0) - 0.2, Math.log10(p.h0) + 0.1, e), 1 - smoothstep(Math.log10(p.h1) - 0.1, Math.log10(p.h1) + 0.2, e));
+      if (a <= 0.02) continue;
+      const x = X(p.xy[0], p.xy[1]), y = Y(p.xy[0], p.xy[1]);
+      if (x < -80 || x > W + 80 || y < -20 || y > H + 20) continue;
+      let name = tr(p.n);
+      if (p.k === 'city') {
+        if (C.cap) name = name.toUpperCase();
+        const size = p.imp === 1 ? 13 : p.imp === 2 ? 12 : 11;
+        g.font = `${p.imp === 1 ? 600 : 500} ${size}px ${C.fUi}`; g.textAlign = 'left';
+        const w = g.measureText(name).width;
+        const spots = [[x + 8, y - size / 2], [x - 8 - w, y - size / 2], [x - w / 2, y - 18], [x - w / 2, y + 7]];
+        let spot = null;
+        for (const [tx, ty] of spots) { const r = { x: tx - 2, y: ty - 1, w: w + 4, h: size + 3 }; if (!hit(r)) { spot = r; break; } }
+        if (!spot) continue;
+        placed.push(spot);
+        g.globalAlpha = a;
+        g.beginPath(); g.arc(x, y, p.imp === 1 ? 3 : 2.4, 0, Math.PI * 2); g.fillStyle = rgba(C.ink, 0.95); g.fill();
+        g.lineWidth = 3; g.strokeStyle = rgba(C.sea, 0.85); g.strokeText(name, spot.x + 2, spot.y + size / 2 + 1);
+        g.fillStyle = rgba(C.ink, 0.95); g.textAlign = 'left'; g.fillText(name, spot.x + 2, spot.y + size / 2 + 1);
+      } else {
+        // regioni e mari: lettere spaziate, corsivo di visualizzazione
+        if (C.cap) name = name.toUpperCase();
+        const size = p.k === 'sea' ? 15 : 17;
+        g.font = `italic 400 ${size}px ${C.fDisp}`;
+        try { g.letterSpacing = (p.k === 'sea' ? 5 : 3) + 'px'; } catch (err) { /* niente */ }
+        const w = g.measureText(name).width;
+        const r = { x: x - w / 2, y: y - size / 2, w, h: size + 4 };
+        if (hit(r)) { try { g.letterSpacing = '0px'; } catch (err) { /* niente */ } continue; }
+        placed.push(r);
+        g.globalAlpha = a * (p.k === 'sea' ? 0.62 : 0.75);
+        g.fillStyle = rgba(p.k === 'sea' ? C.ink2 : C.ink, 1); g.textAlign = 'center'; g.fillText(name, x, y);
+        try { g.letterSpacing = '0px'; } catch (err) { /* niente */ }
+      }
+    }
+    g.restore();
+  }
+
+  _north(g, W, H, rot, C) {
+    // freccia del nord in alto a destra, ruotata con la mappa
+    const x = W - 36, y = 58;
+    g.save();
+    g.translate(x, y); g.rotate(-rot);
+    g.globalAlpha = 0.8;
+    g.beginPath(); g.moveTo(0, -13); g.lineTo(5, 5); g.lineTo(0, 1.5); g.lineTo(-5, 5); g.closePath();
+    g.fillStyle = rgba(C.ink, 0.9); g.fill();
+    g.rotate(rot);
+    g.font = `600 10px ${C.fUi}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = rgba(C.ink2, 1);
+    const off = 22; g.fillText('N', Math.sin(rot) * -off * -1 * 0 + Math.sin(rot) * off, -Math.cos(rot) * off);
+    g.restore();
+  }
+
+  // ----------------------------------------------------------------------------------------- comandi di prova
+  debugSet(e, mode = 'hold') { this.e = e; this.mode = mode; this.$('#is-resume').hidden = mode !== 'hold'; this._lastLogT = null; this._caption(true); }
+}

@@ -1,0 +1,138 @@
+// Stelle reali (catalogo HYG v4.1, CC BY-SA 4.0) e costellazioni (d3-celestial, BSD-3), disegnate nel passaggio A (parsec).
+import * as THREE from 'three';
+import * as S from './shaders.js';
+import { PC, DEG, J2000, YEAR_D, clamp, smoothstep } from './util.js';
+import * as A from './astro.js';
+
+const ADD = (m) => { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; return m; };
+
+export async function loadStarData(base = './data/') {
+  // nella versione per l'Artifact i file .bin non sono ammessi: lo stesso catalogo viaggia come testo base64
+  const readBin = async () => {
+    if (typeof __KOSMICO_B64__ !== 'undefined') {
+      const t = (await fetch(base + 'stars.b64.txt').then((r) => r.text())).trim();
+      const bs = atob(t), u = new Uint8Array(bs.length);
+      for (let i = 0; i < bs.length; i++) u[i] = bs.charCodeAt(i);
+      return u.buffer;
+    }
+    return fetch(base + 'stars.bin').then((r) => r.arrayBuffer());
+  };
+  const [bin, names, meta] = await Promise.all([
+    readBin(),
+    fetch(base + 'stars-names.json').then((r) => r.json()),
+    fetch(base + 'stars.meta.json').then((r) => r.json()),
+  ]);
+  const f0 = new Float32Array(bin);
+  // il catalogo HYG non contiene il Sole: si aggiunge come ultimo record, così da lontano resta una stella tra le altre
+  const f = new Float32Array(f0.length + 8);
+  f.set(f0);
+  f.set([0, 0, 0, 0, 0, 0, 4.83, 0.656], f0.length);
+  return { f, count: f.length / 8, sunIndex: f0.length / 8, names, meta };
+}
+
+export class StarField {
+  constructor(scene, data) {
+    this.data = data;
+    const buf = new THREE.InterleavedBuffer(data.f, 8);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('aPos', new THREE.InterleavedBufferAttribute(buf, 3, 0));
+    g.setAttribute('aVel', new THREE.InterleavedBufferAttribute(buf, 3, 3));
+    g.setAttribute('aAttr', new THREE.InterleavedBufferAttribute(buf, 2, 6));
+    g.setAttribute('position', g.getAttribute('aPos')); // three.js limita il disegno al numero di vertici di "position"
+    g.setDrawRange(0, data.count);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
+    this.uniforms = {
+      uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
+      uYears: { value: 0 }, uExposure: { value: 6.8 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 },
+      uSkipI: { value: new THREE.Vector4(-1, -1, -1, -1) }, uSkipF: { value: new THREE.Vector4(1, 1, 1, 1) },
+    };
+    const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.STARS_VERT, fragmentShader: S.STARS_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
+    this.points = new THREE.Points(g, m);
+    this.points.frustumCulled = false;
+    this.points.renderOrder = 3;
+    scene.add(this.points);
+    // sottoinsieme per le etichette e la selezione: stelle con nome o luminose
+    this.named = [];
+    const cols = data.names.cols;
+    const ix = (k) => cols.indexOf(k);
+    for (const row of data.names.rows) {
+      const i = row[ix('i')];
+      if (i >= data.count) continue;
+      this.named.push({ i, proper: row[ix('proper')], bayer: row[ix('bayer')], flam: row[ix('flam')], con: row[ix('con')], hd: row[ix('hd')], hip: row[ix('hip')], hr: row[ix('hr')], gl: row[ix('gl')], spect: row[ix('spect')], mag: row[ix('mag')] });
+    }
+  }
+
+  // posizione (pc) della stella i al tempo t (anni dal J2000), con il moto proprio
+  pos(i, years = 0) {
+    const f = this.data.f, o = i * 8;
+    return [f[o] + f[o + 3] * years, f[o + 1] + f[o + 4] * years, f[o + 2] + f[o + 5] * years];
+  }
+  absMag(i) { return this.data.f[i * 8 + 6]; }
+  colorIndex(i) { return this.data.f[i * 8 + 7]; }
+
+  // skips: stelle che sono anche corpi disegnati a parte [{i, keep}]: keep = quanto del punto resta (0 nulla, 1 tutto)
+  update(view, exposure, fade, skips = []) {
+    const u = this.uniforms;
+    u.uLogFc.value = 0;
+    u.uCam.value.set(view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC);
+    u.uView.value.copy(view.viewFromEq);
+    u.uProj.value.set(view.proj[0], view.proj[1]);
+    u.uYears.value = (view.jd - J2000) / YEAR_D;
+    u.uExposure.value = exposure; u.uFade.value = fade;
+    const si = u.uSkipI.value, sf = u.uSkipF.value;
+    si.set(-1, -1, -1, -1); sf.set(1, 1, 1, 1);
+    for (let k = 0; k < 4 && k < skips.length; k++) { si.setComponent(k, skips[k].i); sf.setComponent(k, skips[k].keep); }
+    u.uPix.value = view.pix; u.uMaxPoint.value = view.maxPoint;
+    this.points.visible = fade > 0.005;
+  }
+}
+
+// ----------------------------------------------------------------------------------------- costellazioni
+export class Constellations {
+  constructor(scene, data) {
+    this.data = data;
+    const dirs = [];
+    this.centers = [];
+    for (const [abbr, c] of Object.entries(data)) {
+      for (const poly of c.lines) {
+        for (let i = 0; i + 1 < poly.length; i++) {
+          const a = A.raDecToVec(poly[i][0], poly[i][1]), b = A.raDecToVec(poly[i + 1][0], poly[i + 1][1]);
+          dirs.push(...a, ...b);
+        }
+      }
+      this.centers.push({ abbr, dir: A.raDecToVec(c.center[0], c.center[1]), la: c.la, it: c.it, en: c.en, gen: c.gen });
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('aDir', new THREE.BufferAttribute(new Float32Array(dirs), 3));
+    g.setAttribute('position', g.getAttribute('aDir'));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
+    this.uniforms = { uLogFc: { value: 0 }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Vector4(0.45, 0.62, 0.95, 0.22) } };
+    const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.SKYLINE_VERT, fragmentShader: S.SKYLINE_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
+    this.lines = new THREE.LineSegments(g, m);
+    this.lines.frustumCulled = false; this.lines.renderOrder = 4;
+    this.lines.visible = false;
+    scene.add(this.lines);
+  }
+  update(view, on, alpha) {
+    this.lines.visible = on && alpha > 0.01;
+    this.uniforms.uView.value.copy(view.viewFromEq);
+    this.uniforms.uProj.value.set(view.proj[0], view.proj[1]);
+    this.uniforms.uColor.value.w = 0.28 * alpha;
+  }
+}
+
+// colore di una stella da B-V (stessa rampa dello shader), in sRGB 0..255, per la grafica dell'interfaccia
+export function bvToCss(bv) {
+  bv = clamp(bv, -0.4, 2.0);
+  const stops = [[-0.4, [140, 178, 255]], [0, [184, 209, 255]], [0.4, [255, 247, 235]], [0.8, [255, 224, 158]], [1.4, [255, 168, 92]], [2.0, [255, 122, 61]]];
+  for (let i = 0; i < stops.length - 1; i++) {
+    if (bv <= stops[i + 1][0]) {
+      const t = (bv - stops[i][0]) / (stops[i + 1][0] - stops[i][0]);
+      const c = stops[i][1].map((v, k) => Math.round(v + (stops[i + 1][1][k] - v) * t));
+      return `rgb(${c[0]},${c[1]},${c[2]})`;
+    }
+  }
+  return 'rgb(255,122,61)';
+}
+// temperatura da B-V (Ballesteros 2012)
+export function bvToTemp(bv) { return 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62)); }
