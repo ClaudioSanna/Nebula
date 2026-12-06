@@ -129,6 +129,7 @@ export class Tours {
   _buildList() {
     const L = this.list; L.innerHTML = '';
     L.append(el('div', { class: 'set-h' }, el('h2', {}, u('title')), el('button', { class: 'ib', html: ICONS.close, onclick: () => this.closeList(), 'aria-label': u('exit') })));
+    L.append(el('button', { class: 'tour-item', onclick: () => { this.closeList(); this.app.compare.open(); } }, el('span', { class: 'tour-n' }, getLang() === 'it' ? 'Confronti in scala' : 'Scale comparisons'), el('span', { class: 'tour-b' }, getLang() === 'it' ? 'Metti i corpi in fila alle dimensioni vere e scopri quanto peseresti.' : 'Line bodies up at true size and see what you would weigh.')));
     for (const T of TOURS) {
       const b = el('button', { class: 'tour-item', onclick: () => this.start(T.id) },
         el('span', { class: 'tour-n' }, tx(T.name)), el('span', { class: 'tour-b' }, tx(T.blurb) + (T.sound ? ' · ' + u('sound') : '')));

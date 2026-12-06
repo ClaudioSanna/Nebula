@@ -3,6 +3,7 @@ import { PC, LY, AU, DEG, J2000, jdFromMs, msFromJd, vlen, vsub, clamp, smoothst
 import { t, tr, getLang, setLang, onLang, conName, DICT } from './i18n.js';
 import { ICONS, LOGO_SVG } from './icons.js';
 import { composeCard, renderCard } from './cards.js';
+import { canSky } from './sky.js';
 import { QUALITY, QUALITY_ORDER } from './render.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -96,6 +97,7 @@ export class UI {
     $('#chip-go').onclick = () => { if (this.sel) this.go(this.sel); };
     $('#chip-card').onclick = () => { if (this.selEnt) this.openSheet(); };
     $('#chip-x').onclick = () => this.clearSel();
+    const sk = el('button', { id: 'chip-sky', class: 'btn', hidden: true }); $('#chip-go').before(sk); sk.onclick = () => { if (this.sel) app.sky.enter(this.sel); };
     $('#chip .chip-main').onclick = () => { if (this.selEnt) this.openSheet(); };
     // barra del tempo
     $('#t-play').onclick = () => { app.playing = !app.playing; this.updateTime(true); };
@@ -499,6 +501,7 @@ export class UI {
     const kindKey = ent.deep ? ent.kind : obj.kind;
     const sub = ent.sub ? tr(ent.sub) : t('kind.' + (kindKey || 'place'));
     $('#chip-kind').textContent = sub;
+    { const sk = $('#chip-sky'); if (sk) { sk.hidden = !canSky(obj); sk.textContent = t('skyFrom'); } }
     const token = ++this.cardToken;
     $('#chip-lead').textContent = '';
     try {

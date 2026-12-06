@@ -30,6 +30,7 @@ export class Nav {
     this.lockUp = null;                    // vettore "alto" imposto (modalità tavola/sorgente), oppure null
     this.tavola = false;
     this.tavolaMix = 0;
+    this.sky = null;                       // { lat, lon }: la camera sta sulla superficie del bersaglio e guarda il cielo
     this.upMode = 'auto';
     this._bind();
     this.minDistOf = (t) => (t && t.drad ? t.drad * 1.004 + 0.02 : 1);
@@ -178,8 +179,25 @@ export class Nav {
     }
   }
 
+  _computeSky(t, fovOverride) {
+    const { lat, lon } = this.sky, la = lat * DEG, lo = lon * DEG, M = t.rotM;
+    const mv = (v) => [M[0][0] * v[0] + M[0][1] * v[1] + M[0][2] * v[2], M[1][0] * v[0] + M[1][1] * v[1] + M[1][2] * v[2], M[2][0] * v[0] + M[2][1] * v[1] + M[2][2] * v[2]];
+    const n = mv([Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)]);
+    const e = mv([-Math.sin(lo), Math.cos(lo), 0]);
+    const nn = mv([-Math.sin(la) * Math.cos(lo), -Math.sin(la) * Math.sin(lo), Math.cos(la)]);
+    const az = -this.yaw, alt = clamp(this.pitch, -1.5, 1.5);
+    const fwd = vnorm(vadd(vadd(vscale(nn, Math.cos(alt) * Math.cos(az)), vscale(e, Math.cos(alt) * Math.sin(az))), vscale(n, Math.sin(alt))));
+    const a = t.drad, b = a * (t.flat || 1), r = a * b / Math.sqrt(Math.pow(b * Math.cos(la), 2) + Math.pow(a * Math.sin(la), 2));
+    const hgt = this.sky.alt ?? 0.8, pos = vadd(t.dpos, vscale(n, r + hgt));
+    const right = vnorm(vcross(fwd, n)), up = vcross(right, fwd);
+    this.center = t.dpos.slice(); this.flight = null;
+    this.fov = fovOverride || this.fovBase;
+    this.cam = { pos, right, up, back: vscale(fwd, -1), fov: this.fov, dist: r + hgt };
+  }
+
   _compute(fovOverride) {
     const t = this.target;
+    if (this.sky && t && t.rotM) { this._computeSky(t, fovOverride); return; }
     if (!this.flight && t) this.center = t.dpos.slice();
     const dist = this.dist;
     const fr = this._frame(t, dist);

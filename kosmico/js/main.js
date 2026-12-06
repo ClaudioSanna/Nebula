@@ -17,6 +17,8 @@ import { Intro, STORE_SEEN } from './intro.js';
 import { Tours } from './tours.js';
 import { Sound } from './sound.js';
 import { Studio } from './studio.js';
+import { Sky } from './sky.js';
+import { Compare } from './compare.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -91,6 +93,8 @@ export class Kosmico {
     this.intro = new Intro(this);
     this.tours = new Tours(this);
     this.studio = new Studio(this);
+    this.sky = new Sky(this);
+    this.compare = new Compare(this);
     this.ui._buildSettings();
     // all'avvio: la prima volta (o con ?intro) l'apertura da Monte d'Accoddi; poi si riparte da dove si era rimasti (o ?nointro per saltare tutto)
     const q = new URLSearchParams(location.search);

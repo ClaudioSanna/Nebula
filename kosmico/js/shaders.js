@@ -462,6 +462,7 @@ void main(){
   float sz = 1.0 / uFlat;
   vec3 os = vec3(o.xy, o.z * sz), ds = vec3(d.xy, d.z * sz);   // sfera di raggio uR nello spazio scalato
   float A = dot(ds, ds), B = dot(os, ds), Cc = dot(os, os) - uR * uR;
+  if (Cc > 0.0 && B > 0.0) discard;                  // camera vicina alla superficie: i raggi che si allontanano dal corpo non lo colpiscono
   float disc = B * B - A * Cc;
   float fw = max(fwidth(disc), 1e-12);
   float cov = clamp(0.5 + disc / fw, 0.0, 1.0);
