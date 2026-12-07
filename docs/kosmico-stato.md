@@ -31,3 +31,6 @@
 
 ## Pubblicazione
 Il repository ha GitHub Pages attivo sul ramo principale e la radice con `index.html`. Dopo la fusione della richiesta #24 il flusso «pages build and deployment» è andato a buon fine e GitHub indica come indirizzo del sito `https://claudiosanna.github.io/Nebula/`: Kosmico sta nella sottocartella `/kosmico/`, quindi **`https://claudiosanna.github.io/Nebula/kosmico/`**. Le maiuscole contano: con `nebula` minuscolo Pages risponde 404. Dall'ambiente di lavoro non riesco ad aprire il sito, quindi l'indirizzo è ricavato dall'esito della pubblicazione e non da una visita; le impostazioni di Pages (Settings › Pages) non erano leggibili. Ho provato l'app servita da una sottocartella, anche senza rete, e funziona. Su Android: apri l'indirizzo in Chrome › menu › Installa app. Dopo un cambio di icona, Android non aggiorna da solo quella dell'app già installata: va disinstallata e reinstallata.
+
+## Icona
+L'icona dell'app è il **pittogramma piatto**: la K di Inter (peso 620, la stessa del wordmark in identità B) dentro un anello, in un solo colore, senza sfumature, con la stessa forma del logo nella barra in alto (cambia solo il margine intorno). La versione con le sfumature (effetto sfera) è conservata in `docs/archivio/icona-sfumata/`.
