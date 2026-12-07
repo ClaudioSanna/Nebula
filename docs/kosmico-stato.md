@@ -34,3 +34,5 @@ Il repository ha GitHub Pages attivo sul ramo principale e la radice con `index.
 
 ## Icona
 L'icona dell'app è il **pittogramma piatto**: la K di Inter (peso 620, la stessa del wordmark in identità B) dentro un anello, in un solo colore, senza sfumature, con la stessa forma del logo nella barra in alto (cambia solo il margine intorno). La versione con le sfumature (effetto sfera) è conservata in `docs/archivio/icona-sfumata/`.
+
+Gli **script che la generano** sono in `tools/kosmico/icona/` (leggi il `LEGGIMI.md` lì): `node genera.mjs --versione piatta --out ../../../kosmico/assets --png` riscrive i quattro file dell'app e dà gli stessi byte di quelli committati; i numeri del disegno sono in `parametri.json`, i contorni della K di Inter in `dati/`.
