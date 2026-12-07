@@ -12,5 +12,8 @@ Questa è la versione dell'icona con effetto sfera: la K dentro un anello, con u
 - Anello `#eef0f6`, spessore 33, bordo interno a 157 px dal centro; fondo `#06070b`.
 - Le sfumature sono due gradienti radiali: uno sul disco (`gs`) e uno sulla K (`gk`), con il fuoco spostato in alto a sinistra.
 
+## Per rigenerarla
+Da `tools/kosmico/icona/`: `node genera.mjs --versione sfumata --prefisso icona-sfumata --out <cartella> --png`. Con i parametri attuali esce identica a questi file (stesso SVG, stessi PNG).
+
 ## Per rimetterla come icona dell'app
 Copia i file in `kosmico/assets/` con i nomi `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`. Il logo nell'app (`LOGO_SVG` in `kosmico/js/icons.js`) è sempre stato piatto e non cambia. Su Android l'icona di un'app già installata non si aggiorna da sola: va disinstallata e reinstallata.
