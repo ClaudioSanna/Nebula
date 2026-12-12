@@ -59,7 +59,7 @@ const HORIZON = [[-19, [0, 0, 0, 0]], [-14, [30, 40, 100, 0.22]], [-8, [90, 70, 
 
 export class Sky {
   constructor(app) {
-    this.app = app; this.obj = null; this.place = loadPlace(); this.day = 0; this.sunAlt = -90;
+    this.app = app; this.obj = null; this.home = loadPlace(); this.place = this.home; this.day = 0; this.sunAlt = -90;     // home = il luogo scelto (si ricorda); place = quello in uso, che può essere una meta di passaggio
     this.hooks = { enter: [], exit: [] };
     this.decorate = null;                      // una funzione che dà i comandi in più della barra (li aggiunge «Cielo da qui» per la Terra)
     this.note = null;
@@ -79,7 +79,7 @@ export class Sky {
     const app = this.app, nav = app.nav; if (!canSky(obj)) return false;
     if (this.obj) this.exit(true);
     if (app.ui) { app.ui.closeSheet(); app.ui.clearSel(); }
-    if (obj.id === 'earth' && opts.place) this._storePlace(opts.place);
+    if (obj.id === 'earth') { if (opts.place) this._storePlace(opts.place, !!opts.temp); else if (this.place !== this.home) this.place = this.home; }
     let s;
     if (obj.id === 'earth') { const p = this.place; s = [p.lat, p.lon, p.name.it, p.name.en]; }
     else s = SITES[obj.id] || [0, 0, 'Sull’equatore', 'On the equator'];
@@ -98,7 +98,7 @@ export class Sky {
   exit(quiet) {
     const app = this.app, nav = app.nav, o = this.obj; if (!o) return;
     for (const f of this.hooks.exit) f(o, quiet);
-    nav.sky = null; this.obj = null; this.note = null; nav.skyZoom = nav.skyZoomT = 1;
+    nav.sky = null; this.obj = null; this.note = null; nav.skyZoom = nav.skyZoomT = 1; this.place = this.home;      // una meta di passaggio non resta
     app.mixTarget = this.saved.mix; app.layers.constellations = this.saved.cons; app.layers.orbits = this.saved.orbits; app.layers.belts = this.saved.belts; app.layers.smallOrbits = this.saved.smallOrbits;
     if (app.constellations) app.constellations.highlight(null);
     app.R.setBackdrop(0, 0, 0); this.day = 0; this.sunAlt = -90; this.glow.hidden = true; this._gs = '';
@@ -107,12 +107,18 @@ export class Sky {
   }
 
   // ----------------------------------------------------------------------------------- il luogo
-  _storePlace(p) {
-    this.place = { lat: clamp(+p.lat, -90, 90), lon: ((+p.lon + 540) % 360) - 180, name: p.name || { it: 'Luogo scelto', en: 'Chosen place' }, tz: p.tz || null };
-    try { localStorage.setItem(PLACE_KEY, JSON.stringify(this.place)); } catch (e) { /* niente */ }
+  // temp: una meta di passaggio (dove si vede un'eclissi, dove sale una costellazione): si guarda, ma non diventa il tuo luogo
+  _storePlace(p, temp) {
+    const q = { lat: clamp(+p.lat, -90, 90), lon: ((+p.lon + 540) % 360) - 180, name: p.name || { it: 'Luogo scelto', en: 'Chosen place' }, tz: p.tz || null };
+    this.place = q;
+    if (!temp) { this.home = q; try { localStorage.setItem(PLACE_KEY, JSON.stringify(q)); } catch (e) { /* niente */ } }
   }
-  setPlace(p) {
-    this._storePlace(p);
+  backHome() {      // dalla meta di passaggio al tuo luogo
+    if (this.place === this.home) return;
+    this.place = this.home; if (this.onEarth) { const q = this.place; this.app.nav.sky = { lat: q.lat, lon: q.lon }; this.site = [q.lat, q.lon, q.name.it, q.name.en]; this._bar(); }
+  }
+  setPlace(p, temp) {
+    this._storePlace(p, temp);
     if (this.onEarth) { const q = this.place; this.app.nav.sky = { lat: q.lat, lon: q.lon }; this.site = [q.lat, q.lon, q.name.it, q.name.en]; this._bar(); }
   }
   // la matrice corpo → equatoriale a un dato giorno giuliano (esatta, senza aspettare il fotogramma)
@@ -127,9 +133,11 @@ export class Sky {
   dirOf(id) {
     const app = this.app, o = this.obj; if (!o || !id) return null;
     if (id.startsWith('con:')) { const c = app.constellations.centers.find((x) => x.abbr === id.slice(4)); return c ? c.dir : null; }
+    if (id.startsWith('dir:')) { const [ra, dec] = id.slice(4).split(',').map(Number); return isFinite(ra) && isFinite(dec) ? A.raDecToVec(ra, dec) : null; }     // un punto fisso del cielo (gradi): il radiante di uno sciame
     if (id.startsWith('s:')) { const f = app.stars && app.stars.data && app.stars.data.f, q = +id.slice(2) * 8; return f && f[q + 2] !== undefined ? vnorm([f[q], f[q + 1], f[q + 2]]) : null; }
     const b = app.world.get(id); if (!b || !b.tpos || b === o) return null;
-    return vnorm(vsub(b.tpos, o.tpos));
+    const f = this.frame;                                                                     // dalla superficie, non dal centro: per la Luna la parallasse vale fino a quasi 1°
+    return vnorm(vsub(b.tpos, f && o.R > 0 ? vadd(o.tpos, vscale(f.n, o.R)) : o.tpos));
   }
   // dove sta guardando la camera: azimut (da Nord verso Est) e altezza, in radianti
   get view() { const n = this.app.nav; return { az: (((-n.yaw) % TAU) + TAU) % TAU, alt: n.pitch }; }

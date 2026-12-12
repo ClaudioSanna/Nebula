@@ -55,7 +55,7 @@ export class Hub {
         box.append(hero);
         const pills = el('div', { class: 'hub-pills' });
         pills.append(pill(S('Sorprendimi', 'Surprise me'), 'sparkle', () => { p.close(); this.surprise(); }, 'primary'));
-        if (app.here) pills.append(pill(S('Stasera nel cielo', 'Tonight’s sky'), 'moon', () => { p.close(); app.here.open(); }));
+        if (app.here) pills.append(pill(S('Stasera nel cielo', 'Tonight’s sky'), 'moon', () => { p.close(); (app.calendar || app.here).open(); }));
         pills.append(pill(S('Dove sono?', 'Where am I?'), 'compass', () => { p.close(); (app.rigel && app.rigel.tellHere) ? app.rigel.tellHere() : this._where(); }));
         box.append(pills);
         let k = 0;

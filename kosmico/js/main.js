@@ -23,6 +23,7 @@ import { Panels } from './kit.js';
 import { Hub, Coach } from './hub.js';
 import { Share } from './share.js';
 import { Here } from './here.js';
+import { Calendar } from './calendar.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -111,6 +112,7 @@ export class Kosmico {
     this.compare = new Compare(this);
     this.share = new Share(this);
     this.here = new Here(this);
+    this.calendar = new Calendar(this);
     this.hub = new Hub(this);
     this.coach = new Coach(this);
     this.ui._buildSettings();
@@ -230,7 +232,7 @@ export class Kosmico {
     const dSunKm = dSun * PC;
     const mk = dSunKm < 5 * AU ? 9 : dSunKm < 60 * AU ? 3 : 2;
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts; this.bodies.showMarkers = this.layers.markers;
-    this.bodies.update(view, { markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
+    this.bodies.update(view, { dayDim: day, markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
     this.stars.update(view, this.exposure, starFade * (1 - day), this.bodies.starSkips);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
     this.deepfield.update(view, 1);
     this.R.render();

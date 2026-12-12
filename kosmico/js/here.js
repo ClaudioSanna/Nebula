@@ -32,9 +32,9 @@ export const CITIES = [
   ['Mauna Kea (osservatorio)', 'Mauna Kea (observatory)', 19.8207, -155.4681, 'Pacific/Honolulu'], ['Atacama (osservatorio Paranal)', 'Atacama (Paranal observatory)', -24.6275, -70.4044, 'America/Santiago'],
   ['Polo Nord', 'North Pole', 89.9, 0, 'UTC'], ['Polo Sud', 'South Pole', -89.9, 0, 'Pacific/Auckland'],
 ];
-const cityPlace = (c) => ({ lat: c[2], lon: c[3], name: { it: c[0], en: c[1] }, tz: c[4] });
-const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { return null; } };
-const hav = (la1, lo1, la2, lo2) => { const a = Math.sin((la2 - la1) * DEG / 2) ** 2 + Math.cos(la1 * DEG) * Math.cos(la2 * DEG) * Math.sin((lo2 - lo1) * DEG / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(a)); };
+export const cityPlace = (c) => ({ lat: c[2], lon: c[3], name: { it: c[0], en: c[1] }, tz: c[4] });
+export const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { return null; } };
+export const hav = (la1, lo1, la2, lo2) => { const a = Math.sin((la2 - la1) * DEG / 2) ** 2 + Math.cos(la1 * DEG) * Math.cos(la2 * DEG) * Math.sin((lo2 - lo1) * DEG / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(a)); };
 
 // ------------------------------------------------------------------------------------- ore a muro nei fusi orari
 const tzParts = (ms, tz) => {
@@ -45,10 +45,10 @@ const tzParts = (ms, tz) => {
 const tzOffset = (ms, tz) => { const p = tzParts(ms, tz); return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) - Math.floor(ms / 1000) * 1000; };
 // ora a muro (nel fuso tz) → giorno giuliano
 export function wallToJd(y, mo, d, h, mi, tz) { const g = Date.UTC(y, mo - 1, d, h, mi); let ms = g; for (let i = 0; i < 3; i++) ms = g - tzOffset(ms, tz); return jdFromMs(ms); }
-const wall = (jd, tz) => tzParts(msFromJd(jd), tz);
+export const wall = (jd, tz) => tzParts(msFromJd(jd), tz);
 const inputValue = (jd, tz) => { try { const p = wall(jd, tz); return `${String(p.year).padStart(4, '0')}-${pad2(p.month)}-${pad2(p.day)}T${pad2(p.hour % 24)}:${pad2(p.minute)}`; } catch (e) { return ''; } };
-const clock = (jd, tz) => { try { return new Intl.DateTimeFormat(getLang() === 'it' ? 'it-IT' : 'en-GB', { timeZone: tz || undefined, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(msFromJd(jd))); } catch (e) { return ''; } };
-const dayFmt = (jd, tz) => { try { return new Intl.DateTimeFormat(getLang() === 'it' ? 'it-IT' : 'en-GB', { timeZone: tz || undefined, day: 'numeric', month: 'long' }).format(new Date(msFromJd(jd))); } catch (e) { return ''; } };
+export const clock = (jd, tz) => { try { return new Intl.DateTimeFormat(getLang() === 'it' ? 'it-IT' : 'en-GB', { timeZone: tz || undefined, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(msFromJd(jd))); } catch (e) { return ''; } };
+export const dayFmt = (jd, tz) => { try { return new Intl.DateTimeFormat(getLang() === 'it' ? 'it-IT' : 'en-GB', { timeZone: tz || undefined, day: 'numeric', month: 'long' }).format(new Date(msFromJd(jd))); } catch (e) { return ''; } };
 // «stasera alle 22» nel luogo: oggi alle 22 se sono tra le 5 e le 22, altrimenti adesso (è già notte)
 export function tonightJd(place) {
   const now = jdNow(), p = wall(now, place.tz);
@@ -253,17 +253,17 @@ export class Here {
     if (!this.sky.active) this._rememberTime();
     if (o.jd !== undefined) this._setTime(o.jd); else if (!o.keepTime) this._setTime('now');
     if (this.sky.onEarth) {
-      if (o.place) this.sky.setPlace(o.place);
+      if (o.place) this.sky.setPlace(o.place, o.temp); else this.sky.backHome();
       this.sky.setNote(o.note || null);
       if (o.az !== undefined) this.sky.lookAt(o.az, o.alt ?? this.sky.view.alt);
-    } else this.sky.enter(earth, { place: o.place, az: o.az, alt: o.alt, note: o.note });
+    } else this.sky.enter(earth, { place: o.place, temp: o.temp, az: o.az, alt: o.alt, note: o.note });
     return true;
   }
   // «Orione»: ti porta a vederla dal tuo luogo, nel momento giusto, e la illumina
   showConstellation(abbr) {
     const app = this.app, c = app.constellations.centers.find((x) => x.abbr === abbr); if (!c) return false;
     const L = getLang(), it = L === 'it', name = it ? c.it : c.en, now = jdNow();
-    let place = this.sky.place, t = this.bestTime(c.dir, place, now), moved = null;
+    let place = this.sky.home, t = this.bestTime(c.dir, place, now), moved = null;
     if (!t) { moved = this.otherPlace(c.dir, place); if (moved) { place = moved; t = this.bestTime(c.dir, place, now); } }
     if (!t) t = { jd: now, kind: 'now', alt: this.altOfDir(c.dir, now, place) };
     const pn = tx(place.name, L), deg = Math.round(t.alt / DEG);
@@ -277,7 +277,7 @@ export class Here {
     let rad = 0.2; const data = app.constellations.data[abbr];
     if (data) { rad = 0; for (const poly of data.lines) for (const q of poly) rad = Math.max(rad, Math.acos(clamp(vdot(A.raDecToVec(q[0], q[1]), c.dir), -1, 1))); }
     app.panels.fade(() => {
-      this.go({ place: moved || undefined, jd: t.kind === 'now' ? now : t.jd, note });
+      this.go({ place: moved || undefined, temp: !!moved, jd: t.kind === 'now' ? now : t.jd, note });
       this.sky.lookAtDir(c.dir, { jd: this.app.jd, fitRadius: rad });
       this.finder.set({ id: 'con:' + abbr, name: { it: c.it, en: c.en } });
     });
@@ -299,7 +299,7 @@ export class Here {
   // ----------------------------------------------------------------------------------- il pannello Luogo e ora
   open() {
     const app = this.app, it = getLang() === 'it', sky = this.sky;
-    const draft = { place: { ...sky.place }, time: 'now', jd: null, compass: this.compass.on };
+    const draft = { place: { ...sky.place }, temp: sky.place !== sky.home, time: 'now', jd: null, compass: this.compass.on };
     app.panels.open({
       id: 'here', title: S('Cielo da qui', 'Sky from here'), sub: S('Il cielo sopra di te, adesso o un’altra sera', 'The sky above you, now or another evening'), icon: 'pin', hue: 160,
       build: (box, p) => {
@@ -307,7 +307,7 @@ export class Here {
         box.append(el('p', { class: 'kp-note' }, it ? 'Guarda il cielo come lo vedresti da un luogo, a un’ora a scelta. Con la bussola lo tieni in mano come una finestra.' : 'See the sky as you would from a place, at a time you choose. With the compass you hold it like a window.'));
         // luogo
         const nameEl = el('b'), coordEl = el('span'), updPlace = () => { const q = draft.place; nameEl.textContent = tx(q.name); coordEl.textContent = `${Math.abs(q.lat).toFixed(2)}° ${q.lat >= 0 ? 'N' : 'S'} · ${Math.abs(q.lon).toFixed(2)}° ${q.lon >= 0 ? 'E' : (it ? 'O' : 'W')}`; updTime(); };
-        const setPlace = (q) => { draft.place = q; updPlace(); };
+        const setPlace = (q) => { draft.place = q; draft.temp = false; updPlace(); };
         const gps = pill(S('Usa la mia posizione', 'Use my location'), 'pin', () => {
           if (!navigator.geolocation) { app.panels.toast(S('Questo dispositivo non dà la posizione.', 'This device cannot give a location.')); return; }
           app.panels.toast(S('Cerco la tua posizione…', 'Finding your location…'), 6000);
@@ -352,7 +352,7 @@ export class Here {
           const place = draft.place, jd = jdOf(); const wantCompass = draft.compass;
           if (wantCompass && !this.compass.on) this.compass.start();       // nel gesto del tocco, per il permesso su iPhone
           if (!wantCompass && this.compass.on) this.compass.stop();
-          p.close(); app.panels.fade(() => this.go({ place, jd }));
+          const temp = draft.temp; p.close(); app.panels.fade(() => this.go({ place, temp, jd }));
         } }, ICONS.eye ? el('span', { class: 'bi', html: ICONS.eye }) : '', it ? 'Guarda il cielo' : 'See the sky');
         box.append(go);
         updPlace();
