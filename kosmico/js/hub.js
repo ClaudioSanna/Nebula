@@ -23,7 +23,7 @@ const ITEMS = [
   { id: 'studio', g: 'crea', icon: 'camera', hue: 6, needs: 'studio', title: S('Foto e video', 'Photo and video'), blurb: S('Immagini per i social e video con la musica dell’universo.', 'Social images and videos with the music of the universe.'), run: (a) => a.studio.start() },
   { id: 'share', g: 'crea', icon: 'share', hue: 150, needs: 'share', isNew: true, title: S('Condividi questa vista', 'Share this view'), blurb: S('Un link che porta un amico esattamente qui.', 'A link that takes a friend exactly here.'), run: (a) => a.share.share() },
   { id: 'calm', g: 'lasciati', icon: 'wave', hue: 238, needs: 'calm', isNew: true, title: S('Contemplazione', 'Contemplation'), blurb: S('Schermo acceso, volo lento, musica armonica e la voce di Rigel.', 'Screen on, slow flight, harmonic music and Rigel’s voice.'), run: (a) => a.calm.start() },
-  { id: 'rigel', g: 'lasciati', icon: 'sparkle', hue: 205, needs: 'rigel', isNew: true, title: S('Chiedi a Rigel', 'Ask Rigel'), blurb: S('Fatti raccontare dove sei, in poche parole.', 'Have him tell you where you are, in a few words.'), run: (a) => a.rigel.tellHere() },
+  { id: 'rigel', g: 'lasciati', icon: 'sparkle', hue: 205, needs: 'rigel', isNew: true, title: S('Chiedi a Rigel', 'Ask Rigel'), blurb: S('Fatti raccontare dove sei, in poche parole.', 'Hear Rigel tell you where you are, in a few words.'), run: (a) => a.rigel.tellHere() },
 ];
 
 const SAYS = [

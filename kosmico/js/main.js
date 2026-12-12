@@ -29,6 +29,7 @@ import { Rigel } from './rigel.js';
 import { Diag } from './diag.js';
 import { Editor } from './editor.js';
 import { Lab } from './lab.js';
+import { Calm } from './calm.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -123,6 +124,7 @@ export class Kosmico {
     this.diag = new Diag(this);
     this.editor = new Editor(this);
     this.lab = new Lab(this);
+    this.calm = new Calm(this);
     this.hub = new Hub(this);
     this.coach = new Coach(this);
     this.ui._buildSettings();

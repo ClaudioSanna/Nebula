@@ -19,6 +19,7 @@ export class Nav {
     this.yawV = 0; this.pitchV = 0;
     this.skyZoom = 1; this.skyZoomT = 1;      // nel cielo da un luogo il pizzico cambia l'apertura dell'obiettivo (1 = normale)
     this.invertX = true;                   // asse orizzontale del trascinamento invertito (impostazione); vale per dito, inerzia e frecce
+    this.drift = 0;                        // rad/s: una lenta rotazione continua della vista (contemplazione); si ferma al tocco
     this.fovBase = 50 * DEG;
     this.fov = this.fovBase; this.fovScale = 1;
     this.aspect = 1;
@@ -140,6 +141,7 @@ export class Nav {
         this.yaw += this.yawV * dt; this.pitch += this.pitchV * dt;
         const k = Math.exp(-dt * 3.2);
         this.yawV *= k; this.pitchV *= k;
+        if (this.drift) this.yaw += this.drift * dt;
       }
       this.pitch = clamp(this.pitch, -1.5, 1.5);
       // zoom fluido

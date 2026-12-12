@@ -468,12 +468,12 @@ export class UI {
 
   // ------------------------------------------------------------------------------------- tocco
   onTap(x, y) {
-    if (!this.view || (this.app.intro && this.app.intro.swallow())) return;
+    if (!this.view || (this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
     const hit = this._pick(x, y);
     if (hit) this.pick(hit); else if (this.sel) this.clearSel();
   }
   onDouble(x, y) {
-    if (this.app.intro && this.app.intro.swallow()) return;
+    if ((this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
     const hit = this._pick(x, y);
     if (hit) { this.pick(hit); if (this.sel) this.go(this.sel); }
   }
