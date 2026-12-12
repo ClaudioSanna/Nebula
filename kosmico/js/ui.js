@@ -74,7 +74,7 @@ export class UI {
     const L = getLang();
     $('#chip-go').textContent = t('go'); $('#chip-card').textContent = t('card');
     $('#q').placeholder = t('search'); $('#q-hint').textContent = t('searchHint');
-    $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-settings').setAttribute('aria-label', t('settings'));
+    $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-share').setAttribute('aria-label', t('shareView')); $('#btn-share').title = t('shareView'); $('#btn-settings').setAttribute('aria-label', t('settings'));
     $('#btn-tavola').title = t('viewTavola'); $('#btn-scale').title = t('scale'); $('#btn-tours').title = t('tours'); $('#btn-studio').title = t('studio'); $('#btn-hub').title = t('hub');
     for (const [id, k] of [['hub', 'hub'], ['tours', 'fabTours'], ['scale', 'fabScale'], ['tavola', 'fabPlate'], ['studio', 'fabPhoto']]) { const f = $('#btn-' + id + ' .fl'); if (f) f.textContent = t(k); }
     { let seen = false; try { seen = !!localStorage.getItem('kosmico.hubSeen'); } catch (e) { /* niente */ } $('#btn-hub').classList.toggle('seen', seen); }
@@ -94,6 +94,7 @@ export class UI {
     $('#btn-settings').onclick = () => this.openSettings();
     $('#btn-brand').onclick = () => this.openSettings('credits');
     $('#btn-hub').onclick = () => app.hub.open();
+    $('#btn-share').onclick = () => app.share.share();
     $('#btn-tours').onclick = () => app.tours.openList();
     $('#btn-studio').onclick = () => app.studio.start();
     $('#btn-tavola').onclick = () => { this.nav.tavola = !this.nav.tavola; this.updateFabs(); };

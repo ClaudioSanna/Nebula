@@ -384,3 +384,6 @@ body.studio-on #labels { display: none; } body.studio-on #app { background: #000
 .tour-card .tc-n { font-family: var(--f-disp); font-weight: var(--disp-w); font-size: 1.04rem; line-height: 1.15; text-transform: var(--cap); letter-spacing: var(--ls); }
 .tour-card .tc-b { font-size: .78rem; color: var(--ink2); line-height: 1.38; grid-column: 2; }
 .tour-card .tc-m { grid-column: 2; display: flex; gap: 8px; font-size: .64rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); font-weight: 700; margin-top: 2px; }
+
+.kp-input { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: rgba(255, 255, 255, .04); color: var(--ink); font-family: var(--f-mono); font-size: .76rem; margin: 6px 0 8px; text-overflow: ellipsis; }
+.kp-input:focus { outline: 2px solid var(--accent); }

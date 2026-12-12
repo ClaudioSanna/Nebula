@@ -21,6 +21,7 @@ import { Sky } from './sky.js';
 import { Compare } from './compare.js';
 import { Panels } from './kit.js';
 import { Hub, Coach } from './hub.js';
+import { Share } from './share.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -107,13 +108,17 @@ export class Kosmico {
     this.studio = new Studio(this);
     this.sky = new Sky(this);
     this.compare = new Compare(this);
+    this.share = new Share(this);
     this.hub = new Hub(this);
     this.coach = new Coach(this);
     this.ui._buildSettings();
     // all'avvio: la prima volta (o con ?intro) l'apertura da Monte d'Accoddi; poi si riparte da dove si era rimasti (o ?nointro per saltare tutto)
     const q = new URLSearchParams(location.search);
+    const link = this.share.parse(location.hash);        // un link condiviso salta l'apertura e porta direttamente lì
+    if (link) this.share._clearHash();
     let seen = false; try { seen = !!localStorage.getItem(STORE_SEEN); } catch (e) { /* niente */ }
-    if (!q.has('nointro')) {
+    if (link) this.restoreState();
+    else if (!q.has('nointro')) {
       if (q.has('intro') || !seen) await this.intro.start();
       else this.restoreState();
     }
@@ -123,6 +128,7 @@ export class Kosmico {
     this.ready = true;
     this.progress(1);
     this.emit('ready');
+    if (link) setTimeout(() => { if (!this.share.apply(link, { first: true })) this.panels.toast({ it: 'Non trovo il luogo di questo link.', en: 'I cannot find the place of this link.' }); }, 700);
     requestAnimationFrame(this.frame);
     setTimeout(() => { const m = document.getElementById('msg'); if (m) m.classList.add('done'); }, 350);
   }
