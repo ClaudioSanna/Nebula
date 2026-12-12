@@ -26,6 +26,7 @@ import { Here } from './here.js';
 import { Calendar } from './calendar.js';
 import { Names } from './names.js';
 import { Rigel } from './rigel.js';
+import { Diag } from './diag.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -117,6 +118,7 @@ export class Kosmico {
     this.calendar = new Calendar(this);
     this.names = new Names(this);
     this.rigel = new Rigel(this);
+    this.diag = new Diag(this);
     this.hub = new Hub(this);
     this.coach = new Coach(this);
     this.ui._buildSettings();
