@@ -180,7 +180,7 @@ export class Sound {
         if (G.length) { const n = G[Math.floor(this.rnd() * G.length)]; this._pluck(0, n.f, { gain: 0.04 + this.rnd() * 0.05, timbre: 'cristallo', pan: this.rnd() * 1.6 - 0.8, dur: 3.4 }); }
       }
     } else if (this.atmOn) this._atmStop();
-    if (S.soundOrb) { if (PULSARS[this.hostId]) this._pulsar(dt); else if (this.voices.length) this._orbits(dt); }
+    if (S.soundOrb && !this.quiet) { if (PULSARS[this.hostId]) this._pulsar(dt); else if (this.voices.length) this._orbits(dt); }
   }
 
   _orbits(dt) {
@@ -219,6 +219,11 @@ export class Sound {
     const G = this._grid(330, 1400); if (G.length < 10) return;
     const seq = { open: [4, 7], close: [7, 4], select: [6], go: [3, 5, 8], tap: [5] }[kind] || [5];
     seq.forEach((k, i) => this._pluck(i * 0.07, G[Math.min(G.length - 1, k)].f, { gain: 0.05, timbre: 'cristallo', dur: 1.6, pan: 0 }));
+  }
+  // il laboratorio delle orbite suona per conto suo: finché è aperto tacciono le note dei pianeti del corpo che stavi guardando
+  setQuiet(v) {
+    this.quiet = !!v;
+    if (v) { for (const id of [...this.layers.keys()]) if (id[0] === 'o') this._stop(id); for (const x of this.voices) x.pad = false; }
   }
   // una nota qualunque appoggiata sulla scala (per il laboratorio delle orbite)
   nota(f, gain = 0.12, pan = 0) { if (!this.on || !this.ctx) return; this._pluck(0, f, { gain, timbre: this.S.soundTimbre, pan }); }
