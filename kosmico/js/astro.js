@@ -222,9 +222,23 @@ export function jupiterMoons(jd) {
 }
 
 // asse di rotazione IAU → matrice di rotazione dal sistema solidale al corpo (x = meridiano zero, z = polo nord) all'equatoriale
+// Terra: la libreria dà il polo vero (in coordinate J2000) e l'angolo di rotazione terrestre ERA, a meno di una costante. La formula IAU con il «nodo»
+// a RA α0+90° funziona solo se il polo sta spostato verso RA 270° rispetto al polo J2000 (cioè dopo il 2005 circa): prima, o vicino al 2000, il nodo
+// cade altrove e la rotazione sbaglia anche di 180°. Qui l'angolo si misura dall'equinozio J2000 proiettato sull'equatore vero, come fa l'ERA.
+function earthRotation(ax) {
+  const n = vnorm([ax.north.x, ax.north.y, ax.north.z]);
+  const x0 = vnorm(vsub([1, 0, 0], vscale(n, n[0])));
+  const y0 = vcross(n, x0);
+  const era = (ax.spin + 90.04686048803747) * DEG;          // ERA a J2000 = 280.4606° ; la libreria usa 190.4138° come origine
+  const c = Math.cos(era), s = Math.sin(era);
+  const X = [c * x0[0] + s * y0[0], c * x0[1] + s * y0[1], c * x0[2] + s * y0[2]];
+  const Y = vcross(n, X);
+  return { R: [[X[0], Y[0], n[0]], [X[1], Y[1], n[1]], [X[2], Y[2], n[2]]], north: n, spinDeg: ax.spin };
+}
 export function bodyRotation(name, jd) {
   const t = makeTime(jd);
   const ax = Astronomy.RotationAxis(BODY[name], t);
+  if (name === 'Earth') return earthRotation(ax);
   const al = ax.ra * 15 * DEG, de = ax.dec * DEG, W = ax.spin * DEG;
   // R = Rz(α+90°) · Rx(90°−δ) · Rz(W)
   const A = al + Math.PI / 2, Bq = Math.PI / 2 - de;

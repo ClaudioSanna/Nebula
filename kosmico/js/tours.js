@@ -180,7 +180,10 @@ export class Tours {
     if (!ent) { console.warn('tappa senza corpo', s.to); this._after(0); return; }
     if (app.ui) { app.ui.updateTime(true); app.ui.select(ent); }
     const dist = app.ui ? app.ui.cat.viewDistFor(ent) * (s.k ?? 1) : undefined;
-    app.fly(ent, { dist, yaw: s.yaw, pitch: s.pitch, onDone: () => this._after() });
+    let fo = { dist, yaw: s.yaw, pitch: s.pitch };
+    // una costellazione: la camera si mette dalla parte opposta e guarda verso di lei, da lontano, così le linee fanno da sfondo
+    if (s.to.startsWith('con:')) { const c = app.constellations.centers.find((x) => x.abbr === s.to.slice(4)); if (c) { const a = app.nav.anglesFor(c.dir.map((x) => -x), ent, 4e8); fo = { dist: 4e8 * (s.k ?? 1), yaw: a.yaw, pitch: a.pitch }; } }
+    app.fly(ent, { ...fo, onDone: () => this._after() });
     this._refreshBar();
   }
   _after() {

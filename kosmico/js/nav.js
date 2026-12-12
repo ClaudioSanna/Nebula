@@ -17,6 +17,7 @@ export class Nav {
     this.logDistT = this.logDist;
     this.yaw = 0.6; this.pitch = 0.45;
     this.yawV = 0; this.pitchV = 0;
+    this.skyZoom = 1; this.skyZoomT = 1;      // nel cielo da un luogo il pizzico cambia l'apertura dell'obiettivo (1 = normale)
     this.invertX = true;                   // asse orizzontale del trascinamento invertito (impostazione); vale per dito, inerzia e frecce
     this.fovBase = 50 * DEG;
     this.fov = this.fovBase; this.fovScale = 1;
@@ -55,6 +56,11 @@ export class Nav {
     this.target = t;
   }
 
+  // gli angoli (yaw, pitch) per mettere la camera nella direzione mondiale data, vista dal bersaglio t
+  anglesFor(dir, t, dist) {
+    const fr = this._frame(t || this.target, dist ?? this.dist);
+    return { pitch: Math.asin(clamp(vdot(dir, fr.up), -1, 1)), yaw: Math.atan2(vdot(dir, vcross(fr.up, fr.ref)), vdot(dir, fr.ref)) };
+  }
   // ricava yaw/pitch dalla direzione mondiale camera←bersaglio
   _setFromWorldDir(dir, t) {
     const fr = this._frame(t || this.target, this.dist);
@@ -140,6 +146,7 @@ export class Nav {
       const kz = 1 - Math.exp(-dt * 14);
       this.logDist += (this.logDistT - this.logDist) * kz;
     }
+    if (this.sky) this.skyZoom += (this.skyZoomT - this.skyZoom) * (1 - Math.exp(-dt * 10)); else this.skyZoom = this.skyZoomT = 1;
     // limiti sulla distanza
     if (this.target) {
       const mn = Math.max(this.minDistOf(this.target), DIST_MIN_ABS);
@@ -192,7 +199,7 @@ export class Nav {
     const hgt = this.sky.alt ?? 0.8, pos = vadd(t.dpos, vscale(n, r + hgt));
     const right = vnorm(vcross(fwd, n)), up = vcross(right, fwd);
     this.center = t.dpos.slice(); this.flight = null;
-    this.fov = fovOverride || this.fovBase;
+    this.fov = fovOverride || this.fovBase * this.skyZoom;
     this.cam = { pos, right, up, back: vscale(fwd, -1), fov: this.fov, dist: r + hgt };
   }
 
@@ -238,7 +245,7 @@ export class Nav {
       c.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 1) { moved = 0; downT = performance.now(); downXY = [e.clientX, e.clientY]; this.userActive = true; this.yawV = this.pitchV = 0; this.cancelFlight(); }
-      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = { span: Math.hypot(a.x - b.x, a.y - b.y), ld: this.logDistT }; moved = 99; }
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = { span: Math.hypot(a.x - b.x, a.y - b.y), ld: this.logDistT, sz: this.skyZoomT }; moved = 99; }
       this.emit('interact');
     });
     c.addEventListener('pointermove', (e) => {
@@ -261,6 +268,7 @@ export class Nav {
       } else if (pts.size === 2 && pinch0) {
         const [a, b] = [...pts.values()];
         const span = Math.hypot(a.x - b.x, a.y - b.y);
+        if (this.sky) { this.skyZoomT = this.skyZoom = clamp(pinch0.sz * pinch0.span / Math.max(span, 1), 0.08, 1.6); this.emit('zoom'); return; }
         this.logDistT = this.logDist = clamp(pinch0.ld + Math.log(pinch0.span / Math.max(span, 1)) * 1.15, Math.log(DIST_MIN_ABS), Math.log(DIST_MAX));
         this.emit('zoom');
       }
@@ -288,14 +296,15 @@ export class Nav {
       e.preventDefault();
       this.cancelFlight();
       const k = e.ctrlKey ? 0.01 : 0.0016;
+      if (this.sky) { this.skyZoomT = clamp(this.skyZoomT * Math.exp(e.deltaY * k), 0.08, 1.6); this.emit('zoom'); this.emit('interact'); return; }
       this.logDistT = clamp(this.logDistT + e.deltaY * k, Math.log(DIST_MIN_ABS), Math.log(DIST_MAX));
       this.emit('zoom'); this.emit('interact');
     }, { passive: false });
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       const k = e.key;
-      if (k === '+' || k === '=') { this.logDistT -= 0.25; this.emit('interact'); }
-      else if (k === '-' || k === '_') { this.logDistT += 0.25; this.emit('interact'); }
+      if (k === '+' || k === '=') { if (this.sky) this.skyZoomT = clamp(this.skyZoomT * 0.8, 0.08, 1.6); else this.logDistT -= 0.25; this.emit('interact'); }
+      else if (k === '-' || k === '_') { if (this.sky) this.skyZoomT = clamp(this.skyZoomT * 1.25, 0.08, 1.6); else this.logDistT += 0.25; this.emit('interact'); }
       else if (k === 'ArrowLeft') { this.yaw += (this.invertX ? -0.08 : 0.08); this.emit('interact'); }
       else if (k === 'ArrowRight') { this.yaw -= (this.invertX ? -0.08 : 0.08); this.emit('interact'); }
       else if (k === 'ArrowUp') { this.pitch = clamp(this.pitch + 0.06, -1.5, 1.5); this.emit('interact'); }

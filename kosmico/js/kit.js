@@ -73,6 +73,14 @@ export class Panels {
   }
   isOpen(id) { return this.byId.has(id); }
 
+  // dissolvenza attraverso il nero: nasconde un cambio di scena brusco (entrare nel cielo, saltare a un'altra data)
+  fade(fn, ms = 190) {
+    let f = this.fadeEl;
+    if (!f) { f = this.fadeEl = el('div', { id: 'kfade', 'aria-hidden': 'true' }); document.getElementById('app').append(f); }
+    f.classList.add('on');
+    setTimeout(() => { try { fn(); } finally { setTimeout(() => f.classList.remove('on'), 140); } }, ms);
+  }
+
   toast(text, ms = 2600) {
     const t = this.toastEl; t.textContent = tr(text); t.hidden = false; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
     clearTimeout(this._tt); this._tt = setTimeout(() => { t.classList.remove('show'); setTimeout(() => { t.hidden = true; }, 250); }, ms);
@@ -83,3 +91,15 @@ export class Panels {
 export const pill = (label, icon, on, cls = '') => el('button', { class: 'pill ' + cls, onclick: on }, icon ? el('span', { class: 'pi', html: ICONS[icon] || '' }) : '', tr(label));
 // tempo in forma breve per una durata in secondi
 export const mins = (s) => { const m = Math.max(1, Math.round(s / 60)); return getLang() === 'it' ? `${m} min` : `${m} min`; };
+
+// tiene lo schermo acceso finché qualcuno lo chiede (bussola, contemplazione…); si ripristina da solo se la pagina torna visibile
+export const awake = {
+  who: new Set(), lock: null,
+  async _get() {
+    if (!this.who.size || this.lock || !navigator.wakeLock) return;
+    try { this.lock = await navigator.wakeLock.request('screen'); this.lock.addEventListener('release', () => { this.lock = null; }); } catch (e) { /* niente */ }
+  },
+  hold(who) { this.who.add(who); this._get(); },
+  release(who) { this.who.delete(who); if (!this.who.size && this.lock) { try { this.lock.release(); } catch (e) { /* niente */ } this.lock = null; } },
+};
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') awake._get(); });

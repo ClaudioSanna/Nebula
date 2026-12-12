@@ -290,11 +290,13 @@ export class UI {
     const mk = intro ? 2 : app.fades ? (app.fades.dSun * PC < 5 * AU ? 9 : app.fades.dSun * PC < 60 * AU ? 3 : 2) : 9;
     const W = view.width, H = view.height;
     const itemOf = intro ? new Map(app.bodies.items.map((i) => [i.body, i])) : null;
+    const skyEarth = !!(app.sky && app.sky.onEarth);
     // corpi del mondo
     for (const it of app.bodies.items) {
       const b = it.body;
       if (!it.front || !b.visible || b.active === false) continue;
       if (it.sx < -40 || it.sx > W + 40 || it.sy < -20 || it.sy > H + 20) continue;
+      if (skyEarth && !(b.id === 'sun' || b.id === 'moon' || b.kind === 'planet' || b.kind === 'star')) continue;      // dalla Terra, a occhio nudo: niente sonde, comete, lune di altri pianeti
       let show = b.importance <= mk;
       if (intro) {                                    // in apertura: niente nomi che si accavallano sul genitore
         const pi = b.parent && itemOf.get(b.parent);
@@ -335,6 +337,19 @@ export class UI {
       for (const q of discs) {
         if (q.b === c.obj || q.d >= c.d) continue;
         if ((c.x - q.x) * (c.x - q.x) + (c.y - q.y) * (c.y - q.y) < q.r * q.r) { if (c.obj !== this.sel) c.show = false; break; }
+      }
+    }
+    // dalla Terra, ciò che sta sotto l'orizzonte è nascosto dal suolo: niente nomi lì (la direzione di ogni nome si ricava dalla sua posizione sullo schermo)
+    if (skyEarth) {
+      const fr = app.sky.frame;
+      if (fr) {
+        const R = view.right, U = view.up, B = view.back, pr = view.proj;
+        for (const c of cands) {
+          if (c.obj === this.sel) continue;
+          const nx = (c.x / W) * 2 - 1, ny = 1 - (c.y / H) * 2, a = nx / pr[0], b = ny / pr[1];
+          const dx = R[0] * a + U[0] * b - B[0], dy = R[1] * a + U[1] * b - B[1], dz = R[2] * a + U[2] * b - B[2];
+          if ((dx * fr.n[0] + dy * fr.n[1] + dz * fr.n[2]) / Math.hypot(dx, dy, dz) < -0.012) c.show = false;
+        }
       }
     }
     this.items = cands;
@@ -660,7 +675,12 @@ export class UI {
     this.select(o, e);
     this.go(o);
   }
-  _lookAtConstellation(e) { /* il cielo da casa arriva con "Cielo da qui" */ }
+  // una costellazione cercata o toccata: si va a vederla nel cielo del tuo luogo, evidenziata (o, senza «Cielo da qui», alla Terra)
+  _lookAtConstellation(e) {
+    const app = this.app;
+    if (app.here && app.here.showConstellation(e.id.slice(4))) return;
+    const o = this.cat.ensure(e.id); if (o) { this.select(o, e); this.go(o); }
+  }
 
   // ------------------------------------------------------------------------------------- impostazioni
   openSettings(section) { $('#settings').hidden = false; this._hideSearch(); this.app.panels.pop('search'); this._buildSettings(); if (section === 'credits') { const c = $('#set-credits'); c && c.scrollIntoView(); } this.app.panels.push('settings', () => this._hideSettings()); }

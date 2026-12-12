@@ -91,28 +91,32 @@ export class StarField {
 export class Constellations {
   constructor(scene, data) {
     this.data = data;
-    const dirs = [];
-    this.centers = [];
+    const dirs = [], ids = [];
+    this.centers = []; this.index = new Map();
     for (const [abbr, c] of Object.entries(data)) {
+      const num = this.index.size; this.index.set(abbr, num);
       for (const poly of c.lines) {
         for (let i = 0; i + 1 < poly.length; i++) {
           const a = A.raDecToVec(poly[i][0], poly[i][1]), b = A.raDecToVec(poly[i + 1][0], poly[i + 1][1]);
-          dirs.push(...a, ...b);
+          dirs.push(...a, ...b); ids.push(num, num);
         }
       }
       this.centers.push({ abbr, dir: A.raDecToVec(c.center[0], c.center[1]), la: c.la, it: c.it, en: c.en, gen: c.gen });
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('aDir', new THREE.BufferAttribute(new Float32Array(dirs), 3));
+    g.setAttribute('aId', new THREE.BufferAttribute(new Float32Array(ids), 1));
     g.setAttribute('position', g.getAttribute('aDir'));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
-    this.uniforms = { uLogFc: { value: 0 }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Vector4(0.45, 0.62, 0.95, 0.22) } };
+    this.uniforms = { uLogFc: { value: 0 }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Vector4(0.45, 0.62, 0.95, 0.22) }, uHi: { value: -1 } };
     const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.SKYLINE_VERT, fragmentShader: S.SKYLINE_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
     this.lines = new THREE.LineSegments(g, m);
     this.lines.frustumCulled = false; this.lines.renderOrder = 4;
     this.lines.visible = false;
     scene.add(this.lines);
   }
+  // evidenzia una costellazione (sigla IAU, per esempio 'Ori'); null = nessuna
+  highlight(abbr) { this.uniforms.uHi.value = abbr && this.index.has(abbr) ? this.index.get(abbr) : -1; this.hi = abbr || null; }
   update(view, on, alpha) {
     this.lines.visible = on && alpha > 0.01;
     this.uniforms.uView.value.copy(view.viewFromEq);

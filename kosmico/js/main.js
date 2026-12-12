@@ -22,6 +22,7 @@ import { Compare } from './compare.js';
 import { Panels } from './kit.js';
 import { Hub, Coach } from './hub.js';
 import { Share } from './share.js';
+import { Here } from './here.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -109,6 +110,7 @@ export class Kosmico {
     this.sky = new Sky(this);
     this.compare = new Compare(this);
     this.share = new Share(this);
+    this.here = new Here(this);
     this.hub = new Hub(this);
     this.coach = new Coach(this);
     this.ui._buildSettings();
@@ -221,14 +223,15 @@ export class Kosmico {
     const dist = this.nav.dist;
     // quanto è vicina la camera al Sistema Solare
     const starFade = 1 - smoothstep(Math.log(500), Math.log(9000), Math.log(Math.max(dSun, 1e-9)));
-    const g = this.galaxy.update(view, { camGal, dSun, tMyr, domeGain: 0.75, galGain: 0.055, dustGain: 1.0 });
+    const day = (this.sky && this.sky.day) || 0;                  // di giorno, visto dalla Terra, stelle e Via Lattea si spengono
+    const g = this.galaxy.update(view, { camGal, dSun, tMyr, domeGain: 0.75 * (1 - day), galGain: 0.055 * (1 - day), dustGain: 1.0 });
     this.constellations.update(view, this.layers.constellations, 1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9))));
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
     const dSunKm = dSun * PC;
     const mk = dSunKm < 5 * AU ? 9 : dSunKm < 60 * AU ? 3 : 2;
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts; this.bodies.showMarkers = this.layers.markers;
     this.bodies.update(view, { markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
-    this.stars.update(view, this.exposure, starFade, this.bodies.starSkips);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
+    this.stars.update(view, this.exposure, starFade * (1 - day), this.bodies.starSkips);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
     this.deepfield.update(view, 1);
     this.R.render();
     this.fades = { dSun, starFade, ...g };
