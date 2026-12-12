@@ -149,7 +149,7 @@ export class Tours {
     if (this.tour) this.stop(true);
     if (app.ui && app.ui.closeSheet) app.ui.closeSheet();
     this.tour = T; this.i = 0; this.auto = true;
-    this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing };
+    this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing};
     this._sndWas = app.sound ? app.sound.on : false;
     if (T.sound && app.sound) app.sound.enable(true);
     this.bar.hidden = false; document.getElementById('hud').classList.add('touring');
@@ -158,7 +158,8 @@ export class Tours {
   stop(silent) {
     const app = this.app; clearTimeout(this.timer);
     if (!this.tour) return;
-    const T = this.tour; this.tour = null;
+    const T = this.tour; this.tour = null; this._said = null; this._greeted = false;
+    if (app.rigel) app.rigel.stop();
     this.bar.hidden = true; document.getElementById('hud').classList.remove('touring');
     if (this._saved) {
       Object.assign(app.layers, { constellations: this._saved.layers.constellations });
@@ -172,7 +173,7 @@ export class Tours {
     const T = this.tour; if (!T) return;
     i = Math.max(0, Math.min(T.steps.length - 1, i)); this.i = i;
     const s = T.steps[i], app = this.app;
-    clearTimeout(this.timer);
+    clearTimeout(this.timer); if (app.rigel) app.rigel.stop();
     if (s.year !== undefined) { app.jd = Y(s.year); app.speed = s.speed ?? 1; app.playing = true; }
     else if (s.speed !== undefined) { app.speed = s.speed; app.playing = true; }
     app.layers.constellations = !!s.con;
@@ -185,27 +186,66 @@ export class Tours {
     if (s.to.startsWith('con:')) { const c = app.constellations.centers.find((x) => x.abbr === s.to.slice(4)); if (c) { const a = app.nav.anglesFor(c.dir.map((x) => -x), ent, 4e8); fo = { dist: 4e8 * (s.k ?? 1), yaw: a.yaw, pitch: a.pitch }; } }
     app.fly(ent, { ...fo, onDone: () => this._after() });
     this._refreshBar();
+    this._speak(s, i);
+  }
+  // la voce di Rigel racconta la tappa (se l'hai accesa); `_said` dice quando ha finito, così il viaggio non va avanti a metà frase
+  _speak(s, i) {
+    const rg = this.app.rigel; this._said = null;
+    if (!rg || !rg.auto) return;
+    const node = this.bar.querySelector('.tour-txt'), text = tx({ it: s.it, en: s.en });
+    this._saidAt = Date.now();
+    if (i === 0 && !this._greeted) {
+      this._greeted = true;
+      this._said = rg.say([getLang() === 'it' ? 'Sono Rigel. Partiamo.' : 'I am Rigel. Off we go.'], { id: 'tour' }).then((ok) => (ok ? rg.narrate(text, node, 'tour') : false));
+    } else this._said = rg.narrate(text, node, 'tour');
   }
   _after() {
     const T = this.tour; if (!T) return;
     const s = T.steps[this.i], words = tx({ it: s.it, en: s.en }).split(/\s+/).length;
     clearTimeout(this.timer);
     if (!this.auto) return;
-    this.timer = setTimeout(() => { if (this.tour === T && this.auto) { if (this.i < T.steps.length - 1) this._go(this.i + 1); else this.stop(); } }, Math.max(4500, words * 330));
+    const go = () => { if (this.tour === T && this.auto) { if (this.i < T.steps.length - 1) this._go(this.i + 1); else this._finish(); } };
+    const minMs = Math.max(4500, words * 330);
+    if (this._said) {
+      const i0 = this.i, t0 = this._saidAt || Date.now();
+      this._said.then((ok) => {
+        if (this.tour !== T || this.i !== i0 || !this.auto) return;
+        const spent = Date.now() - t0;
+        this.timer = setTimeout(go, ok ? Math.max(1200, minMs * 0.55 - spent) : minMs * 0.5);         // la voce ha finito (o è stata fermata): una breve pausa e si prosegue
+      });
+      return;
+    }
+    this.timer = setTimeout(go, minMs);
+  }
+  // fine del viaggio: con la voce accesa, Rigel saluta prima che la barra scompaia
+  _finish() {
+    const T = this.tour, rg = this.app.rigel;
+    if (rg && rg.auto) { rg.say([getLang() === 'it' ? 'Il viaggio finisce qui. Il cielo, invece, resta.' : 'The journey ends here. The sky stays.'], { id: 'tour' }).then(() => { if (this.tour === T) this.stop(); }); return; }
+    this.stop();
   }
   _refreshBar() {
     const T = this.tour; if (!T) return;
     const s = T.steps[this.i], n = T.steps.length;
     this.bar.innerHTML = '';
-    const txt = el('p', { class: 'tour-txt' }, s[getLang()] ?? s.it);
+    const rg = this.app.rigel, txt = el('p', { class: 'tour-txt' + (rg && rg.auto ? ' rg-live' : '') }, s[getLang()] ?? s.it);
+    if (rg && rg.auto) rg.decorate(txt, s[getLang()] ?? s.it, 'tour');
     const meta = el('div', { class: 'tour-meta' }, el('span', {}, `${tx(T.name)} · ${u('step')} ${this.i + 1} ${u('of')} ${n}`));
     const prog = el('div', { class: 'tour-prog' }); const fill = el('i'); fill.style.width = ((this.i + 1) / n * 100) + '%'; prog.append(fill);
     const btns = el('div', { class: 'tour-btns' },
       el('button', { class: 'ib', html: ICONS.left, 'aria-label': u('prev'), onclick: () => { this.auto = false; this._go(this.i - 1); } }),
-      el('button', { class: 'ib', html: this.auto ? ICONS.pause : ICONS.play, 'aria-label': this.auto ? u('pause') : u('play'), onclick: () => { this.auto = !this.auto; if (this.auto) this._after(); else clearTimeout(this.timer); this._refreshBar(); } }),
+      el('button', { class: 'ib', html: this.auto ? ICONS.pause : ICONS.play, 'aria-label': this.auto ? u('pause') : u('play'), onclick: () => { this.auto = !this.auto; if (this.auto) { this._speak(s, this.i); this._after(); } else { clearTimeout(this.timer); if (this.app.rigel) this.app.rigel.stop(); } this._refreshBar(); } }),
       el('button', { class: 'ib', html: ICONS.right, 'aria-label': u('next'), onclick: () => { if (this.i < n - 1) this._go(this.i + 1); else this.stop(); } }),
       el('button', { class: 'btn', onclick: () => { const e = this.app.find(s.to); if (e && this.app.ui) { this.auto = false; clearTimeout(this.timer); this.app.ui.select(e); this.app.ui.openSheet(); this._refreshBar(); } } }, u('card')),
       el('button', { class: 'ib', html: ICONS.close, 'aria-label': u('exit'), onclick: () => this.stop() }));
+    if (rg && rg.supported) {
+      const on = rg.auto, vb = el('button', { class: 'ib' + (on ? ' rg-on' : ''), html: on ? ICONS.volume : ICONS.soundOff, 'aria-label': getLang() === 'it' ? (on ? 'Spegni la voce di Rigel' : 'Accendi la voce di Rigel') : (on ? 'Turn Rigel’s voice off' : 'Turn Rigel’s voice on'), title: getLang() === 'it' ? 'Voce di Rigel' : 'Rigel’s voice',
+        onclick: () => {
+          rg.setAuto(!rg.cfg.auto); clearTimeout(this.timer); this._said = null;
+          this._refreshBar(); this._speak(s, this.i);
+          if (this.auto) this._after();
+        } });
+      btns.insertBefore(vb, btns.lastChild);
+    }
     this.bar.append(meta, txt, prog, btns);
   }
 }
