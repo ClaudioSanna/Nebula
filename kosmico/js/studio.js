@@ -3,6 +3,7 @@ import { getLang, onLang } from './i18n.js';
 import { ICONS } from './icons.js';
 import { el, clamp } from './util.js';
 import { TOURS } from './tours.js';
+import { pickRecorderType, pickAudio, prepare, silence, encodeAudio, PREROLL, AUDIO_SR } from './studioaudio.js';
 
 const RATIOS = { '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1], '16:9': [16, 9] };
 const SAFE = { '9:16': { t: 0.14, b: 0.2, l: 0.06, r: 0.06 } };       // le zone che l'interfaccia di Instagram copre in reel e storie
@@ -12,12 +13,14 @@ const D = {
     close: 'Chiudi', cancel: 'Annulla', save: 'Salva', share: 'Condividi', safe: 'Margini sicuri',
     free: 'Libero', orbit: 'Giro attorno', approach: 'Avvicinamento', recede: 'Allontanamento (potenze di dieci)', dolly: 'Carrellata laterale', flyto: 'Volo verso il corpo toccato', helix: 'Il Sole nella galassia', tour: 'Viaggio guidato: ',
     noSel: 'Tocca prima un corpo da raggiungere.', noWC: 'Il render perfetto richiede un browser recente (WebCodecs).', rendering: 'Render', recording: 'Registrazione', done: 'Pronto', fail: 'Non è riuscito: ',
-    note: 'Il video non contiene audio. Il tempo reale esce a 720 pixel di base, il render perfetto a 1080.', tourOnly: 'I viaggi si registrano solo in tempo reale.', codec: 'Codec' },
+    audio: 'Audio', withMusic: 'Con musica', noMusic: 'Senza', soundOff: 'Il suono è spento.', soundOn: 'Accendi', audioRender: 'Preparo la musica', withAudio: 'con musica', silentAudio: 'senza audio: non è riuscito',
+    note: 'La musica delle sfere finisce nel video; la voce di Rigel no, perché il telefono non lascia registrarla. Il tempo reale esce a 720 pixel di base, il render perfetto a 1080.', tourOnly: 'I viaggi si registrano solo in tempo reale.', codec: 'Codec' },
   en: { title: 'Studio', frame: 'Frame', move: 'Move', dur: 'Length', photo: 'Photo', rec: 'Record', perfect: 'Perfect render', real: 'Real time', size: 'Resolution', mode: 'Video',
     close: 'Close', cancel: 'Cancel', save: 'Save', share: 'Share', safe: 'Safe margins',
     free: 'Free', orbit: 'Orbit', approach: 'Approach', recede: 'Pull back (powers of ten)', dolly: 'Lateral dolly', flyto: 'Fly to the tapped body', helix: 'The Sun in the galaxy', tour: 'Guided journey: ',
     noSel: 'Tap a body to fly to first.', noWC: 'Perfect render needs a recent browser (WebCodecs).', rendering: 'Rendering', recording: 'Recording', done: 'Ready', fail: 'It did not work: ',
-    note: 'The video has no audio. Real time comes out at 720 pixels, perfect render at 1080.', tourOnly: 'Journeys can only be recorded in real time.', codec: 'Codec' },
+    audio: 'Audio', withMusic: 'With music', noMusic: 'None', soundOff: 'Sound is off.', soundOn: 'Turn on', audioRender: 'Preparing the music', withAudio: 'with music', silentAudio: 'no audio: it failed',
+    note: 'The music of the spheres goes into the video; Rigel’s voice does not, because phones do not let a page record speech. Real time comes out at 720 pixels, perfect render at 1080.', tourOnly: 'Journeys can only be recorded in real time.', codec: 'Codec' },
 };
 const u = (k) => D[getLang()][k];
 const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `kosmico-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
@@ -25,7 +28,7 @@ const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'
 export class Studio {
   constructor(app) {
     this.app = app; this.open = false; this.busy = false;
-    this.st = { ratio: '9:16', move: 'free', dur: 15, mode: 'real', fps: 30, size: 'hd', safe: true };
+    this.st = { ratio: '9:16', move: 'free', dur: 15, mode: 'real', fps: 30, size: 'hd', safe: true, audio: true };
     this.canvas = app.R.canvas;
     this.hud = document.getElementById('hud');
     this.panel = el('section', { id: 'studio', hidden: true });
@@ -90,12 +93,23 @@ export class Studio {
       row(u('mode'), seg([['real', u('real')], ['perfect', u('perfect')]], isTour ? 'real' : st.mode, (k) => { if (k === 'perfect' && (!wc || isTour)) { this.say(!wc ? u('noWC') : u('tourOnly')); return; } st.mode = k; }),
         seg([[30, '30'], [60, '60']], st.fps, (k) => { st.fps = Number(k); })),
       row(u('size'), seg([['hd', 'HD'], ['4k', '4K']], st.size, (k) => { st.size = k; }), el('span', { class: 'st-l' }, '')),
+      row(u('audio'), this._audioChoice(seg)),
       el('div', { class: 'st-act' },
         el('button', { class: 'btn', onclick: () => this.photo() }, u('photo')),
         el('button', { class: 'btn primary', onclick: () => this.video() }, '● ' + u('rec')),
         el('label', { class: 'st-chk' }, el('input', { type: 'checkbox', ...(st.safe ? { checked: true } : {}), onchange: (e) => { st.safe = e.target.checked; this.layout(); } }), u('safe'))),
       el('p', { class: 'set-note' }, u('note')));
   }
+  // «Con musica / Senza»; se il suono è spento, un invito ad accenderlo (si registra solo ciò che si sente)
+  _audioChoice(seg) {
+    const snd = this.app.sound, st = this.st;
+    if (snd && snd.on && snd.ctx) return seg([[1, u('withMusic')], [0, u('noMusic')]], st.audio ? 1 : 0, (k) => { st.audio = Number(k) === 1; });
+    return el('span', { class: 'st-hint' }, u('soundOff') + ' ', snd ? el('button', { class: 'btn', onclick: () => { snd.enable(true); this._build(); } }, u('soundOn')) : '');
+  }
+  // c'è musica da mettere nel video? (scelta fatta, suono acceso, contesto audio vivo)
+  _wantAudio() { const snd = this.app.sound; return !!(this.st.audio && snd && snd.on && snd.ctx); }
+  // la voce di Rigel non si può registrare: durante la ripresa tace (e non abbassa la musica per una voce che nel video non c'è)
+  _hushRigel() { const R = this.app.rigel; if (!R || !R.cfg) return () => {}; const was = R.cfg.auto; try { R.stop(true); } catch (e) { /* niente voce in corso */ } R.cfg.auto = false; return () => { R.cfg.auto = was; }; }
   say(msg, ms = 3200) { this.toast.innerHTML = ''; this.toast.append(typeof msg === 'string' ? document.createTextNode(msg) : msg); this.toast.hidden = false; clearTimeout(this._tt); if (ms) this._tt = setTimeout(() => { this.toast.hidden = true; }, ms); }
 
   // ----------------------------------------------------------------------------------------- dimensioni di uscita
@@ -199,37 +213,47 @@ export class Studio {
     if (isTour) {                          // nei viaggi il testo narrato si "stampa" nel video: si compone il fotogramma su un secondo canvas
       cap = document.createElement('canvas'); cap.width = this.canvas.width; cap.height = this.canvas.height; src = cap;
     }
+    // la musica: si prende dalla presa a valle del compressore (stesso livello qualunque sia il volume del telefono)
+    const wantAudio = this._wantAudio();
+    if (wantAudio && app.sound.ctx.state === 'suspended') { try { await app.sound.ctx.resume(); } catch (e) { /* si registra lo stesso */ } }
     const stream = src.captureStream(st.fps);
-    const types = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
-    const mime = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-    if (!mime) throw new Error('MediaRecorder');
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 14e6 });
-    const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-    const done = new Promise((res) => { rec.onstop = res; });
-    let cancelled = false; const cancel = () => { cancelled = true; };
-    const dur = st.dur;
-    let tour = null;
-    if (isTour) { tour = app.tours; app.tours.start(st.move.slice(5)); }
-    else this._startMove(m, dur);
-    const t0 = performance.now(); rec.start(500);
-    let off = null;
-    if (isTour) off = () => { const ctx = cap.getContext('2d'); ctx.drawImage(this.canvas, 0, 0, cap.width, cap.height); this._caption(ctx, cap); };
-    await new Promise((res) => {
-      const tick = () => {
-        const t = (performance.now() - t0) / 1000;
-        if (off) off();
-        if (!isTour) this._applyMove(m, t / dur);
-        this._progress(u('recording'), isTour ? 0 : Math.min(1, t / dur), cancel);
-        if (cancelled || (!isTour && t >= dur) || (isTour && (!tour.active || t > 900))) { res(); return; }
+    const aTracks = wantAudio ? app.sound.recTracks() : [];
+    for (const t of aTracks) stream.addTrack(t);
+    const unhush = this._hushRigel();
+    try {
+      const pick = pickRecorderType(aTracks.length > 0);
+      if (!pick) throw new Error('MediaRecorder');
+      const mime = pick.mime, withAudio = aTracks.length > 0;
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 14e6, ...(withAudio ? { audioBitsPerSecond: 128000 } : {}) });
+      const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      const done = new Promise((res) => { rec.onstop = res; });
+      let cancelled = false; const cancel = () => { cancelled = true; };
+      const dur = st.dur;
+      let tour = null;
+      if (isTour) { tour = app.tours; app.tours.start(st.move.slice(5)); }
+      else this._startMove(m, dur);
+      const t0 = performance.now(); rec.start(500);
+      let off = null;
+      if (isTour) off = () => { const ctx = cap.getContext('2d'); ctx.drawImage(this.canvas, 0, 0, cap.width, cap.height); this._caption(ctx, cap); };
+      await new Promise((res) => {
+        const tick = () => {
+          const t = (performance.now() - t0) / 1000;
+          if (off) off();
+          if (!isTour) this._applyMove(m, t / dur);
+          this._progress(u('recording'), isTour ? 0 : Math.min(1, t / dur), cancel);
+          if (cancelled || (!isTour && t >= dur) || (isTour && (!tour.active || t > 900))) { res(); return; }
+          requestAnimationFrame(tick);
+        };
         requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    });
-    if (isTour && tour.active) tour.stop(true);
-    rec.stop(); await done; stream.getTracks().forEach((x) => x.stop());
-    this._unforce();
-    if (cancelled) { this.say(u('cancel'), 1500); return; }
-    this._download(new Blob(chunks, { type: mime.split(';')[0] }), mime.startsWith('video/mp4') ? 'mp4' : 'webm');
+      });
+      if (isTour && tour.active) tour.stop(true);
+      rec.stop(); await done;
+      this._unforce();
+      if (cancelled) { this.say(u('cancel'), 1500); return; }
+      this._download(new Blob(chunks, { type: mime.split(';')[0] }), mime.startsWith('video/mp4') ? 'mp4' : 'webm', withAudio ? ` · ${u('withAudio')}` : '');
+    } finally {
+      unhush(); stream.getTracks().forEach((x) => x.stop());
+    }
   }
 
   _caption(ctx, cv) {
@@ -247,7 +271,7 @@ export class Studio {
   }
 
   async _perfect(m) {
-    const app = this.app, R = app.R, st = this.st;
+    const app = this.app, R = app.R, st = this.st, snd = app.sound;
     const { w, h } = this.outSize('video'), fps = st.fps, dur = st.dur, N = Math.round(fps * dur);
     const { Muxer, ArrayBufferTarget } = await import('../vendor/mp4-muxer/mp4-muxer.mjs');
     // codec: H.264 se c'è, altrimenti VP9 o AV1 (sempre in contenitore MP4)
@@ -258,26 +282,47 @@ export class Studio {
       try { const r = await VideoEncoder.isConfigSupported(c); if (r.supported) { cfg = r.config || c; kind = k; break; } } catch (e) { /* prossimo */ }
     }
     if (!cfg) throw new Error('VideoEncoder');
-    const target = new ArrayBufferTarget();
-    const muxer = new Muxer({ target, video: { codec: kind, width: w, height: h }, fastStart: 'in-memory' });
-    let err = null;
-    const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { err = e; } });
-    enc.configure(cfg);
-    this._force(w, h); app.paused = true;
-    let cancelled = false; const cancel = () => { cancelled = true; };
-    this._startMove(m, dur);
-    for (let i = 0; i < N && !cancelled && !err; i++) {
-      this._applyMove(m, i / N);
-      app.step(1 / fps);
-      const fr = new VideoFrame(R.canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
-      enc.encode(fr, { keyFrame: i % (fps * 2) === 0 }); fr.close();
-      while (enc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4));
-      if (i % 3 === 0) { this._progress(u('rendering'), i / N, cancel); await new Promise((r) => setTimeout(r, 0)); }
+    // la musica: durante i fotogrammi si annotano soltanto le note (il suono dal vivo tace); alla fine si rifanno fuori tempo reale
+    const A0 = this._wantAudio() ? await pickAudio() : null;
+    let capOn = false, A = null, rec = null, silent = false;
+    try {
+      if (A0) { capOn = snd.beginCapture(); if (capOn) A = A0; }
+      const target = new ArrayBufferTarget();
+      const muxer = new Muxer({ target, video: { codec: kind, width: w, height: h }, ...(A ? { audio: { codec: A.kind, numberOfChannels: A.ch, sampleRate: A.sr } } : {}), fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+      let err = null;
+      const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { err = e; } });
+      enc.configure(cfg);
+      this._force(w, h); app.paused = true;
+      let cancelled = false; const cancel = () => { cancelled = true; };
+      this._startMove(m, dur);
+      for (let i = 0; i < N && !cancelled && !err; i++) {
+        this._applyMove(m, i / N);
+        app.step(1 / fps);
+        const fr = new VideoFrame(R.canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+        enc.encode(fr, { keyFrame: i % (fps * 2) === 0 }); fr.close();
+        while (enc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4));
+        if (i % 3 === 0) { this._progress(u('rendering'), i / N, cancel); await new Promise((r) => setTimeout(r, 0)); }
+      }
+      if (capOn) { rec = snd.endCapture(); capOn = false; }       // il suono dal vivo torna subito, anche se il render si annulla o fallisce
+      if (err) { try { enc.close(); } catch (e) { /* già chiuso */ } throw err; }
+      if (cancelled) { enc.close(); this.say(u('cancel'), 1500); return; }
+      await enc.flush(); enc.close();
+      if (A) {
+        this._progress(u('audioRender'), 0);
+        const secs = N / fps;
+        let pcm = null;
+        try { pcm = prepare(await snd.renderAudio(rec, AUDIO_SR, PREROLL), secs, { skip: PREROLL }); } catch (e) { console.warn('audio', e); silent = true; pcm = silence(secs); }
+        let n = 0;
+        try { n = await encodeAudio(pcm, A, muxer, { onProgress: (f) => this._progress(u('audioRender'), f) }); } catch (e) { console.warn('audio', e); n = 0; }
+        if (!n) throw new Error('audio');
+      }
+      muxer.finalize();
+      app.paused = false; this._unforce();
+      const vname = kind === 'avc' ? 'H.264' : kind === 'vp9' ? 'VP9' : 'AV1';
+      const aname = A ? (silent ? ` · ${u('silentAudio')}` : ` · ${A.kind === 'aac' ? 'AAC' : 'Opus'}`) : '';
+      this._download(new Blob([target.buffer], { type: 'video/mp4' }), 'mp4', ` · ${vname} · ${w}×${h} · ${fps} fps${aname}`);
+    } finally {
+      if (capOn) snd.endCapture();
     }
-    if (err) throw err;
-    if (cancelled) { enc.close(); this.say(u('cancel'), 1500); return; }
-    await enc.flush(); muxer.finalize(); enc.close();
-    app.paused = false; this._unforce();
-    this._download(new Blob([target.buffer], { type: 'video/mp4' }), 'mp4', ` · ${kind === 'avc' ? 'H.264' : kind === 'vp9' ? 'VP9' : 'AV1'} · ${w}×${h} · ${fps} fps`);
   }
 }

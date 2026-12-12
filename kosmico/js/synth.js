@@ -38,8 +38,19 @@ export function riverbero(ctx, secs = 3.2, seed = 11) {
   return buf;
 }
 
+// Per i video: un po' di guadagno (+6 dB, la musica è pensata per l'ascolto in stanza) e un limitatore morbido che non lascia mai saturare:
+// fino a 0,6 il segnale passa intatto, oltre si piega piano verso 0,89 (−1 dB). (Un DynamicsCompressor qui aggiungerebbe un guadagno suo, imprevedibile.)
+export const REC_GAIN = 2;
+const LIMITE = (() => { const n = 2049, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = 2 * (2 * i / (n - 1) - 1), a = Math.abs(x), y = a < 0.6 ? a : 0.6 + 0.29 * Math.tanh((a - 0.6) / 0.29); c[i] = x < 0 ? -y : y; } return c; })();
+export function catenaRec(ctx, from, to) {
+  const mk = ctx.createGain(); mk.gain.value = REC_GAIN * 0.5;          // la curva copre ±2: il guadagno si divide a metà
+  const sh = ctx.createWaveShaper(); sh.curve = LIMITE; sh.oversample = '2x';
+  from.connect(mk); mk.connect(sh); sh.connect(to);
+}
+
 // catena di uscita: voci → filtro dolce → (riverbero) → ducking → compressore → volume → altoparlanti (e, se serve, una presa per registrare)
-export function creaRig(ctx, { volume = 0.8, tap = false } = {}) {
+// rec: la catena finale è quella dei video (per il render offline, che riproduce ciò che la presa registrerebbe)
+export function creaRig(ctx, { volume = 0.8, tap = false, rec = false } = {}) {
   const bus = ctx.createGain();
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = 0.4;
   const send = ctx.createGain(); send.gain.value = 0.55;
@@ -50,9 +61,10 @@ export function creaRig(ctx, { volume = 0.8, tap = false } = {}) {
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 18; comp.ratio.value = 3; comp.attack.value = 0.012; comp.release.value = 0.35;
   const out = ctx.createGain(); out.gain.value = volume;
   bus.connect(lp); lp.connect(mix); lp.connect(send); send.connect(conv); conv.connect(wet); wet.connect(mix);
-  mix.connect(duckG); duckG.connect(comp); comp.connect(out); out.connect(ctx.destination);
+  mix.connect(duckG); duckG.connect(comp); comp.connect(out);
+  if (rec) catenaRec(ctx, out, ctx.destination); else out.connect(ctx.destination);
   let tapNode = null;
-  if (tap && ctx.createMediaStreamDestination) { tapNode = ctx.createMediaStreamDestination(); comp.connect(tapNode); }
+  if (tap && ctx.createMediaStreamDestination) { tapNode = ctx.createMediaStreamDestination(); catenaRec(ctx, comp, tapNode); }
   return {
     ctx, bus, out, tap: tapNode,
     mood(t, { cut = 5200, send: s = 0.55 } = {}) { lp.frequency.setTargetAtTime(cut, t, 2.5); send.gain.setTargetAtTime(s, t, 2.5); },

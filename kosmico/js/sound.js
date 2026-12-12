@@ -230,6 +230,8 @@ export class Sound {
 
   // ----------------------------------------------------------------------------------------- per il video
   get stream() { return this.on && this.rig && this.rig.tap ? this.rig.tap.stream : null; }
+  // tracce per il registratore del tempo reale: sono copie, così fermarle a fine registrazione non spegne la presa per la volta dopo
+  recTracks() { const s = this.stream; if (!s) return []; try { return s.getAudioTracks().map((t) => t.clone()); } catch (e) { return []; } }
   beginCapture() {
     if (!this.on || !this.ctx || this.cap) return false;
     this.cap = new LogSink();
@@ -245,11 +247,15 @@ export class Sound {
     if (this.on) this.rig.volume(this._vol());
     return { log: c.log, dur: c.vt };
   }
-  async renderAudio(cap, sampleRate = 48000) {
+  // La musica annotata si rifà fuori tempo reale, con la stessa catena della presa del tempo reale (prima del volume del telefono, con il guadagno dei video).
+  // pre: secondi d'anticipo. Gli strati già accesi all'inizio della ripresa partono a zero, quindi si rende un po' prima e si scarta l'anticipo:
+  // il video comincia con l'atmosfera già piena, come dal vivo. Chi usa il risultato salta i primi `pre` secondi.
+  async renderAudio(cap, sampleRate = 48000, pre = 0) {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const n = Math.ceil((cap.dur + 3.2) * sampleRate), off = new OAC(2, n, sampleRate);
-    const rig = creaRig(off, { volume: this._vol() });
-    riproduci(cap.log, rig);
+    if (!OAC) throw new Error('OfflineAudioContext');
+    const n = Math.ceil((cap.dur + pre + 3.2) * sampleRate), off = new OAC(2, n, sampleRate);
+    const rig = creaRig(off, { volume: 1, rec: true });
+    riproduci(pre > 0 ? cap.log.map((e) => (e.t === 0 ? e : { ...e, t: e.t + pre })) : cap.log, rig);
     return off.startRendering();
   }
 

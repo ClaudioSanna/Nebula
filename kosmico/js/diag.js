@@ -4,10 +4,11 @@ import { el, clamp } from './util.js';
 import { ICONS } from './icons.js';
 import { getLang } from './i18n.js';
 import { pill } from './kit.js';
+import { pickRecorderType } from './studioaudio.js';
 
 const T = (it, en) => (getLang() === 'it' ? it : en);
 const N = 150;                                   // fotogrammi ricordati
-const yes = (b) => (b ? '✓' : '✗');
+const yes = (b) => (b == null ? '…' : b ? '✓' : '✗');
 
 export class Diag {
   constructor(app) {
@@ -49,6 +50,7 @@ export class Diag {
     try { gl2 = c.getContext('webgl2'); if (gl2) { const x = gl2.getExtension('WEBGL_debug_renderer_info'); gpu = x ? gl2.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl2.getParameter(gl2.RENDERER); maxTex = gl2.getParameter(gl2.MAX_TEXTURE_SIZE); floatTex = !!gl2.getExtension('EXT_color_buffer_float'); } } catch (e) { /* niente */ }
     const r = this.app.R && this.app.R.gl && this.app.R.gl.getContext && this.app.R.gl.getContext();
     if (r && !gpu) { try { const x = r.getExtension('WEBGL_debug_renderer_info'); gpu = x ? r.getParameter(x.UNMASKED_RENDERER_WEBGL) : r.getParameter(r.RENDERER); } catch (e) { /* niente */ } }
+    const ac = this.ac || {};
     return {
       gpu, maxTex, floatTex, webgl2: !!gl2,
       list: [
@@ -56,12 +58,25 @@ export class Diag {
         [T('Sensori di orientamento', 'Orientation sensors'), 'DeviceOrientationEvent' in w], [T('Schermo sempre acceso', 'Screen wake lock'), !!(navigator.wakeLock)],
         [T('Posizione (GPS)', 'Location (GPS)'), !!navigator.geolocation], [T('Condivisione', 'Share sheet'), !!navigator.share], [T('Appunti', 'Clipboard'), !!(navigator.clipboard && navigator.clipboard.writeText)],
         [T('Audio (Web Audio)', 'Audio (Web Audio)'), !!(w.AudioContext || w.webkitAudioContext)], [T('Registrazione video', 'Video recording'), !!w.MediaRecorder],
-        [T('Codifica video (WebCodecs)', 'Video encoding (WebCodecs)'), typeof VideoEncoder !== 'undefined'], [T('Codifica audio AAC', 'AAC audio encoding'), typeof AudioEncoder !== 'undefined'],
+        [T('Codifica video (WebCodecs)', 'Video encoding (WebCodecs)'), typeof VideoEncoder !== 'undefined'],
+        [T('Audio nel render perfetto: AAC', 'Audio in perfect render: AAC'), ac.aac], [T('Audio nel render perfetto: Opus', 'Audio in perfect render: Opus'), ac.opus],
+        [T('Registratore con audio', 'Recorder with audio') + (ac.rec ? ' (' + ac.rec.replace(/^video\//, '') + ')' : ''), ac.rec === undefined ? null : !!ac.rec],
         [T('Funziona offline (service worker)', 'Works offline (service worker)'), 'serviceWorker' in navigator], [T('Installata come app', 'Installed as an app'), !!(matchMedia('(display-mode: standalone)').matches || navigator.standalone)],
       ],
     };
   }
+  // i codificatori audio si chiedono al browser (richiede un attimo): si rifà l'elenco appena arrivano le risposte
+  async probeAudio() {
+    if (this.ac || this._probing) return; this._probing = true;
+    const ac = {};
+    const one = async (codec) => { try { if (typeof AudioEncoder === 'undefined') return false; const r = await AudioEncoder.isConfigSupported({ codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 }); return !!(r && r.supported); } catch (e) { return false; } };
+    ac.aac = await one('mp4a.40.2'); ac.opus = await one('opus');
+    const rt = pickRecorderType(true); ac.rec = rt && rt.audio ? rt.mime : '';
+    this.ac = ac; this._probing = false;
+    if (this.panel && this.capsBox) this._renderCaps();
+  }
   async report() {
+    await this.probeAudio();
     const app = this.app, cp = this.caps(), s = this.stats(), R = app.R, q = app.ui && app.ui.s ? app.ui.s.quality : '?';
     let store = ''; try { const e = await navigator.storage.estimate(); store = `${(e.usage / 1048576).toFixed(0)} MB / ${(e.quota / 1048576).toFixed(0)} MB`; } catch (e) { /* niente */ }
     let cache = ''; try { cache = (await caches.keys()).join(', '); } catch (e) { /* niente */ }
@@ -103,7 +118,7 @@ export class Diag {
           pill(this.box ? T('Nascondi contatore', 'Hide counter') : T('Contatore fps', 'FPS counter'), 'pulse', (ev) => { this.counter(!this.box); ev.currentTarget.lastChild.textContent = this.box ? T('Nascondi contatore', 'Hide counter') : T('Contatore fps', 'FPS counter'); })));
         box.append(el('h3', {}, T('Cosa offre questo browser', 'What this browser offers')), this.capsBox, el('h3', {}, T('Errori', 'Errors')), this.errBox);
         box.append(el('p', { class: 'kp-note' }, it ? 'Niente di questo esce dal telefono: il rapporto si copia solo se lo chiedi tu.' : 'None of this leaves your phone: the report is only copied if you ask.'));
-        this._renderTop(); this._renderCaps(); this._renderErrors();
+        this._renderTop(); this._renderCaps(); this._renderErrors(); this.probeAudio();
         this._iv = setInterval(() => this._renderTop(true), 500);
       },
     });

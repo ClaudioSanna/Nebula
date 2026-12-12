@@ -288,6 +288,7 @@ body.map-on #labels { visibility: hidden; }
 body.studio-on #labels { display: none; } body.studio-on #app { background: #000; }
 #studio .seg button { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
 #studio .st-l { width: 64px; } #studio .set-h { margin-bottom: 0; } #studio .set-h h2 { font-size: 1.2rem; }
+.st-hint { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; font-size: .82rem; color: var(--ink2); } .st-hint .btn { height: 34px; padding: 0 14px; }
 .pop .set-note { grid-column: 1 / -1; margin: 4px 4px 0; max-width: 300px; } .pop { max-height: 60vh; overflow-y: auto; }
 #skybar { position: absolute; z-index: 6; left: calc(var(--gut) + var(--safe-l)); right: calc(var(--gut) + var(--safe-r)); bottom: calc(var(--tb-h) + var(--safe-b) + 14px); max-width: 600px; margin: 0 auto; padding: 12px 14px 10px; background: var(--panel); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); border: 1px solid var(--line); border-radius: var(--r); }
 #skybar[hidden] { display: none; }
