@@ -363,9 +363,11 @@ export class UI {
     const years = (view.jd - J2000) / 365.25;
     const cam = view.cam;
     const fovDeg = view.fov / DEG;
-    const lim = 3.1 + 2.2 * Math.log2(Math.max(1, 55 / fovDeg)) + (app.fades ? Math.min(2.5, Math.max(0, Math.log10(Math.max(1e-3, 30 / Math.max(app.fades.dSun, 1e-3))) * 1.5)) : 0);
+    const paint = app.names && app.names.active;                    // atlante dei nomi: le stelle col nome proprio prendono il colore della loro lingua
+    const lim = 3.1 + 2.2 * Math.log2(Math.max(1, 55 / fovDeg)) + (app.fades ? Math.min(2.5, Math.max(0, Math.log10(Math.max(1e-3, 30 / Math.max(app.fades.dSun, 1e-3))) * 1.5)) : 0) + (paint ? 1.4 : 0);
     const out = [];
     for (const n of st.named) {
+      if (paint && !n.proper) continue;
       const o = n.i * 8;
       const px = (f[o] + f[o + 3] * years) * PC, py = (f[o + 1] + f[o + 4] * years) * PC, pz = (f[o + 2] + f[o + 5] * years) * PC;
       const dx = px - cam[0], dy = py - cam[1], dz = pz - cam[2];
@@ -389,7 +391,7 @@ export class UI {
       if (calm && !famous) continue;                  // in apertura solo le stelle con un nome proprio
       if (!famous && s.m > lim - 1.2) continue;
       cands.push({ ent, d: s.d, x: s.sx, y: s.sy, r: 0, m: s.m, pri: 60 - s.m * 5 + (famous ? 10 : 0), show: true, kind: 'star', starIndex: s.i, small: true });
-      if (++k > (calm ? 7 : 26)) break;
+      if (++k > (calm ? 7 : paint ? 70 : 26)) break;
     }
   }
 
@@ -404,8 +406,26 @@ export class UI {
     const capUpper = css.getPropertyValue('--cap').trim() === 'uppercase';
     const list = cands.filter((c) => c.show).sort((a, b) => b.pri - a.pri);
     const hit = (r) => { for (const p of placed) if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y) return true; return false; };
+    // atlante dei nomi: un anello e un'etichetta del colore della lingua d'origine (la legenda occupa la fascia in alto)
+    const nm = app.names && app.names.active ? app.names : null;
+    const tintOf = (c) => {
+      if (!nm) return null;
+      if (c.kind === 'star') return nm.tint(c.starIndex);
+      const id = c.obj && c.obj.kind === 'star' && typeof c.obj.id === 'string' && c.obj.id.startsWith('s:') ? +c.obj.id.slice(2) : -1;
+      return id >= 0 ? nm.tint(id) : null;
+    };
+    if (nm) {
+      for (const c of list) {
+        const t = c._tint = tintOf(c); if (!t) continue;
+        cx.strokeStyle = t.color; cx.lineWidth = t.dim ? 1 : 1.8; cx.globalAlpha = t.dim ? 0.3 : 0.95;
+        cx.beginPath(); cx.arc(c.x, c.y, t.dim ? 4 : 7, 0, Math.PI * 2); cx.stroke();
+        if (!t.dim) { cx.lineWidth = 5; cx.globalAlpha = 0.18; cx.beginPath(); cx.arc(c.x, c.y, 7, 0, Math.PI * 2); cx.stroke(); }
+      }
+      cx.globalAlpha = 1;
+    }
     // evita la barra in alto e le zone dei comandi
-    const safe = (r) => r.x > 6 && r.x + r.w < W - 6 && r.y > 100 && r.y + r.h < H - 150;
+    const top = nm ? 132 : 100;
+    const safe = (r) => r.x > 6 && r.x + r.w < W - 6 && r.y > top && r.y + r.h < H - 150;
     let count = 0;
     for (const c of list) {
       const isSel = c.obj === this.sel || (c.ent && this.selEnt && c.ent.id === this.selEnt.id);
@@ -423,9 +443,12 @@ export class UI {
       if (!spot) spot = { x: c.x + off, y: c.y - h / 2, w: w + 4, h };
       placed.push(spot);
       cx.lineWidth = 3.2; cx.strokeStyle = 'rgba(0,0,0,.75)'; cx.lineJoin = 'round';
-      cx.fillStyle = isSel ? '#fff' : (c.kind === 'star' ? 'rgba(220,230,255,.9)' : 'rgba(240,242,250,.92)');
+      const tn = c._tint;
+      cx.fillStyle = isSel ? '#fff' : tn ? tn.color : (c.kind === 'star' ? 'rgba(220,230,255,.9)' : 'rgba(240,242,250,.92)');
+      if (tn && tn.dim && !isSel) cx.globalAlpha = 0.4;
       cx.strokeText(text, spot.x + 2, spot.y + h / 2); cx.fillText(text, spot.x + 2, spot.y + h / 2);
-      if (++count > 48) break;
+      cx.globalAlpha = 1;
+      if (++count > (nm ? 90 : 48)) break;
     }
     // anello di selezione
     if (this.sel) {

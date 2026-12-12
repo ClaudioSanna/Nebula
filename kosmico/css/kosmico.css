@@ -481,3 +481,48 @@ body.studio-on #labels { display: none; } body.studio-on #app { background: #000
 .cal-ety { margin: 10px 0 0; font-size: .78rem; line-height: 1.45; color: var(--ink3); font-style: italic; display: flex; gap: 8px; }
 .cal-ety svg { width: 15px; height: 15px; flex: none; margin-top: 2px; }
 .cal-more .kp-row { margin: 12px 0 0; }
+
+/* ------------------------------------------------------------------ atlante dei nomi */
+.nm-intro { margin: 8px 0 12px; font-size: .88rem; line-height: 1.5; color: var(--ink2); }
+.nm-busy { text-align: center; padding: 28px 0; }
+.nm-bar { display: flex; gap: 2px; height: 22px; border-radius: 99px; overflow: hidden; margin: 6px 0 6px; }
+.nm-seg { background: var(--c); min-width: 7px; opacity: .9; padding: 0; border: 0; border-radius: 0; transition: opacity .15s, filter .15s; }
+.nm-seg:hover, .nm-seg.on { opacity: 1; filter: brightness(1.15); }
+.nm-bar:has(.nm-seg.on) .nm-seg:not(.on) { opacity: .26; }
+.nm-filters { display: flex; gap: 8px; overflow-x: auto; margin: 6px -18px 2px; padding: 4px 18px 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.nm-filters::-webkit-scrollbar, .nm-chips::-webkit-scrollbar { display: none; }
+.nm-f { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 99px; border: 1px solid var(--line); background: var(--line2); font-size: .8rem; font-weight: 600; white-space: nowrap; transition: transform .12s, background .15s, border-color .15s; }
+.nm-f:active { transform: scale(.97); }
+.nm-f i, .nm-chip i, .nm-tag i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+.nm-f em, .nm-chip em { font-style: normal; font-size: .7rem; color: var(--ink3); font-weight: 600; }
+.nm-f.on { border-color: var(--c); background: rgba(255, 255, 255, .13); background: color-mix(in srgb, var(--c) 20%, transparent); }
+.nm-q { font-family: var(--f-ui); font-size: .92rem; margin: 4px 0 4px; }
+.nm-count { margin: 10px 2px 8px; font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); font-weight: 700; }
+.nm-card { margin: 0 0 8px; border: 1px solid var(--line2); border-radius: var(--r); background: rgba(255, 255, 255, .035); overflow: hidden; transition: border-color .2s, background .2s; }
+.nm-card.open { background: rgba(255, 255, 255, .06); border-color: var(--line); box-shadow: inset 3px 0 0 var(--c); }
+.nm-row { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; color: inherit; }
+.nm-dot { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--c); background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 52%, color-mix(in srgb, var(--c) 55%, #000)); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 40%, transparent); }
+.nm-dot b { font-size: 1.02rem; font-weight: 800; color: #0a0c14; line-height: 1; }
+.nm-t { flex: 1; min-width: 0; display: block; }
+.nm-t b { display: block; font-size: 1rem; line-height: 1.25; }
+.nm-s { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: .76rem; line-height: 1.35; color: var(--ink2); margin-top: 2px; }
+.nm-orig { flex: none; max-width: 36%; font-size: 1.05rem; line-height: 1.2; color: var(--c); opacity: .95; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nm-card.open .cal-chev { transform: rotate(180deg); }
+.nm-more-box { padding: 0 14px 14px; }
+.nm-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 2px 0 6px; }
+.nm-tag { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--c); background: rgba(255, 255, 255, .05); font-size: .74rem; font-weight: 700; }
+.nm-tag.plain { border-color: var(--line); color: var(--ink2); font-weight: 600; font-size: .86rem; }
+.nm-mean { margin: 8px 0 0; font-size: .92rem; color: var(--ink2); } .nm-mean b { color: var(--ink); font-weight: 700; }
+.nm-note { margin: 8px 0 0; font-size: .86rem; line-height: 1.5; color: var(--ink2); }
+.nm-more-box .kp-row { margin: 12px 0 0; }
+.nm-src { margin-top: 16px; }
+/* legenda dei colori sul cielo */
+#nm-legend { position: absolute; z-index: 5; left: calc(var(--gut) + var(--safe-l)); right: calc(var(--gut) + var(--safe-r)); top: calc(var(--safe-t) + 88px); max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 14px; border-radius: 99px; background: var(--panel); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); border: 1px solid var(--line); animation: fade .25s ease-out; }
+.nm-lt { flex: none; font-size: .6rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink3); font-weight: 700; }
+.nm-chips { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.nm-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px 0 10px; border-radius: 99px; border: 1px solid transparent; background: rgba(255, 255, 255, .07); font-size: .76rem; font-weight: 600; white-space: nowrap; }
+.nm-chip.on { border-color: var(--c); background: rgba(255, 255, 255, .15); background: color-mix(in srgb, var(--c) 22%, transparent); }
+.nm-x { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .09); }
+.nm-x svg { width: 16px; height: 16px; }
+@media (max-width: 560px) { .nm-lt { display: none; } #nm-legend { padding-left: 6px; } }
+#hud.studio #nm-legend { display: none; }
