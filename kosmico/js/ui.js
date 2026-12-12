@@ -5,6 +5,7 @@ import { ICONS, LOGO_SVG } from './icons.js';
 import { composeCard, renderCard } from './cards.js';
 import { canSky } from './sky.js';
 import { QUALITY, QUALITY_ORDER } from './render.js';
+import { SUONO_DEFAULT } from './sound.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const STORE = 'kosmico.settings';
@@ -26,7 +27,7 @@ export class UI {
     this.items = [];            // candidati dell'ultimo fotogramma (per il tocco)
     this.sheetState = 'closed';
     this.cardToken = 0;
-    this.s = { quality: 'equilibrata', scaleTrue: false, identity: 'A', sound: false, tuning: 'pure', layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false } };
+    this.s = { quality: 'equilibrata', scaleTrue: false, identity: 'A', ...SUONO_DEFAULT, layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false } };
     this.lastCrumb = 0; this.lastTime = 0;
     this._load();
   }
@@ -654,9 +655,16 @@ export class UI {
     // grafica
     box.append(grp(t('graphics'), seg(QUALITY_ORDER.map((q) => [q, t('q_' + q)]), s.quality, (q) => { s.quality = q; app.setQuality(q); this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('qHelp'))));
     // suono
-    box.append(grp(t('sound'), toggle(t('soundOn'), app.sound.on, (v) => { app.sound.enable(v); this._buildSettings(); }),
-      seg([['pure', t('tunePure')], ['eq', t('tuneEqual')]], app.sound.tuned ? 'eq' : 'pure', (k) => { app.sound.setTuned(k === 'eq'); this._buildSettings(); }),
-      seg([['bell', t('tb_bell')], ['sine', t('tb_sine')], ['organ', t('tb_organ')]], app.sound.timbre, (k) => { app.sound.setTimbre(k); this._buildSettings(); }),
+    const so = app.sound, sset = (k, v) => { so.set(k, v); this._buildSettings(); };
+    const rowl = (label, node) => el('div', { class: 'set-r' }, el('span', {}, label), node);
+    const vol = el('input', { type: 'range', min: 0, max: 1, step: 0.01, value: s.soundVol, 'aria-label': t('soundVol'), oninput: (e) => so.setVolume(+e.target.value) });
+    box.append(grp(t('sound'), toggle(t('soundOn'), so.on, (v) => { so.enable(v); this._buildSettings(); }),
+      ...(so.on ? [
+        toggle(t('soundAtm'), s.soundAtm, (v) => sset('soundAtm', v)), toggle(t('soundOrb'), s.soundOrb, (v) => sset('soundOrb', v)), toggle(t('soundCue'), s.soundCue, (v) => sset('soundCue', v)),
+        rowl(t('tuning'), seg([['armonica', t('tuneHarm')], ['fedele', t('tuneTrue')]], s.soundTune, (k) => sset('soundTune', k))),
+        rowl(t('soundColor'), seg([['luminoso', t('colLight')], ['profondo', t('colDeep')]], s.soundColor, (k) => sset('soundColor', k))),
+        rowl(t('timbre'), seg([['arpa', t('tb_arpa')], ['cristallo', t('tb_crystal')], ['pura', t('tb_pure')], ['organo', t('tb_organ')]], s.soundTimbre, (k) => sset('soundTimbre', k))),
+        rowl(t('soundVol'), vol)] : []),
       el('p', { class: 'set-note' }, t('soundNote'))));
     // lingua
     box.append(grp(t('language'), seg([['it', 'Italiano'], ['en', 'English']], getLang(), (l) => setLang(l))));

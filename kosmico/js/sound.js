@@ -1,57 +1,90 @@
-// Musica delle sfere: ogni orbita ha una frequenza (1 / periodo), alzata di ottave fino a renderla udibile. I rapporti fra le orbite restano esatti;
-// le note troppo gravi vengono ripiegate di ottave verso l'alto (la classe di nota non cambia). "Accorda" porta ogni nota al temperamento equabile.
-import { getLang, onLang } from './i18n.js';
+// Il suono di Kosmico: l'universo in armonia.
+//  · Note delle orbite — ogni orbita ha la sua nota (più veloce = più acuta), appoggiata su una pentatonica in intonazione giusta:
+//    qualunque combinazione suona bene. «Fedele» conserva i rapporti esatti fra i periodi.
+//  · Atmosfera — un accordo lento di tonica e quinta che respira, più scintillii casuali presi dalla stessa scala. Cambia con la scala della vista.
+//  · Pulsar — un battito morbido al loro ritmo (portato a 1–2 colpi al secondo), non più un'onda a dente di sega.
+//  · Registrazione — per il video, gli eventi si possono annotare con un tempo virtuale e rimettere in un contesto offline (render perfetto).
+import { getLang, onLang, tr } from './i18n.js';
 import { el } from './util.js';
+import { armonia, fedele, griglia, nomeNota, risonanze, TONICA, SCALE } from './harmony.js';
+import { creaRig, LiveSink, LogSink, riproduci, rng } from './synth.js';
 
-const PULSARS = { 'vela-pulsar': 11.19, 'crab-pulsar': 29.6, 'psr1919': 0.7483, 'psr1748ad': 716 };   // Hz: giri al secondo
-const NOTES = { it: ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'], en: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'] };
-const LO = 110, HI = 1500;
+const PULSARS = { 'vela-pulsar': 11.19, 'crab-pulsar': 29.6, 'psr1919': 0.7483, 'psr1748ad': 716 };   // giri al secondo
+export const SUONO_DEFAULT = { sound: false, soundAtm: true, soundOrb: true, soundCue: true, soundTune: 'armonica', soundColor: 'luminoso', soundTimbre: 'arpa', soundVol: 0.8 };
+export const noteOf = (f) => nomeNota(f, getLang());
 
-export function noteOf(f) {
-  const m = 69 + 12 * Math.log2(f / 440), r = Math.round(m);
-  return { name: NOTES[getLang()][((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1), cents: Math.round((m - r) * 100) };
-}
+// tre «scale» della vista: vicino (sistema solare), stelle (vicinato), galassia. Ognuna ha il suo carattere.
+const MOODS = {
+  vicino: { cut: 4800, send: 0.5, tw: 0.8, w: { a0: 0, a1: 1, a2: 0.85, a3: 0.55, a4: 0.35, a5: 0, a6: 0 } },
+  stelle: { cut: 4200, send: 0.62, tw: 1.15, w: { a0: 0, a1: 0.9, a2: 0.95, a3: 0.7, a4: 0.5, a5: 0.25, a6: 0.2 } },
+  galassia: { cut: 3600, send: 0.74, tw: 1.5, w: { a0: 1, a1: 0.8, a2: 1, a3: 0.6, a4: 0.55, a5: 0.4, a6: 0.45 } },
+};
+// strati dell'atmosfera: [id, grado ("t" = tonica, "q" = quinta, "3" = terza del colore, "s" = seconda/quarta sospesa), ottava rispetto alla tonica, pan]
+const DRONE = [['a0', 't', -1, 0], ['a1', 't', 0, -0.15], ['a2', 'q', 0, 0.15], ['a3', 't', 1, -0.3], ['a4', '3', 1, 0.3], ['a5', 's', 2, -0.45], ['a6', 'q', 2, 0.45]];
+const GA = 0.075;       // volume di base di uno strato
 
 export class Sound {
   constructor(app) {
-    this.app = app; this.on = false; this.tuned = false; this.timbre = 'bell';
-    this.ctx = null; this.master = null; this.voices = []; this.host = null; this.hostId = null; this.acc = 0; this.wasOff = true;
+    this.app = app; this.on = false;
+    this.ctx = null; this.rig = null; this.live = null; this.cap = null;
+    this.host = null; this.hostId = null; this.items = []; this.voices = []; this.key = null; this.moodId = null;
+    this.layers = new Map();               // pad attivi: id → {f, g, o} (serve a riprendere lo stato dopo una registrazione)
+    this.atmOn = false; this.clock = 0; this.acc = 1; this.twT = 3; this.atmT = 0; this.pT = 0; this.pAlt = 0; this.cueT = 0;
+    this.rnd = rng(20260514);
+    this.tonic = TONICA;
     this.lbl = el('div', { id: 'snd', hidden: true });
     document.getElementById('hud').append(this.lbl);
     app.on('frame', (v, dt) => this.frame(dt));
     onLang(() => this._label());
+    document.addEventListener('visibilitychange', () => this._vis());
   }
+  get S() { return this.app.ui ? this.app.ui.s : SUONO_DEFAULT; }
+  get tuned() { return this.S.soundTune !== 'fedele'; }
+  get sinks() { return this.cap ? [this.cap] : (this.live ? [this.live] : []); }
 
   _init() {
     if (this.ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    this.ctx = new AC();
-    this.master = this.ctx.createGain(); this.master.gain.value = 0.0;
-    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
-    const comp = this.ctx.createDynamicsCompressor();
-    this.master.connect(lp); lp.connect(comp); comp.connect(this.ctx.destination);
+    this.ctx = new AC({ latencyHint: 'playback' });
+    this.rig = creaRig(this.ctx, { volume: 0, tap: true });
+    this.live = new LiveSink(this.rig);
   }
+  _vol() { const v = Math.max(0, Math.min(1, +this.S.soundVol)); return 0.95 * Math.pow(v, 1.6); }
+  setVolume(v) { this.S.soundVol = v; if (this.app.ui) this.app.ui._save(); if (this.rig && this.on && !this.cap) this.rig.volume(this._vol()); }
 
   enable(v) {
-    if (v === this.on) return;
-    this.on = !!v; this.wasOff = !v;
-    if (this.on) {
-      this._init(); if (!this.ctx) { this.on = false; return; }
+    v = !!v; if (v === this.on) return;
+    if (v) {
+      this._init(); if (!this.ctx) return;
+      this.on = true;
       if (this.ctx.state === 'suspended') this.ctx.resume();
-      this.master.gain.cancelScheduledValues(this.ctx.currentTime);
-      this.master.gain.linearRampToValueAtTime(0.5, this.ctx.currentTime + 0.4);
-      this.hostId = null;
-    } else if (this.ctx) {
-      this.master.gain.cancelScheduledValues(this.ctx.currentTime);
-      this.master.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.25);
-      setTimeout(() => { if (!this.on) this._clear(); }, 400);
+      this.rig.volume(this._vol(), this.ctx.currentTime, 0.45);
+      this.key = null; this.moodId = null; this.acc = 1; this.atmOn = false;
+    } else {
+      this.on = false;
+      if (this.rig) this.rig.volume(0);
       this.lbl.hidden = true;
+      setTimeout(() => { if (!this.on && this.ctx && this.ctx.state === 'running') { this._silence(); this.ctx.suspend().catch(() => {}); } }, 900);
     }
     if (this.app.ui) { this.app.ui.s.sound = this.on; this.app.ui._save(); }
   }
-  setTuned(v) { this.tuned = !!v; this.hostId = null; }
-  setTimbre(t) { this.timbre = t; this.hostId = null; }
+  _silence() { if (this.live) this.live.clear(); this.layers.clear(); this.atmOn = false; this.voices = []; }
+  _vis() {
+    if (!this.ctx || !this.on) return;
+    if (document.visibilityState === 'hidden' && !this.keepAwake && !this.cap) { this.rig.volume(0); setTimeout(() => { if (document.visibilityState === 'hidden' && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }, 400); }
+    else if (document.visibilityState === 'visible' && this.ctx.state === 'suspended') { this.ctx.resume().then(() => { if (this.on && !this.cap) this.rig.volume(this._vol()); }).catch(() => {}); }
+  }
+  // preferenze: ogni cambio ricostruisce le note
+  set(k, v) { this.S[k] = v; if (this.app.ui) this.app.ui._save(); this.key = null; this.acc = 1; if (k === 'soundAtm' && !v) this._atmStop(); if (k === 'soundColor' || k === 'soundTune') this._atmStop(); }
 
+  // ----------------------------------------------------------------------------------------- invio degli eventi a chi ascolta (dal vivo e/o registro)
+  _pluck(d, f, o) { for (const s of this.sinks) s.pluck(d, f, o); }
+  _start(id, d, f, g, o) { this.layers.set(id, { f, g, o }); for (const s of this.sinks) s.start(id, d, f, g, o); }
+  _set(id, d, f, g) { const l = this.layers.get(id); if (!l) return; if (f) l.f = f; if (g !== undefined) l.g = g; for (const s of this.sinks) s.set(id, d, f, g); }
+  _stop(id, d = 0) { if (!this.layers.delete(id)) return; for (const s of this.sinks) s.stop(id, d); }
+  duck(on) { for (const s of this.sinks) s.duck(0, !!on); }
+
+  // ----------------------------------------------------------------------------------------- scelta di che cosa suonare
   _hostOf(t) {
     if (!t) return null;
     if (PULSARS[t.id]) return t;
@@ -59,20 +92,24 @@ export class Sound {
     if (t.parent) return this._hostOf(t.parent) || null;
     return null;
   }
-
-  _clear() { for (const v of this.voices) { try { v.stop(); } catch (e) { /* già fermo */ } } this.voices = []; }
+  _moodNow() {
+    const f = this.app.fades; if (!f) return 'vicino';
+    const d = f.dSun;                      // parsec dalla camera al Sole
+    return d < 0.003 ? 'vicino' : d < 300 ? 'stelle' : 'galassia';
+  }
+  _grid(lo, hi) { return griglia(this.S.soundColor, lo, hi, this.tonic); }
 
   _build(host) {
-    this._clear(); this.host = host; this.hostId = host ? host.id : null; this.items = [];
-    if (!host || !this.ctx) { this._label(); return; }
+    for (const id of [...this.layers.keys()]) if (id[0] === 'o') this._stop(id);
+    this.host = host; this.hostId = host ? host.id : null; this.items = []; this.voices = []; this.res = []; this.pT = 0; this.pAlt = 0;
+    const S = this.S, fed = S.soundTune === 'fedele';
+    const oldTonic = this.tonic; this.tonic = TONICA;
+    if (!host) { if (Math.abs(oldTonic - this.tonic) > 0.01) this._atmStop(); this._label(); return; }
     if (PULSARS[host.id]) {
-      const f = PULSARS[host.id];
-      this.items.push({ name: host.name, f, pulsar: true });
-      const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
-      const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180;
-      const g = this.ctx.createGain(); g.gain.value = f < 20 ? 0.5 : 0.22;
-      o.connect(hp); hp.connect(g); g.connect(this.master); o.start();
-      this.voices.push({ stop: () => { o.stop(); g.disconnect(); } });
+      const hz = PULSARS[host.id]; let r = hz; while (r > 2.2) r /= 2; while (r < 0.9) r *= 2;
+      this.items.push({ name: host.name, f: hz, pulsar: true, rate: r, div: hz / r });
+      this.pInt = 1 / r;
+      if (S.soundOrb) this._start('op', 0, TONICA * 1.5, 0.035, { pan: 0 });
       this._label(); return;
     }
     const w = this.app.world, jd = this.app.jd;
@@ -83,78 +120,160 @@ export class Sound {
     const list = [];
     for (const c of kids) { const o = w.orbitOf(c, jd); if (o && isFinite(o.period) && o.period > 0) list.push({ b: c, P: o.period }); }
     if (!list.length) { this._label(); return; }
-    // spostamento uniforme di ottave: la nota più acuta sotto HI
-    const fmax = Math.max(...list.map((x) => 1 / x.P));
-    const n = Math.floor(Math.log2(HI / fmax));
-    for (const x of list) {
-      let f = Math.pow(2, n) / x.P; while (f < LO) f *= 2;
-      x.f0 = f; x.f = this.tuned ? 440 * Math.pow(2, Math.round(12 * Math.log2(f / 440)) / 12) : f;
-      this.items.push({ name: x.b.name, f: x.f, f0: x.f0 });
-    }
+    const fo = list.map((x) => 1 / x.P);
+    const notes = fed ? fedele(fo) : armonia(fo, { colore: S.soundColor });
+    list.forEach((x, i) => { x.f = notes[i].f; x.f0 = notes[i].f0; });
+    if (fed) this.tonic = Math.min(...list.map((x) => x.f));      // con i rapporti esatti l'atmosfera si appoggia sull'orbita più lenta
+    if (Math.abs(oldTonic - this.tonic) > 0.01) this._atmStop();     // cambia la tonica: l'atmosfera riparte, sfumando
+    this.res = risonanze(list.map((x) => x.P)).map((r) => ({ a: list[r.i].b.name, b: list[r.j].b.name, p: r.p, q: r.q }));
     list.sort((a, b) => a.f - b.f);
-    const ctx = this.ctx;
-    const N = list.length, gain = 0.55 / Math.sqrt(N);
+    const N = list.length;
     list.forEach((x, i) => {
-      const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (pan) pan.pan.value = N > 1 ? (i / (N - 1)) * 1.2 - 0.6 : 0;
-      const out = ctx.createGain(); out.gain.value = 0; if (pan) { out.connect(pan); pan.connect(this.master); } else out.connect(this.master);
-      const v = { x, out, ph: null, oscs: [] };
-      if (this.timbre !== 'bell') {
-        const partials = this.timbre === 'organ' ? [1, 2, 3, 4] : [1];
-        partials.forEach((m, k) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = x.f * m; const pg = ctx.createGain(); pg.gain.value = 1 / (k + 1) / (this.timbre === 'organ' ? 1.8 : 1); o.connect(pg); pg.connect(out); o.start(); v.oscs.push(o); });
-        out.gain.value = gain * 0.7;
-      } else v.gain = gain;
-      v.stop = () => { v.oscs.forEach((o) => { try { o.stop(); } catch (e) { /* */ } }); out.disconnect(); };
-      this.voices.push(v);
+      const rank = N - 1 - i;                                      // 0 = la più acuta (la più veloce)
+      this.items.push({ name: x.b.name, f: x.f, f0: x.f0 });
+      this.voices.push({ id: 'o' + i, b: x.b, P: x.P, f: x.f, pan: N > 1 ? (i / (N - 1)) * 1.2 - 0.6 : 0, cad: 5 + 12 * (N > 1 ? rank / (N - 1) : 0.3), next: this.rnd() * 6, ph: null, pad: false });
     });
     this._label();
   }
 
-  _strike(v) {
-    const ctx = this.ctx, t = ctx.currentTime, f = v.x.f;
-    for (const [m, a, d] of [[1, 1, 1.9], [2.76, 0.42, 1.1], [5.4, 0.2, 0.6]]) {   // partiali di una campana di vetro
-      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * m;
-      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v.gain * a, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g); g.connect(v.out); v.out.gain.value = 1; o.start(t); o.stop(t + d + 0.05);
-    }
+  _ratio(g) { const C = SCALE[this.S.soundColor] || SCALE.luminoso; return g === 't' ? 1 : g === 'q' ? 1.5 : g === '3' ? C.terza : (this.S.soundColor === 'profondo' ? 4 / 3 : 9 / 8); }
+  _atmFreq(g, o) { return this.tonic * this._ratio(g) * Math.pow(2, o); }
+  _atmStart() {
+    if (this.atmOn) return; this.atmOn = true;
+    const m = MOODS[this.moodId || 'vicino'];
+    for (const [id, g, o, pan] of DRONE) this._start(id, 0, this._atmFreq(g, o), GA * m.w[id], { pan });
+    this.atmT = 2.5;
+  }
+  _atmStop() { for (const [id] of DRONE) this._stop(id, 0); this.atmOn = false; }
+  _setMood(id) {
+    const m = MOODS[id];
+    for (const s of this.sinks) s.mood(0, { cut: m.cut, send: m.send });
+    this.atmT = 0;
   }
 
+  // ----------------------------------------------------------------------------------------- ciclo
   frame(dt) {
-    const app = this.app;
     if (!this.on || !this.ctx) return;
+    const S = this.S;
+    this.clock += dt; if (this.cap) this.cap.vt += dt;
     this.acc += dt;
     if (this.acc > 0.25) {
       this.acc = 0;
-      const host = this._hostOf(app.nav.target);
-      const id = host ? host.id : null;
-      if (id !== this.hostId) this._build(host);
+      const host = this._hostOf(this.app.nav.target), id = host ? host.id : null;
+      const key = id + '|' + S.soundTune + '|' + S.soundColor + '|' + S.soundOrb;
+      if (key !== this.key) { this.key = key; this._build(host); }
+      const m = this._moodNow(); if (m !== this.moodId) { this.moodId = m; this._setMood(m); this._label(); }
     }
-    if (this.timbre === 'bell' && app.playing && !PULSARS[this.hostId]) {
-      const sp = Math.abs(app.speed), dir = app.speed < 0 ? -1 : 1;
-      for (const v of this.voices) {
-        if (!v.x) continue;
-        const ph = ((app.jd * 86400) / this._period(v)) % 1;
-        if (v.ph !== null && v.ph !== undefined) {
-          const wrapped = dir > 0 ? ph < v.ph - 0.5 : ph > v.ph + 0.5;
-          if (wrapped && (sp / this._period(v)) < 6) this._strike(v);
-        }
+    // atmosfera: gli strati respirano piano, e ogni tanto brilla una stella
+    if (S.soundAtm) {
+      if (!this.atmOn) this._atmStart();
+      this.atmT -= dt;
+      if (this.atmT <= 0) {
+        this.atmT = 2.2 + this.rnd() * 2.4; const m = MOODS[this.moodId || 'vicino'];
+        for (const [id, g, o] of DRONE) this._set(id, 0, this._atmFreq(g, o), GA * m.w[id] * (0.72 + 0.36 * this.rnd()));
+      }
+      this.twT -= dt;
+      if (this.twT <= 0) {
+        const m = MOODS[this.moodId || 'vicino'];
+        this.twT = (1.5 + this.rnd() * 3.8) / m.tw;
+        const G = this._grid(440, 1800);
+        if (G.length) { const n = G[Math.floor(this.rnd() * G.length)]; this._pluck(0, n.f, { gain: 0.04 + this.rnd() * 0.05, timbre: 'cristallo', pan: this.rnd() * 1.6 - 0.8, dur: 3.4 }); }
+      }
+    } else if (this.atmOn) this._atmStop();
+    if (S.soundOrb) { if (PULSARS[this.hostId]) this._pulsar(dt); else if (this.voices.length) this._orbits(dt); }
+  }
+
+  _orbits(dt) {
+    const app = this.app, S = this.S, sp = app.playing ? Math.abs(app.speed) : 0, dir = app.speed < 0 ? -1 : 1, N = this.voices.length;
+    const gP = 0.15 / Math.sqrt(1 + N / 3);
+    for (const v of this.voices) {
+      const rate = sp / v.P;                                       // giri per secondo reale
+      const wantPad = v.pad ? rate > 1.6 : rate > 2.4;            // troppo veloce per un colpo a giro: la nota diventa continua
+      if (wantPad !== v.pad) { v.pad = wantPad; if (wantPad) this._start(v.id, 0, v.f, 0.05 / Math.sqrt(N), { pan: v.pan }); else this._stop(v.id, 0); }
+      if (v.pad) continue;
+      if (rate > 0.04) {                                           // un colpo a ogni giro compiuto: la musica vera dell'orbita
+        const ph = ((app.jd * 86400) / v.P) % 1;
+        if (v.ph !== null && (dir > 0 ? ph < v.ph - 0.5 : ph > v.ph + 0.5)) this._pluck(0, v.f, { gain: gP, timbre: S.soundTimbre, pan: v.pan });
         v.ph = ph;
+      } else {                                                     // troppo lento per sentirlo: ogni orbita suona comunque, con il suo passo
+        v.ph = null; v.next -= dt;
+        if (v.next <= 0) { this._pluck(0, v.f, { gain: gP, timbre: S.soundTimbre, pan: v.pan }); v.next = v.cad * (0.8 + 0.4 * this.rnd()); }
       }
     }
   }
-  _period(v) { if (!v.P) { const o = this.app.world.orbitOf(v.x.b || v.x, this.app.jd); v.P = o && o.period ? o.period : 1e9; } return v.P; }
 
+  _pulsar(dt) {
+    this.pT -= dt;
+    while (this.pT <= 0) {
+      this.pT += this.pInt || 0.7;
+      const f = TONICA * (this.pAlt++ % 2 ? 1.5 : 1);               // tonica e quinta, come un battito: tum-tà
+      this._pluck(0, f, { gain: 0.16, timbre: 'pura', dur: 1.0 });
+      if (this.pT > 3) this.pT = 3;
+    }
+  }
+
+  // suoni dell'interfaccia: pochi, brevi, sulla scala
+  cue(kind) {
+    if (!this.on || !this.ctx || !this.S.soundCue) return;
+    if (this.clock - this.cueT < 0.12) return; this.cueT = this.clock;
+    const G = this._grid(330, 1400); if (G.length < 10) return;
+    const seq = { open: [4, 7], close: [7, 4], select: [6], go: [3, 5, 8], tap: [5] }[kind] || [5];
+    seq.forEach((k, i) => this._pluck(i * 0.07, G[Math.min(G.length - 1, k)].f, { gain: 0.05, timbre: 'cristallo', dur: 1.6, pan: 0 }));
+  }
+  // una nota qualunque appoggiata sulla scala (per il laboratorio delle orbite)
+  nota(f, gain = 0.12, pan = 0) { if (!this.on || !this.ctx) return; this._pluck(0, f, { gain, timbre: this.S.soundTimbre, pan }); }
+
+  // ----------------------------------------------------------------------------------------- per il video
+  get stream() { return this.on && this.rig && this.rig.tap ? this.rig.tap.stream : null; }
+  beginCapture() {
+    if (!this.on || !this.ctx || this.cap) return false;
+    this.cap = new LogSink();
+    const m = MOODS[this.moodId || 'vicino']; this.cap.mood(0, { cut: m.cut, send: m.send });
+    for (const [id, l] of this.layers) this.cap.start(id, 0, l.f, l.g, l.o);
+    this.rig.volume(0);                                            // durante il render nessun suono dal vivo
+    return true;
+  }
+  endCapture() {
+    const c = this.cap; if (!c) return null;
+    this.cap = null;
+    if (this.live) { this.live.clear(); for (const [id, l] of this.layers) this.live.start(id, 0, l.f, l.g, l.o); }
+    if (this.on) this.rig.volume(this._vol());
+    return { log: c.log, dur: c.vt };
+  }
+  async renderAudio(cap, sampleRate = 48000) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const n = Math.ceil((cap.dur + 3.2) * sampleRate), off = new OAC(2, n, sampleRate);
+    const rig = creaRig(off, { volume: this._vol() });
+    riproduci(cap.log, rig);
+    return off.startRendering();
+  }
+
+  // ----------------------------------------------------------------------------------------- etichetta
   _label() {
     const L = this.lbl; L.innerHTML = '';
     if (!this.on) { L.hidden = true; return; }
-    if (!this.host || !this.items || !this.items.length) { L.textContent = getLang() === 'it' ? 'Musica delle sfere · qui non c’è un’orbita da suonare' : 'Music of the spheres · no orbit to play here'; L.hidden = false; return; }
-    const head = el('b', {}, (getLang() === 'it' ? 'Musica delle sfere · ' : 'Music of the spheres · ') + (this.host.name[getLang()] || this.host.name.it || this.host.name));
+    const S = this.S, lang = getLang();
+    const mood = { vicino: { it: 'vicino', en: 'nearby' }, stelle: { it: 'tra le stelle', en: 'among the stars' }, galassia: { it: 'la galassia', en: 'the galaxy' } }[this.moodId || 'vicino'];
+    const scale = S.soundTune === 'fedele' ? tr({ it: 'rapporti esatti delle orbite', en: 'exact orbital ratios' })
+      : tr({ it: S.soundColor === 'profondo' ? 'pentatonica minore di Re' : 'pentatonica maggiore di Re', en: S.soundColor === 'profondo' ? 'D minor pentatonic' : 'D major pentatonic' });
+    const head = el('b', {}, tr({ it: 'Musica delle sfere', en: 'Music of the spheres' }) + ' · ' + (this.host ? (this.host.name[lang] || this.host.name.it || this.host.name) : tr(mood)));
     L.append(head);
-    const row = el('div', { class: 'snd-n' });
-    for (const it of this.items) {
-      const nt = noteOf(it.f), nm = it.name[getLang()] || it.name.it || it.name;
-      if (it.pulsar) { row.append(el('span', {}, `${nm} ${it.f < 100 ? it.f.toFixed(1) : Math.round(it.f)} Hz`)); continue; }
-      row.append(el('span', {}, `${nm} ${nt.name}${!this.tuned && Math.abs(nt.cents) >= 5 ? (nt.cents > 0 ? ' +' : ' −') + Math.abs(nt.cents) + '¢' : ''}`));
+    if (this.items.length && !this.items[0].pulsar) {
+      const row = el('div', { class: 'snd-n' });
+      for (const it of this.items) {
+        const nt = nomeNota(it.f, lang), nm = it.name[lang] || it.name.it || it.name;
+        row.append(el('span', {}, `${nm} ${nt.name}${S.soundTune === 'fedele' && Math.abs(nt.cents) >= 5 ? (nt.cents > 0 ? ' +' : ' −') + Math.abs(nt.cents) + '¢' : ''}`));
+      }
+      L.append(row);
+    } else if (this.items.length) {
+      const it = this.items[0];
+      L.append(el('div', { class: 'snd-n' }, el('span', {}, `${it.f < 100 ? it.f.toFixed(1) : Math.round(it.f)} ${tr({ it: 'giri/s', en: 'turns/s' })} → ${it.rate.toFixed(2)} ${tr({ it: 'battiti/s (÷', en: 'beats/s (÷' })}${Math.round(it.div)})`)));
     }
-    L.append(row); L.hidden = false;
+    if (this.res && this.res.length) {
+      const nm = (n) => n[lang] || n.it || n;
+      L.append(el('div', { class: 'snd-s' }, tr({ it: 'Rapporti semplici: ', en: 'Simple ratios: ' }) + this.res.slice(0, 3).map((r) => `${nm(r.a)}–${nm(r.b)} ${r.p}:${r.q}`).join(' · ')));
+    }
+    L.append(el('div', { class: 'snd-s' }, scale));
+    L.hidden = false;
   }
 }
