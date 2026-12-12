@@ -17,6 +17,7 @@ export class Nav {
     this.logDistT = this.logDist;
     this.yaw = 0.6; this.pitch = 0.45;
     this.yawV = 0; this.pitchV = 0;
+    this.invertX = true;                   // asse orizzontale del trascinamento invertito (impostazione); vale per dito, inerzia e frecce
     this.fovBase = 50 * DEG;
     this.fov = this.fovBase; this.fovScale = 1;
     this.aspect = 1;
@@ -249,10 +250,11 @@ export class Nav {
         moved += Math.abs(dx) + Math.abs(dy);
         if (moved > 4) {
           const k = dragK();
-          this.yaw -= dx * k; this.pitch += dy * k;
+          const sx = this.invertX ? -1 : 1;
+          this.yaw -= sx * dx * k; this.pitch += dy * k;
           this.pitch = clamp(this.pitch, -1.5, 1.5);
           const dt = Math.max(1 / 120, (performance.now() - (this._lastMove || performance.now() - 16)) / 1000);
-          this.yawV = lerp(this.yawV, -dx * k / dt, 0.5); this.pitchV = lerp(this.pitchV, dy * k / dt, 0.5);
+          this.yawV = lerp(this.yawV, -sx * dx * k / dt, 0.5); this.pitchV = lerp(this.pitchV, dy * k / dt, 0.5);
           this._lastMove = performance.now();
           if (this.tavola) { this.pitch = this.pitch; }
         }
@@ -294,8 +296,8 @@ export class Nav {
       const k = e.key;
       if (k === '+' || k === '=') { this.logDistT -= 0.25; this.emit('interact'); }
       else if (k === '-' || k === '_') { this.logDistT += 0.25; this.emit('interact'); }
-      else if (k === 'ArrowLeft') { this.yaw += 0.08; this.emit('interact'); }
-      else if (k === 'ArrowRight') { this.yaw -= 0.08; this.emit('interact'); }
+      else if (k === 'ArrowLeft') { this.yaw += (this.invertX ? -0.08 : 0.08); this.emit('interact'); }
+      else if (k === 'ArrowRight') { this.yaw -= (this.invertX ? -0.08 : 0.08); this.emit('interact'); }
       else if (k === 'ArrowUp') { this.pitch = clamp(this.pitch + 0.06, -1.5, 1.5); this.emit('interact'); }
       else if (k === 'ArrowDown') { this.pitch = clamp(this.pitch - 0.06, -1.5, 1.5); this.emit('interact'); }
     });

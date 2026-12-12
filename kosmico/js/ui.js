@@ -27,7 +27,7 @@ export class UI {
     this.items = [];            // candidati dell'ultimo fotogramma (per il tocco)
     this.sheetState = 'closed';
     this.cardToken = 0;
-    this.s = { quality: 'equilibrata', scaleTrue: false, identity: 'A', ...SUONO_DEFAULT, layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false } };
+    this.s = { quality: 'equilibrata', scaleTrue: false, invertX: true, identity: 'A', ...SUONO_DEFAULT, layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false } };
     this.lastCrumb = 0; this.lastTime = 0;
     this._load();
   }
@@ -50,6 +50,7 @@ export class UI {
     app.setQuality(this.s.quality);
     Object.assign(app.layers, this.s.layers);
     app.mixTarget = this.s.scaleTrue ? 1 : 0;
+    this.nav.invertX = this.s.invertX !== false;
     setNumLang(getLang());
     onLang(() => { setNumLang(getLang()); this.applyLang(); });
     this.applyLang();
@@ -693,7 +694,8 @@ export class UI {
     // scala
     box.append(grp(t('scale'), seg([['r', t('scaleReadable')], ['t', t('scaleTrue')]], s.scaleTrue ? 't' : 'r', (k) => { s.scaleTrue = k === 't'; app.mixTarget = s.scaleTrue ? 1 : 0; this._save(); this.updateFabs(); this._buildSettings(); }), el('p', { class: 'set-note' }, s.scaleTrue ? t('scaleHelpTrue') : t('scaleHelpReadable'))));
     // vista
-    box.append(grp(t('view'), seg([['3d', t('view3d')], ['tav', t('viewTavola')]], this.nav.tavola ? 'tav' : '3d', (k) => { this.nav.tavola = k === 'tav'; this.updateFabs(); this._buildSettings(); })));
+    box.append(grp(t('view'), seg([['3d', t('view3d')], ['tav', t('viewTavola')]], this.nav.tavola ? 'tav' : '3d', (k) => { this.nav.tavola = k === 'tav'; this.updateFabs(); this._buildSettings(); }),
+      toggle(t('dragInvert'), s.invertX !== false, (v) => { s.invertX = v; this.nav.invertX = v; this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('dragInvertNote'))));
     // livelli
     const lays = [['orbits', 'lOrbits'], ['labels', 'lLabels'], ['constellations', 'lConst'], ['belts', 'lBelts'], ['markers', 'lMarkers'], ['smallOrbits', 'lSmall']];
     box.append(grp(t('layers'), ...lays.map(([k, lab]) => toggle(t(lab), !!app.layers[k], (v) => { app.layers[k] = v; s.layers[k] = v; this._save(); this._buildSettings(); }))));
