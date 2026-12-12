@@ -170,7 +170,7 @@ export class Tours {
   stop(silent) {
     const app = this.app; clearTimeout(this.timer);
     if (!this.tour) return;
-    const T = this.tour; this.tour = null; this._said = null; this._greeted = false;
+    const T = this.tour; this.tour = null; this._said = null;
     if (app.rigel) app.rigel.stop();
     this.bar.hidden = true; document.getElementById('hud').classList.remove('touring');
     if (this._saved) {
@@ -207,16 +207,13 @@ export class Tours {
     this._refreshBar();
     this._speak(s, i);
   }
-  // la voce di Rigel racconta la tappa (se l'hai accesa); `_said` dice quando ha finito, così il viaggio non va avanti a metà frase
+  // la voce racconta la tappa (se l'hai accesa); `_said` dice quando ha finito, così il viaggio non va avanti a metà frase
   _speak(s, i) {
     const rg = this.app.rigel; this._said = null;
     if (!rg || !rg.auto) return;
     const node = this.bar.querySelector('.tour-txt'), text = tx({ it: s.it, en: s.en });
     this._saidAt = Date.now();
-    if (i === 0 && !this._greeted) {
-      this._greeted = true;
-      this._said = rg.say([getLang() === 'it' ? 'Sono Rigel. Partiamo.' : 'I am Rigel. Off we go.'], { id: 'tour' }).then((ok) => (ok ? rg.narrate(text, node, 'tour') : false));
-    } else this._said = rg.narrate(text, node, 'tour');
+    this._said = rg.narrate(text, node, 'tour');                     // solo la tappa: la voce non si presenta
   }
   _after() {
     const T = this.tour; if (!T) return;
@@ -236,7 +233,7 @@ export class Tours {
     }
     this.timer = setTimeout(go, minMs);
   }
-  // fine del viaggio: con la voce accesa, Rigel saluta prima che la barra scompaia
+  // fine del viaggio: con la voce accesa, una frase di chiusura prima che la barra scompaia
   _finish() {
     const T = this.tour, rg = this.app.rigel;
     if (rg && rg.auto) { rg.say([getLang() === 'it' ? 'Il viaggio finisce qui. Il cielo, invece, resta.' : 'The journey ends here. The sky stays.'], { id: 'tour' }).then(() => { if (this.tour === T) this.stop(); }); return; }
@@ -257,7 +254,7 @@ export class Tours {
       el('button', { class: 'btn', onclick: () => { const e = this.app.find(s.to); if (e && this.app.ui) { this.auto = false; clearTimeout(this.timer); this.app.ui.select(e); this.app.ui.openSheet(); this._refreshBar(); } } }, u('card')),
       el('button', { class: 'ib', html: ICONS.close, 'aria-label': u('exit'), onclick: () => this.stop() }));
     if (rg && rg.supported) {
-      const on = rg.auto, vb = el('button', { class: 'ib' + (on ? ' rg-on' : ''), html: on ? ICONS.volume : ICONS.soundOff, 'aria-label': getLang() === 'it' ? (on ? 'Spegni la voce di Rigel' : 'Accendi la voce di Rigel') : (on ? 'Turn Rigel’s voice off' : 'Turn Rigel’s voice on'), title: getLang() === 'it' ? 'Voce di Rigel' : 'Rigel’s voice',
+      const on = rg.auto, vb = el('button', { class: 'ib' + (on ? ' rg-on' : ''), html: on ? ICONS.volume : ICONS.soundOff, 'aria-label': getLang() === 'it' ? (on ? 'Spegni la voce' : 'Accendi la voce') : (on ? 'Turn the voice off' : 'Turn the voice on'), title: getLang() === 'it' ? 'Voce' : 'Voice',
         onclick: () => {
           rg.setAuto(!rg.cfg.auto); clearTimeout(this.timer); this._said = null;
           this._refreshBar(); this._speak(s, this.i);
