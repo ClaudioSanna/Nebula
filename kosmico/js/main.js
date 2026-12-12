@@ -19,6 +19,18 @@ import { Sound } from './sound.js';
 import { Studio } from './studio.js';
 import { Sky } from './sky.js';
 import { Compare } from './compare.js';
+import { Panels } from './kit.js';
+import { Hub, Coach } from './hub.js';
+import { Share } from './share.js';
+import { Here } from './here.js';
+import { Calendar } from './calendar.js';
+import { Names } from './names.js';
+import { Rigel } from './rigel.js';
+import { Diag } from './diag.js';
+import { Editor } from './editor.js';
+import { Lab } from './lab.js';
+import { Calm } from './calm.js';
+import { SunLife } from './sunlife.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -45,6 +57,7 @@ export class Kosmico {
     this.paused = false;             // sospende il ciclo (per prove e per il rendering fotogramma per fotogramma)
     this.features = { tours: true, studio: true };
     this.installPrompt = null;
+    this.panels = new Panels(this);
   }
 
   progress(f, text) {
@@ -104,20 +117,39 @@ export class Kosmico {
     this.studio = new Studio(this);
     this.sky = new Sky(this);
     this.compare = new Compare(this);
+    this.share = new Share(this);
+    this.here = new Here(this);
+    this.calendar = new Calendar(this);
+    this.names = new Names(this);
+    this.rigel = new Rigel(this);
+    this.diag = new Diag(this);
+    this.editor = new Editor(this);
+    this.lab = new Lab(this);
+    this.calm = new Calm(this);
+    this.sunlife = new SunLife(this);
+    this.hub = new Hub(this);
+    this.coach = new Coach(this);
     this.ui._buildSettings();
     // all'avvio: la prima volta (o con ?intro) l'apertura da Monte d'Accoddi; poi si riparte da dove si era rimasti (o ?nointro per saltare tutto)
     const q = new URLSearchParams(location.search);
+    const link = this.share.parse(location.hash);        // un link condiviso salta l'apertura e porta direttamente lì
+    if (link) this.share._clearHash();
+    const tlink = this.editor.parseLink(location.hash);  // un viaggio costruito da un amico: salta l'apertura e lo offre
+    if (tlink) this.editor._clearHash();
     let seen = false; try { seen = !!localStorage.getItem(STORE_SEEN); } catch (e) { /* niente */ }
-    if (!q.has('nointro')) {
+    if (link || tlink) this.restoreState();
+    else if (!q.has('nointro')) {
       if (q.has('intro') || !seen) await this.intro.start();
       else this.restoreState();
     }
     this._bindLifecycle();
     // uso senza rete: si attiva solo su indirizzi pubblici (https), o con ?sw in locale
-    if ('serviceWorker' in navigator && !q.has('nosw') && (location.protocol === 'https:' || q.has('sw')) && (!/^(localhost|127\.)/.test(location.hostname) || q.has('sw'))) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && !q.has('nosw') && (location.protocol === 'https:' || q.has('sw')) && (!/^(localhost|127\.)/.test(location.hostname) || q.has('sw'))) { const was = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then((reg) => { if (!was) this._warmCache(reg); }).catch(() => {}); }
     this.ready = true;
     this.progress(1);
     this.emit('ready');
+    if (tlink) setTimeout(() => this.editor.offer(tlink), 900);
+    if (link) setTimeout(() => { if (!this.share.apply(link, { first: true })) this.panels.toast({ it: 'Non trovo il luogo di questo link.', en: 'I cannot find the place of this link.' }); }, 700);
     requestAnimationFrame(this.frame);
     setTimeout(() => { const m = document.getElementById('msg'); if (m) m.classList.add('done'); }, 350);
   }
@@ -135,6 +167,18 @@ export class Kosmico {
       b.mesh.geometry.setDrawRange(0, Math.floor(n * this.R.q.beltFrac));
     }
     this.emit('quality', id);
+  }
+
+  // La prima volta il service worker non controlla ancora la pagina, quindi i file già scaricati non passano da lui: gli si passa l'elenco
+  // (quello che il browser sa di aver caricato), così già alla prima visita l'app si riapre anche senza rete.
+  _warmCache(reg) {
+    if (!reg || !reg.active) return;
+    setTimeout(() => {
+      try {
+        const urls = [...new Set(performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.startsWith(location.origin)))];
+        reg.active.postMessage({ warm: urls.concat(location.href.split('#')[0].split('?')[0]) });
+      } catch (e) { /* niente */ }
+    }, 6000);
   }
 
   frame = (t) => {
@@ -210,14 +254,15 @@ export class Kosmico {
     const dist = this.nav.dist;
     // quanto è vicina la camera al Sistema Solare
     const starFade = 1 - smoothstep(Math.log(500), Math.log(9000), Math.log(Math.max(dSun, 1e-9)));
-    const g = this.galaxy.update(view, { camGal, dSun, tMyr, domeGain: 0.75, galGain: 0.055, dustGain: 1.0 });
+    const day = (this.sky && this.sky.day) || 0;                  // di giorno, visto dalla Terra, stelle e Via Lattea si spengono
+    const g = this.galaxy.update(view, { camGal, dSun, tMyr, domeGain: 0.75 * (1 - day), galGain: 0.055 * (1 - day), dustGain: 1.0 });
     this.constellations.update(view, this.layers.constellations, 1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9))));
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
     const dSunKm = dSun * PC;
     const mk = dSunKm < 5 * AU ? 9 : dSunKm < 60 * AU ? 3 : 2;
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts; this.bodies.showMarkers = this.layers.markers;
-    this.bodies.update(view, { markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
-    this.stars.update(view, this.exposure, starFade, this.bodies.starSkips);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
+    this.bodies.update(view, { dayDim: day, markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
+    this.stars.update(view, this.exposure, starFade * (1 - day), this.bodies.starSkips);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
     this.deepfield.update(view, 1);
     this.R.render();
     this.fades = { dSun, starFade, ...g };

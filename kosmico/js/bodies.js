@@ -344,7 +344,7 @@ export class BodyRenderer {
         const ms = b.kind === 'star' ? 7 : (b.kind === 'planet' ? 5.5 : (b.kind === 'moon' ? 4 : (b.kind === 'probe' ? 6 : 4.5)));
         const mk = b.kind === 'probe' ? 3 : (b.kind === 'asteroid' || b.kind === 'comet' || b.kind === 'interstellar' ? 0 : 1);
         const fade = 1 - smoothstep(3, 9, rpx);
-        if (fade > 0.02 && Math.abs(ndcX) < 1.1 && Math.abs(ndcY) < 1.1) markers.push({ c, col: b.markerColor, size: ms, kind: mk, a: fade * (b.markerAlpha ?? 1), b });
+        if (fade > 0.02 && Math.abs(ndcX) < 1.1 && Math.abs(ndcY) < 1.1) markers.push({ c, col: b.markerColor, size: ms, kind: mk, a: fade * (b.markerAlpha ?? 1) * (b.kind === 'star' && b.id !== 'sun' ? 1 - (opts.dayDim || 0) : 1), b });     // di giorno le stelle (diverse dal Sole) si spengono
       }
     }
 

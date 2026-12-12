@@ -2,6 +2,7 @@
 import { J2000, jdFromMs, el } from './util.js';
 import { getLang, onLang } from './i18n.js';
 import { ICONS } from './icons.js';
+import { tr } from './i18n.js';
 
 const S = (it, en) => ({ it, en });
 const Y = (y) => J2000 + (y - 2000) * 365.25;
@@ -111,7 +112,7 @@ const tx = (o) => o[getLang()] ?? o.it;
 
 export class Tours {
   constructor(app) {
-    this.app = app; this.tour = null; this.i = 0; this.auto = true; this.timer = 0;
+    this.app = app; this.tour = null; this.i = 0; this.auto = true; this.timer = 0; this.pn = null;
     this._build();
     onLang(() => { this._buildList(); this._refreshBar(); });
     app.nav.on('interact', () => { if (this.tour && this.auto) { this.auto = false; clearTimeout(this.timer); this._refreshBar(); } });
@@ -119,35 +120,48 @@ export class Tours {
   get active() { return !!this.tour; }
 
   _build() {
-    this.panel = el('section', { id: 'tours', class: 'panel', hidden: true });
-    this.list = el('div', { class: 'panel-in' });
-    this.panel.append(this.list);
     this.bar = el('div', { id: 'tourbar', hidden: true });
-    document.getElementById('app').append(this.panel, this.bar);
-    this._buildList();
+    document.getElementById('app').append(this.bar);
   }
-  _buildList() {
-    const L = this.list; L.innerHTML = '';
-    L.append(el('div', { class: 'set-h' }, el('h2', {}, u('title')), el('button', { class: 'ib', html: ICONS.close, onclick: () => this.closeList(), 'aria-label': u('exit') })));
-    L.append(el('button', { class: 'tour-item', onclick: () => { this.closeList(); this.app.compare.open(); } }, el('span', { class: 'tour-n' }, getLang() === 'it' ? 'Confronti in scala' : 'Scale comparisons'), el('span', { class: 'tour-b' }, getLang() === 'it' ? 'Metti i corpi in fila alle dimensioni vere e scopri quanto peseresti.' : 'Line bodies up at true size and see what you would weigh.')));
-    for (const T of TOURS) {
-      const b = el('button', { class: 'tour-item', onclick: () => this.start(T.id) },
-        el('span', { class: 'tour-n' }, tx(T.name)), el('span', { class: 'tour-b' }, tx(T.blurb) + (T.sound ? ' · ' + u('sound') : '')));
-      L.append(b);
+  _buildList() { if (this.pn) { this.pn.body.innerHTML = ''; this._fill(this.pn.body); this.pn.setTitle(u('title')); } }
+  _fill(box) {
+    const L = getLang();
+    box.append(el('p', { class: 'kp-note' }, L === 'it' ? 'Percorsi con tappe, testo e musica. Tocca per partire; puoi fermarti o andare avanti quando vuoi.' : 'Journeys with stops, text and music. Tap to start; pause or skip whenever you like.'));
+    const HUE = [215, 160, 35, 285, 45, 18, 190, 330, 6, 150, 238, 205];
+    const card = (i, icon, name, blurb, meta, run) => el('button', { class: 'tour-card', style: `--hue:${HUE[i % HUE.length]};--i:${i}`, onclick: run },
+      el('span', { class: 'hc-i', html: ICONS[icon] }), el('span', { class: 'tc-n' }, name), el('span', { class: 'tc-b' }, blurb), el('span', { class: 'tc-m' }, ...meta.map((m) => el('span', {}, m))));
+    box.append(card(0, 'swap', L === 'it' ? 'Confronti in scala' : 'Scale comparisons', L === 'it' ? 'Metti i corpi in fila alle dimensioni vere e scopri quanto peseresti.' : 'Line bodies up at true size and see what you would weigh.', [L === 'it' ? 'interattivo' : 'interactive'], () => { this.closeList(); this.app.compare.open(); }));
+    TOURS.forEach((T, i) => {
+      const n = T.steps.length, secs = T.steps.reduce((a, s) => a + Math.max(4.5, tx({ it: s.it, en: s.en }).split(/\s+/).length * 0.33), 0);
+      const meta = T.intro ? [L === 'it' ? '1 min' : '1 min'] : [`${n} ${L === 'it' ? 'tappe' : 'stops'}`, `${Math.max(1, Math.round(secs / 60))} min`];
+      if (T.sound) meta.push(u('sound'));
+      box.append(card(i + 1, T.intro ? 'eye' : 'route', tx(T.name), tx(T.blurb), meta, () => this.start(T.id)));
+    });
+    // i viaggi costruiti da te, e il modo per costruirne uno
+    const ed = this.app.editor;
+    if (ed) {
+      box.append(el('h3', {}, L === 'it' ? 'I miei viaggi' : 'My journeys'));
+      ed.tours().forEach((M, j) => {
+        const secs = M.steps.reduce((a, s) => a + Math.max(4.5, tx({ it: s.it, en: s.en }).split(/\s+/).length * 0.33), 0);
+        box.append(card(TOURS.length + 1 + j, 'edit', tx(M.name), tx(M.blurb), [`${M.steps.length} ${L === 'it' ? 'tappe' : 'stops'}`, `${Math.max(1, Math.round(secs / 60))} min`], () => this.start(M)));
+      });
+      box.append(card(TOURS.length + 1 + ed.list.length, 'plus', L === 'it' ? 'Costruisci un viaggio' : 'Build a journey', L === 'it' ? 'Scegli le tappe nel cielo, scrivi le parole, mandalo a un amico.' : 'Pick the stops in the sky, write the words, send it to a friend.', [L === 'it' ? 'tuo' : 'yours'], () => { this.closeList(); ed.open(); }));
     }
   }
-  openList() { this.panel.hidden = false; }
-  closeList() { this.panel.hidden = true; }
+  openList() { this.pn = this.app.panels.open({ id: 'tours', title: u('title'), icon: 'route', hue: 215, build: (b) => this._fill(b), onClose: () => { this.pn = null; } }); }
+  closeList() { if (this.pn) this.pn.close(); }
 
   start(id) {
-    const T = TOURS.find((x) => x.id === id); if (!T) return;
+    const ed = this.app.editor, mine = typeof id === 'string' && ed ? ed.get(id) : null;
+    const T = (id && typeof id === 'object') ? id : (TOURS.find((x) => x.id === id) || (mine && ed.asTour(mine))); if (!T) return;
     this.closeList();
     const app = this.app;
     if (T.intro) { if (this.tour) this.stop(); app.intro.start(); return; }
     if (this.tour) this.stop(true);
     if (app.ui && app.ui.closeSheet) app.ui.closeSheet();
     this.tour = T; this.i = 0; this.auto = true;
-    this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing };
+    this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing, tru: !!(app.ui && app.ui.s.scaleTrue), tav: !!app.nav.tavola };
+    this._touched = false;
     this._sndWas = app.sound ? app.sound.on : false;
     if (T.sound && app.sound) app.sound.enable(true);
     this.bar.hidden = false; document.getElementById('hud').classList.add('touring');
@@ -156,11 +170,13 @@ export class Tours {
   stop(silent) {
     const app = this.app; clearTimeout(this.timer);
     if (!this.tour) return;
-    const T = this.tour; this.tour = null;
+    const T = this.tour; this.tour = null; this._said = null; this._greeted = false;
+    if (app.rigel) app.rigel.stop();
     this.bar.hidden = true; document.getElementById('hud').classList.remove('touring');
     if (this._saved) {
       Object.assign(app.layers, { constellations: this._saved.layers.constellations });
       app.jd = jdFromMs(Date.now()); app.speed = 1; app.playing = true;
+      if (T.custom) { if (app.ui) { app.ui.s.scaleTrue = this._saved.tru; app.mixTarget = this._saved.tru ? 1 : 0; } app.nav.tavola = this._saved.tav; }
       if (app.ui) { app.ui.updateTime(true); app.ui.updateFabs(); }
     }
     if (T.sound && app.sound && !this._sndWas) app.sound.enable(false);
@@ -170,37 +186,85 @@ export class Tours {
     const T = this.tour; if (!T) return;
     i = Math.max(0, Math.min(T.steps.length - 1, i)); this.i = i;
     const s = T.steps[i], app = this.app;
-    clearTimeout(this.timer);
-    if (s.year !== undefined) { app.jd = Y(s.year); app.speed = s.speed ?? 1; app.playing = true; }
+    clearTimeout(this.timer); if (app.rigel) app.rigel.stop();
+    if (s.year !== undefined) { app.jd = Y(s.year); app.speed = s.speed ?? 1; app.playing = true; this._touched = true; }
+    else if (s.jd !== undefined) { app.jd = s.jd; app.speed = s.speed ?? 1; app.playing = true; this._touched = true; }
+    else if (T.custom && this._touched) { app.jd = jdFromMs(Date.now()); app.speed = 1; app.playing = true; this._touched = false; }     // una tappa senza data torna all'adesso
     else if (s.speed !== undefined) { app.speed = s.speed; app.playing = true; }
     app.layers.constellations = !!s.con;
+    if (T.custom) {                                                         // i viaggi costruiti da te ricordano anche scala vera e tavola
+      if (app.ui) { app.ui.s.scaleTrue = !!s.tru; app.mixTarget = s.tru ? 1 : 0; app.ui.updateFabs(); }
+      app.nav.tavola = !!s.tav;
+    }
     const ent = app.find(s.to);
     if (!ent) { console.warn('tappa senza corpo', s.to); this._after(0); return; }
     if (app.ui) { app.ui.updateTime(true); app.ui.select(ent); }
-    const dist = app.ui ? app.ui.cat.viewDistFor(ent) * (s.k ?? 1) : undefined;
-    app.fly(ent, { dist, yaw: s.yaw, pitch: s.pitch, onDone: () => this._after() });
+    const dist = s.dist ?? (app.ui ? app.ui.cat.viewDistFor(ent) * (s.k ?? 1) : undefined);
+    let fo = { dist, yaw: s.yaw, pitch: s.pitch };
+    // una costellazione: la camera si mette dalla parte opposta e guarda verso di lei, da lontano, così le linee fanno da sfondo
+    if (s.dist === undefined && s.to.startsWith('con:')) { const c = app.constellations.centers.find((x) => x.abbr === s.to.slice(4)); if (c) { const a = app.nav.anglesFor(c.dir.map((x) => -x), ent, 4e8); fo = { dist: 4e8 * (s.k ?? 1), yaw: a.yaw, pitch: a.pitch }; } }
+    app.fly(ent, { ...fo, onDone: () => this._after() });
     this._refreshBar();
+    this._speak(s, i);
+  }
+  // la voce di Rigel racconta la tappa (se l'hai accesa); `_said` dice quando ha finito, così il viaggio non va avanti a metà frase
+  _speak(s, i) {
+    const rg = this.app.rigel; this._said = null;
+    if (!rg || !rg.auto) return;
+    const node = this.bar.querySelector('.tour-txt'), text = tx({ it: s.it, en: s.en });
+    this._saidAt = Date.now();
+    if (i === 0 && !this._greeted) {
+      this._greeted = true;
+      this._said = rg.say([getLang() === 'it' ? 'Sono Rigel. Partiamo.' : 'I am Rigel. Off we go.'], { id: 'tour' }).then((ok) => (ok ? rg.narrate(text, node, 'tour') : false));
+    } else this._said = rg.narrate(text, node, 'tour');
   }
   _after() {
     const T = this.tour; if (!T) return;
     const s = T.steps[this.i], words = tx({ it: s.it, en: s.en }).split(/\s+/).length;
     clearTimeout(this.timer);
     if (!this.auto) return;
-    this.timer = setTimeout(() => { if (this.tour === T && this.auto) { if (this.i < T.steps.length - 1) this._go(this.i + 1); else this.stop(); } }, Math.max(4500, words * 330));
+    const go = () => { if (this.tour === T && this.auto) { if (this.i < T.steps.length - 1) this._go(this.i + 1); else this._finish(); } };
+    const minMs = Math.max(4500, words * 330);
+    if (this._said) {
+      const i0 = this.i, t0 = this._saidAt || Date.now();
+      this._said.then((ok) => {
+        if (this.tour !== T || this.i !== i0 || !this.auto) return;
+        const spent = Date.now() - t0;
+        this.timer = setTimeout(go, ok ? Math.max(1200, minMs * 0.55 - spent) : minMs * 0.5);         // la voce ha finito (o è stata fermata): una breve pausa e si prosegue
+      });
+      return;
+    }
+    this.timer = setTimeout(go, minMs);
+  }
+  // fine del viaggio: con la voce accesa, Rigel saluta prima che la barra scompaia
+  _finish() {
+    const T = this.tour, rg = this.app.rigel;
+    if (rg && rg.auto) { rg.say([getLang() === 'it' ? 'Il viaggio finisce qui. Il cielo, invece, resta.' : 'The journey ends here. The sky stays.'], { id: 'tour' }).then(() => { if (this.tour === T) this.stop(); }); return; }
+    this.stop();
   }
   _refreshBar() {
     const T = this.tour; if (!T) return;
     const s = T.steps[this.i], n = T.steps.length;
     this.bar.innerHTML = '';
-    const txt = el('p', { class: 'tour-txt' }, s[getLang()] ?? s.it);
+    const rg = this.app.rigel, txt = el('p', { class: 'tour-txt' + (rg && rg.auto ? ' rg-live' : '') }, s[getLang()] ?? s.it);
+    if (rg && rg.auto) rg.decorate(txt, s[getLang()] ?? s.it, 'tour');
     const meta = el('div', { class: 'tour-meta' }, el('span', {}, `${tx(T.name)} · ${u('step')} ${this.i + 1} ${u('of')} ${n}`));
     const prog = el('div', { class: 'tour-prog' }); const fill = el('i'); fill.style.width = ((this.i + 1) / n * 100) + '%'; prog.append(fill);
     const btns = el('div', { class: 'tour-btns' },
       el('button', { class: 'ib', html: ICONS.left, 'aria-label': u('prev'), onclick: () => { this.auto = false; this._go(this.i - 1); } }),
-      el('button', { class: 'ib', html: this.auto ? ICONS.pause : ICONS.play, 'aria-label': this.auto ? u('pause') : u('play'), onclick: () => { this.auto = !this.auto; if (this.auto) this._after(); else clearTimeout(this.timer); this._refreshBar(); } }),
+      el('button', { class: 'ib', html: this.auto ? ICONS.pause : ICONS.play, 'aria-label': this.auto ? u('pause') : u('play'), onclick: () => { this.auto = !this.auto; if (this.auto) { this._speak(s, this.i); this._after(); } else { clearTimeout(this.timer); if (this.app.rigel) this.app.rigel.stop(); } this._refreshBar(); } }),
       el('button', { class: 'ib', html: ICONS.right, 'aria-label': u('next'), onclick: () => { if (this.i < n - 1) this._go(this.i + 1); else this.stop(); } }),
       el('button', { class: 'btn', onclick: () => { const e = this.app.find(s.to); if (e && this.app.ui) { this.auto = false; clearTimeout(this.timer); this.app.ui.select(e); this.app.ui.openSheet(); this._refreshBar(); } } }, u('card')),
       el('button', { class: 'ib', html: ICONS.close, 'aria-label': u('exit'), onclick: () => this.stop() }));
+    if (rg && rg.supported) {
+      const on = rg.auto, vb = el('button', { class: 'ib' + (on ? ' rg-on' : ''), html: on ? ICONS.volume : ICONS.soundOff, 'aria-label': getLang() === 'it' ? (on ? 'Spegni la voce di Rigel' : 'Accendi la voce di Rigel') : (on ? 'Turn Rigel’s voice off' : 'Turn Rigel’s voice on'), title: getLang() === 'it' ? 'Voce di Rigel' : 'Rigel’s voice',
+        onclick: () => {
+          rg.setAuto(!rg.cfg.auto); clearTimeout(this.timer); this._said = null;
+          this._refreshBar(); this._speak(s, this.i);
+          if (this.auto) this._after();
+        } });
+      btns.insertBefore(vb, btns.lastChild);
+    }
     this.bar.append(meta, txt, prog, btns);
   }
 }

@@ -5,6 +5,7 @@ import { ICONS, LOGO_SVG } from './icons.js';
 import { composeCard, renderCard } from './cards.js';
 import { canSky } from './sky.js';
 import { QUALITY, QUALITY_ORDER } from './render.js';
+import { SUONO_DEFAULT } from './sound.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const STORE = 'kosmico.settings';
@@ -26,7 +27,7 @@ export class UI {
     this.items = [];            // candidati dell'ultimo fotogramma (per il tocco)
     this.sheetState = 'closed';
     this.cardToken = 0;
-    this.s = { quality: 'equilibrata', scaleTrue: false, identity: 'A', sound: false, tuning: 'pure', layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false } };
+    this.s = { quality: 'equilibrata', scaleTrue: false, invertX: true, identity: 'A', ...SUONO_DEFAULT, layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false } };
     this.lastCrumb = 0; this.lastTime = 0;
     this._load();
   }
@@ -49,6 +50,7 @@ export class UI {
     app.setQuality(this.s.quality);
     Object.assign(app.layers, this.s.layers);
     app.mixTarget = this.s.scaleTrue ? 1 : 0;
+    this.nav.invertX = this.s.invertX !== false;
     setNumLang(getLang());
     onLang(() => { setNumLang(getLang()); this.applyLang(); });
     this.applyLang();
@@ -73,8 +75,10 @@ export class UI {
     const L = getLang();
     $('#chip-go').textContent = t('go'); $('#chip-card').textContent = t('card');
     $('#q').placeholder = t('search'); $('#q-hint').textContent = t('searchHint');
-    $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-settings').setAttribute('aria-label', t('settings'));
-    $('#btn-tavola').title = t('viewTavola'); $('#btn-scale').title = t('scale'); $('#btn-tours').title = t('tours'); $('#btn-studio').title = t('studio');
+    $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-share').setAttribute('aria-label', t('shareView')); $('#btn-share').title = t('shareView'); $('#btn-settings').setAttribute('aria-label', t('settings'));
+    $('#btn-tavola').title = t('viewTavola'); $('#btn-scale').title = t('scale'); $('#btn-tours').title = t('tours'); $('#btn-studio').title = t('studio'); $('#btn-hub').title = t('hub');
+    for (const [id, k] of [['hub', 'hub'], ['tours', 'fabTours'], ['scale', 'fabScale'], ['tavola', 'fabPlate'], ['studio', 'fabPhoto']]) { const f = $('#btn-' + id + ' .fl'); if (f) f.textContent = t(k); }
+    { let seen = false; try { seen = !!localStorage.getItem('kosmico.hubSeen'); } catch (e) { /* niente */ } $('#btn-hub').classList.toggle('seen', seen); }
     $('#t-now').title = t('now'); $('#msg-sub').textContent = t('loading');
     this._buildRulerTicks();
     this._buildSettings();
@@ -90,6 +94,8 @@ export class UI {
     $('#btn-search').onclick = () => this.openSearch();
     $('#btn-settings').onclick = () => this.openSettings();
     $('#btn-brand').onclick = () => this.openSettings('credits');
+    $('#btn-hub').onclick = () => app.hub.open();
+    $('#btn-share').onclick = () => app.share.share();
     $('#btn-tours').onclick = () => app.tours.openList();
     $('#btn-studio').onclick = () => app.studio.start();
     $('#btn-tavola').onclick = () => { this.nav.tavola = !this.nav.tavola; this.updateFabs(); };
@@ -284,11 +290,14 @@ export class UI {
     const mk = intro ? 2 : app.fades ? (app.fades.dSun * PC < 5 * AU ? 9 : app.fades.dSun * PC < 60 * AU ? 3 : 2) : 9;
     const W = view.width, H = view.height;
     const itemOf = intro ? new Map(app.bodies.items.map((i) => [i.body, i])) : null;
+    const skyEarth = !!(app.sky && app.sky.onEarth);
     // corpi del mondo
     for (const it of app.bodies.items) {
       const b = it.body;
       if (!it.front || !b.visible || b.active === false) continue;
       if (it.sx < -40 || it.sx > W + 40 || it.sy < -20 || it.sy > H + 20) continue;
+      if (skyEarth && !(b.id === 'sun' || b.id === 'moon' || b.kind === 'planet' || b.kind === 'star')) continue;      // dalla Terra, a occhio nudo: niente sonde, comete, lune di altri pianeti
+      if (skyEarth && b.kind === 'star' && b.id !== 'sun' && app.sky.day > 0.5) continue;      // di giorno le stelle non si vedono: niente nomi
       let show = b.importance <= mk;
       if (intro) {                                    // in apertura: niente nomi che si accavallano sul genitore
         const pi = b.parent && itemOf.get(b.parent);
@@ -318,7 +327,7 @@ export class UI {
     }
     // stelle con nome
     const starBodyIds = new Set();
-    if (app.fades && app.fades.starFade > 0.1 && app.layers.labels && !(intro && app.intro.e < 15.8)) this._starCands(view, cands, !!intro);
+    if (app.fades && app.fades.starFade * (1 - ((skyEarth && app.sky.day) || 0)) > 0.1 && app.layers.labels && !(intro && app.intro.e < 15.8)) this._starCands(view, cands, !!intro);
     for (const b of app.world.bodies) if (b.kind === 'star' && b.hyg !== undefined) starBodyIds.add(b.id);
     // una stella che è anche un corpo nel mondo si etichetta una volta sola (con il corpo)
     for (let i = cands.length - 1; i >= 0; i--) if (cands[i].kind === 'star' && starBodyIds.has('s:' + cands[i].starIndex)) cands.splice(i, 1);
@@ -331,6 +340,19 @@ export class UI {
         if ((c.x - q.x) * (c.x - q.x) + (c.y - q.y) * (c.y - q.y) < q.r * q.r) { if (c.obj !== this.sel) c.show = false; break; }
       }
     }
+    // dalla Terra, ciò che sta sotto l'orizzonte è nascosto dal suolo: niente nomi lì (la direzione di ogni nome si ricava dalla sua posizione sullo schermo)
+    if (skyEarth) {
+      const fr = app.sky.frame;
+      if (fr) {
+        const R = view.right, U = view.up, B = view.back, pr = view.proj;
+        for (const c of cands) {
+          if (c.obj === this.sel) continue;
+          const nx = (c.x / W) * 2 - 1, ny = 1 - (c.y / H) * 2, a = nx / pr[0], b = ny / pr[1];
+          const dx = R[0] * a + U[0] * b - B[0], dy = R[1] * a + U[1] * b - B[1], dz = R[2] * a + U[2] * b - B[2];
+          if ((dx * fr.n[0] + dy * fr.n[1] + dz * fr.n[2]) / Math.hypot(dx, dy, dz) < -0.012) c.show = false;
+        }
+      }
+    }
     this.items = cands;
     // disegno con collisioni
     this._drawLabels(cands, view);
@@ -341,9 +363,11 @@ export class UI {
     const years = (view.jd - J2000) / 365.25;
     const cam = view.cam;
     const fovDeg = view.fov / DEG;
-    const lim = 3.1 + 2.2 * Math.log2(Math.max(1, 55 / fovDeg)) + (app.fades ? Math.min(2.5, Math.max(0, Math.log10(Math.max(1e-3, 30 / Math.max(app.fades.dSun, 1e-3))) * 1.5)) : 0);
+    const paint = app.names && app.names.active;                    // atlante dei nomi: le stelle col nome proprio prendono il colore della loro lingua
+    const lim = 3.1 + 2.2 * Math.log2(Math.max(1, 55 / fovDeg)) + (app.fades ? Math.min(2.5, Math.max(0, Math.log10(Math.max(1e-3, 30 / Math.max(app.fades.dSun, 1e-3))) * 1.5)) : 0) + (paint ? 1.4 : 0);
     const out = [];
     for (const n of st.named) {
+      if (paint && !n.proper) continue;
       const o = n.i * 8;
       const px = (f[o] + f[o + 3] * years) * PC, py = (f[o + 1] + f[o + 4] * years) * PC, pz = (f[o + 2] + f[o + 5] * years) * PC;
       const dx = px - cam[0], dy = py - cam[1], dz = pz - cam[2];
@@ -367,7 +391,7 @@ export class UI {
       if (calm && !famous) continue;                  // in apertura solo le stelle con un nome proprio
       if (!famous && s.m > lim - 1.2) continue;
       cands.push({ ent, d: s.d, x: s.sx, y: s.sy, r: 0, m: s.m, pri: 60 - s.m * 5 + (famous ? 10 : 0), show: true, kind: 'star', starIndex: s.i, small: true });
-      if (++k > (calm ? 7 : 26)) break;
+      if (++k > (calm ? 7 : paint ? 70 : 26)) break;
     }
   }
 
@@ -382,8 +406,26 @@ export class UI {
     const capUpper = css.getPropertyValue('--cap').trim() === 'uppercase';
     const list = cands.filter((c) => c.show).sort((a, b) => b.pri - a.pri);
     const hit = (r) => { for (const p of placed) if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y) return true; return false; };
+    // atlante dei nomi: un anello e un'etichetta del colore della lingua d'origine (la legenda occupa la fascia in alto)
+    const nm = app.names && app.names.active ? app.names : null;
+    const tintOf = (c) => {
+      if (!nm) return null;
+      if (c.kind === 'star') return nm.tint(c.starIndex);
+      const id = c.obj && c.obj.kind === 'star' && typeof c.obj.id === 'string' && c.obj.id.startsWith('s:') ? +c.obj.id.slice(2) : -1;
+      return id >= 0 ? nm.tint(id) : null;
+    };
+    if (nm) {
+      for (const c of list) {
+        const t = c._tint = tintOf(c); if (!t) continue;
+        cx.strokeStyle = t.color; cx.lineWidth = t.dim ? 1 : 1.8; cx.globalAlpha = t.dim ? 0.3 : 0.95;
+        cx.beginPath(); cx.arc(c.x, c.y, t.dim ? 4 : 7, 0, Math.PI * 2); cx.stroke();
+        if (!t.dim) { cx.lineWidth = 5; cx.globalAlpha = 0.18; cx.beginPath(); cx.arc(c.x, c.y, 7, 0, Math.PI * 2); cx.stroke(); }
+      }
+      cx.globalAlpha = 1;
+    }
     // evita la barra in alto e le zone dei comandi
-    const safe = (r) => r.x > 6 && r.x + r.w < W - 6 && r.y > 100 && r.y + r.h < H - 150;
+    const top = nm ? 132 : 100;
+    const safe = (r) => r.x > 6 && r.x + r.w < W - 6 && r.y > top && r.y + r.h < H - 150;
     let count = 0;
     for (const c of list) {
       const isSel = c.obj === this.sel || (c.ent && this.selEnt && c.ent.id === this.selEnt.id);
@@ -401,9 +443,12 @@ export class UI {
       if (!spot) spot = { x: c.x + off, y: c.y - h / 2, w: w + 4, h };
       placed.push(spot);
       cx.lineWidth = 3.2; cx.strokeStyle = 'rgba(0,0,0,.75)'; cx.lineJoin = 'round';
-      cx.fillStyle = isSel ? '#fff' : (c.kind === 'star' ? 'rgba(220,230,255,.9)' : 'rgba(240,242,250,.92)');
+      const tn = c._tint;
+      cx.fillStyle = isSel ? '#fff' : tn ? tn.color : (c.kind === 'star' ? 'rgba(220,230,255,.9)' : 'rgba(240,242,250,.92)');
+      if (tn && tn.dim && !isSel) cx.globalAlpha = 0.4;
       cx.strokeText(text, spot.x + 2, spot.y + h / 2); cx.fillText(text, spot.x + 2, spot.y + h / 2);
-      if (++count > 48) break;
+      cx.globalAlpha = 1;
+      if (++count > (nm ? 90 : 48)) break;
     }
     // anello di selezione
     if (this.sel) {
@@ -423,12 +468,12 @@ export class UI {
 
   // ------------------------------------------------------------------------------------- tocco
   onTap(x, y) {
-    if (!this.view || (this.app.intro && this.app.intro.swallow())) return;
+    if (!this.view || (this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
     const hit = this._pick(x, y);
     if (hit) this.pick(hit); else if (this.sel) this.clearSel();
   }
   onDouble(x, y) {
-    if (this.app.intro && this.app.intro.swallow()) return;
+    if ((this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
     const hit = this._pick(x, y);
     if (hit) { this.pick(hit); if (this.sel) this.go(this.sel); }
   }
@@ -555,6 +600,7 @@ export class UI {
   _setSheet(state) {
     this.sheetState = state;
     $('#sheet').dataset.state = state;
+    if (state === 'half' || state === 'full') this.app.panels.push('sheet', () => this._setSheet('closed')); else this.app.panels.pop('sheet');
     this.hud.classList.toggle('sheet-open', state !== 'closed' && window.innerWidth >= 900);
     $('#chip').hidden = state !== 'closed' || !this.sel;       // con la scheda aperta il cartiglio non serve
     this._updateSheetShift(true);
@@ -584,6 +630,7 @@ export class UI {
   }
   async renderSheet() {
     if (!this.selEnt || !this.sel) return;
+    this._stopReading();
     const token = ++this.cardToken;
     const card = await composeCard(this.app, this.selEnt, this.sel);
     if (token !== this.cardToken) return;
@@ -595,8 +642,29 @@ export class UI {
     const goBtn = el('button', { class: 'btn primary', style: 'margin: 6px 0 22px' }, t('go'));
     goBtn.onclick = () => this.go(this.sel);
     body.querySelector('.card-head').append(goBtn);
+    // la voce di Rigel legge la scheda (se il telefono ha una voce)
+    if (this.app.rigel && this.app.rigel.supported) {
+      const lb = el('button', { class: 'btn rg-listen', style: 'margin: 6px 0 22px 8px', 'data-rg-listen': 'card', onclick: () => this.app.rigel.readCard(body.querySelector('.card'), 'card') });
+      body.querySelector('.card-head').append(lb); this.app.rigel._syncButtons();
+    }
+    const rel = this._relatives(this.sel);
+    if (rel.length) {
+      const row = el('div', { class: 'goto-row' }, el('h4', {}, t('goFrom')), el('div', { class: 'goto-chips' }, ...rel.map((o) => el('button', { onclick: () => { this.select(o); this.go(o); } }, tr(o.name)))));
+      body.querySelector('.card-head').after(row);
+    }
   }
-  closeSheet() { this._setSheet('closed'); }
+  // dove si può andare da un corpo: il suo «genitore», i suoi corpi maggiori o, se non ne ha, i suoi vicini
+  _relatives(o) {
+    const out = [], ok = (b) => b && b !== o && b.id && b.name && !out.includes(b) && !['intro-focus'].includes(b.id);
+    const KIND = ['planet', 'moon', 'dwarf'];
+    const big = (arr, n) => arr.filter((c) => KIND.includes(c.kind)).sort((a, b) => (b.R || 0) - (a.R || 0)).slice(0, n);
+    if (o.parent && ok(o.parent)) out.push(o.parent);
+    for (const c of big(o.children || [], 6)) if (ok(c)) out.push(c);
+    if (out.length < 3 && o.parent) for (const c of big(o.parent.children || [], 5)) if (ok(c) && out.length < 6) out.push(c);
+    return out.slice(0, 7);
+  }
+  closeSheet() { this._stopReading(); this._setSheet('closed'); }
+  _stopReading() { const r = this.app.rigel; if (r && r._cur && r._cur.id === 'card') r.stop(); }
 
   // ------------------------------------------------------------------------------------- ricerca
   _bindSearch() {
@@ -613,8 +681,9 @@ export class UI {
     $('#q-x').onclick = () => this.closeSearch();
     $('#search').addEventListener('pointerdown', (e) => { if (e.target.id === 'search') this.closeSearch(); });
   }
-  openSearch() { $('#search').hidden = false; $('#settings').hidden = true; const q = $('#q'); q.value = ''; this._results(''); setTimeout(() => q.focus(), 30); }
-  closeSearch() { $('#search').hidden = true; $('#q').blur(); }
+  openSearch() { $('#search').hidden = false; this._hideSettings(); const q = $('#q'); q.value = ''; this._results(''); setTimeout(() => q.focus(), 30); this.app.panels.push('search', () => this._hideSearch()); }
+  _hideSearch() { $('#search').hidden = true; $('#q').blur(); }
+  closeSearch() { this._hideSearch(); this.app.panels.pop('search'); }
   _results(text) {
     const ul = $('#q-res'); ul.innerHTML = '';
     let ents;
@@ -637,11 +706,17 @@ export class UI {
     this.select(o, e);
     this.go(o);
   }
-  _lookAtConstellation(e) { /* il cielo da casa arriva con "Cielo da qui" */ }
+  // una costellazione cercata o toccata: si va a vederla nel cielo del tuo luogo, evidenziata (o, senza «Cielo da qui», alla Terra)
+  _lookAtConstellation(e) {
+    const app = this.app;
+    if (app.here && app.here.showConstellation(e.id.slice(4))) return;
+    const o = this.cat.ensure(e.id); if (o) { this.select(o, e); this.go(o); }
+  }
 
   // ------------------------------------------------------------------------------------- impostazioni
-  openSettings(section) { $('#settings').hidden = false; $('#search').hidden = true; this._buildSettings(); if (section === 'credits') { const c = $('#set-credits'); c && c.scrollIntoView(); } }
-  closeSettings() { $('#settings').hidden = true; }
+  openSettings(section) { $('#settings').hidden = false; this._hideSearch(); this.app.panels.pop('search'); this._buildSettings(); if (section === 'credits') { const c = $('#set-credits'); c && c.scrollIntoView(); } this.app.panels.push('settings', () => this._hideSettings()); }
+  _hideSettings() { $('#settings').hidden = true; }
+  closeSettings() { this._hideSettings(); this.app.panels.pop('settings'); }
   _buildSettings() {
     const box = $('#settings-body'); if (!box) return;
     const app = this.app, s = this.s;
@@ -654,16 +729,26 @@ export class UI {
     // grafica
     box.append(grp(t('graphics'), seg(QUALITY_ORDER.map((q) => [q, t('q_' + q)]), s.quality, (q) => { s.quality = q; app.setQuality(q); this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('qHelp'))));
     // suono
-    box.append(grp(t('sound'), toggle(t('soundOn'), app.sound.on, (v) => { app.sound.enable(v); this._buildSettings(); }),
-      seg([['pure', t('tunePure')], ['eq', t('tuneEqual')]], app.sound.tuned ? 'eq' : 'pure', (k) => { app.sound.setTuned(k === 'eq'); this._buildSettings(); }),
-      seg([['bell', t('tb_bell')], ['sine', t('tb_sine')], ['organ', t('tb_organ')]], app.sound.timbre, (k) => { app.sound.setTimbre(k); this._buildSettings(); }),
+    const so = app.sound, sset = (k, v) => { so.set(k, v); this._buildSettings(); };
+    const rowl = (label, node) => el('div', { class: 'set-r' }, el('span', {}, label), node);
+    const vol = el('input', { type: 'range', min: 0, max: 1, step: 0.01, value: s.soundVol, 'aria-label': t('soundVol'), oninput: (e) => so.setVolume(+e.target.value) });
+    box.append(grp(t('sound'), toggle(t('soundOn'), so.on, (v) => { so.enable(v); this._buildSettings(); }),
+      ...(so.on ? [
+        toggle(t('soundAtm'), s.soundAtm, (v) => sset('soundAtm', v)), toggle(t('soundOrb'), s.soundOrb, (v) => sset('soundOrb', v)), toggle(t('soundCue'), s.soundCue, (v) => sset('soundCue', v)),
+        rowl(t('tuning'), seg([['armonica', t('tuneHarm')], ['fedele', t('tuneTrue')]], s.soundTune, (k) => sset('soundTune', k))),
+        rowl(t('soundColor'), seg([['luminoso', t('colLight')], ['profondo', t('colDeep')]], s.soundColor, (k) => sset('soundColor', k))),
+        rowl(t('timbre'), seg([['arpa', t('tb_arpa')], ['cristallo', t('tb_crystal')], ['pura', t('tb_pure')], ['organo', t('tb_organ')]], s.soundTimbre, (k) => sset('soundTimbre', k))),
+        rowl(t('soundVol'), vol)] : []),
       el('p', { class: 'set-note' }, t('soundNote'))));
+    // la voce di Rigel
+    if (app.rigel) box.append(app.rigel.settingsGroup({ grp, toggle, seg, rowl, rebuild: () => this._buildSettings() }));
     // lingua
     box.append(grp(t('language'), seg([['it', 'Italiano'], ['en', 'English']], getLang(), (l) => setLang(l))));
     // scala
     box.append(grp(t('scale'), seg([['r', t('scaleReadable')], ['t', t('scaleTrue')]], s.scaleTrue ? 't' : 'r', (k) => { s.scaleTrue = k === 't'; app.mixTarget = s.scaleTrue ? 1 : 0; this._save(); this.updateFabs(); this._buildSettings(); }), el('p', { class: 'set-note' }, s.scaleTrue ? t('scaleHelpTrue') : t('scaleHelpReadable'))));
     // vista
-    box.append(grp(t('view'), seg([['3d', t('view3d')], ['tav', t('viewTavola')]], this.nav.tavola ? 'tav' : '3d', (k) => { this.nav.tavola = k === 'tav'; this.updateFabs(); this._buildSettings(); })));
+    box.append(grp(t('view'), seg([['3d', t('view3d')], ['tav', t('viewTavola')]], this.nav.tavola ? 'tav' : '3d', (k) => { this.nav.tavola = k === 'tav'; this.updateFabs(); this._buildSettings(); }),
+      toggle(t('dragInvert'), s.invertX !== false, (v) => { s.invertX = v; this.nav.invertX = v; this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('dragInvertNote'))));
     // livelli
     const lays = [['orbits', 'lOrbits'], ['labels', 'lLabels'], ['constellations', 'lConst'], ['belts', 'lBelts'], ['markers', 'lMarkers'], ['smallOrbits', 'lSmall']];
     box.append(grp(t('layers'), ...lays.map(([k, lab]) => toggle(t(lab), !!app.layers[k], (v) => { app.layers[k] = v; s.layers[k] = v; this._save(); this._buildSettings(); }))));
@@ -692,13 +777,17 @@ export class UI {
       'Orbits and positions: NASA/JPL (Horizons, Small-Body Database) and <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (MIT). Body textures: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a> (public domain).'));
     g.append(P('Grafica 3D: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Caratteri: Manrope, Inter, JetBrains Mono (SIL OFL 1.1).',
       '3D graphics: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Typefaces: Manrope, Inter, JetBrains Mono (SIL OFL 1.1).'));
+    g.append(P('Nomi delle stelle: elenco approvato dall’Unione Astronomica Internazionale (WGSN); le etimologie sono scritte a mano. Eventi del cielo (fasi, eclissi, stagioni, opposizioni, elongazioni) calcolati sul dispositivo con Astronomy Engine; sciami meteorici dal calendario dell’International Meteor Organization.',
+      'Star names: list approved by the International Astronomical Union (WGSN); the etymologies are hand-written. Sky events (phases, eclipses, seasons, oppositions, elongations) are computed on the device with Astronomy Engine; meteor showers follow the International Meteor Organization calendar.'));
+    g.append(P('Laboratorio delle orbite: dati veri di Kepler-16 e TRAPPIST-1 (periodi: Agol e colleghi 2021) e la figura a otto di Moore (1993), dimostrata da Chenciner e Montgomery (2000). Il Sole nel tempo: modelli di evoluzione solare (Sackmann, Boothroyd e Kraemer 1993; Schröder e Smith 2008), numeri arrotondati; zona abitabile secondo Kopparapu e colleghi (2013). Origine: età dei primi solidi (4,567 miliardi di anni) e dell’urto che formò la Luna (circa 4,5), dalla cosmochimica meteoritica e dalle simulazioni dell’impatto gigante.',
+      'Orbit lab: real data for Kepler-16 and TRAPPIST-1 (periods: Agol et al. 2021) and Moore’s figure-eight (1993), proved by Chenciner and Montgomery (2000). The Sun in time: solar-evolution models (Sackmann, Boothroyd and Kraemer 1993; Schröder and Smith 2008), rounded numbers; habitable zone after Kopparapu et al. (2013). Origin: age of the first solids (4.567 billion years) and of the Moon-forming impact (about 4.5), from meteorite cosmochemistry and giant-impact simulations.'));
     return g;
   }
 
   _key(e) {
     if (e.target.tagName === 'INPUT' && e.target.id === 'q') return;
     if (e.key === '/') { e.preventDefault(); this.openSearch(); }
-    else if (e.key === 'Escape') { if (!$('#search').hidden) this.closeSearch(); else if (!$('#settings').hidden) this.closeSettings(); else if (this.sheetState !== 'closed') this.closeSheet(); else if (this.sel) this.clearSel(); }
+    else if (e.key === 'Escape') { if (this.app.panels.closeTop()) return; if (!$('#search').hidden) this.closeSearch(); else if (!$('#settings').hidden) this.closeSettings(); else if (this.sheetState !== 'closed') this.closeSheet(); else if (this.sel) this.clearSel(); }
     else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); this.app.playing = !this.app.playing; this.updateTime(true); }
     else if (e.key === 't' || e.key === 'T') { this.nav.tavola = !this.nav.tavola; this.updateFabs(); }
   }

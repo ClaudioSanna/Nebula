@@ -1,24 +1,34 @@
-# Kosmico · stato a fine lavoro (6 dicembre 2026)
+# Kosmico · stato a fine lavoro (12 dicembre 2026)
 
 ## Cosa c'è
 - **Motore multi-scala** (Three.js r187, WebGL2): zoom continuo da pochi chilometri a oltre il Gruppo Locale, tempo reale con effemeridi, quattro livelli di qualità.
 - **Apertura da Monte d'Accoddi**, con scheda del luogo (solo ciò che è documentato; fonti da riverificare).
 - **Sistema Solare completo**, stelle vicine, circa 120.000 stelle, oltre 6.000 esopianeti, galassia, nebulose, ammassi, oggetti estremi, galassie vicine.
 - **275 schede scritte a mano**, in italiano e inglese (analogie, etimologie con grado di certezza, pensiero, fonti); tutto il resto ha una scheda automatica costruita dai dati e dichiarata come tale.
-- **12 viaggi guidati**, con testo bilingue, pausa, avanti e indietro (il primo è l'apertura).
-- **Musica delle sfere**: una nota per ogni orbita, tre timbri, intonazione pura o temperata. Il suono è spento all'apertura.
+- **12 viaggi guidati** con testo bilingue, pausa, avanti e indietro (il primo è l'apertura), e un **editor**: aggiungi tappe dalla vista corrente, scrivi le didascalie, salva e manda il viaggio a un amico con un link.
+- **Musica delle sfere**, ora armonica: una nota per ogni orbita su una pentatonica di Re (maggiore o minore), atmosfera a strati, scintillii, battito morbido per le pulsar; «fedele» conserva i rapporti esatti. Spenta all'apertura.
+- **Voce di Rigel** (sintesi vocale del telefono, nessun file audio): legge i viaggi, le schede e «dove siamo». Che voce sia dipende da quelle installate sul dispositivo.
+- **Interfaccia più chiara**: hub «Scopri» con le schede delle funzioni, pulsanti con etichetta, tasto Indietro che chiude i pannelli, primo avvio guidato, tre identità grafiche, italiano e inglese. Il trascinamento orizzontale col dito è invertito (interruttore in Impostazioni → Vista).
+- **Link condivisibili**: la vista (corpo, distanza, data, livelli) sta nell'indirizzo; pulsante Condividi.
+- **Calendario del cielo**: fasi lunari, eclissi, stagioni, opposizioni ed elongazioni, sciami meteorici; calcolato sul dispositivo per qualsiasi anno.
+- **Atlante dei nomi**: da quale lingua viene il nome di ogni stella, con etimologie e filtri; le stelle si colorano per lingua d'origine.
+- **Cielo da qui**: luogo scelto o preso dal telefono, giroscopio e bussola, «Trova», cielo di una data, costellazioni evidenziate.
+- **Laboratorio delle orbite**: trascini un pianeta e senti cambiare la nota; comete, risonanze, sistemi veri (Kepler-16, TRAPPIST-1) e la figura a otto.
+- **Il Sole nel tempo** e **Origine**: due viaggi da scorrere con il dito, dal collasso della nube e dall'urto che fece la Luna fino alla nana bianca, con la sorte dei pianeti e una riga su «cosa succede sulla Terra».
+- **Contemplazione**: Kosmico vola da solo con musica armonica e la voce di Rigel, tenendo lo schermo acceso.
 - **Tempo profondo**: salti nel tempo (da 2700 a.C. a un miliardo di anni dopo) e velocità fino a 10 milioni di anni al secondo.
 - **Cielo da un altro mondo**: la camera si posa sulla superficie di Terra, Luna, Marte, Titano, Europa e altri corpi solidi.
 - **Confronti in scala** con cerchi concentrici e il peso che avresti.
-- **Studio per i social**: cornici 9:16, 4:5, 1:1, 16:9 con margini sicuri, foto HD e 4K, video in tempo reale (720 px) o render perfetto fotogramma per fotogramma (MP4, 1080 o 4K, 30 o 60 fps), movimenti di camera, registrazione dei viaggi con il testo stampato nel video.
-- **Tre identità grafiche**, italiano e inglese, installabile come app (Android: menu di Chrome › Installa app) e utilizzabile senza rete dopo la prima visita (service worker).
+- **Studio per i social**: cornici 9:16, 4:5, 1:1, 16:9 con margini sicuri, foto HD e 4K, video in tempo reale (720 px) o render perfetto fotogramma per fotogramma (MP4, 1080 o 4K, 30 o 60 fps), movimenti di camera, registrazione dei viaggi con il testo stampato nel video. **La musica delle sfere finisce nel file** (AAC se il telefono sa codificarlo, altrimenti Opus); la voce di Rigel no.
+- **Diagnostica** (Scopri → Diagnostica, o `?diag`): fps, qualità, errori e che cosa offre davvero il browser (inclusi i codificatori audio), con un rapporto da copiare.
+- **Installabile come app** (Android: menu di Chrome › Installa app) e utilizzabile senza rete già dopo la prima visita (service worker, versione `kosmico-3`).
 
 ## Cosa non c'è, detto chiaramente
-- **Tempo profondo, racconto «Origine»** (la nube che collassa, la Luna che si forma): non fatto. Il racconto «Futuro» è nel viaggio *Il futuro del cielo*, ma il motore non mostra l'evoluzione del Sole.
+- **Non provato su un Galaxy S24 FE** né su un iPhone: le prove sono state fatte con un Chromium senza scheda grafica (software). Non sono stati provati con hardware vero: giroscopio e bussola (taratura compresa), il GPS, le **voci** di sintesi (nelle prove c'era un motore finto), l'uscita audio vera (note del laboratorio, contemplazione, Sole nel tempo; nelle prove c'erano note finte o un Chromium senza altoparlanti), il volume sul telefono, il blocco dello schermo acceso, la luminosità a luce del giorno, Safari su iOS (`webkitCompassHeading`). I 60 fotogrammi al secondo sono un obiettivo, non una misura; il render perfetto è lento in quell'ambiente e dovrebbe essere molto più veloce su un telefono.
+- **Audio nei video**: provato con file veri (ffprobe/ffmpeg: video + audio, durate allineate, livello) ma con il Chromium di prova, che non sa codificare AAC: il percorso AAC (quello che userà il telefono) è scritto e provato con un codificatore finto, non con uno vero. La voce di Rigel **non** si può registrare: il browser non lascia catturare la sintesi vocale.
+- **Il Sole nel tempo** e l'**Origine** sono modelli semplici per far vedere la forma della storia: i numeri (raggio, luce, temperatura, tempi) sono arrotondati da modelli classici, l'Origine è un disegno didattico e non una simulazione fisica. Il tempo in alto mostra l'ora UTC, la barra del cielo da qui l'ora locale.
 - Schede a mano mancanti, con scheda automatica: Nebulosa Nord America, Westerlund 1, Archi, Rosetta, SS 433, Geminga (non erano nel piano); Tarantola e R136a1 sono trattate dentro la scheda della Grande Nube di Magellano.
-- **Il video non ha audio**: la musica delle sfere non finisce nel file.
 - Il **cielo da un altro mondo** è semplificato: niente atmosfera, orizzonte ricostruito da una texture a bassa risoluzione.
-- **Non provato su un Galaxy S24 FE**: le prove sono state fatte con un Chromium senza scheda grafica (software). I 60 fotogrammi al secondo in «Equilibrata» sono un obiettivo, non una misura. Il render perfetto è lento in quell'ambiente (circa mezzo secondo a fotogramma a 1080×1920) e dovrebbe essere molto più veloce su un telefono.
 - Dati approssimati: distanze e masse di molte stelle e di quasi tutti gli esopianeti sono stime; le posizioni dei pianeti sono buone per qualche secolo, poi sono un modello.
 - Le **fonti** (rivista, volume, pagina) sono scritte a memoria e non sono state riverificate online: i siti science.nasa.gov, solarsystem.nasa.gov, Wikipedia/Wikimedia, montedaccoddi.cultura.gov.it e sardegnaversounesco.org non erano raggiungibili dall'ambiente di lavoro.
 - Fatti successivi a metà 2026 sono formulati con cautela.
@@ -26,7 +36,8 @@
 
 ## Come provarlo
 - **Anteprima**: https://claude.ai/artifact/5vQsC4dcLmjSKiLrfUX9eZ. È una pagina privata; l'Artifact non può scaricare file, quindi foto e video dello Studio vanno provati dalla versione pubblicata.
-- **In locale**: servire la cartella `kosmico/` con un server statico qualsiasi (`python3 -m http.server`) e aprire `index.html`. Parametri utili: `?intro` (rivede l'apertura), `?nointro` (salta tutto), `?sw` (attiva il service worker anche in locale).
+- **In locale**: servire la cartella `kosmico/` con un server statico qualsiasi (`python3 -m http.server`) e aprire `index.html`. Parametri utili: `?intro` (rivede l'apertura), `?nointro` (salta tutto), `?nocoach` (niente primo avvio guidato), `?diag` (contatore di fps), `?sw` (attiva il service worker anche in locale), `?nosw`.
+- **Prove senza browser** (Node): `node tools/kosmico/prova-armonia.mjs` (suono consonante), `prova-orbite.mjs` (integratore e risonanze), `prova-sole.mjs` (modello del Sole), `prova-audiovideo.mjs` (taglio, dissolvenze e codifica dell'audio dei video). Ognuna scrive `ok`/`FAIL` e termina con un riepilogo.
 - **Schede**: `node` con il validatore delle schede controlla struttura e lunghezza; non è nel repository.
 
 ## Pubblicazione

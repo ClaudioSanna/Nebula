@@ -36,7 +36,7 @@ export class Galaxy {
     this.skyTex.minFilter = THREE.LinearFilter; this.skyTex.magFilter = THREE.LinearFilter; this.skyTex.generateMipmaps = false;
     this.skyU = { uProj: { value: new THREE.Vector2() }, uViewInv: { value: this.viewInv }, uSky: { value: this.skyTex }, uFade: { value: 1 }, uGain: { value: 0.6 }, uLogFc: { value: 0 } };
     const skyMat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.SKY_VERT, fragmentShader: S.SKY_FRAG, uniforms: this.skyU, depthTest: false, depthWrite: false, transparent: false });
-    skyMat.blending = THREE.NoBlending;
+    ADD(skyMat);          // si somma allo sfondo (nero nello spazio, azzurro di giorno visto dalla Terra), invece di coprirlo
     this.sky = new THREE.Mesh(quad, skyMat);
     this.sky.frustumCulled = false; this.sky.renderOrder = 0;
     scene.add(this.sky);

@@ -334,17 +334,25 @@ void main(){
 // ------------------------------------------------------------------------------------------ linee e punti nel cielo (costellazioni)
 export const SKYLINE_VERT = /* glsl */ `${COMMON}
 in vec3 aDir;       // direzione unitaria equatoriale
+in float aId;       // numero della costellazione
 uniform mat3 uView;
 uniform vec2 uProj;
+uniform float uHi;  // costellazione da evidenziare (-1 = nessuna)
+out float vHi;
 void main(){
+  vHi = abs(aId - uHi) < 0.5 ? 1.0 : 0.0;
   vec3 v = uView * aDir;
   if (v.z >= -1e-4){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
 }`;
 export const SKYLINE_FRAG = /* glsl */ `${COMMON}
 uniform vec4 uColor;
+in float vHi;
 layout(location = 0) out vec4 outColor;
-void main(){ outColor = vec4(uColor.rgb * uColor.a, 1.0); }`;
+void main(){
+  vec4 c = mix(uColor, vec4(1.0, 0.86, 0.52, min(1.0, uColor.a * 4.0 + 0.25)), vHi);
+  outColor = vec4(c.rgb * c.a, 1.0);
+}`;
 
 // ------------------------------------------------------------------------------------------ corpi sferici (passaggio B)
 export const BODY_VERT = /* glsl */ `${COMMON}

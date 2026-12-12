@@ -22,10 +22,11 @@ class TwoScenePass extends Pass {
     super();
     this.sceneA = sceneA; this.sceneB = sceneB; this.camera = camera;
     this.needsSwap = false;
+    this.back = new THREE.Color(0x000000);              // colore di fondo: nero nello spazio, azzurro di giorno visto dalla Terra
   }
   render(renderer, writeBuffer, readBuffer) {
     renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
-    renderer.setClearColor(0x000000, 1);
+    renderer.setClearColor(this.back, 1);
     renderer.clear(true, true, false);
     renderer.render(this.sceneA, this.camera);
     renderer.clearDepth();
@@ -120,5 +121,7 @@ export class Renderer {
     };
   }
 
+  // colore di fondo dietro a tutto (0..1); nero di norma
+  setBackdrop(r = 0, g = 0, b = 0) { this.main.back.setRGB(r, g, b, THREE.SRGBColorSpace); }
   render() { this.gl.info.reset(); this.composer.render(); }
 }
