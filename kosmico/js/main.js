@@ -144,7 +144,7 @@ export class Kosmico {
     }
     this._bindLifecycle();
     // uso senza rete: si attiva solo su indirizzi pubblici (https), o con ?sw in locale
-    if ('serviceWorker' in navigator && !q.has('nosw') && (location.protocol === 'https:' || q.has('sw')) && (!/^(localhost|127\.)/.test(location.hostname) || q.has('sw'))) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && !q.has('nosw') && (location.protocol === 'https:' || q.has('sw')) && (!/^(localhost|127\.)/.test(location.hostname) || q.has('sw'))) { const was = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then((reg) => { if (!was) this._warmCache(reg); }).catch(() => {}); }
     this.ready = true;
     this.progress(1);
     this.emit('ready');
@@ -167,6 +167,18 @@ export class Kosmico {
       b.mesh.geometry.setDrawRange(0, Math.floor(n * this.R.q.beltFrac));
     }
     this.emit('quality', id);
+  }
+
+  // La prima volta il service worker non controlla ancora la pagina, quindi i file già scaricati non passano da lui: gli si passa l'elenco
+  // (quello che il browser sa di aver caricato), così già alla prima visita l'app si riapre anche senza rete.
+  _warmCache(reg) {
+    if (!reg || !reg.active) return;
+    setTimeout(() => {
+      try {
+        const urls = [...new Set(performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.startsWith(location.origin)))];
+        reg.active.postMessage({ warm: urls.concat(location.href.split('#')[0].split('?')[0]) });
+      } catch (e) { /* niente */ }
+    }, 6000);
   }
 
   frame = (t) => {

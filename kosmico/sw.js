@@ -2,7 +2,7 @@
 // a ogni apertura con rete si aggiornano in sottofondo (stale-while-revalidate). Per forzare un aggiornamento, cambia VERSION.
 // Il manifest e le icone fanno eccezione: si chiedono prima alla rete (con un tempo massimo di 4 s, poi vale la copia salvata),
 // così un'icona nuova arriva subito anche all'installazione dell'app; senza rete si usa la copia salvata.
-const VERSION = 'kosmico-2';
+const VERSION = 'kosmico-3';
 const FRESH = /\/(manifest\.webmanifest|assets\/icon[^/]*)$/;
 async function networkFirst(r) {
   const c = await caches.open(VERSION);
@@ -12,7 +12,30 @@ async function networkFirst(r) {
     return res;
   } catch (err) { return (await c.match(r)) || new Response('', { status: 504, statusText: 'offline' }); }
 }
-self.addEventListener('install', () => { self.skipWaiting(); });
+// Ciò che l'app carica solo al bisogno (schede dei corpi, atlante dei nomi, il muxer per i video) si mette da parte subito, così funziona senza rete
+// anche se non l'hai mai aperto prima. Se un file non arriva non si blocca nulla: lo si salverà alla prima volta che serve.
+const LAZY = ['js/cards/solar.js', 'js/cards/solar-earth.js', 'js/cards/solar-outer.js', 'js/cards/solar-moons.js', 'js/cards/solar-far-moons.js', 'js/cards/solar-uranus-moons.js', 'js/cards/solar-saturn-minor.js',
+  'js/cards/solar-small.js', 'js/cards/solar-minor.js', 'js/cards/solar-comets.js', 'js/cards/solar-probes.js', 'js/cards/stars.js', 'js/cards/exo.js', 'js/cards/deep.js', 'js/cards/galaxy.js',
+  'data/names.json', 'vendor/mp4-muxer/mp4-muxer.mjs'];
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(VERSION).then((c) => Promise.allSettled(LAZY.map((p) => fetch(new URL(p, self.location), { cache: 'no-cache' }).then((res) => { if (res.ok && res.type === 'basic') return c.put(new URL(p, self.location).href, res); }))))
+    .catch(() => {}));
+});
+// La pagina manda l'elenco di ciò che ha già caricato (la prima visita non passava dal service worker): lo si salva se non c'è già.
+self.addEventListener('message', (e) => {
+  const urls = e.data && e.data.warm; if (!Array.isArray(urls)) return;
+  e.waitUntil((async () => {
+    const c = await caches.open(VERSION);
+    for (const raw of urls.slice(0, 400)) {
+      try {
+        const u = new URL(raw); if (u.origin !== location.origin || FRESH.test(u.pathname)) continue;
+        if (await c.match(u.href)) continue;
+        const res = await fetch(u.href); if (res.ok && res.type === 'basic') await c.put(u.href, res);
+      } catch (err) { /* sarà per la prossima volta */ }
+    }
+  })());
+});
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k); await self.clients.claim(); })());
 });
