@@ -221,10 +221,15 @@ export class Studio {
     for (const t of aTracks) stream.addTrack(t);
     const unhush = this._hushRigel();
     try {
-      const pick = pickRecorderType(aTracks.length > 0);
-      if (!pick) throw new Error('MediaRecorder');
-      const mime = pick.mime, withAudio = aTracks.length > 0;
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 14e6, ...(withAudio ? { audioBitsPerSecond: 128000 } : {}) });
+      // con la musica; se il registratore la rifiuta (alcuni browser sono schizzinosi) si ripiega sul solo video, come prima
+      let withAudio = aTracks.length > 0, pick = null, rec = null;
+      for (;;) {
+        pick = pickRecorderType(withAudio);
+        if (!pick) throw new Error('MediaRecorder');
+        try { rec = new MediaRecorder(stream, { mimeType: pick.mime, videoBitsPerSecond: 14e6, ...(withAudio ? { audioBitsPerSecond: 128000 } : {}) }); break; }
+        catch (e) { if (!withAudio) throw e; withAudio = false; for (const t of aTracks) { stream.removeTrack(t); t.stop(); } }
+      }
+      const mime = pick.mime, claim = withAudio && pick.audio;          // si dichiara «con musica» solo se il tipo scelto la porta di sicuro
       const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
       const done = new Promise((res) => { rec.onstop = res; });
       let cancelled = false; const cancel = () => { cancelled = true; };
@@ -250,7 +255,7 @@ export class Studio {
       rec.stop(); await done;
       this._unforce();
       if (cancelled) { this.say(u('cancel'), 1500); return; }
-      this._download(new Blob(chunks, { type: mime.split(';')[0] }), mime.startsWith('video/mp4') ? 'mp4' : 'webm', withAudio ? ` · ${u('withAudio')}` : '');
+      this._download(new Blob(chunks, { type: mime.split(';')[0] }), mime.startsWith('video/mp4') ? 'mp4' : 'webm', claim ? ` · ${u('withAudio')}` : '');
     } finally {
       unhush(); stream.getTracks().forEach((x) => x.stop());
     }
