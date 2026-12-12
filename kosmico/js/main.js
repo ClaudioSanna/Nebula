@@ -19,6 +19,8 @@ import { Sound } from './sound.js';
 import { Studio } from './studio.js';
 import { Sky } from './sky.js';
 import { Compare } from './compare.js';
+import { Panels } from './kit.js';
+import { Hub, Coach } from './hub.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -45,6 +47,7 @@ export class Kosmico {
     this.paused = false;             // sospende il ciclo (per prove e per il rendering fotogramma per fotogramma)
     this.features = { tours: true, studio: true };
     this.installPrompt = null;
+    this.panels = new Panels(this);
   }
 
   progress(f, text) {
@@ -104,6 +107,8 @@ export class Kosmico {
     this.studio = new Studio(this);
     this.sky = new Sky(this);
     this.compare = new Compare(this);
+    this.hub = new Hub(this);
+    this.coach = new Coach(this);
     this.ui._buildSettings();
     // all'avvio: la prima volta (o con ?intro) l'apertura da Monte d'Accoddi; poi si riparte da dove si era rimasti (o ?nointro per saltare tutto)
     const q = new URLSearchParams(location.search);

@@ -1,0 +1,85 @@
+// Kit di interfaccia: pannelli a tutto schermo con titolo e icona, la cronologia del browser (il tasto Indietro di Android chiude il pannello
+// invece di uscire dall'app) e gli avvisi brevi. Ogni funzione nuova di Kosmico apre il suo pannello da qui, così si somigliano tutti.
+import { el } from './util.js';
+import { ICONS } from './icons.js';
+import { tr, getLang } from './i18n.js';
+
+export class Panels {
+  constructor(app) {
+    this.app = app; this.stack = []; this.byId = new Map(); this._quiet = 0;
+    window.addEventListener('popstate', () => this._pop());
+    this.toastEl = el('div', { id: 'toast', role: 'status', 'aria-live': 'polite', hidden: true });
+    document.getElementById('app').append(this.toastEl);
+  }
+  get top() { return this.stack[this.stack.length - 1] || null; }
+  get any() { return this.stack.length > 0; }
+
+  // registra un pannello che si apre per conto suo (ricerca, impostazioni, scheda…): `close` lo chiude
+  push(id, close) {
+    if (this.stack.some((p) => p.id === id)) return;
+    this.stack.push({ id, close });
+    const go = () => { try { history.pushState({ kp: id }, ''); } catch (e) { /* niente */ } };
+    if (this._quiet > 0) (this._after ||= []).push(go); else go();      // se un «indietro» è ancora in corso, il nuovo stato aspetta
+  }
+  // il pannello si è chiuso (con la X, con Esc, a mano): si toglie dall'elenco e dalla cronologia
+  pop(id) {
+    const i = this.stack.findIndex((p) => p.id === id); if (i < 0) return;
+    const top = i === this.stack.length - 1;
+    this.stack.splice(i, 1);
+    if (top && history.state && history.state.kp === id) {
+      this._quiet++; history.back();
+      clearTimeout(this._qt); this._qt = setTimeout(() => { this._quiet = 0; this._flush(); }, 600);     // rete di sicurezza
+    }
+  }
+  _flush() { const q = this._after; this._after = null; if (q) q.forEach((f) => f()); }
+  // l'utente ha premuto Indietro: si chiude il pannello in cima
+  _pop() {
+    if (this._quiet) { this._quiet--; if (!this._quiet) this._flush(); return; }
+    const p = this.stack.pop();
+    if (p) p.close();
+  }
+  closeTop() { const p = this.top; if (!p) return false; p.close(); return true; }
+
+  // pannello con intestazione: {id, title, sub, icon, hue, build(body, panel), onClose, cls}
+  open(spec) {
+    const old = this.byId.get(spec.id); if (old) old.close();
+    const box = el('section', { class: 'kp ' + (spec.cls || ''), role: 'dialog', 'aria-label': tr(spec.title) });
+    const inn = el('div', { class: 'kp-in', style: `--hue:${spec.hue ?? 215}` });
+    const titleEl = el('h2', {}, tr(spec.title)), subEl = el('p', {}, spec.sub ? tr(spec.sub) : '');
+    const head = el('header', { class: 'kp-h' },
+      spec.icon ? el('span', { class: 'kp-i', html: ICONS[spec.icon] || '' }) : '',
+      el('div', { class: 'kp-t' }, titleEl, subEl),
+      el('button', { class: 'ib', html: ICONS.close, 'aria-label': getLang() === 'it' ? 'Chiudi' : 'Close', onclick: () => p.close() }));
+    if (!spec.sub) subEl.hidden = true;
+    const body = el('div', { class: 'kp-b' });
+    inn.append(head, body); box.append(inn);
+    box.addEventListener('pointerdown', (e) => { if (e.target === box) p.close(); });
+    document.getElementById('app').append(box);
+    let closed = false;
+    const p = {
+      id: spec.id, el: box, body, head,
+      setTitle: (t, s) => { titleEl.textContent = tr(t); if (s !== undefined) { subEl.textContent = tr(s); subEl.hidden = !s; } },
+      close: () => {
+        if (closed) return; closed = true;
+        this.pop(spec.id); this.byId.delete(spec.id);
+        box.classList.add('out'); setTimeout(() => box.remove(), 180);
+        if (spec.onClose) spec.onClose();
+      },
+    };
+    this.byId.set(spec.id, p);
+    this.push(spec.id, () => p.close());
+    spec.build && spec.build(body, p);
+    return p;
+  }
+  isOpen(id) { return this.byId.has(id); }
+
+  toast(text, ms = 2600) {
+    const t = this.toastEl; t.textContent = tr(text); t.hidden = false; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+    clearTimeout(this._tt); this._tt = setTimeout(() => { t.classList.remove('show'); setTimeout(() => { t.hidden = true; }, 250); }, ms);
+  }
+}
+
+// un pulsante-etichetta tondo (pillola)
+export const pill = (label, icon, on, cls = '') => el('button', { class: 'pill ' + cls, onclick: on }, icon ? el('span', { class: 'pi', html: ICONS[icon] || '' }) : '', tr(label));
+// tempo in forma breve per una durata in secondi
+export const mins = (s) => { const m = Math.max(1, Math.round(s / 60)); return getLang() === 'it' ? `${m} min` : `${m} min`; };

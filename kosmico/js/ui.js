@@ -75,7 +75,9 @@ export class UI {
     $('#chip-go').textContent = t('go'); $('#chip-card').textContent = t('card');
     $('#q').placeholder = t('search'); $('#q-hint').textContent = t('searchHint');
     $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-settings').setAttribute('aria-label', t('settings'));
-    $('#btn-tavola').title = t('viewTavola'); $('#btn-scale').title = t('scale'); $('#btn-tours').title = t('tours'); $('#btn-studio').title = t('studio');
+    $('#btn-tavola').title = t('viewTavola'); $('#btn-scale').title = t('scale'); $('#btn-tours').title = t('tours'); $('#btn-studio').title = t('studio'); $('#btn-hub').title = t('hub');
+    for (const [id, k] of [['hub', 'hub'], ['tours', 'fabTours'], ['scale', 'fabScale'], ['tavola', 'fabPlate'], ['studio', 'fabPhoto']]) { const f = $('#btn-' + id + ' .fl'); if (f) f.textContent = t(k); }
+    { let seen = false; try { seen = !!localStorage.getItem('kosmico.hubSeen'); } catch (e) { /* niente */ } $('#btn-hub').classList.toggle('seen', seen); }
     $('#t-now').title = t('now'); $('#msg-sub').textContent = t('loading');
     this._buildRulerTicks();
     this._buildSettings();
@@ -91,6 +93,7 @@ export class UI {
     $('#btn-search').onclick = () => this.openSearch();
     $('#btn-settings').onclick = () => this.openSettings();
     $('#btn-brand').onclick = () => this.openSettings('credits');
+    $('#btn-hub').onclick = () => app.hub.open();
     $('#btn-tours').onclick = () => app.tours.openList();
     $('#btn-studio').onclick = () => app.studio.start();
     $('#btn-tavola').onclick = () => { this.nav.tavola = !this.nav.tavola; this.updateFabs(); };
@@ -556,6 +559,7 @@ export class UI {
   _setSheet(state) {
     this.sheetState = state;
     $('#sheet').dataset.state = state;
+    if (state === 'half' || state === 'full') this.app.panels.push('sheet', () => this._setSheet('closed')); else this.app.panels.pop('sheet');
     this.hud.classList.toggle('sheet-open', state !== 'closed' && window.innerWidth >= 900);
     $('#chip').hidden = state !== 'closed' || !this.sel;       // con la scheda aperta il cartiglio non serve
     this._updateSheetShift(true);
@@ -596,6 +600,21 @@ export class UI {
     const goBtn = el('button', { class: 'btn primary', style: 'margin: 6px 0 22px' }, t('go'));
     goBtn.onclick = () => this.go(this.sel);
     body.querySelector('.card-head').append(goBtn);
+    const rel = this._relatives(this.sel);
+    if (rel.length) {
+      const row = el('div', { class: 'goto-row' }, el('h4', {}, t('goFrom')), el('div', { class: 'goto-chips' }, ...rel.map((o) => el('button', { onclick: () => { this.select(o); this.go(o); } }, tr(o.name)))));
+      body.querySelector('.card-head').after(row);
+    }
+  }
+  // dove si può andare da un corpo: il suo «genitore», i suoi corpi maggiori o, se non ne ha, i suoi vicini
+  _relatives(o) {
+    const out = [], ok = (b) => b && b !== o && b.id && b.name && !out.includes(b) && !['intro-focus'].includes(b.id);
+    const KIND = ['planet', 'moon', 'dwarf'];
+    const big = (arr, n) => arr.filter((c) => KIND.includes(c.kind)).sort((a, b) => (b.R || 0) - (a.R || 0)).slice(0, n);
+    if (o.parent && ok(o.parent)) out.push(o.parent);
+    for (const c of big(o.children || [], 6)) if (ok(c)) out.push(c);
+    if (out.length < 3 && o.parent) for (const c of big(o.parent.children || [], 5)) if (ok(c) && out.length < 6) out.push(c);
+    return out.slice(0, 7);
   }
   closeSheet() { this._setSheet('closed'); }
 
@@ -614,8 +633,9 @@ export class UI {
     $('#q-x').onclick = () => this.closeSearch();
     $('#search').addEventListener('pointerdown', (e) => { if (e.target.id === 'search') this.closeSearch(); });
   }
-  openSearch() { $('#search').hidden = false; $('#settings').hidden = true; const q = $('#q'); q.value = ''; this._results(''); setTimeout(() => q.focus(), 30); }
-  closeSearch() { $('#search').hidden = true; $('#q').blur(); }
+  openSearch() { $('#search').hidden = false; this._hideSettings(); const q = $('#q'); q.value = ''; this._results(''); setTimeout(() => q.focus(), 30); this.app.panels.push('search', () => this._hideSearch()); }
+  _hideSearch() { $('#search').hidden = true; $('#q').blur(); }
+  closeSearch() { this._hideSearch(); this.app.panels.pop('search'); }
   _results(text) {
     const ul = $('#q-res'); ul.innerHTML = '';
     let ents;
@@ -641,8 +661,9 @@ export class UI {
   _lookAtConstellation(e) { /* il cielo da casa arriva con "Cielo da qui" */ }
 
   // ------------------------------------------------------------------------------------- impostazioni
-  openSettings(section) { $('#settings').hidden = false; $('#search').hidden = true; this._buildSettings(); if (section === 'credits') { const c = $('#set-credits'); c && c.scrollIntoView(); } }
-  closeSettings() { $('#settings').hidden = true; }
+  openSettings(section) { $('#settings').hidden = false; this._hideSearch(); this.app.panels.pop('search'); this._buildSettings(); if (section === 'credits') { const c = $('#set-credits'); c && c.scrollIntoView(); } this.app.panels.push('settings', () => this._hideSettings()); }
+  _hideSettings() { $('#settings').hidden = true; }
+  closeSettings() { this._hideSettings(); this.app.panels.pop('settings'); }
   _buildSettings() {
     const box = $('#settings-body'); if (!box) return;
     const app = this.app, s = this.s;
@@ -706,7 +727,7 @@ export class UI {
   _key(e) {
     if (e.target.tagName === 'INPUT' && e.target.id === 'q') return;
     if (e.key === '/') { e.preventDefault(); this.openSearch(); }
-    else if (e.key === 'Escape') { if (!$('#search').hidden) this.closeSearch(); else if (!$('#settings').hidden) this.closeSettings(); else if (this.sheetState !== 'closed') this.closeSheet(); else if (this.sel) this.clearSel(); }
+    else if (e.key === 'Escape') { if (this.app.panels.closeTop()) return; if (!$('#search').hidden) this.closeSearch(); else if (!$('#settings').hidden) this.closeSettings(); else if (this.sheetState !== 'closed') this.closeSheet(); else if (this.sel) this.clearSel(); }
     else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); this.app.playing = !this.app.playing; this.updateTime(true); }
     else if (e.key === 't' || e.key === 'T') { this.nav.tavola = !this.nav.tavola; this.updateFabs(); }
   }

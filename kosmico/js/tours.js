@@ -2,6 +2,7 @@
 import { J2000, jdFromMs, el } from './util.js';
 import { getLang, onLang } from './i18n.js';
 import { ICONS } from './icons.js';
+import { tr } from './i18n.js';
 
 const S = (it, en) => ({ it, en });
 const Y = (y) => J2000 + (y - 2000) * 365.25;
@@ -111,7 +112,7 @@ const tx = (o) => o[getLang()] ?? o.it;
 
 export class Tours {
   constructor(app) {
-    this.app = app; this.tour = null; this.i = 0; this.auto = true; this.timer = 0;
+    this.app = app; this.tour = null; this.i = 0; this.auto = true; this.timer = 0; this.pn = null;
     this._build();
     onLang(() => { this._buildList(); this._refreshBar(); });
     app.nav.on('interact', () => { if (this.tour && this.auto) { this.auto = false; clearTimeout(this.timer); this._refreshBar(); } });
@@ -119,25 +120,26 @@ export class Tours {
   get active() { return !!this.tour; }
 
   _build() {
-    this.panel = el('section', { id: 'tours', class: 'panel', hidden: true });
-    this.list = el('div', { class: 'panel-in' });
-    this.panel.append(this.list);
     this.bar = el('div', { id: 'tourbar', hidden: true });
-    document.getElementById('app').append(this.panel, this.bar);
-    this._buildList();
+    document.getElementById('app').append(this.bar);
   }
-  _buildList() {
-    const L = this.list; L.innerHTML = '';
-    L.append(el('div', { class: 'set-h' }, el('h2', {}, u('title')), el('button', { class: 'ib', html: ICONS.close, onclick: () => this.closeList(), 'aria-label': u('exit') })));
-    L.append(el('button', { class: 'tour-item', onclick: () => { this.closeList(); this.app.compare.open(); } }, el('span', { class: 'tour-n' }, getLang() === 'it' ? 'Confronti in scala' : 'Scale comparisons'), el('span', { class: 'tour-b' }, getLang() === 'it' ? 'Metti i corpi in fila alle dimensioni vere e scopri quanto peseresti.' : 'Line bodies up at true size and see what you would weigh.')));
-    for (const T of TOURS) {
-      const b = el('button', { class: 'tour-item', onclick: () => this.start(T.id) },
-        el('span', { class: 'tour-n' }, tx(T.name)), el('span', { class: 'tour-b' }, tx(T.blurb) + (T.sound ? ' · ' + u('sound') : '')));
-      L.append(b);
-    }
+  _buildList() { if (this.pn) { this.pn.body.innerHTML = ''; this._fill(this.pn.body); this.pn.setTitle(u('title')); } }
+  _fill(box) {
+    const L = getLang();
+    box.append(el('p', { class: 'kp-note' }, L === 'it' ? 'Percorsi con tappe, testo e musica. Tocca per partire; puoi fermarti o andare avanti quando vuoi.' : 'Journeys with stops, text and music. Tap to start; pause or skip whenever you like.'));
+    const HUE = [215, 160, 35, 285, 45, 18, 190, 330, 6, 150, 238, 205];
+    const card = (i, icon, name, blurb, meta, run) => el('button', { class: 'tour-card', style: `--hue:${HUE[i % HUE.length]};--i:${i}`, onclick: run },
+      el('span', { class: 'hc-i', html: ICONS[icon] }), el('span', { class: 'tc-n' }, name), el('span', { class: 'tc-b' }, blurb), el('span', { class: 'tc-m' }, ...meta.map((m) => el('span', {}, m))));
+    box.append(card(0, 'swap', L === 'it' ? 'Confronti in scala' : 'Scale comparisons', L === 'it' ? 'Metti i corpi in fila alle dimensioni vere e scopri quanto peseresti.' : 'Line bodies up at true size and see what you would weigh.', [L === 'it' ? 'interattivo' : 'interactive'], () => { this.closeList(); this.app.compare.open(); }));
+    TOURS.forEach((T, i) => {
+      const n = T.steps.length, secs = T.steps.reduce((a, s) => a + Math.max(4.5, tx({ it: s.it, en: s.en }).split(/\s+/).length * 0.33), 0);
+      const meta = T.intro ? [L === 'it' ? '1 min' : '1 min'] : [`${n} ${L === 'it' ? 'tappe' : 'stops'}`, `${Math.max(1, Math.round(secs / 60))} min`];
+      if (T.sound) meta.push(u('sound'));
+      box.append(card(i + 1, T.intro ? 'eye' : 'route', tx(T.name), tx(T.blurb), meta, () => this.start(T.id)));
+    });
   }
-  openList() { this.panel.hidden = false; }
-  closeList() { this.panel.hidden = true; }
+  openList() { this.pn = this.app.panels.open({ id: 'tours', title: u('title'), icon: 'route', hue: 215, build: (b) => this._fill(b), onClose: () => { this.pn = null; } }); }
+  closeList() { if (this.pn) this.pn.close(); }
 
   start(id) {
     const T = TOURS.find((x) => x.id === id); if (!T) return;
