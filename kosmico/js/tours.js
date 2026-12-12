@@ -137,19 +137,31 @@ export class Tours {
       if (T.sound) meta.push(u('sound'));
       box.append(card(i + 1, T.intro ? 'eye' : 'route', tx(T.name), tx(T.blurb), meta, () => this.start(T.id)));
     });
+    // i viaggi costruiti da te, e il modo per costruirne uno
+    const ed = this.app.editor;
+    if (ed) {
+      box.append(el('h3', {}, L === 'it' ? 'I miei viaggi' : 'My journeys'));
+      ed.tours().forEach((M, j) => {
+        const secs = M.steps.reduce((a, s) => a + Math.max(4.5, tx({ it: s.it, en: s.en }).split(/\s+/).length * 0.33), 0);
+        box.append(card(TOURS.length + 1 + j, 'edit', tx(M.name), tx(M.blurb), [`${M.steps.length} ${L === 'it' ? 'tappe' : 'stops'}`, `${Math.max(1, Math.round(secs / 60))} min`], () => this.start(M)));
+      });
+      box.append(card(TOURS.length + 1 + ed.list.length, 'plus', L === 'it' ? 'Costruisci un viaggio' : 'Build a journey', L === 'it' ? 'Scegli le tappe nel cielo, scrivi le parole, mandalo a un amico.' : 'Pick the stops in the sky, write the words, send it to a friend.', [L === 'it' ? 'tuo' : 'yours'], () => { this.closeList(); ed.open(); }));
+    }
   }
   openList() { this.pn = this.app.panels.open({ id: 'tours', title: u('title'), icon: 'route', hue: 215, build: (b) => this._fill(b), onClose: () => { this.pn = null; } }); }
   closeList() { if (this.pn) this.pn.close(); }
 
   start(id) {
-    const T = TOURS.find((x) => x.id === id); if (!T) return;
+    const ed = this.app.editor, mine = typeof id === 'string' && ed ? ed.get(id) : null;
+    const T = (id && typeof id === 'object') ? id : (TOURS.find((x) => x.id === id) || (mine && ed.asTour(mine))); if (!T) return;
     this.closeList();
     const app = this.app;
     if (T.intro) { if (this.tour) this.stop(); app.intro.start(); return; }
     if (this.tour) this.stop(true);
     if (app.ui && app.ui.closeSheet) app.ui.closeSheet();
     this.tour = T; this.i = 0; this.auto = true;
-    this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing};
+    this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing, tru: !!(app.ui && app.ui.s.scaleTrue), tav: !!app.nav.tavola };
+    this._touched = false;
     this._sndWas = app.sound ? app.sound.on : false;
     if (T.sound && app.sound) app.sound.enable(true);
     this.bar.hidden = false; document.getElementById('hud').classList.add('touring');
@@ -164,6 +176,7 @@ export class Tours {
     if (this._saved) {
       Object.assign(app.layers, { constellations: this._saved.layers.constellations });
       app.jd = jdFromMs(Date.now()); app.speed = 1; app.playing = true;
+      if (T.custom) { if (app.ui) { app.ui.s.scaleTrue = this._saved.tru; app.mixTarget = this._saved.tru ? 1 : 0; } app.nav.tavola = this._saved.tav; }
       if (app.ui) { app.ui.updateTime(true); app.ui.updateFabs(); }
     }
     if (T.sound && app.sound && !this._sndWas) app.sound.enable(false);
@@ -174,16 +187,22 @@ export class Tours {
     i = Math.max(0, Math.min(T.steps.length - 1, i)); this.i = i;
     const s = T.steps[i], app = this.app;
     clearTimeout(this.timer); if (app.rigel) app.rigel.stop();
-    if (s.year !== undefined) { app.jd = Y(s.year); app.speed = s.speed ?? 1; app.playing = true; }
+    if (s.year !== undefined) { app.jd = Y(s.year); app.speed = s.speed ?? 1; app.playing = true; this._touched = true; }
+    else if (s.jd !== undefined) { app.jd = s.jd; app.speed = s.speed ?? 1; app.playing = true; this._touched = true; }
+    else if (T.custom && this._touched) { app.jd = jdFromMs(Date.now()); app.speed = 1; app.playing = true; this._touched = false; }     // una tappa senza data torna all'adesso
     else if (s.speed !== undefined) { app.speed = s.speed; app.playing = true; }
     app.layers.constellations = !!s.con;
+    if (T.custom) {                                                         // i viaggi costruiti da te ricordano anche scala vera e tavola
+      if (app.ui) { app.ui.s.scaleTrue = !!s.tru; app.mixTarget = s.tru ? 1 : 0; app.ui.updateFabs(); }
+      app.nav.tavola = !!s.tav;
+    }
     const ent = app.find(s.to);
     if (!ent) { console.warn('tappa senza corpo', s.to); this._after(0); return; }
     if (app.ui) { app.ui.updateTime(true); app.ui.select(ent); }
-    const dist = app.ui ? app.ui.cat.viewDistFor(ent) * (s.k ?? 1) : undefined;
+    const dist = s.dist ?? (app.ui ? app.ui.cat.viewDistFor(ent) * (s.k ?? 1) : undefined);
     let fo = { dist, yaw: s.yaw, pitch: s.pitch };
     // una costellazione: la camera si mette dalla parte opposta e guarda verso di lei, da lontano, così le linee fanno da sfondo
-    if (s.to.startsWith('con:')) { const c = app.constellations.centers.find((x) => x.abbr === s.to.slice(4)); if (c) { const a = app.nav.anglesFor(c.dir.map((x) => -x), ent, 4e8); fo = { dist: 4e8 * (s.k ?? 1), yaw: a.yaw, pitch: a.pitch }; } }
+    if (s.dist === undefined && s.to.startsWith('con:')) { const c = app.constellations.centers.find((x) => x.abbr === s.to.slice(4)); if (c) { const a = app.nav.anglesFor(c.dir.map((x) => -x), ent, 4e8); fo = { dist: 4e8 * (s.k ?? 1), yaw: a.yaw, pitch: a.pitch }; } }
     app.fly(ent, { ...fo, onDone: () => this._after() });
     this._refreshBar();
     this._speak(s, i);

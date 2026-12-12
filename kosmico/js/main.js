@@ -27,6 +27,7 @@ import { Calendar } from './calendar.js';
 import { Names } from './names.js';
 import { Rigel } from './rigel.js';
 import { Diag } from './diag.js';
+import { Editor } from './editor.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -119,6 +120,7 @@ export class Kosmico {
     this.names = new Names(this);
     this.rigel = new Rigel(this);
     this.diag = new Diag(this);
+    this.editor = new Editor(this);
     this.hub = new Hub(this);
     this.coach = new Coach(this);
     this.ui._buildSettings();
@@ -126,8 +128,10 @@ export class Kosmico {
     const q = new URLSearchParams(location.search);
     const link = this.share.parse(location.hash);        // un link condiviso salta l'apertura e porta direttamente lì
     if (link) this.share._clearHash();
+    const tlink = this.editor.parseLink(location.hash);  // un viaggio costruito da un amico: salta l'apertura e lo offre
+    if (tlink) this.editor._clearHash();
     let seen = false; try { seen = !!localStorage.getItem(STORE_SEEN); } catch (e) { /* niente */ }
-    if (link) this.restoreState();
+    if (link || tlink) this.restoreState();
     else if (!q.has('nointro')) {
       if (q.has('intro') || !seen) await this.intro.start();
       else this.restoreState();
@@ -138,6 +142,7 @@ export class Kosmico {
     this.ready = true;
     this.progress(1);
     this.emit('ready');
+    if (tlink) setTimeout(() => this.editor.offer(tlink), 900);
     if (link) setTimeout(() => { if (!this.share.apply(link, { first: true })) this.panels.toast({ it: 'Non trovo il luogo di questo link.', en: 'I cannot find the place of this link.' }); }, 700);
     requestAnimationFrame(this.frame);
     setTimeout(() => { const m = document.getElementById('msg'); if (m) m.classList.add('done'); }, 350);

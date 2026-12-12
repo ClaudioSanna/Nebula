@@ -79,7 +79,7 @@ export class Studio {
     const moves = [['free', u('free')], ['orbit', u('orbit')], ['approach', u('approach')], ['recede', u('recede')], ['dolly', u('dolly')], ['flyto', u('flyto')], ['helix', u('helix')]];
     const sel = el('select', { class: 'st-sel', onchange: (e) => { st.move = e.target.value; if (st.move.startsWith('tour:')) st.mode = 'real'; this._build(); } });
     for (const [k, l] of moves) sel.append(el('option', { value: k, ...(k === st.move ? { selected: true } : {}) }, l));
-    for (const T of TOURS.filter((x) => !x.intro)) sel.append(el('option', { value: 'tour:' + T.id, ...(st.move === 'tour:' + T.id ? { selected: true } : {}) }, u('tour') + (T.name[getLang()] || T.name.it)));
+    for (const T of TOURS.filter((x) => !x.intro).concat(this.app.editor ? this.app.editor.tours() : [])) sel.append(el('option', { value: 'tour:' + T.id, ...(st.move === 'tour:' + T.id ? { selected: true } : {}) }, u('tour') + (T.name[getLang()] || T.name.it)));
     const wc = typeof VideoEncoder !== 'undefined';
     const isTour = st.move.startsWith('tour:');
     P.append(
