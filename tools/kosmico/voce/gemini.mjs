@@ -1,0 +1,66 @@
+// Gemini TTS, voce «Iapetus»: una richiesta per frammento di testo.
+// La chiave NON sta nel codice e non si stampa mai: arriva dalla variabile d'ambiente GEMINI_API_KEY (da una chiave di Google AI Studio);
+// nell'ambiente di sviluppo di questo progetto la aggiunge da sé il proxy di rete (segreto dell'ambiente) e la variabile non serve.
+// Dietro un proxy: NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/percorso/ca-bundle.crt node …
+const API = 'https://generativelanguage.googleapis.com/v1beta';
+export const MODELLO = 'gemini-3.8-flash-tts', VOCE = 'Iapetus', MODELLO_ASCOLTO = 'gemini-3.5-flash';
+const intest = () => ({ 'Content-Type': 'application/json', ...(process.env.GEMINI_API_KEY ? { 'x-goog-api-key': process.env.GEMINI_API_KEY } : {}) });
+async function post(path, body, ms = 150000) {
+  try {
+    const r = await fetch(API + path, { method: 'POST', headers: intest(), body: JSON.stringify(body), signal: AbortSignal.timeout(ms) });
+    const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { /* risposta non JSON */ }
+    return { code: r.status, json: j, text: t };
+  } catch (e) { return { code: 0, json: null, text: String((e.cause && (e.cause.code || e.cause.message)) || e.message) }; }
+}
+// Le istruzioni di stile: con questo modello un prefisso semplice («leggi con voce calma: …») viene LETTO ad alta voce, e `systemInstruction`
+// non è abilitato. Nel formato «note di regia» (profilo, note, trascrizione) le note non si sentono e il testo esce per intero.
+export const NOTE = {
+  normale: 'Style: calm, warm and unhurried, like a gentle storyteller of the night sky. Sincere and natural, never theatrical, no irony.\nPacing: slow and even, with natural pauses between sentences.\nAccent: standard Italian.',
+  lenta: 'Style: calm, warm and deeply unhurried, like a gentle storyteller of the night sky. Sincere and natural, never theatrical, no irony.\nPacing: very slow, spacious and deliberate, with generous pauses between sentences.\nAccent: standard Italian.',
+};
+export const prompt = (testo, note = NOTE.normale) => `# AUDIO PROFILE: Narratore del cielo\n## "Una voce sola, nella notte"\n\n### DIRECTOR'S NOTES\n${note}\n\n#### TRANSCRIPT\n${testo}`;
+export async function parla(testo, { voce = VOCE, modello = MODELLO, note } = {}) {
+  const r = await post(`/models/${modello}:generateContent`, { contents: [{ parts: [{ text: prompt(testo, note) }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voce } } } } });
+  if (r.json && r.json.error) return { err: `${r.code} ${r.json.error.status}: ${String(r.json.error.message).slice(0, 200)}`, limite: r.code === 429 || r.json.error.status === 'RESOURCE_EXHAUSTED' };
+  const c = r.json && r.json.candidates && r.json.candidates[0], p = c && c.content && c.content.parts && c.content.parts[0];
+  if (!p || !p.inlineData) return { err: `nessun audio nella risposta (${r.code}${c && c.finishReason ? ', ' + c.finishReason : ''}${r.code === 0 ? ': ' + r.text : ''})`, limite: false };
+  return { wav: Buffer.from(p.inlineData.data, 'base64'), token: r.json.usageMetadata && r.json.usageMetadata.candidatesTokenCount };
+}
+// Ascolta un frammento e lo trascrive (per controllare che le parole siano tutte quelle del testo e che non si legga nient'altro)
+export async function ascolta(wav, modello = MODELLO_ASCOLTO) {
+  const r = await post(`/models/${modello}:generateContent`, { contents: [{ parts: [{ text: 'Trascrivi esattamente, parola per parola, questo audio in italiano, comprese eventuali istruzioni o frasi di servizio che senti. Rispondi solo con la trascrizione.' }, { inlineData: { mimeType: 'audio/wav', data: wav.toString('base64') } }] }], generationConfig: { thinkingConfig: { thinkingBudget: 0 } } }, 90000);
+  if (!r.json || r.json.error || !r.json.candidates) return { err: (r.json && r.json.error && r.json.error.message || r.text || '').toString().slice(0, 160) };
+  return { testo: r.json.candidates[0].content.parts.map((p) => p.text || '').join('').trim() };
+}
+
+// ------------------------------------------------------------------------------------- modalità batch
+// Il piano a pagamento (livello 1) permette 100 richieste al giorno per modello e 10 al minuto: troppo poche per registrare qualche centinaio di frammenti.
+// Le richieste mandate in un lotto (batch) invece non contano come richieste singole, costano la metà e si ritirano dopo qualche minuto.
+const get = async (path, ms = 60000) => { try { const r = await fetch(API + path, { headers: intest(), signal: AbortSignal.timeout(ms) }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { /* non JSON */ } return { code: r.status, json: j, text: t }; } catch (e) { return { code: 0, json: null, text: String((e.cause && (e.cause.code || e.cause.message)) || e.message) }; } };
+// `lista` = [{ key, testo }]; ritorna il nome del lotto, o { err }
+export async function lancia(lista, { voce = VOCE, modello = MODELLO, note, nome = 'kosmico-voce' } = {}) {
+  const richieste = lista.map(({ key, testo }) => ({ request: { contents: [{ parts: [{ text: prompt(testo, note) }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voce } } } } }, metadata: { key } }));
+  const r = await post(`/models/${modello}:batchGenerateContent`, { batch: { display_name: nome, input_config: { requests: { requests: richieste } } } }, 120000);
+  if (r.json && r.json.name) return { name: r.json.name };
+  return { err: `${r.code} ${(r.json && r.json.error && r.json.error.message) || r.text}`.slice(0, 300) };
+}
+// attende la fine del lotto; ritorna Map chiave → { wav, token } oppure { err }
+export async function attendi(name, { ogni = 20000, log = () => {} } = {}) {
+  for (let i = 0; ; i++) {
+    const r = await get('/' + name), j = r.json, st = j && ((j.metadata && j.metadata.state) || j.state);
+    if (st) log(st, j.metadata && j.metadata.batchStats);
+    if (st && /FAILED|CANCELLED|EXPIRED/.test(st)) return { err: st + (j.error ? ' ' + JSON.stringify(j.error).slice(0, 200) : '') };
+    if (st && /SUCCEEDED/.test(st)) {
+      const lista = j.response && j.response.inlinedResponses && (j.response.inlinedResponses.inlinedResponses || j.response.inlinedResponses);
+      if (!lista) return { err: 'risultati non in linea: ' + JSON.stringify(j.response || j.metadata || {}).slice(0, 200) };
+      const out = new Map();
+      for (const x of lista) {
+        const key = x.metadata && x.metadata.key, c = x.response && x.response.candidates && x.response.candidates[0], p = c && c.content && c.content.parts && c.content.parts[0];
+        out.set(key, x.error ? { err: JSON.stringify(x.error).slice(0, 160) } : p && p.inlineData ? { wav: Buffer.from(p.inlineData.data, 'base64'), token: x.response.usageMetadata && x.response.usageMetadata.candidatesTokenCount } : { err: 'nessun audio (' + (c && c.finishReason) + ')' });
+      }
+      return { risultati: out };
+    }
+    if (r.code === 0 && i > 30) return { err: 'rete: ' + r.text };
+    await new Promise((x) => setTimeout(x, ogni));
+  }
+}

@@ -3,6 +3,7 @@ import { J2000, jdFromMs, el } from './util.js';
 import { getLang, onLang } from './i18n.js';
 import { ICONS } from './icons.js';
 import { tr } from './i18n.js';
+import { parts, FRASI } from './voci.js';
 
 const S = (it, en) => ({ it, en });
 const Y = (y) => J2000 + (y - 2000) * 365.25;
@@ -236,7 +237,7 @@ export class Tours {
   // fine del viaggio: con la voce accesa, una frase di chiusura prima che la barra scompaia
   _finish() {
     const T = this.tour, rg = this.app.rigel;
-    if (rg && rg.auto) { rg.say([getLang() === 'it' ? 'Il viaggio finisce qui. Il cielo, invece, resta.' : 'The journey ends here. The sky stays.'], { id: 'tour' }).then(() => { if (this.tour === T) this.stop(); }); return; }
+    if (rg && rg.auto) { rg.say(parts(FRASI.fineViaggio[getLang()] || FRASI.fineViaggio.it), { id: 'tour' }).then(() => { if (this.tour === T) this.stop(); }); return; }
     this.stop();
   }
   _refreshBar() {

@@ -2,8 +2,15 @@
 // a ogni apertura con rete si aggiornano in sottofondo (stale-while-revalidate). Per forzare un aggiornamento, cambia VERSION.
 // Il manifest e le icone fanno eccezione: si chiedono prima alla rete (con un tempo massimo di 4 s, poi vale la copia salvata),
 // così un'icona nuova arriva subito anche all'installazione dell'app; senza rete si usa la copia salvata.
-const VERSION = 'kosmico-4';
+const VERSION = 'kosmico-5';
 const FRESH = /\/(manifest\.webmanifest|assets\/icon[^/]*)$/;
+// Le registrazioni della voce (voce/it/<impronta del testo>.mp3) non cambiano mai con lo stesso nome: si prendono dalla copia salvata, senza richiederle ogni volta alla rete
+// (se si rifà una registrazione basta cambiare VERSION). Una volta ascoltate, funzionano anche senza rete.
+const VOCE = /\/voce\/[a-z]{2}\/[^/]+\.mp3$/;
+async function cacheFirst(r) {
+  const c = await caches.open(VERSION), hit = await c.match(r); if (hit) return hit;
+  try { const res = await fetch(r); if (res.ok && res.type === 'basic') c.put(r, res.clone()); return res; } catch (err) { return new Response('', { status: 504, statusText: 'offline' }); }
+}
 async function networkFirst(r) {
   const c = await caches.open(VERSION);
   try {
@@ -16,7 +23,7 @@ async function networkFirst(r) {
 // anche se non l'hai mai aperto prima. Se un file non arriva non si blocca nulla: lo si salverà alla prima volta che serve.
 const LAZY = ['js/cards/solar.js', 'js/cards/solar-earth.js', 'js/cards/solar-outer.js', 'js/cards/solar-moons.js', 'js/cards/solar-far-moons.js', 'js/cards/solar-uranus-moons.js', 'js/cards/solar-saturn-minor.js',
   'js/cards/solar-small.js', 'js/cards/solar-minor.js', 'js/cards/solar-comets.js', 'js/cards/solar-probes.js', 'js/cards/stars.js', 'js/cards/exo.js', 'js/cards/deep.js', 'js/cards/galaxy.js',
-  'data/names.json', 'vendor/mp4-muxer/mp4-muxer.mjs', 'js/voci.js'];
+  'data/names.json', 'vendor/mp4-muxer/mp4-muxer.mjs', 'js/voci.js', 'voce/indice.json'];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(VERSION).then((c) => Promise.allSettled(LAZY.map((p) => fetch(new URL(p, self.location), { cache: 'no-cache' }).then((res) => { if (res.ok && res.type === 'basic') return c.put(new URL(p, self.location).href, res); }))))
@@ -45,6 +52,7 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
   if (FRESH.test(u.pathname)) { e.respondWith(networkFirst(r)); return; }
+  if (VOCE.test(u.pathname)) { e.respondWith(cacheFirst(r)); return; }
   e.respondWith((async () => {
     const c = await caches.open(VERSION), hit = await c.match(r);
     const net = fetch(r).then((res) => { if (res.ok && res.type === 'basic') c.put(r, res.clone()); return res; }).catch(() => null);
