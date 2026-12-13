@@ -53,11 +53,28 @@ export async function lanciaAscolto(lista, { modello = MODELLO_ASCOLTO, istruzio
   if (r.json && r.json.name) return { name: r.json.name };
   return { err: `${r.code} ${(r.json && r.json.error && r.json.error.message) || r.text}`.slice(0, 300) };
 }
+// Un ascolto solo, senza lotto: risposta in pochi secondi (un lotto, con molto carico, può metterci anche mezz'ora o restare fermo).
+// `fatale`: Google ha chiuso il rubinetto (credito finito o tetto di spesa mensile): inutile riprovare, bisogna sistemarlo su AI Studio.
+const CHIUSO = /spending cap|prepayment|credits are depleted/i;
+export async function ascoltaMp3(mp3, { modello = MODELLO_ASCOLTO, istruzioni = ISTRUZIONI } = {}) {
+  const r = await post(`/models/${modello}:generateContent`, { contents: [{ parts: [{ text: istruzioni }, { inlineData: { mimeType: 'audio/mpeg', data: mp3.toString('base64') } }] }], generationConfig: { thinkingConfig: { thinkingBudget: 0 } } }, 90000);
+  const c = r.json && r.json.candidates && r.json.candidates[0], p = c && c.content && c.content.parts;
+  if (p) return { testo: p.map((q) => q.text || '').join('').trim() };
+  return { err: `${r.code} ${(r.json && r.json.error && r.json.error.message) || r.text || ''}`.slice(0, 220), fatale: (r.code === 402 || r.code === 429) && CHIUSO.test(r.text || '') };
+}
+// Una richiesta minuscola (poche parole, nessun costo che conti) per sapere se Google ha chiuso il rubinetto: serve a non restare ore in attesa di lotti che non partiranno.
+export async function sonda() {
+  const r = await post(`/models/${MODELLO_ASCOLTO}:generateContent`, { contents: [{ parts: [{ text: 'Rispondi solo: ok' }] }], generationConfig: { thinkingConfig: { thinkingBudget: 0 }, maxOutputTokens: 8 } }, 30000);
+  return { chiuso: (r.code === 402 || r.code === 429) && CHIUSO.test(r.text || ''), messaggio: String((r.json && r.json.error && r.json.error.message) || '').slice(0, 220) };
+}
 // i lotti che stanno sul server (restano 48 ore) con quel prefisso nel nome: servono a riprendere quelli rimasti senza processo
 export async function elencaLotti(prefisso = 'kosmico-voce-') {
   const out = []; let pagina = '';
-  for (let i = 0; i < 20; i++) {
-    const r = await get('/batches?pageSize=100' + (pagina ? '&pageToken=' + encodeURIComponent(pagina) : '')), j = r.json || {};
+  for (let i = 0; i < 100; i++) {
+    let r;                                                                 // con pagine grandi Google risponde a volte 500 («Failed to convert server response to JSON»): pagine piccole, e si riprova
+    for (let t = 0; t < 4; t++) { r = await get('/batches?pageSize=20' + (pagina ? '&pageToken=' + encodeURIComponent(pagina) : '')); if (r.code === 200 && r.json) break; await new Promise((x) => setTimeout(x, 2000 * (t + 1))); }
+    if (!(r.code === 200 && r.json)) { console.log(`   ! elenco dei lotti interrotto: ${r.code} ${String(r.text).slice(0, 120)}`); break; }
+    const j = r.json;
     for (const b of (j.operations || j.batches || [])) { const m = b.metadata || b, nome = m.displayName || m.display_name || ''; if (nome.startsWith(prefisso)) out.push({ name: b.name, nome, stato: m.state || '', creato: m.createTime || '' }); }
     pagina = j.nextPageToken || ''; if (!pagina) break;
   }

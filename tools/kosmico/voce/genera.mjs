@@ -12,7 +12,7 @@
 // La chiave: variabile GEMINI_API_KEY (vedi gemini.mjs); nell'ambiente di sviluppo del progetto la mette il proxy di rete. Serve ffmpeg (con libmp3lame).
 // Prezzo di Gemini Flash TTS: circa 1,35 centesimi per minuto di voce fino al 31/12/2026, poi il doppio: conviene registrare tutto prima.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { raccogli, DESCRIZIONE } from './testi.mjs'; import { lancia, lanciaAscolto, attendi, elencaLotti, NOTE, MODELLO, VOCE } from './gemini.mjs'; import { pcmDaWav, pulisci, mp3 } from './audio.mjs';
+import { raccogli, DESCRIZIONE } from './testi.mjs'; import { lancia, lanciaAscolto, ascoltaMp3, sonda, attendi, elencaLotti, NOTE, MODELLO, VOCE } from './gemini.mjs'; import { pcmDaWav, pulisci, mp3 } from './audio.mjs';
 
 const DEST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../kosmico/voce'), FILE = { 1: 'indice.json', 2: 'indice-schede.json' };
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); if (i < 0) return d; const v = process.argv[i + 1]; return v && !v.startsWith('--') ? v : true; };
@@ -83,7 +83,31 @@ function giudica(p, a) {
   if (n >= 2 && (q.recall < minR || q.extra > maxE)) p.problemi.push(`parole: ${Math.round(q.recall * 100)}% di quelle attese, ${q.extra} in più — «${a.testo.slice(0, 90)}»`);
   else if (n === 1 && q.recall < 1) p.problemi.push(`parola non riconosciuta — «${a.testo.slice(0, 60)}»`);
 }
+// Il controllo un frammento alla volta, qualche richiesta insieme: pochi secondi invece dei minuti (o dell'attesa a vuoto) di un lotto. Se troppi falliscono, si ricade sul lotto.
+// Se Google ha chiuso il rubinetto (credito finito, tetto di spesa) ci si ferma subito, salvando l'indice: i lotti già pagati restano sul server e si riprendono con --recupera.
+function fermaSeChiuso(messaggio) { console.log(`\n!! FERMO: ${messaggio}\n   (credito: https://ai.studio/projects · tetto di spesa mensile: https://ai.studio/spend; poi si riprende con --recupera, vedi docs/kosmico-stato.md)`); svuota(); process.exit(3); }
+let ascoltiInCorso = 0;
+async function ascoltaDiretto(pezzi) {
+  const out = new Map(); let i = 0, guasti = 0;
+  const lavora = async () => {
+    while (i < pezzi.length) {
+      const p = pezzi[i++]; let r = { err: 'non provato' };
+      for (let t = 0; t < 3; t++) {
+        while (ascoltiInCorso >= 8) await dormi(200);
+        ascoltiInCorso++; try { r = await ascoltaMp3(p.mp3); } finally { ascoltiInCorso--; }
+        if (r.testo !== undefined) break;
+        if (r.fatale) fermaSeChiuso(r.err);
+        await dormi(4000 * (t + 1));
+      }
+      if (r.testo !== undefined) out.set(p.it.key, r); else { guasti++; out.set(p.it.key, { err: r.err }); }
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, lavora));
+  if (guasti > pezzi.length * 0.25) { console.log(`   ! controllo diretto: ${guasti} su ${pezzi.length} non riusciti: provo col lotto`); return null; }
+  return out;
+}
 async function ascoltaLotto(pezzi, nome) {
+  const diretto = await ascoltaDiretto(pezzi); if (diretto) return diretto;
   for (let t = 0; t < 3; t++) {
     const l = await lanciaAscolto(pezzi.map((p) => ({ key: p.it.key, mp3: p.mp3 })), { nome });
     if (l.name) { const r = await attendi(l.name, { tipo: 'testo', ogni: 15000 }); if (!r.err) return r.risultati; console.log(`   ! ${nome}: ${r.err}`); } else console.log(`   ! ${nome}: ${l.err}`);
@@ -91,10 +115,16 @@ async function ascoltaLotto(pezzi, nome) {
   }
   return null;
 }
+let ultimoSalvataggio = Date.now();
 function salva(p) {
-  fs.writeFileSync(path.join(DEST, lang, p.it.key + '.mp3'), p.mp3); ixs[p.it.pacchetto].clip[lang][p.it.key] = p.lav.ms; rimanda(p.it.pacchetto); nuovi++;
+  fs.writeFileSync(path.join(DEST, lang, p.it.key + '.mp3'), p.mp3); ixs[p.it.pacchetto].clip[lang][p.it.key] = p.lav.ms; rimanda(p.it.pacchetto); nuovi++; ultimoSalvataggio = Date.now();
   if (p.problemi.length) dubbi.push({ key: p.it.key, testo: p.it.base, problemi: p.problemi });
 }
+// la guardia: se per 12 minuti non si salva nulla, si chiede a Google una cosa minuscola per sapere se ha chiuso il rubinetto (credito finito, tetto di spesa) e, se sì, ci si ferma subito
+setInterval(async () => {
+  if (Date.now() - ultimoSalvataggio < 12 * 60000) return;
+  const s = await sonda(); if (s.chiuso) fermaSeChiuso(s.messaggio);
+}, 120000).unref();
 
 // ------------------------------------------------------------------------------------- il lavoro
 fs.mkdirSync(path.join(DEST, lang), { recursive: true });
