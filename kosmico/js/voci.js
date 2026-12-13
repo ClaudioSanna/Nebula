@@ -93,9 +93,36 @@ export function summarizeVoices(list) {
   return { n, male, female, unknown: n - male - female, hasMale: male > 0, allFemale: n > 0 && female === n };
 }
 
+// ------------------------------------------------------------------------------------- la voce registrata
+// Ogni frammento che l'app dice ad alta voce può avere una registrazione, fatta in anticipo (tools/kosmico/voce/). Il file si chiama come
+// l'impronta del testo parlato (speakable): lo stesso calcolo serve al browser e allo strumento che registra, quindi i due si incontrano
+// senza elenchi da tenere allineati. Se il testo cambia cambia l'impronta, e il frammento torna alla voce del telefono finché non lo si registra di nuovo.
+export function chiave(text) {                                       // cyrb53 in base 36 (al massimo 11 caratteri)
+  const s = String(text || ''); let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+// Parole che la voce registrata leggerebbe a modo suo (all'inglese). Valgono solo per ciò che si manda alla voce: sullo schermo, e nella chiave, il testo resta com'è.
+const PRONUNCE = { it: [[/\bRigel\b/g, 'Righel']], en: [] };
+export function recitabile(text, lang = 'it') { let s = speakable(text, lang); for (const [re, to] of PRONUNCE[lang] || []) s = s.replace(re, to); return s; }
+// le frasi fisse che l'app dice (stanno qui perché le registrazioni le trovino dallo stesso testo)
+export const FRASI = {
+  demo: { it: 'La luce del Sole impiega otto minuti per arrivare fino a noi. Quella della stella più vicina, più di quattro anni.', en: 'Sunlight takes eight minutes to reach us. Light from the nearest star takes more than four years.' },
+  fineViaggio: { it: 'Il viaggio finisce qui. Il cielo, invece, resta.', en: 'The journey ends here. The sky stays.' },
+};
+// le chiavi di un elenco di frammenti, e se sono tutti registrati (un frammento senza parole non ha bisogno di registrazione); `index` è {chiave: millisecondi}
+export function clipKeys(list, lang, index) {
+  const keys = (list || []).map((t) => { const s = speakable(t, lang); return s ? chiave(s) : ''; });
+  const ok = !!index && keys.some(Boolean) && keys.every((k) => !k || Object.prototype.hasOwnProperty.call(index, k));
+  return { keys, ok };
+}
+export const clipPath = (key, lang = 'it') => `voce/${lang}/${key}.mp3`;                // relativo alla cartella di kosmico/
+
 // ------------------------------------------------------------------------------------- le scelte salvate
 // Calda e pacata: un filo più lenta del normale e quasi al tono naturale della voce (abbassarlo molto la rende metallica).
-export const VOICE_DEFAULTS = { auto: false, name: '', rate: 0.88, pitch: 0.95, v: 2 };
+export const VOICE_DEFAULTS = { auto: false, name: '', rate: 0.88, pitch: 0.95, v: 2, rec: true };       // rec: dove c'è, la voce registrata; altrimenti quella del telefono
 export function migrateVoiceCfg(saved) {
   const c = Object.assign({}, VOICE_DEFAULTS, saved || {});
   if (!saved || !saved.v) {                                        // scelte di prima: voce più grave e più rapida; se non le hai toccate passano ai valori nuovi

@@ -1,7 +1,7 @@
 // Prova dei calcoli della voce (kosmico/js/voci.js), senza browser: come si pulisce e si taglia un testo per la sintesi vocale,
 // quali voci del telefono suonano da uomo, quale si sceglie da sola (maschile, naturale, utilizzabile anche senza rete), pause e scelte salvate.
 // Uso: node tools/kosmico/prova-voce.mjs
-import { speakable, parts, gapAfter, voiceGender, voiceRank, sortVoices, pickVoice, voiceLabel, voiceId, describeVoice, summarizeVoices, migrateVoiceCfg, VOICE_DEFAULTS } from '../../kosmico/js/voci.js';
+import { speakable, parts, gapAfter, voiceGender, voiceRank, sortVoices, pickVoice, voiceLabel, voiceId, describeVoice, summarizeVoices, migrateVoiceCfg, VOICE_DEFAULTS, chiave, recitabile, clipKeys, clipPath, FRASI } from '../../kosmico/js/voci.js';
 
 let fail = 0;
 const ok = (nome, cond, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + nome + (extra !== undefined ? '  ' + JSON.stringify(extra) : '')); if (!cond) fail++; };
@@ -85,6 +85,25 @@ ok('pausa breve dopo una virgola', [gapAfter('Siamo qui,'), gapAfter('Così:'), 
   const m4 = migrateVoiceCfg(null);
   ok('niente di salvato: valori nuovi, voce spenta', m4.auto === false && m4.rate === d.rate && m4.pitch === d.pitch && m4.name === '', m4);
   ok('migrare due volte dà lo stesso risultato', JSON.stringify(migrateVoiceCfg(m1)) === JSON.stringify(m1));
+}
+
+// ---- la voce registrata: le chiavi, la copertura, la pronuncia
+{
+  const frase = 'Siamo qui. Un granello azzurro, appeso a un raggio di Sole.';
+  ok('la chiave di un testo non cambia mai (i file registrati si chiamano così)', chiave(speakable(frase)) === 'g3shk8lhwl' && chiave(speakable('Prenditi un respiro: non c’è fretta.')) === '11zv71kq46a', [chiave(speakable(frase)), chiave(speakable('Prenditi un respiro: non c’è fretta.'))]);
+  ok('chiavi corte, in base 36', /^[0-9a-z]{1,11}$/.test(chiave(frase)) && chiave('a') !== chiave('b') && chiave('') === chiave(null));
+  ok('testi quasi uguali, chiavi diverse', new Set(['Il Sole.', 'Il Sole', 'il Sole.', 'Il  Sole.', 'Il Sole!'].map(chiave)).size === 5);
+  const idx = { [chiave(speakable('Prima frase.'))]: 3000, [chiave(speakable('Seconda frase.'))]: 2500 };
+  const c1 = clipKeys(['Prima frase.', 'Seconda frase.'], 'it', idx), c2 = clipKeys(['Prima frase.', 'Terza frase.'], 'it', idx);
+  ok('tutti registrati: sì', c1.ok && c1.keys.length === 2 && c1.keys[0] === chiave('Prima frase.'), c1);
+  ok('ne manca uno: no (si legge tutto con la voce del telefono, mai a metà)', !c2.ok);
+  ok('niente indice o elenco vuoto: no', !clipKeys(['Prima frase.'], 'it', null).ok && !clipKeys([], 'it', idx).ok && !clipKeys(['Prima frase.'], 'it', undefined).ok);
+  ok('un pezzo senza parole non ha bisogno di registrazione', clipKeys(['Prima frase.', '✨'], 'it', idx).ok && clipKeys(['Prima frase.', '✨'], 'it', idx).keys[1] === '');
+  ok('i numeri sono quelli parlati: «26 000» e «26000» hanno la stessa chiave', clipKeys(['A 26 000 anni luce.'], 'it', {}).keys[0] === clipKeys(['A 26000 anni luce.'], 'it', {}).keys[0]);
+  ok('«Rigel» si dice «Righel», ma la chiave resta quella del testo sullo schermo', recitabile('Rigel è una stella.') === 'Righel è una stella.' && speakable('Rigel è una stella.') === 'Rigel è una stella.' && recitabile('Rigelio e Orione.') === 'Rigelio e Orione.' && recitabile('Rigel is a star.', 'en') === 'Rigel is a star.');
+  ok('il file di una registrazione', clipPath('abc', 'it') === 'voce/it/abc.mp3' && clipPath('abc', 'en') === 'voce/en/abc.mp3' && clipPath('abc') === 'voce/it/abc.mp3');
+  ok('le frasi fisse hanno italiano e inglese e stanno in un pezzo solo', ['demo', 'fineViaggio'].every((k) => FRASI[k].it && FRASI[k].en && parts(FRASI[k].it).length >= 1 && parts(FRASI[k].it).length <= 2), FRASI.fineViaggio);
+  ok('la voce registrata è accesa di serie, e chi la spegne resta spento', VOICE_DEFAULTS.rec === true && migrateVoiceCfg(null).rec === true && migrateVoiceCfg({ rec: false, v: 2 }).rec === false && migrateVoiceCfg({ auto: true, rate: 0.9, pitch: 0.8 }).rec === true);
 }
 
 console.log(fail ? `\n${fail} PROVE FALLITE` : '\nTUTTE LE PROVE SUPERATE');

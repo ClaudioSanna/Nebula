@@ -281,11 +281,12 @@ export class SunLife {
     const rg = this.app.rigel; if (!rg || !rg.supported) return;
     if (rg.speaking && rg._cur && rg._cur.id === 'sunlife') { rg.stop(); return; }
     this.playing = false; this._controls();
-    const nodes = [this.nameEl, this.timeEl, this.blurbEl]; if (this.tab === 'sun' && this.earthEl) nodes.push(this.earthEl);
-    const list = [], owner = [];
-    nodes.forEach((n, ni) => { for (const x of parts(n.textContent)) { list.push(x); owner.push(ni); } });
-    const mark = (idx) => { nodes.forEach((n) => n.classList.remove('rg-read')); if (idx >= 0 && nodes[owner[idx]]) nodes[owner[idx]].classList.add('rg-read'); };
-    rg.say(list, { id: 'sunlife', hl: mark }).then((ok) => { if (!ok) mark(-1); });
+    const all = [this.nameEl, this.timeEl, this.blurbEl]; if (this.tab === 'sun' && this.earthEl) all.push(this.earthEl);
+    const make = (nodes) => { const list = [], owner = []; nodes.forEach((n, ni) => { for (const x of parts(n.textContent)) { list.push(x); owner.push(ni); } }); return { nodes, list, owner }; };
+    // con la voce registrata si leggono il nome e il testo della fase (le sole parole fisse); «quanto tempo fa» e «la Terra, qui» cambiano a ogni istante: li legge solo la voce del telefono
+    let r = make(all); const fixed = make([this.nameEl, this.blurbEl]); if (rg.hasRecording && rg.hasRecording(fixed.list)) r = fixed;
+    const mark = (idx) => { all.forEach((n) => n.classList.remove('rg-read')); if (idx >= 0 && r.nodes[r.owner[idx]]) r.nodes[r.owner[idx]].classList.add('rg-read'); };
+    rg.say(r.list, { id: 'sunlife', hl: mark }).then((ok) => { if (!ok) mark(-1); });
   }
 
   // ------------------------------------------------------------------------------------- ciclo

@@ -56,6 +56,7 @@ export class Diag {
       list: [
         ['WebGL 2', !!gl2], [T('Voce (sintesi vocale)', 'Voice (speech synthesis)'), 'speechSynthesis' in w && typeof SpeechSynthesisUtterance !== 'undefined'],
         [T('Voci in italiano', 'Italian voices') + (vr ? ` (${vr.n})` : ''), vr ? vr.n > 0 : false], [T('Tra queste, una voce maschile', 'Among them, a male voice'), vr && vr.n ? (vr.hasMale ? true : vr.allFemale ? false : null) : false],
+        [T('Voce registrata (Iapetus)', 'Recorded voice (Iapetus)'), !!(rg && rg.hasRecordings && rg.hasRecordings('it'))],
         [T('Sensori di orientamento', 'Orientation sensors'), 'DeviceOrientationEvent' in w], [T('Schermo sempre acceso', 'Screen wake lock'), !!(navigator.wakeLock)],
         [T('Posizione (GPS)', 'Location (GPS)'), !!navigator.geolocation], [T('Condivisione', 'Share sheet'), !!navigator.share], [T('Appunti', 'Clipboard'), !!(navigator.clipboard && navigator.clipboard.writeText)],
         [T('Audio (Web Audio)', 'Audio (Web Audio)'), !!(w.AudioContext || w.webkitAudioContext)], [T('Registrazione video', 'Video recording'), !!w.MediaRecorder],
@@ -86,7 +87,7 @@ export class Diag {
       `Schermo: ${innerWidth}×${innerHeight} · DPR ${devicePixelRatio} · canvas ${R && R.cssW ? Math.round(R.cssW * R.pix) + '×' + Math.round(R.cssH * R.pix) : '?'} · pixel ratio usato ${R ? R.pix : '?'}`,
       `Qualità: ${q} · ${s.fps.toFixed(1)} fps (medio ${s.avg.toFixed(1)} ms, 95° percentile ${s.worst.toFixed(1)} ms)`, `GPU: ${cp.gpu || 'n/d'} · texture max ${cp.maxTex} · float ${cp.floatTex ? 'sì' : 'no'}`,
       `Memoria JS: ${mem} · Archivio: ${store || 'n/d'} · Cache: ${cache || 'n/d'}`, `Rete: ${navigator.onLine ? 'online' : 'offline'}`,
-      ...cp.list.map(([n, ok]) => `${yes(ok)} ${n}`), ...(vr ? [`Voci per l’italiano (${vr.n}; m = uomo, f = donna, ? = non lo dice):`, ...vr.lines.map((l) => '  ' + l), `Voce in uso: ${vr.chosen || 'nessuna'}`] : []), `Errori (${this.errors.length}):`, ...this.errors.map((e) => `  ${new Date(e.t).toLocaleTimeString()} ${e.m}`)];
+      ...cp.list.map(([n, ok]) => `${yes(ok)} ${n}`), ...(vr ? [`Voci per l’italiano (${vr.n}; m = uomo, f = donna, ? = non lo dice):`, ...vr.lines.map((l) => '  ' + l), `Voce in uso: ${vr.chosen || 'nessuna'}`] : []), ...(app.rigel && app.rigel.recReport ? ['Voce registrata: ' + app.rigel.recReport('it').line] : []), `Errori (${this.errors.length}):`, ...this.errors.map((e) => `  ${new Date(e.t).toLocaleTimeString()} ${e.m}`)];
     return L.join('\n');
   }
 
