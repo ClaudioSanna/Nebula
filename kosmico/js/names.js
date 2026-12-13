@@ -7,6 +7,7 @@ import { ICONS } from './icons.js';
 import { getLang, onLang, conName } from './i18n.js';
 import { pill } from './kit.js';
 import { tonightJd } from './here.js';
+import { nomeDaLeggere, blocchi } from './voci.js';
 
 const S = (it, en) => ({ it, en });
 const T = (it, en) => (getLang() === 'it' ? it : en);
@@ -177,6 +178,14 @@ export class Names {
     for (const r of show) box.append(this.card(r));
     if (all.length > show.length) box.append(el('div', { class: 'kp-row nm-more' }, pill(S(`Mostra altri ${Math.min(CHUNK, all.length - show.length)}`, `Show ${Math.min(CHUNK, all.length - show.length)} more`), 'plus', () => this.fillList(this._shown + CHUNK))));
   }
+  // «Ascolta»: la voce di Rigel legge il nome, che cosa significa e la nota (registrati, in italiano); dove manca la registrazione, il telefono
+  _listen(r) {
+    const rg = this.app.rigel; if (!rg || !rg.supported) return '';
+    const id = 'nome-' + r.i, list = blocchi(nomeDaLeggere(r, getLang()));
+    const b = el('button', { class: 'btn rg-listen', style: 'margin: 2px 0 12px', 'data-rg-listen': id, onclick: () => { if (rg._speaking && rg._cur && rg._cur.id === id) rg.stop(); else rg.say(list, { id }); } });
+    b.innerHTML = ICONS.volume + `<span>${T('Ascolta', 'Listen')}</span>`;
+    return b;
+  }
   card(r) {
     const it = getLang() === 'it', l = this.langs.get(r.lang), meaning = r.m[getLang()] || r.m.it;
     const sub = [meaning, conName(r.con), r.mag < 11 ? (it ? 'mag ' : 'mag ') + r.mag.toFixed(2).replace('.', it ? ',' : '.') : ''].filter(Boolean).join(' · ');
@@ -193,6 +202,7 @@ export class Names {
         el('div', { class: 'nm-tags' }, el('span', { class: 'nm-tag', style: `--c:${l.color}` }, el('i'), l[getLang()] || l.it), r.orig ? el('span', { class: 'nm-tag plain', dir: 'auto', lang: LANG_ATTR[r.lang] || '' }, r.orig) : ''),
         meaning ? el('p', { class: 'nm-mean' }, it ? 'Significa ' : 'Means ', el('b', {}, '«' + meaning + '»')) : '',
         el('p', { class: 'nm-note' }, note),
+        this._listen(r),
         el('div', { class: 'kp-row' }, pill(S('Vai alla stella', 'Fly to the star'), 'target', () => this.fly(r), 'primary'), pill(S('Trovala nel cielo di stasera', 'Find it in tonight’s sky'), 'eye', () => this.findTonight(r))));
     };
     head.onclick = () => {

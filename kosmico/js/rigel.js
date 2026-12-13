@@ -308,26 +308,29 @@ export class Rigel {
     if (!this.audio || this.cfg.rec === false || !this.clips || !this.clips[lang]) return 0;
     let n = 0; for (const x of nodes) { if (!clipKeys(blocchi(x.n.textContent), lang, this.clips[lang]).ok) break; n++; } return n;
   }
-  // legge la scheda aperta (o solo i pezzi `only`, una sezione). Con la voce registrata legge tutto ciò che è registrato, dal titolo in poi; altrimenti il telefono
-  // legge il titolo, il riassunto e i primi paragrafi (non più di 1300 caratteri circa).
+  // legge la scheda aperta (o solo i pezzi `only`, una sezione). Con la voce registrata legge tutto ciò che è registrato, dal titolo in poi (se la scheda è registrata
+  // solo in parte, purché legga almeno quanto leggerebbe il telefono: mai meno di prima); altrimenti il telefono legge il titolo, il riassunto e i primi paragrafi
+  // (non più di 1300 caratteri circa).
   readCard(root, id = 'card', only = null, again = false) {
     if (!root) return;
     if (this._speaking && this._cur && this._cur.id === id) { this.stop(); return; }
     if (!this._cardsOk && !again) { this.cardsReady().then(() => this.readCard(root, id, only, true)); return; }       // l'elenco delle registrazioni delle schede non è ancora arrivato
     const nodes = only || this.cardNodes(root);
     const build = (ns, split) => { const list = [], owner = []; ns.forEach((x, ni) => { for (const y of split(x.n.textContent)) { list.push(y); owner.push(ni); } }); return { list, owner }; };
-    const rc = this._recCount(nodes);
-    let ns, r;
-    if (rc >= (only ? nodes.length : Math.min(2, nodes.length)) && rc > 0) { ns = nodes.slice(0, rc); r = build(ns, (t) => blocchi(t)); }       // la parte registrata
+    const chars = (ns) => ns.reduce((n, x) => n + x.n.textContent.length, 0);
+    // i pezzi che leggerebbe il telefono
+    let tel = [];
+    if (only) tel = only;
     else {
-      ns = []; let chars = 0;
-      if (only) ns = only;
-      else {
-        for (const x of nodes) if (x.sec === 'title' || x.sec === 'lead') { ns.push(x); if (x.sec === 'lead') chars += x.n.textContent.length; }
-        for (const key of ['origin', 'principle', 'story', 'rhythm', 'analogy']) for (const x of nodes) if (x.sec === key) { if (chars > 1300) break; ns.push(x); chars += x.n.textContent.length; }
-      }
-      r = build(ns, (t) => parts(t));
+      let n = 0;
+      for (const x of nodes) if (x.sec === 'title' || x.sec === 'lead') { tel.push(x); if (x.sec === 'lead') n += x.n.textContent.length; }
+      for (const key of ['origin', 'principle', 'story', 'rhythm', 'analogy']) for (const x of nodes) if (x.sec === key) { if (n > 1300) break; tel.push(x); n += x.n.textContent.length; }
     }
+    const rc = this._recCount(nodes);
+    const registrata = rc > 0 && (rc >= nodes.length || (!only && chars(nodes.slice(0, rc)) >= 0.9 * chars(tel)));
+    let ns, r;
+    if (registrata) { ns = nodes.slice(0, rc); r = build(ns, (t) => blocchi(t)); }                       // la parte registrata
+    else { ns = tel; r = build(ns, (t) => parts(t)); }
     const mark = (idx) => { root.querySelectorAll('.rg-read').forEach((n) => n.classList.remove('rg-read')); const x = idx >= 0 && ns[r.owner[idx]]; if (x) { x.n.classList.add('rg-read'); this._reveal(x.n); } };
     this.say(r.list, { id, hl: mark }).then((ok) => { if (!ok) mark(-1); });
   }
@@ -417,8 +420,8 @@ export class Rigel {
   _voiceNote(list) {
     const it = getLang() === 'it', s = summarizeVoices(list), cur = this.voiceFor();
     const rec = !this.hasRecordings() ? '' : this.cfg.rec !== false
-      ? T('Rigel è la voce registrata (una voce di Google, «Iapetus», registrata in anticipo e salvata nell’app: dopo il primo ascolto funziona anche senza rete). Dove manca la registrazione, per esempio nei testi che cambiano con il luogo e con l’ora, nelle schede generate al momento e in inglese, parla la voce del telefono. ',
-        'Rigel is the recorded voice (a Google voice, “Iapetus”, recorded in advance and kept in the app: after the first listen it works offline too). Where there is no recording, for example in texts that change with the place and the time, in cards made on the fly and in English, the phone voice speaks. ')
+      ? T('Rigel è la voce registrata (una voce di Google, «Iapetus», registrata in anticipo e salvata nell’app: dopo il primo ascolto funziona anche senza rete). Dove manca la registrazione, per esempio nei testi che cambiano con il luogo e con l’ora, nelle schede generate al momento, nelle schede scritte a mano non ancora registrate e in inglese, parla la voce del telefono. ',
+        'Rigel is the recorded voice (a Google voice, “Iapetus”, recorded in advance and kept in the app: after the first listen it works offline too). Where there is no recording, for example in texts that change with the place and the time, in cards made on the fly, in hand-written cards not yet recorded and in English, the phone voice speaks. ')
       : T('La voce di Rigel è spenta: parla solo la voce del telefono. ', 'Rigel’s voice is off: only the phone voice speaks. ');
     const end = T(' La voce non si registra nei video.', ' The voice is not recorded in videos.');
     if (!this.synth) return rec + end.trim();

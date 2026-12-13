@@ -49,6 +49,13 @@ export function blocchi(text, max = 450) {
   if (cur) out.push(cur);
   return out;
 }
+// L'atlante dei nomi: ciò che si legge aprendo la scheda di un nome (il nome, che cosa significa, la nota), com'è sullo schermo.
+// `r` = { name, m: {it,en}, note: {it,en} }. Lo usa l'atlante e lo strumento che registra: così le registrazioni trovano lo stesso testo.
+export function nomeDaLeggere(r, lang = 'it') {
+  const it = lang === 'it', meaning = (r.m && (r.m[lang] || r.m.it)) || '';
+  const note = (r.note && (r.note[lang] || r.note.it)) || (it ? 'Nome ufficiale approvato dall’IAU.' : 'Official name approved by the IAU.');
+  return [r.name + '.', meaning ? (it ? 'Significa «' + meaning + '».' : 'Means “' + meaning + '”.') : '', note].filter(Boolean).join(' ');
+}
 // la pausa dopo un pezzo: lunga dove la frase finisce, breve dove era solo una virgola (una voce pacata respira tra una frase e l'altra)
 export const gapAfter = (txt) => (/[.!?…]["»”’)]*\s*$/.test(String(txt || '')) ? 420 : 170);
 

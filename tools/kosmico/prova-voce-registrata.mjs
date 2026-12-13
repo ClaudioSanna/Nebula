@@ -63,9 +63,10 @@ for (const lang of Object.keys(ix1.clip)) {
 // le schede: a che punto è la registrazione, e che le registrazioni che ci sono servano a qualcosa
 {
   const { items } = await raccogli('it', 2), c2 = ix2.clip.it || {};
-  const fatte = items.filter((x) => x.key in c2), usate = new Set(items.map((x) => x.key)), orfane = Object.keys(c2).filter((k) => !usate.has(k));
-  const fasi = [1, 2, 3].map((f) => { const l = items.filter((x) => x.fase === f); return `fase ${f}: ${l.filter((x) => x.key in c2).length}/${l.length}`; });
-  console.log(`      (schede: ${fatte.length} frammenti su ${items.length} registrati — ${fasi.join(', ')})`);
+  const usate = new Set(items.map((x) => x.key)), orfane = Object.keys(c2).filter((k) => !usate.has(k));
+  const sch = items.filter((x) => x.gruppo === 'schede'), nom = items.filter((x) => x.gruppo === 'nomi');
+  const fasi = [1, 2, 3].map((f) => { const l = sch.filter((x) => x.fase === f); return `fase ${f}: ${l.filter((x) => x.key in c2).length}/${l.length}`; });
+  console.log(`      (schede: ${sch.filter((x) => x.key in c2).length} frammenti su ${sch.length} registrati — ${fasi.join(', ')}; atlante dei nomi: ${nom.filter((x) => x.key in c2).length}/${nom.length})`);
   ok('nessuna registrazione delle schede è orfana (un testo cambiato: `node tools/kosmico/voce/pota.mjs --fai`)', orfane.length === 0, orfane.slice(0, 4));
   ok('testi diversi hanno chiavi diverse (schede)', new Set(items.map((x) => x.key)).size === new Set(items.map((x) => x.base)).size);
   ok('nessun frammento di scheda è troppo lungo per una registrazione (≤ 650 caratteri)', items.every((x) => x.base.length <= 650), items.filter((x) => x.base.length > 650).slice(0, 3).map((x) => x.base.length));

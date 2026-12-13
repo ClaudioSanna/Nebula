@@ -6,8 +6,8 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, 
 const JS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../kosmico/js');
 // Il pacchetto 1 è ciò che serve subito (viaggi, contemplazione, apertura…): sta in indice.json, si può scaricare tutto per l'uso senza rete.
 // Il pacchetto 2 sono le schede dei corpi (molte ore di voce): sta in indice-schede.json e si scarica una scheda alla volta, quando la si ascolta.
-export const PACCHETTI = { 1: ['contemplazione', 'viaggi', 'demo', 'sole', 'origine', 'apertura'], 2: ['schede'] };
-export const DESCRIZIONE = { demo: 'frase di prova in Impostazioni', contemplazione: 'modalità contemplazione', viaggi: 'viaggi guidati', sole: 'Il Sole nel tempo (nomi e testi delle fasi)', origine: 'Origine del Sistema Solare (nomi e testi)', apertura: 'apertura da Monte d’Accoddi (la didascalia di ogni scala)', schede: 'schede dei corpi scritte a mano: titolo, riassunto e testo' };
+export const PACCHETTI = { 1: ['contemplazione', 'viaggi', 'demo', 'sole', 'origine', 'apertura'], 2: ['schede', 'nomi'] };
+export const DESCRIZIONE = { nomi: 'atlante dei nomi (nome, significato e nota di ogni stella)', demo: 'frase di prova in Impostazioni', contemplazione: 'modalità contemplazione', viaggi: 'viaggi guidati', sole: 'Il Sole nel tempo (nomi e testi delle fasi)', origine: 'Origine del Sistema Solare (nomi e testi)', apertura: 'apertura da Monte d’Accoddi (la didascalia di ogni scala)', schede: 'schede dei corpi scritte a mano: titolo, riassunto e testo' };
 // le sezioni di una scheda, in tre tempi: prima ciò che si ascolta per primo, poi il resto (si registrano in quest'ordine)
 export const FASI = { title: 1, lead: 1, origin: 1, principle: 1, rhythm: 2, story: 2, analogy: 2, etym: 3, thought: 3 };
 export const pacchettoDi = (g) => +Object.keys(PACCHETTI).find((p) => PACCHETTI[p].includes(g));
@@ -43,6 +43,7 @@ export async function raccogli(lang = 'it', pacchetto = 1, { sezioni = null } = 
     if (g === 'origine') { const { STAGES } = await carica('origin.js'); for (const s of STAGES) { add(g, s.id + ':nome', s.name[lang] ?? s.name.it); add(g, s.id + ':testo', s.text[lang] ?? s.text.it); } }
     if (g === 'apertura') { const { SEGS, narrazione } = await carica('introtesti.js'); for (const sg of SEGS) add(g, `apertura#${sg.id}`, narrazione(sg.id, lang)); }
     if (g === 'schede') for (const x of await schede(lang, sezioni)) add(g, x.fonte, x.testo, { spezza: blocchi, fase: FASI[x.sezione] || 3 });
+    if (g === 'nomi') for (const x of await nomi(lang)) add(g, x.fonte, x.testo, { spezza: blocchi, fase: 3 });
   }
   const ordine = (g) => gruppi.indexOf(g);
   return { items: [...per.values()].sort((a, b) => ordine(a.gruppo) - ordine(b.gruppo) || a.fase - b.fase), conta, gruppi };
@@ -55,4 +56,11 @@ async function schede(lang, sezioni) {
   const ok = sezioni ? new Set(sezioni) : null, out = [];
   for (const c of j.schede) c.n.forEach(([sezione, testo], i) => { if (!ok || ok.has(sezione)) out.push({ fonte: `${c.id}:${sezione}${i}`, sezione, testo }); });
   return out;
+}
+// L'atlante dei nomi: per ogni nome, ciò che si legge aprendone la scheda (nome, significato, nota), composto dalla stessa funzione dell'app
+async function nomi(lang) {
+  if (lang !== 'it') return [];                                                          // solo in italiano
+  const { nomeDaLeggere } = await carica('voci.js');
+  let j; try { j = JSON.parse(fs.readFileSync(path.join(JS, '../data/names.json'), 'utf8')); } catch (e) { return []; }
+  return j.rows.map((r) => ({ fonte: 'nome:' + r[0], testo: nomeDaLeggere({ name: r[1], m: { it: r[6], en: r[7] }, note: { it: r[8], en: r[9] } }, lang) }));
 }

@@ -53,6 +53,16 @@ export async function lanciaAscolto(lista, { modello = MODELLO_ASCOLTO, istruzio
   if (r.json && r.json.name) return { name: r.json.name };
   return { err: `${r.code} ${(r.json && r.json.error && r.json.error.message) || r.text}`.slice(0, 300) };
 }
+// i lotti che stanno sul server (restano 48 ore) con quel prefisso nel nome: servono a riprendere quelli rimasti senza processo
+export async function elencaLotti(prefisso = 'kosmico-voce-') {
+  const out = []; let pagina = '';
+  for (let i = 0; i < 20; i++) {
+    const r = await get('/batches?pageSize=100' + (pagina ? '&pageToken=' + encodeURIComponent(pagina) : '')), j = r.json || {};
+    for (const b of (j.operations || j.batches || [])) { const m = b.metadata || b, nome = m.displayName || m.display_name || ''; if (nome.startsWith(prefisso)) out.push({ name: b.name, nome, stato: m.state || '', creato: m.createTime || '' }); }
+    pagina = j.nextPageToken || ''; if (!pagina) break;
+  }
+  return out;
+}
 // attende la fine del lotto; ritorna { risultati: Map chiave → { wav, token } } (voce) o Map chiave → { testo } (con tipo 'testo'), oppure { err }
 export async function attendi(name, { ogni = 20000, log = () => {}, tipo = 'audio', maxMs = 50 * 60000 } = {}) {
   const t0 = Date.now();

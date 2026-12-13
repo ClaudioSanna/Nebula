@@ -6,11 +6,12 @@
 // Le schede si estraggono dall'app con estrai-schede.mjs (→ schede.json); si possono registrare per sezioni (--sezioni title,lead,origin,principle).
 // Le richieste vanno a Google in lotti (batch): niente limite al minuto, metà prezzo, risposta dopo qualche minuto. Anche il controllo (trascrizione) va in lotti.
 // Opzioni: --stile normale|lenta · --lotto N (frammenti per lotto, al massimo 40) · --secondi S (voce per lotto, 420) · --paralleli N (lotti insieme, 6)
+//          --recupera [--ore H] (prima riprende i lotti rimasti sul server senza processo: quelli ancora in corso e quelli finiti nelle ultime H ore, 3)
 //          --max N (si ferma dopo N registrazioni) · --kbps N (MP3: 64 per il pacchetto 1, 48 per le schede) · --senza-ascolto (salta la verifica) · --forza (rifà anche ciò che c'è)
 // La chiave: variabile GEMINI_API_KEY (vedi gemini.mjs); nell'ambiente di sviluppo del progetto la mette il proxy di rete. Serve ffmpeg (con libmp3lame).
 // Prezzo di Gemini Flash TTS: circa 1,35 centesimi per minuto di voce fino al 31/12/2026, poi il doppio: conviene registrare tutto prima.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { raccogli, DESCRIZIONE } from './testi.mjs'; import { lancia, lanciaAscolto, attendi, NOTE, MODELLO, VOCE } from './gemini.mjs'; import { pcmDaWav, pulisci, mp3 } from './audio.mjs';
+import { raccogli, DESCRIZIONE } from './testi.mjs'; import { lancia, lanciaAscolto, attendi, elencaLotti, NOTE, MODELLO, VOCE } from './gemini.mjs'; import { pcmDaWav, pulisci, mp3 } from './audio.mjs';
 
 const DEST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../kosmico/voce'), FILE = { 1: 'indice.json', 2: 'indice-schede.json' };
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); if (i < 0) return d; const v = process.argv[i + 1]; return v && !v.startsWith('--') ? v : true; };
@@ -98,6 +99,38 @@ function salva(p) {
 fs.mkdirSync(path.join(DEST, lang), { recursive: true });
 let daFare = items.filter((x) => forza || !fatto(x.key)).slice(0, MAX); totale = daFare.length;
 console.log(`da registrare: ${daFare.length} frammenti su ${items.length} (${(min(daFare.reduce((s, x) => s + x.testo.length, 0)) / 60).toFixed(1)} ore circa)`);
+// i risultati di un lotto (arrivati ora, o recuperati dal server): controllo locale, controllo per trascrizione, salvataggio; ciò che non va finisce in `rifare`
+const elabora = async (lotto, r, etichetta, t0, rifare) => {
+  const pezzi = lotto.map((it) => analisi(it, r.risultati.get(it.key)));
+  const buoni = pezzi.filter((p) => p.lav);
+  let ascolto = null;
+  if (!senzaAscolto && buoni.length) ascolto = await ascoltaLotto(buoni, `kosmico-ascolto-${etichetta}`);
+  if (!senzaAscolto && buoni.length && !ascolto) console.log(`   ! lotto ${etichetta}: il controllo per trascrizione non è riuscito: i frammenti si salvano senza`);
+  let ok = 0, ripeti = 0, dub = 0;
+  for (const p of pezzi) {
+    if (p.lav && ascolto) { const a = ascolto.get(p.it.key); if (a && a.testo !== undefined) giudica(p, a); else if (a && a.err) console.log(`   (ascolto non riuscito per «${p.it.testo.slice(0, 30)}»: ${a.err})`); }
+    if (p.lav && !ascolto && !senzaAscolto) nonControllati.push(p.it.key);
+    prove.set(p.it.key, (prove.get(p.it.key) || 0) + 1);
+    if (p.lav) { const m = migliore.get(p.it.key); if (!m || p.problemi.length < m.problemi.length || (p.problemi.length === m.problemi.length && p.lav.maxInterno < m.lav.maxInterno)) migliore.set(p.it.key, p); }
+    if (p.problemi.length && prove.get(p.it.key) < 3) { rifare.push(p.it); ripeti++; if (ripeti <= 3) console.log(`   ~ da rifare: «${p.it.testo.slice(0, 50)}» ${p.problemi.join('; ').slice(0, 160)}`); }
+    else if (migliore.get(p.it.key)) { const m = migliore.get(p.it.key); salva(m); if (m.problemi.length) dub++; else ok++; migliore.delete(p.it.key); }
+    else { dubbi.push({ key: p.it.key, testo: p.it.base, problemi: p.problemi }); console.log(`   ✗ «${p.it.testo.slice(0, 50)}» non registrato: ${p.problemi.join('; ').slice(0, 120)}`); }
+  }
+  console.log(`   lotto ${etichetta}: ${lotto.length} frammenti in ${Math.round((Date.now() - t0) / 60000)} min → salvati ${ok + dub}${dub ? ` (di cui ${dub} con dubbi)` : ''}, da rifare ${ripeti} · fatti ${nuovi}/${totale}`);
+};
+// --recupera: i lotti che stanno ancora sul server (per 48 ore) e il cui processo non c'è più (interrotto, o rimasto senza credito): se hanno finito, se ne salvano i risultati
+if (arg('recupera', false)) {
+  const ore = +arg('ore', 3), sul = (await elencaLotti()).filter((b) => /RUNNING|PENDING/.test(b.stato) || (/SUCCEEDED/.test(b.stato) && Date.parse(b.creato) > Date.now() - ore * 3600e3)), perChiave = new Map(items.map((x) => [x.key, x])), rifatti = [];
+  console.log(`\n== recupero: ${sul.length} lotti sul server`);
+  const arrivi = await Promise.all(sul.map((b) => attendi(b.name, { ogni: 10000, maxMs: /SUCCEEDED/.test(b.stato) ? 180000 : 25000 }).then((r) => [b, r])));       // quelli ancora in corso si guardano un momento solo
+  for (const [b, r] of arrivi) {
+    if (r.err) { console.log(`   ! ${b.nome}: ${r.err}`); continue; }
+    const lotto = [...r.risultati.keys()].map((k) => perChiave.get(k)).filter((x) => x && (forza || !fatto(x.key)));
+    if (!lotto.length) { console.log(`   ${b.nome}: niente di nuovo`); continue; }
+    await elabora(lotto, r, b.nome, Date.now(), rifatti);
+  }
+  daFare = items.filter((x) => forza || !fatto(x.key)).slice(0, MAX); totale = daFare.length;
+}
 for (let giro = 1; daFare.length && giro <= 4; giro++) {
   // i lotti: al massimo LOTTO frammenti e circa SECONDI secondi di voce ciascuno
   const lotti = []; let cur = [], s = 0;
@@ -112,22 +145,7 @@ for (let giro = 1; daFare.length && giro <= 4; giro++) {
       if (!l.name) { rifare.push(...lotto); return; }
       const t0 = Date.now(); const r = await attendi(l.name, { ogni: 15000 });
       if (r.err) { console.log(`   ! lotto ${etichetta}: ${r.err}`); rifare.push(...lotto); return; }
-      const pezzi = lotto.map((it) => analisi(it, r.risultati.get(it.key)));
-      const buoni = pezzi.filter((p) => p.lav);
-      let ascolto = null;
-      if (!senzaAscolto && buoni.length) ascolto = await ascoltaLotto(buoni, `kosmico-ascolto-${etichetta}`);
-      if (!senzaAscolto && buoni.length && !ascolto) console.log(`   ! lotto ${etichetta}: il controllo per trascrizione non è riuscito: i frammenti si salvano senza`);
-      let ok = 0, ripeti = 0, dub = 0;
-      for (const p of pezzi) {
-        if (p.lav && ascolto) { const a = ascolto.get(p.it.key); if (a && a.testo !== undefined) giudica(p, a); else if (a && a.err) console.log(`   (ascolto non riuscito per «${p.it.testo.slice(0, 30)}»: ${a.err})`); }
-        if (p.lav && !ascolto && !senzaAscolto) nonControllati.push(p.it.key);
-        prove.set(p.it.key, (prove.get(p.it.key) || 0) + 1);
-        if (p.lav) { const m = migliore.get(p.it.key); if (!m || p.problemi.length < m.problemi.length || (p.problemi.length === m.problemi.length && p.lav.maxInterno < m.lav.maxInterno)) migliore.set(p.it.key, p); }
-        if (p.problemi.length && prove.get(p.it.key) < 3) { rifare.push(p.it); ripeti++; if (ripeti <= 3) console.log(`   ~ da rifare: «${p.it.testo.slice(0, 50)}» ${p.problemi.join('; ').slice(0, 160)}`); }
-        else if (migliore.get(p.it.key)) { const m = migliore.get(p.it.key); salva(m); if (m.problemi.length) dub++; else ok++; migliore.delete(p.it.key); }
-        else { dubbi.push({ key: p.it.key, testo: p.it.base, problemi: p.problemi }); console.log(`   ✗ «${p.it.testo.slice(0, 50)}» non registrato: ${p.problemi.join('; ').slice(0, 120)}`); }
-      }
-      console.log(`   lotto ${etichetta}: ${lotto.length} frammenti in ${Math.round((Date.now() - t0) / 60000)} min → salvati ${ok + dub}${dub ? ` (di cui ${dub} con dubbi)` : ''}, da rifare ${ripeti} · fatti ${nuovi}/${totale}`);
+      await elabora(lotto, r, etichetta, t0, rifare);
     } catch (e) { console.log(`   ! lotto ${etichetta}: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); rifare.push(...lotto.filter((x) => !fatto(x.key))); }
   };
   const coda = lotti.map((l, i) => [l, i + 1]);
