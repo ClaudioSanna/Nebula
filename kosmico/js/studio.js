@@ -14,13 +14,13 @@ const D = {
     free: 'Libero', orbit: 'Giro attorno', approach: 'Avvicinamento', recede: 'Allontanamento (potenze di dieci)', dolly: 'Carrellata laterale', flyto: 'Volo verso il corpo toccato', helix: 'Il Sole nella galassia', tour: 'Viaggio guidato: ',
     noSel: 'Tocca prima un corpo da raggiungere.', noWC: 'Il render perfetto richiede un browser recente (WebCodecs).', rendering: 'Render', recording: 'Registrazione', done: 'Pronto', fail: 'Non è riuscito: ',
     audio: 'Audio', withMusic: 'Con musica', noMusic: 'Senza', soundOff: 'Il suono è spento.', soundOn: 'Accendi', audioRender: 'Preparo la musica', withAudio: 'con musica', silentAudio: 'senza audio: non è riuscito',
-    note: 'La musica delle sfere finisce nel video; la voce di Rigel no, perché il telefono non lascia registrarla. Il tempo reale esce a 720 pixel di base, il render perfetto a 1080.', tourOnly: 'I viaggi si registrano solo in tempo reale.', codec: 'Codec' },
+    note: 'La musica delle sfere finisce nel video; la voce no, perché il telefono non lascia registrarla. Il tempo reale esce a 720 pixel di base, il render perfetto a 1080.', tourOnly: 'I viaggi si registrano solo in tempo reale.', codec: 'Codec' },
   en: { title: 'Studio', frame: 'Frame', move: 'Move', dur: 'Length', photo: 'Photo', rec: 'Record', perfect: 'Perfect render', real: 'Real time', size: 'Resolution', mode: 'Video',
     close: 'Close', cancel: 'Cancel', save: 'Save', share: 'Share', safe: 'Safe margins',
     free: 'Free', orbit: 'Orbit', approach: 'Approach', recede: 'Pull back (powers of ten)', dolly: 'Lateral dolly', flyto: 'Fly to the tapped body', helix: 'The Sun in the galaxy', tour: 'Guided journey: ',
     noSel: 'Tap a body to fly to first.', noWC: 'Perfect render needs a recent browser (WebCodecs).', rendering: 'Rendering', recording: 'Recording', done: 'Ready', fail: 'It did not work: ',
     audio: 'Audio', withMusic: 'With music', noMusic: 'None', soundOff: 'Sound is off.', soundOn: 'Turn on', audioRender: 'Preparing the music', withAudio: 'with music', silentAudio: 'no audio: it failed',
-    note: 'The music of the spheres goes into the video; Rigel’s voice does not, because phones do not let a page record speech. Real time comes out at 720 pixels, perfect render at 1080.', tourOnly: 'Journeys can only be recorded in real time.', codec: 'Codec' },
+    note: 'The music of the spheres goes into the video; the voice does not, because phones do not let a page record speech. Real time comes out at 720 pixels, perfect render at 1080.', tourOnly: 'Journeys can only be recorded in real time.', codec: 'Codec' },
 };
 const u = (k) => D[getLang()][k];
 const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `kosmico-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
@@ -108,7 +108,7 @@ export class Studio {
   }
   // c'è musica da mettere nel video? (scelta fatta, suono acceso, contesto audio vivo)
   _wantAudio() { const snd = this.app.sound; return !!(this.st.audio && snd && snd.on && snd.ctx); }
-  // la voce di Rigel non si può registrare: durante la ripresa tace (e non abbassa la musica per una voce che nel video non c'è)
+  // la voce non si può registrare: durante la ripresa tace (e non abbassa la musica per una voce che nel video non c'è)
   _hushRigel() { const R = this.app.rigel; if (!R || !R.cfg) return () => {}; const was = R.cfg.auto; try { R.stop(true); } catch (e) { /* niente voce in corso */ } R.cfg.auto = false; return () => { R.cfg.auto = was; }; }
   say(msg, ms = 3200) { this.toast.innerHTML = ''; this.toast.append(typeof msg === 'string' ? document.createTextNode(msg) : msg); this.toast.hidden = false; clearTimeout(this._tt); if (ms) this._tt = setTimeout(() => { this.toast.hidden = true; }, ms); }
 

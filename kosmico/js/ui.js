@@ -642,7 +642,7 @@ export class UI {
     const goBtn = el('button', { class: 'btn primary', style: 'margin: 6px 0 22px' }, t('go'));
     goBtn.onclick = () => this.go(this.sel);
     body.querySelector('.card-head').append(goBtn);
-    // la voce di Rigel legge la scheda (se il telefono ha una voce)
+    // la voce legge la scheda (se il telefono ha una voce)
     if (this.app.rigel && this.app.rigel.supported) {
       const lb = el('button', { class: 'btn rg-listen', style: 'margin: 6px 0 22px 8px', 'data-rg-listen': 'card', onclick: () => this.app.rigel.readCard(body.querySelector('.card'), 'card') });
       body.querySelector('.card-head').append(lb); this.app.rigel._syncButtons();
@@ -740,7 +740,7 @@ export class UI {
         rowl(t('timbre'), seg([['arpa', t('tb_arpa')], ['cristallo', t('tb_crystal')], ['pura', t('tb_pure')], ['organo', t('tb_organ')]], s.soundTimbre, (k) => sset('soundTimbre', k))),
         rowl(t('soundVol'), vol)] : []),
       el('p', { class: 'set-note' }, t('soundNote'))));
-    // la voce di Rigel
+    // la voce
     if (app.rigel) box.append(app.rigel.settingsGroup({ grp, toggle, seg, rowl, rebuild: () => this._buildSettings() }));
     // lingua
     box.append(grp(t('language'), seg([['it', 'Italiano'], ['en', 'English']], getLang(), (l) => setLang(l))));

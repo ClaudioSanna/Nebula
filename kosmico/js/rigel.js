@@ -1,7 +1,9 @@
-// La voce di Rigel: la stella-guida di Kosmico che racconta, a mezza voce, dove siamo, le schede e i viaggi guidati.
-// Usa la sintesi vocale del telefono (speechSynthesis): nessun file audio, nessun server. La voce è quella che il telefono ha per la lingua
-// (su Android: «Sintesi vocale»); qui la si rende più lenta e un po' più grave, con frasi brevi. Mentre parla, la musica si abbassa.
+// La voce di Kosmico: legge, a mezza voce, dove siamo, le schede e i viaggi guidati. È solo una voce: non si presenta e non parla di sé.
+// Usa la sintesi vocale del telefono (speechSynthesis): nessun file audio, nessun server. Le voci sono quelle che il telefono ha per la lingua
+// (su Android: «Sintesi vocale»): se ce n'è una maschile e naturale la sceglie da sola; altrimenti si sceglie dall'elenco in Impostazioni.
+// Calda e pacata: un filo più lenta, frasi intere, una pausa tra l'una e l'altra. Mentre parla, la musica si abbassa.
 // La voce NON entra nei video dello Studio: il browser non permette di registrarla.
+// Il lavoro sul testo e sulla scelta della voce è in voci.js (senza dipendenze, provato da tools/kosmico/prova-voce.mjs).
 import { el, clamp, PC, C_KMS } from './util.js';
 import { ICONS } from './icons.js';
 import { getLang, onLang, tr } from './i18n.js';
@@ -9,44 +11,15 @@ import { fmtDist } from './util.js';
 import { windName } from './sky.js';
 import * as SE from './skyevents.js';
 import { rigelAvatar } from './hub.js';
+import { speakable as speakText, parts, gapAfter, voiceId, voiceLabel, voiceGender, sortVoices, pickVoice, describeVoice, summarizeVoices, migrateVoiceCfg } from './voci.js';
+
+export { parts };
+export const speakable = (text, lang = getLang()) => speakText(text, lang);
 
 const KEY = 'kosmico.voice';
 const T = (it, en) => (getLang() === 'it' ? it : en);
 const S2 = (it, en) => ({ it, en });
-
-// ------------------------------------------------------------------------------------- testo → parlato
-const SUPD = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
-const ORD_IT = ['', '', 'seconda', 'terza', 'quarta', 'quinta', 'sesta', 'settima', 'ottava', 'nona', 'decima', 'undicesima', 'dodicesima', 'tredicesima', 'quattordicesima', 'quindicesima'];
-const ORD_EN = ['', '', 'squared', 'cubed', 'to the fourth', 'to the fifth', 'to the sixth', 'to the seventh', 'to the eighth', 'to the ninth', 'to the tenth', 'to the eleventh', 'to the twelfth', 'to the thirteenth', 'to the fourteenth', 'to the fifteenth'];
-// ripulisce ciò che le voci sintetiche leggono male: unità, gradi, potenze, numeri a gruppi di tre cifre
-export function speakable(text, lang = getLang()) {
-  const it = lang === 'it';
-  let s = String(text || '').replace(/[   ]/g, ' ');
-  s = s.replace(/(\d+)\s?([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (m, n, sup) => { const p = +[...sup].map((c) => SUPD[c]).join(''); return it ? `${n} alla ${ORD_IT[p] || 'potenza di ' + p}` : `${n} ${ORD_EN[p] || 'to the power of ' + p}`; });
-  s = s.replace(/(\d{1,3})(?: (\d{3}))+(?![\d])/g, (m) => m.replace(/ /g, ''));                  // «181 000» → «181000»
-  s = s.replace(/°\s?C\b/g, it ? ' gradi Celsius' : ' degrees Celsius').replace(/(\d)\s?°/g, it ? '$1 gradi' : '$1 degrees');
-  s = s.replace(/\bkm\/s\b/g, it ? 'chilometri al secondo' : 'kilometres per second').replace(/\bkm\/h\b/g, it ? 'chilometri all’ora' : 'kilometres per hour').replace(/\bm\/s\b/g, it ? 'metri al secondo' : 'metres per second');
-  s = s.replace(/\bkm\b/g, it ? 'chilometri' : 'kilometres').replace(/\b(UA|AU)\b/g, it ? 'unità astronomiche' : 'astronomical units').replace(/\bly\b/g, it ? 'anni luce' : 'light-years').replace(/(\d)\s?pc\b/g, it ? '$1 parsec' : '$1 parsecs');
-  s = s.replace(/M☉/g, it ? 'masse solari' : 'solar masses').replace(/\bMyr\b/g, it ? 'milioni di anni' : 'million years').replace(/\bGyr\b/g, it ? 'miliardi di anni' : 'billion years');
-  s = s.replace(/(\d)\s?%/g, it ? '$1 per cento' : '$1 percent').replace(/×/g, it ? ' per ' : ' times ').replace(/[≈~]/g, it ? 'circa ' : 'about ').replace(/→/g, it ? ' verso ' : ' to ');
-  s = s.replace(/([^\w])[−–]\s?(?=\d)/g, it ? '$1meno ' : '$1minus ').replace(/\s[—–]\s/g, ', ').replace(/[«»“”"‹›]/g, '').replace(/[()\[\]]/g, ', ').replace(/[*_#]/g, '');
-  s = s.replace(/\p{Extended_Pictographic}/gu, '').replace(/\s*,\s*,/g, ',').replace(/\s+/g, ' ').replace(/\s+([,.;:!?])/g, '$1');
-  return s.trim();
-}
-// il testo diviso in frasi brevi (lo stesso taglio serve alla voce e alla riga evidenziata mentre parla)
-export function parts(text, max = 170) {
-  const s = String(text || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').replace(/(\d)\.(\d)/g, '$1\u0001$2').trim(); if (!s) return [];     // «600.000» non è una fine di frase
-  const raw = (s.match(/[^.!?…]+(?:[.!?…]+["»”’)]*|$)\s*/g) || [s]).map((x) => x.trim().replace(/\u0001/g, '.')).filter(Boolean);
-  const out = [];
-  for (const x of raw) {
-    if (out.length && (out[out.length - 1].length < 28 || x.length < 14) && out[out.length - 1].length + x.length < max) { out[out.length - 1] += ' ' + x; continue; }
-    if (x.length <= max) { out.push(x); continue; }
-    let cur = '';
-    for (const w of x.split(/(?<=[,;:])\s+/)) { if (cur && (cur + ' ' + w).length > max) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }
-    if (cur) out.push(cur);
-  }
-  return out;
-}
+const online = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 
 // «da» con l'articolo giusto per i nomi più comuni (la Terra, il Sole, la Via Lattea…); per gli altri vale il nome nudo (da Marte, da Sirio)
 const FEM = /^(Terra|Luna|Via|Nebulosa|Galassia|Costellazione|Cintura|Nube|Stella|Supernova|Cometa|Fascia|Regione|Testa|Piccola|Grande Nube)\b/;
@@ -68,8 +41,8 @@ export class Rigel {
   constructor(app) {
     this.app = app;
     this.synth = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined' ? window.speechSynthesis : null;
-    let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { /* niente */ }
-    this.cfg = Object.assign({ auto: false, name: '', rate: 0.9, pitch: 0.8 }, c);
+    let c = null; try { c = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* niente */ }
+    this.cfg = migrateVoiceCfg(c);                        // chi aveva la voce di prima (più grave e rapida, metallica) passa a quella calda e pacata
     this.voices = []; this._tok = 0; this._speaking = false; this._hl = null; this._cur = null;
     if (this.synth) {
       this._loadVoices();
@@ -86,17 +59,15 @@ export class Rigel {
   setAuto(v) { this.cfg.auto = !!v; this._save(); if (!v) this.stop(); }
   set(k, v) { this.cfg[k] = v; this._save(); }
   _loadVoices() { try { this.voices = this.synth.getVoices() || []; } catch (e) { this.voices = []; } }
-  // le voci disponibili per una lingua: prima quelle sul telefono (funzionano anche senza rete)
+  // le voci disponibili per una lingua, dalla migliore: prima quelle da uomo, poi le più naturali (le regole sono in voci.js)
   voicesFor(lang = getLang()) {
     const l = lang === 'it' ? 'it' : 'en';
-    return this.voices.filter((v) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(l)).sort((a, b) => (b.localService ? 1 : 0) - (a.localService ? 1 : 0) || a.name.localeCompare(b.name));
+    return sortVoices(this.voices.filter((v) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(l)), { online: online() });
   }
-  voiceFor(lang = getLang()) {
-    const list = this.voicesFor(lang); if (!list.length) return null;
-    const mine = this.cfg.name && list.find((v) => v.name === this.cfg.name); if (mine) return mine;
-    const score = (v) => (v.localService ? 4 : 0) + (/it-IT|en-GB|en-US/i.test(v.lang) ? 1 : 0) + (/neural|natural|premium|enhanced|wavenet|google|samsung/i.test(v.name) ? 2 : 0) + (/male|uomo|luca|cosimo|diego|giorgio|daniel|arthur|oliver/i.test(v.name) && !/female|donna/i.test(v.name) ? 1.5 : 0);
-    return list.slice().sort((a, b) => score(b) - score(a))[0];
-  }
+  // la voce da usare: quella scelta in Impostazioni, altrimenti la migliore (maschile se il telefono ne ha una)
+  voiceFor(lang = getLang()) { return pickVoice(this.voicesFor(lang), this.cfg.name, { online: online() }); }
+  // per il rapporto di diagnostica: le voci italiane con tutto ciò che il telefono ne dice
+  voiceReport(lang = 'it') { const list = this.voicesFor(lang); return { ...summarizeVoices(list), lines: list.map(describeVoice), chosen: (this.voiceFor(lang) && describeVoice(this.voiceFor(lang))) || '' }; }
 
   // ------------------------------------------------------------------------------------- parlare
   // `input` è un testo o un elenco di frasi; ritorna una promessa: true se ha finito di parlare, false se è stata fermata
@@ -119,7 +90,7 @@ export class Rigel {
         const idx = i++, txt = list[idx];
         if (o.onPart) o.onPart(idx); if (this._hl) this._hl(idx);
         let fired = false, dog = 0;
-        const done = () => { if (fired || token !== this._tok) return; fired = true; clearTimeout(dog); setTimeout(next, idx === list.length - 1 ? 0 : 130); };
+        const done = () => { if (fired || token !== this._tok) return; fired = true; clearTimeout(dog); setTimeout(next, idx === list.length - 1 ? 0 : gapAfter(txt)); };      // una pausa lunga a fine frase, breve dopo una virgola
         try {
           const u = new SpeechSynthesisUtterance(speakable(txt, L));
           const v = this.voiceFor(L); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = L === 'it' ? 'it-IT' : 'en-GB';
@@ -213,7 +184,7 @@ export class Rigel {
       [S2('Da qui i mondi sembrano vicini. Non lo sono: tra l’uno e l’altro c’è quasi solo vuoto.', 'From here the worlds look close. They are not: between one and the next there is almost nothing.'), S2('Tutto ciò che conosci ci sta in questo pezzetto di spazio. Ed è già grandissimo.', 'Everything you know fits in this little patch of space. And it is already huge.')],
       [S2('Il Sole, da qui, è solo la stella più brillante. Tutto il resto del Sistema Solare è un granello.', 'From here the Sun is just the brightest star. The rest of the Solar System is a speck.'), S2('Ogni pianeta qui è un puntino. Eppure ognuno è un mondo intero.', 'Every planet here is a dot. Yet each one is a whole world.')],
       [S2('Qui le stelle non sono più sfondo: sono i vicini di casa. Ognuna ha la sua storia e la sua età.', 'Here the stars are no longer a backdrop: they are the neighbours. Each has its own story and age.'), S2('Tra una stella e l’altra, in media, ci sono anni luce di niente. Eppure la galassia è piena.', 'Between one star and the next there are light-years of nothing. Yet the galaxy is full.')],
-      [S2('Siamo nella Via Lattea, in mezzo a centinaia di miliardi di stelle. Io sono una di loro.', 'We are in the Milky Way, among hundreds of billions of stars. I am one of them.'), S2('Da qui si capisce che la galassia ha una forma. Una spirale, e noi ci abitiamo.', 'From here you can tell the galaxy has a shape. A spiral, and we live in it.')],
+      [S2('Siamo nella Via Lattea, in mezzo a centinaia di miliardi di stelle.', 'We are in the Milky Way, among hundreds of billions of stars.'), S2('Da qui si capisce che la galassia ha una forma. Una spirale, e noi ci abitiamo.', 'From here you can tell the galaxy has a shape. A spiral, and we live in it.')],
       [S2('Ogni puntino è una galassia, non una stella. Quello che vedi è il passato: la luce qui è partita milioni di anni fa.', 'Every dot is a galaxy, not a star. What you see is the past: this light left millions of years ago.'), S2('Siamo così lontani che il tempo stesso si legge nella luce. Tutto ciò che è qui, è già successo.', 'We are so far that time itself can be read in the light. Everything here has already happened.')],
     ][tier];
     out.push(tr(L[Math.floor(Math.random() * L.length)]));
@@ -244,22 +215,35 @@ export class Rigel {
   }
 
   // ------------------------------------------------------------------------------------- impostazioni
-  demo() { const t = T('Sono Rigel. Questa è la mia voce: lenta, come la luce che arriva da lontano.', 'I am Rigel. This is my voice: slow, like light arriving from far away.'); this.say(parts(t), { id: 'demo' }); }
+  // una frase qualunque, senza presentazioni: serve solo a sentire com'è la voce
+  demo() { this.say(parts(T('La luce del Sole impiega otto minuti per arrivare fino a noi. Quella della stella più vicina, più di quattro anni.', 'Sunlight takes eight minutes to reach us. Light from the nearest star takes more than four years.')), { id: 'demo' }); }
+  // che voce è in uso e, se non è quella che si vorrebbe (maschile, naturale), come averne una migliore: sul telefono, nelle impostazioni di Android
+  _voiceNote(list) {
+    const it = getLang() === 'it', s = summarizeVoices(list), cur = this.voiceFor();
+    if (!list.length) return T('Il telefono non ha ancora una voce per questa lingua: in Android, Impostazioni → cerca «Sintesi vocale». La voce non si registra nei video.', 'Your phone has no voice for this language yet: in Android, Settings → search “Text-to-speech”. The voice is not recorded in videos.');
+    const more = T('Per una voce maschile e più naturale: in Android, Impostazioni → cerca «Sintesi vocale» → come motore preferito scegli quello di Google, poi una voce italiana maschile.', 'For a more natural male voice: in Android, Settings → search “Text-to-speech” → pick Google’s engine as the preferred one, then a male voice for the language.');
+    const male = cur && voiceGender(cur) === 'm';
+    const advice = male ? T('Voce maschile in uso. Se non ti piace, provane un’altra dall’elenco.', 'Male voice in use. If you do not like it, try another from the list.')
+      : s.hasMale ? T('Sul telefono c’è anche una voce maschile: scegli «Automatica» oppure una di quelle «maschile» dell’elenco.', 'Your phone also has a male voice: pick “Automatic” or one marked “male” in the list.')
+        : s.allFemale ? T('Su questo telefono le voci per l’italiano sono tutte femminili. ', 'On this phone every voice for the language is female. ') + more
+          : T('Il telefono non dice quali voci siano maschili o femminili: provale una per una. ', 'The phone does not say which voices are male or female: try them one by one. ') + more;
+    return (cur ? T('In uso: ', 'In use: ') + voiceLabel(cur, it) + '. ' : '') + advice + T(' La voce non si registra nei video.', ' The voice is not recorded in videos.');
+  }
   settingsGroup(h) {
-    const it = getLang() === 'it';
-    if (!this.supported) return h.grp(T('Voce di Rigel', 'Rigel’s voice'), el('p', { class: 'set-note' }, T('Questo browser non ha la sintesi vocale: la voce di Rigel non è disponibile. I testi restano tutti da leggere.', 'This browser has no speech synthesis: Rigel’s voice is not available. All texts can still be read.')));
-    const list = this.voicesFor(), cur = this.voiceFor();
-    const sel = el('select', { class: 'set-sel', 'aria-label': it ? 'Voce' : 'Voice', onchange: (e) => { this.set('name', e.target.value); } });
-    sel.append(el('option', { value: '' }, it ? 'Automatica' : 'Automatic'));
-    for (const v of list) sel.append(el('option', { value: v.name }, `${v.name} (${v.lang})`));
-    sel.value = this.cfg.name && list.some((v) => v.name === this.cfg.name) ? this.cfg.name : '';
+    const it = getLang() === 'it', title = T('Voce', 'Voice');
+    if (!this.supported) return h.grp(title, el('p', { class: 'set-note' }, T('Questo browser non ha la sintesi vocale: la voce non è disponibile. I testi restano tutti da leggere.', 'This browser has no speech synthesis: the voice is not available. All texts can still be read.')));
+    const list = this.voicesFor(), note = el('p', { class: 'set-note' }, this._voiceNote(list));
+    const dup = {}, seen = {}; for (const v of list) dup[v.name] = (dup[v.name] || 0) + 1;       // due voci con lo stesso nome si numerano
+    const sel = el('select', { class: 'set-sel', 'aria-label': it ? 'Voce' : 'Voice', onchange: (e) => { this.set('name', e.target.value); note.textContent = this._voiceNote(list); this.demo(); } });      // scelta una voce, la si ascolta subito
+    sel.append(el('option', { value: '' }, it ? 'Automatica (maschile, se c’è)' : 'Automatic (male, if there is one)'));
+    for (const v of list) { const n = dup[v.name] > 1 ? (seen[v.name] = (seen[v.name] || 0) + 1) : 0; sel.append(el('option', { value: voiceId(v) }, voiceLabel(v, it, n))); }
+    const mine = this.cfg.name && list.find((v) => voiceId(v) === this.cfg.name || v.name === this.cfg.name);
+    sel.value = mine ? voiceId(mine) : '';
     const rng = (k, min, max) => el('input', { type: 'range', min, max, step: 0.02, value: this.cfg[k], 'aria-label': k, oninput: (e) => this.set(k, +e.target.value) });
-    return h.grp(T('Voce di Rigel', 'Rigel’s voice'),
+    return h.grp(title,
       h.toggle(T('Racconta i viaggi a voce', 'Narrate journeys aloud'), !!this.cfg.auto, (v) => { this.setAuto(v); h.rebuild(); }),
       h.rowl(T('Voce', 'Voice'), sel), h.rowl(T('Velocità', 'Speed'), rng('rate', 0.6, 1.2)), h.rowl(T('Tono', 'Pitch'), rng('pitch', 0.5, 1.3)),
       el('div', { class: 'seg' }, el('button', { onclick: () => this.demo() }, T('Prova la voce', 'Try the voice'))),
-      el('p', { class: 'set-note' }, list.length
-        ? T('È la voce che il telefono ha per l’italiano: se la vuoi diversa, scegli qui o cambia le impostazioni «Sintesi vocale» di Android. La voce non si registra nei video.', 'This is the voice your phone has for the language: pick another here or change Android’s “Text-to-speech” settings. The voice is not recorded in videos.')
-        : T('Il telefono non ha ancora una voce per questa lingua: in Android, Impostazioni → Sintesi vocale. La voce non si registra nei video.', 'Your phone has no voice for this language yet: in Android, Settings → Text-to-speech. The voice is not recorded in videos.')));
+      note);
   }
 }

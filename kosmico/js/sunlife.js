@@ -2,7 +2,7 @@
 //  · «Il Sole»: dall'accensione, 4,6 miliardi di anni fa, fino alla nana bianca. Il disegno è in scala vera (con la vista che si adatta), la zona abitabile
 //    si sposta, i pianeti vengono inghiottiti uno dopo l'altro; sotto, un metro logaritmico mette il raggio del Sole accanto alle orbite.
 //  · «Origine»: la nube che crolla, il disco, la stella che si accende, i pianeti, l'urto che fece la Luna (origin.js).
-// Il modello (numeri e testi) è in sundata.js, provato a parte; qui: disegno, cursore, note, voce di Rigel.
+// Il modello (numeri e testi) è in sundata.js, provato a parte; qui: disegno, cursore, note, voce.
 import { el } from './util.js';
 import { ICONS } from './icons.js';
 import { getLang, onLang, tr } from './i18n.js';
@@ -275,7 +275,7 @@ export class SunLife {
     }
   }
 
-  // ------------------------------------------------------------------------------------- la voce di Rigel
+  // ------------------------------------------------------------------------------------- la voce
   _stopVoice() { const rg = this.app.rigel; if (rg && rg.speaking && rg._cur && rg._cur.id === 'sunlife') rg.stop(); }
   _listen() {
     const rg = this.app.rigel; if (!rg || !rg.supported) return;

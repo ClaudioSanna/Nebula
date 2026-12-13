@@ -33,7 +33,6 @@ export const SCENES = [
   { to: 'm31', k: 1, it: 'Andromeda: la luce che vedi qui è partita due milioni e mezzo di anni fa. Ci viene incontro, e probabilmente fra qualche miliardo di anni le due galassie si fonderanno.', en: 'Andromeda: the light you see here left two and a half million years ago. It is coming towards us, and probably in a few billion years the two galaxies will merge.' },
   { to: 'earth', k: 3, it: 'Ora sai dove siamo. Siamo un modo in cui l’universo si guarda attorno.', en: 'Now you know where we are. We are one way the universe looks around.' },
 ];
-const HELLO = S('Sono Rigel. Mettiti comodo: ti porto a vedere, senza fretta.', 'I am Rigel. Make yourself comfortable: I will show you around, without hurry.');
 const BYE = S('Per ora è tutto. Il cielo resta qui: torna quando vuoi.', 'That is all for now. The sky stays here: come back whenever you like.');
 
 export class Calm {
@@ -73,7 +72,7 @@ export class Calm {
     b.pause.setAttribute('aria-label', this.paused ? T('Riprendi', 'Resume') : T('Pausa', 'Pause'));
     b.next.setAttribute('aria-label', T('Avanti', 'Next'));
     b.music.hidden = !snd; b.music.classList.toggle('off', !(snd && snd.on)); b.music.setAttribute('aria-label', T('Musica', 'Music'));
-    b.voice.hidden = !(rg && rg.supported); b.voice.classList.toggle('off', !this.cfg.voice); b.voice.setAttribute('aria-label', T('Voce di Rigel', 'Rigel’s voice'));
+    b.voice.hidden = !(rg && rg.supported); b.voice.classList.toggle('off', !this.cfg.voice); b.voice.setAttribute('aria-label', T('Voce', 'Voice'));
     b.exit.setAttribute('aria-label', T('Esci', 'Exit'));
   }
 
@@ -91,7 +90,7 @@ export class Calm {
     const seg = (items, cur, fn) => { const d = el('div', { class: 'seg' }); for (const [k, l] of items) d.append(el('button', { class: String(k) === String(cur) ? 'on' : '', onclick: () => { fn(k); this._options(b); } }, l)); return d; };
     b.append(el('div', { class: 'calm-hero' }, rigelAvatar(54), el('p', {}, T('Kosmico vola da solo, piano, da un luogo all’altro: appoggia il telefono e guarda. Lo schermo resta acceso, la musica armonica accompagna il volo e Rigel dice poche parole a ogni tappa.', 'Kosmico flies by itself, slowly, from place to place: set the phone down and watch. The screen stays on, harmonic music goes with the flight and Rigel says a few words at every stop.'))));
     if (snd) b.append(toggle(T('Musica armonica', 'Harmonic music'), snd.on, (v) => snd.enable(v)));
-    if (rg && rg.supported) b.append(toggle(T('Voce di Rigel', 'Rigel’s voice'), this.cfg.voice, (v) => { this.cfg.voice = v; this._save(); }));
+    if (rg && rg.supported) b.append(toggle(T('Voce', 'Voice'), this.cfg.voice, (v) => { this.cfg.voice = v; this._save(); }));
     else b.append(el('p', { class: 'kp-note' }, T('Questo browser non ha la sintesi vocale: restano i testi, da leggere.', 'This browser has no speech synthesis: the texts remain, to read.')));
     b.append(el('h3', {}, T('Durata', 'Length')), seg([[10, T('10 min', '10 min')], [30, T('30 min', '30 min')], [0, T('Senza fine', 'No end')]], this.cfg.minutes, (k) => { this.cfg.minutes = +k; this._save(); }));
     b.append(el('button', { class: 'btn primary calm-go', html: ICONS.play + `<span>${T('Comincia', 'Begin')}</span>`, onclick: () => this._begin() }));
@@ -115,7 +114,7 @@ export class Calm {
     awake.hold('calm');
     app.panels.push('calm-run', () => this.exit());
     this._labels(); this.touch();
-    this._pre = this._voiceOn() ? app.rigel.say([tr(HELLO)], { id: 'calm' }) : Promise.resolve(true);      // il saluto si dice in volo, verso la prima tappa
+    this._pre = Promise.resolve(true);                          // niente saluto: la voce comincia dalla prima tappa
     this._next();
   }
   _next() {
