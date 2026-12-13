@@ -6,7 +6,8 @@
 // Le schede si estraggono dall'app con estrai-schede.mjs (→ schede.json); si possono registrare per sezioni (--sezioni title,lead,origin,principle).
 // Le richieste vanno a Google in lotti (batch): niente limite al minuto, metà prezzo, risposta dopo qualche minuto. Anche il controllo (trascrizione) va in lotti.
 // Opzioni: --stile normale|lenta · --lotto N (frammenti per lotto, al massimo 40) · --secondi S (voce per lotto, 420) · --paralleli N (lotti insieme, 6)
-//          --recupera [--ore H] (prima riprende i lotti rimasti sul server senza processo: quelli ancora in corso e quelli finiti nelle ultime H ore, 3)
+//          --recupera [--ore H] [--lotti RE] (prima riprende i lotti rimasti sul server senza processo: quelli ancora in corso e quelli finiti nelle ultime H ore, 3;
+//                      con --lotti solo quelli il cui nome corrisponde all'espressione, es. 'g1-(6[1-9]|7[0-2])/72': utile per non ricontrollare lotti già elaborati)
 //          --max N (si ferma dopo N registrazioni) · --kbps N (MP3: 64 per il pacchetto 1, 48 per le schede) · --senza-ascolto (salta la verifica) · --forza (rifà anche ciò che c'è)
 // La chiave: variabile GEMINI_API_KEY (vedi gemini.mjs); nell'ambiente di sviluppo del progetto la mette il proxy di rete. Serve ffmpeg (con libmp3lame).
 // Prezzo di Gemini Flash TTS: circa 1,35 centesimi per minuto di voce fino al 31/12/2026, poi il doppio: conviene registrare tutto prima.
@@ -120,15 +121,22 @@ const elabora = async (lotto, r, etichetta, t0, rifare) => {
 };
 // --recupera: i lotti che stanno ancora sul server (per 48 ore) e il cui processo non c'è più (interrotto, o rimasto senza credito): se hanno finito, se ne salvano i risultati
 if (arg('recupera', false)) {
-  const ore = +arg('ore', 3), sul = (await elencaLotti()).filter((b) => /RUNNING|PENDING/.test(b.stato) || (/SUCCEEDED/.test(b.stato) && Date.parse(b.creato) > Date.now() - ore * 3600e3)), perChiave = new Map(items.map((x) => [x.key, x])), rifatti = [];
+  const ore = +arg('ore', 3), solo = typeof arg('lotti', false) === 'string' ? new RegExp(arg('lotti')) : null;                              // --lotti RE: solo i lotti il cui nome corrisponde (es. 'g1-(6[5-9]|7[01])/72')
+  const sul = (await elencaLotti()).filter((b) => (/RUNNING|PENDING/.test(b.stato) || (/SUCCEEDED/.test(b.stato) && Date.parse(b.creato) > Date.now() - ore * 3600e3)) && (!solo || solo.test(b.nome)));
+  const perChiave = new Map(items.map((x) => [x.key, x])), rifatti = [];
   console.log(`\n== recupero: ${sul.length} lotti sul server`);
-  const arrivi = await Promise.all(sul.map((b) => attendi(b.name, { ogni: 10000, maxMs: /SUCCEEDED/.test(b.stato) ? 180000 : 25000 }).then((r) => [b, r])));       // quelli ancora in corso si guardano un momento solo
-  for (const [b, r] of arrivi) {
-    if (r.err) { console.log(`   ! ${b.nome}: ${r.err}`); continue; }
-    const lotto = [...r.risultati.keys()].map((k) => perChiave.get(k)).filter((x) => x && (forza || !fatto(x.key)));
-    if (!lotto.length) { console.log(`   ${b.nome}: niente di nuovo`); continue; }
-    await elabora(lotto, r, b.nome, Date.now(), rifatti);
-  }
+  // pochi lotti per volta: scaricarli tutti insieme (ognuno porta decine di MB di audio) li fa scadere, e controllarli uno dopo l'altro costa ore
+  let prossimo = 0;
+  const lavoratore = async () => {
+    while (prossimo < sul.length) {
+      const b = sul[prossimo++], r = await attendi(b.name, { ogni: 10000, maxMs: /SUCCEEDED/.test(b.stato) ? 300000 : 25000 });                  // quelli ancora in corso si guardano un momento solo
+      if (r.err) { console.log(`   ! ${b.nome}: ${r.err}`); continue; }
+      const lotto = [...r.risultati.keys()].map((k) => perChiave.get(k)).filter((x) => x && (forza || !fatto(x.key)));
+      if (!lotto.length) { console.log(`   ${b.nome}: niente di nuovo`); continue; }
+      await elabora(lotto, r, b.nome, Date.now(), rifatti);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, sul.length) }, lavoratore));
   daFare = items.filter((x) => forza || !fatto(x.key)).slice(0, MAX); totale = daFare.length;
 }
 for (let giro = 1; daFare.length && giro <= 4; giro++) {
