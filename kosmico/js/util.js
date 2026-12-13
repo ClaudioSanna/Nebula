@@ -140,3 +140,6 @@ export function el(tag, attrs = {}, ...kids) {
 
 // luminosità superficiale HDR (il Sole = 5,5): cresce con la temperatura ma resta tra 0,8 e 22 per non bruciare lo schermo
 export const starHDR = (T) => 5.5 * Math.min(4, Math.max(0.15, Math.pow(T / 5772, 2)));
+
+// la versione del codice: è la stessa del service worker (sw.js, VERSION); la diagnostica la mostra, così si sa quale versione gira sul telefono
+export const BUILD = 'kosmico-6';

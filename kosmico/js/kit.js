@@ -81,6 +81,14 @@ export class Panels {
     setTimeout(() => { try { fn(); } finally { setTimeout(() => f.classList.remove('on'), 140); } }, ms);
   }
 
+  // un avviso che resta finché non lo si tocca (per esempio «nuova versione pronta»)
+  banner(text, onTap, id = 'banner') {
+    let b = document.getElementById(id);
+    if (!b) { b = el('button', { id, class: 'pill banner' }); document.getElementById('app').append(b); }
+    b.onclick = () => onTap(); b.textContent = tr(text); b.hidden = false;
+    return b;
+  }
+
   toast(text, ms = 2600) {
     const t = this.toastEl; t.textContent = tr(text); t.hidden = false; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
     clearTimeout(this._tt); this._tt = setTimeout(() => { t.classList.remove('show'); setTimeout(() => { t.hidden = true; }, 250); }, ms);

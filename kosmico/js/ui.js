@@ -642,10 +642,11 @@ export class UI {
     const goBtn = el('button', { class: 'btn primary', style: 'margin: 6px 0 22px' }, t('go'));
     goBtn.onclick = () => this.go(this.sel);
     body.querySelector('.card-head').append(goBtn);
-    // la voce legge la scheda (se il telefono ha una voce)
+    // la voce di Rigel legge la scheda (il tasto compare solo se qualcosa è registrato: lo si sa quando arriva l'elenco)
     if (this.app.rigel && this.app.rigel.supported) {
-      const lb = el('button', { class: 'btn rg-listen', style: 'margin: 6px 0 22px 8px', 'data-rg-listen': 'card', onclick: () => this.app.rigel.readCard(body.querySelector('.card'), 'card') });
+      const lb = el('button', { class: 'btn rg-listen', hidden: true, style: 'margin: 6px 0 22px 8px', 'data-rg-listen': 'card', onclick: () => this.app.rigel.readCard(body.querySelector('.card'), 'card') });
       body.querySelector('.card-head').append(lb); this.app.rigel._syncButtons();
+      this.app.rigel.decorateCard(body.querySelector('.card'), lb);                        // e un altoparlante accanto alle sezioni che hanno la voce registrata
     }
     const rel = this._relatives(this.sel);
     if (rel.length) {
@@ -664,7 +665,7 @@ export class UI {
     return out.slice(0, 7);
   }
   closeSheet() { this._stopReading(); this._setSheet('closed'); }
-  _stopReading() { const r = this.app.rigel; if (r && r._cur && r._cur.id === 'card') r.stop(); }
+  _stopReading() { const r = this.app.rigel; if (r && r._cur && /^(card|sec-)/.test(r._cur.id)) r.stop(); }
 
   // ------------------------------------------------------------------------------------- ricerca
   _bindSearch() {
@@ -781,8 +782,8 @@ export class UI {
       'Star names: list approved by the International Astronomical Union (WGSN); the etymologies are hand-written. Sky events (phases, eclipses, seasons, oppositions, elongations) are computed on the device with Astronomy Engine; meteor showers follow the International Meteor Organization calendar.'));
     g.append(P('Laboratorio delle orbite: dati veri di Kepler-16 e TRAPPIST-1 (periodi: Agol e colleghi 2021) e la figura a otto di Moore (1993), dimostrata da Chenciner e Montgomery (2000). Il Sole nel tempo: modelli di evoluzione solare (Sackmann, Boothroyd e Kraemer 1993; Schröder e Smith 2008), numeri arrotondati; zona abitabile secondo Kopparapu e colleghi (2013). Origine: età dei primi solidi (4,567 miliardi di anni) e dell’urto che formò la Luna (circa 4,5), dalla cosmochimica meteoritica e dalle simulazioni dell’impatto gigante.',
       'Orbit lab: real data for Kepler-16 and TRAPPIST-1 (periods: Agol et al. 2021) and Moore’s figure-eight (1993), proved by Chenciner and Montgomery (2000). The Sun in time: solar-evolution models (Sackmann, Boothroyd and Kraemer 1993; Schröder and Smith 2008), rounded numbers; habitable zone after Kopparapu et al. (2013). Origin: age of the first solids (4.567 billion years) and of the Moon-forming impact (about 4.5), from meteorite cosmochemistry and giant-impact simulations.'));
-    g.append(P('Voce: sintetica, generata con l’intelligenza artificiale di Google (Gemini, voce «Iapetus») e registrata in anticipo sui testi dell’app. Dove manca la registrazione parla la voce del telefono.',
-      'Voice: synthetic, generated with Google’s AI (Gemini, voice “Iapetus”) and recorded in advance from the app’s texts. Where there is no recording, the phone voice speaks.'));
+    g.append(P('Voce: sintetica, generata con l’intelligenza artificiale di Google (Gemini, voce «Iapetus») e registrata in anticipo sui testi dell’app. Non c’è nessun’altra voce: dove manca la registrazione, il testo resta da leggere.',
+      'Voice: synthetic, generated with Google’s AI (Gemini, voice “Iapetus”) and recorded in advance from the app’s texts. There is no other voice: where there is no recording, the text stays to read.'));
     return g;
   }
 

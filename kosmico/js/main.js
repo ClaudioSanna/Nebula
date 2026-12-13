@@ -144,7 +144,7 @@ export class Kosmico {
     }
     this._bindLifecycle();
     // uso senza rete: si attiva solo su indirizzi pubblici (https), o con ?sw in locale
-    if ('serviceWorker' in navigator && !q.has('nosw') && (location.protocol === 'https:' || q.has('sw')) && (!/^(localhost|127\.)/.test(location.hostname) || q.has('sw'))) { const was = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then((reg) => { if (!was) this._warmCache(reg); }).catch(() => {}); }
+    if ('serviceWorker' in navigator && !q.has('nosw') && (location.protocol === 'https:' || q.has('sw')) && (!/^(localhost|127\.)/.test(location.hostname) || q.has('sw'))) { const was = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then((reg) => { if (!was) this._warmCache(reg); }).catch(() => {}); if (was) this._watchUpdate(); }
     this.ready = true;
     this.progress(1);
     this.emit('ready');
@@ -171,6 +171,17 @@ export class Kosmico {
 
   // La prima volta il service worker non controlla ancora la pagina, quindi i file già scaricati non passano da lui: gli si passa l'elenco
   // (quello che il browser sa di aver caricato), così già alla prima visita l'app si riapre anche senza rete.
+  // se mentre l'app è aperta si installa una versione nuova (appena pubblicata), lo si dice: un tocco e riparte aggiornata.
+  // La cache nuova si riempie subito con quello che la pagina ha caricato, così la versione nuova funziona anche senza rete.
+  _watchUpdate() {
+    let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', async () => {
+      if (done) return; done = true;
+      try { this._warmCache(await navigator.serviceWorker.ready); } catch (e) { /* niente */ }
+      this.panels.banner({ it: 'Nuova versione pronta · tocca per aggiornare', en: 'New version ready · tap to update' }, () => location.reload(), 'upd');
+    });
+  }
+
   _warmCache(reg) {
     if (!reg || !reg.active) return;
     setTimeout(() => {

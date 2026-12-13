@@ -1,6 +1,6 @@
 // La voce di Kosmico, senza dipendenze (si prova anche da Node: tools/kosmico/prova-voce.mjs).
-// Il browser non inventa voci: usa quelle che il telefono ha. Qui si decide come si legge un testo (numeri, unità, frasi, pause),
-// quale delle voci del telefono è «maschile, calda e naturale» e come si riconoscono quelle che non lo sono.
+// Qui si decide come si legge un testo (numeri, unità, frasi, pause) e come si trovano le sue registrazioni.
+// C'è una voce sola, quella registrata (Rigel): nessuna voce del telefono.
 
 // ------------------------------------------------------------------------------------- testo → parlato
 const SUPD = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
@@ -39,64 +39,30 @@ export function parts(text, max = 200) {
   }
   return out;
 }
+// I pezzi che la voce REGISTRATA legge d'un fiato (le schede): frasi intere, unite fino a `max` caratteri. Una registrazione più lunga ha un ritmo più
+// naturale di tante frasi incollate, e i file sono meno. Si taglia sempre a fine frase; solo una frase lunghissima si spezza alle virgole.
+export function blocchi(text, max = 450) {
+  const out = []; let cur = '';
+  for (const f of parts(text, 1e9).flatMap((x) => (x.length > 700 ? parts(x, 360) : [x]))) {
+    if (cur && cur.length + 1 + f.length > max) { out.push(cur); cur = f; } else cur = cur ? cur + ' ' + f : f;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+// L'atlante dei nomi: ciò che si legge aprendo la scheda di un nome (il nome, che cosa significa, la nota), com'è sullo schermo.
+// `r` = { name, m: {it,en}, note: {it,en} }. Lo usa l'atlante e lo strumento che registra: così le registrazioni trovano lo stesso testo.
+export function nomeDaLeggere(r, lang = 'it') {
+  const it = lang === 'it', meaning = (r.m && (r.m[lang] || r.m.it)) || '';
+  const note = (r.note && (r.note[lang] || r.note.it)) || (it ? 'Nome ufficiale approvato dall’IAU.' : 'Official name approved by the IAU.');
+  return [r.name + '.', meaning ? (it ? 'Significa «' + meaning + '».' : 'Means “' + meaning + '”.') : '', note].filter(Boolean).join(' ');
+}
 // la pausa dopo un pezzo: lunga dove la frase finisce, breve dove era solo una virgola (una voce pacata respira tra una frase e l'altra)
 export const gapAfter = (txt) => (/[.!?…]["»”’)]*\s*$/.test(String(txt || '')) ? 420 : 170);
-
-// ------------------------------------------------------------------------------------- chi parla: uomo, donna, e quanto suona bene
-const norm = (v) => `${(v && v.name) || ''} ${(v && v.voiceURI) || ''}`.toLowerCase();
-export const voiceId = (v) => (v && (v.voiceURI || v.name)) || '';
-const words = (list) => new RegExp('(?:^|[^a-zà-ÿ])(?:' + list.join('|') + ')(?![a-zà-ÿ])');
-// nomi con cui le voci si presentano su telefoni e computer: Apple, Microsoft, Google, Samsung e simili
-const NAMES_M = words(['luca', 'cosimo', 'diego', 'giorgio', 'riccardo', 'marco', 'roberto', 'stefano', 'matteo', 'nicola', 'paolo', 'alessio', 'davide', 'fabio', 'giovanni', 'francesco', 'benigno', 'calimero', 'cataldo', 'gianni', 'lisandro', 'rinaldo',
-  'eddy', 'reed', 'rocko', 'grandpa', 'daniel', 'arthur', 'oliver', 'thomas', 'fred', 'alex', 'aaron', 'rishi', 'george', 'david', 'mark', 'guy', 'ryan', 'eric', 'roger', 'brian', 'christopher', 'andrew', 'james', 'ralph', 'bruce', 'gordon', 'evan', 'nathan', 'tom']);
-const NAMES_F = words(['alice', 'federica', 'paola', 'emma', 'elsa', 'isabella', 'fabiola', 'fiamma', 'imelda', 'irma', 'palmira', 'pierina', 'silvia', 'carla', 'chiara', 'giulia', 'lucia', 'elena', 'sara', 'alessandra', 'francesca', 'valentina', 'bianca',
-  'flo', 'sandy', 'shelley', 'grandma', 'samantha', 'serena', 'kate', 'martha', 'susan', 'hazel', 'zira', 'libby', 'sonia', 'maisie', 'karen', 'moira', 'tessa', 'fiona', 'victoria', 'allison', 'ava', 'joanna', 'jenny', 'aria', 'michelle', 'kathy', 'vicki', 'amy', 'jessica']);
-const F_WORD = /(?:^|[^a-z])(?:female|femminile|femmina|donna|woman)(?![a-z])/, M_WORD = /(?:^|[^a-z])(?:male|maschile|maschio|uomo)(?![a-z])/;
-// 'm' (voce da uomo), 'f' (da donna) o null (il telefono non lo dice)
-export function voiceGender(v) {
-  const s = norm(v);
-  if (F_WORD.test(s)) return 'f';                                   // «…#female_1», «Google UK English Female»
-  if (M_WORD.test(s)) return 'm';                                   // «…#male_1», «Google UK English Male»
-  const smt = /smt([fm])\d/.exec(s); if (smt) return smt[1];       // la voce di serie dei Samsung: «it-IT-SMTf00»
-  if (/google (italiano|us english|español|français|deutsch)/.test(s)) return 'f';   // le voci di Google per computer
-  const f = NAMES_F.test(s), m = NAMES_M.test(s);
-  return f && !m ? 'f' : m && !f ? 'm' : null;
-}
-const GOOD = /neural|natural|wavenet|studio|premium|enhanced|migliorat|alta qualit|high quality|siri/, POOR = /espeak|pico|flite|festival|mbrola|sapi|eloquence|compact|compatt|robot/;
-// punteggio di una voce: prima chi suona da uomo, poi le voci «naturali» e quelle in rete (se c'è rete), in fondo le voci da sintetizzatore d'altri tempi
-export function voiceRank(v, o = {}) {
-  const online = o.online !== false, g = voiceGender(v), s = norm(v);
-  let r = g === 'm' ? 30 : g === 'f' ? 0 : 12;                     // chi non dice se è uomo o donna sta in mezzo
-  if (GOOD.test(s)) r += 4; if (POOR.test(s)) r -= 6;
-  r += v.localService ? 1 : (online ? 2 : -8);                     // in rete di solito suona meglio; senza rete non parla affatto
-  if (/^(it[-_]it|en[-_](gb|us))/i.test(v.lang || '')) r += 1;
-  return r;
-}
-export const sortVoices = (list, o) => list.slice().sort((a, b) => voiceRank(b, o) - voiceRank(a, o) || String(a.name).localeCompare(String(b.name)));
-// la voce da usare: quella scelta (se il telefono ce l'ha ancora), altrimenti la migliore. Senza rete si scartano quelle che hanno bisogno della rete.
-export function pickVoice(list, saved, o = {}) {
-  if (!list || !list.length) return null;
-  if (saved) { const mine = list.find((v) => voiceId(v) === saved) || list.find((v) => v.name === saved); if (mine) return mine; }
-  const usable = o.online === false ? list.filter((v) => v.localService) : list;
-  return sortVoices(usable.length ? usable : list, o)[0];
-}
-// «Luca · maschile, sul telefono»; se due voci hanno lo stesso nome si numerano
-export function voiceLabel(v, it = true, n = 0) {
-  const g = voiceGender(v);
-  const tags = [g === 'm' ? (it ? 'maschile' : 'male') : g === 'f' ? (it ? 'femminile' : 'female') : '', v.localService ? (it ? 'sul telefono' : 'on the phone') : (it ? 'in rete' : 'online')].filter(Boolean);
-  return `${v.name}${n ? ' ' + n : ''} · ${tags.join(', ')}`;
-}
-// per il rapporto di diagnostica: tutto ciò che il telefono dice della voce
-export function describeVoice(v) { return `${v.name}${v.voiceURI && v.voiceURI !== v.name ? ' [' + v.voiceURI + ']' : ''} · ${v.lang} · ${v.localService ? 'sul telefono' : 'in rete'} · ${voiceGender(v) || '?'}`; }
-export function summarizeVoices(list) {
-  const n = list.length, g = list.map(voiceGender), male = g.filter((x) => x === 'm').length, female = g.filter((x) => x === 'f').length;
-  return { n, male, female, unknown: n - male - female, hasMale: male > 0, allFemale: n > 0 && female === n };
-}
 
 // ------------------------------------------------------------------------------------- la voce registrata
 // Ogni frammento che l'app dice ad alta voce può avere una registrazione, fatta in anticipo (tools/kosmico/voce/). Il file si chiama come
 // l'impronta del testo parlato (speakable): lo stesso calcolo serve al browser e allo strumento che registra, quindi i due si incontrano
-// senza elenchi da tenere allineati. Se il testo cambia cambia l'impronta, e il frammento torna alla voce del telefono finché non lo si registra di nuovo.
+// senza elenchi da tenere allineati. Se il testo cambia cambia l'impronta, e il frammento resta senza voce finché non lo si registra di nuovo.
 export function chiave(text) {                                       // cyrb53 in base 36 (al massimo 11 caratteri)
   const s = String(text || ''); let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
@@ -121,14 +87,12 @@ export function clipKeys(list, lang, index) {
 export const clipPath = (key, lang = 'it') => `voce/${lang}/${key}.mp3`;                // relativo alla cartella di kosmico/
 
 // ------------------------------------------------------------------------------------- le scelte salvate
-// Calda e pacata: un filo più lenta del normale e quasi al tono naturale della voce (abbassarlo molto la rende metallica).
-export const VOICE_DEFAULTS = { auto: false, name: '', rate: 0.88, pitch: 0.95, v: 2, rec: true };       // rec: dove c'è, la voce registrata; altrimenti quella del telefono
+// Calda e pacata: un filo più lenta del normale (0,88 = la velocità a cui sono registrate, 1 sarebbe più svelta).
+export const VOICE_DEFAULTS = { auto: false, rate: 0.88, v: 3, introVoice: true };       // auto: i viaggi guidati a voce. introVoice: l'apertura è raccontata a voce
 export function migrateVoiceCfg(saved) {
   const c = Object.assign({}, VOICE_DEFAULTS, saved || {});
-  if (!saved || !saved.v) {                                        // scelte di prima: voce più grave e più rapida; se non le hai toccate passano ai valori nuovi
-    if (!saved || saved.pitch === undefined || saved.pitch === 0.8) c.pitch = VOICE_DEFAULTS.pitch;
-    if (!saved || saved.rate === undefined || saved.rate === 0.9) c.rate = VOICE_DEFAULTS.rate;
-    c.v = VOICE_DEFAULTS.v;
-  }
+  for (const k of ['name', 'pitch', 'rec']) delete c[k];           // scelte di quando c'era anche la voce del telefono: non servono più
+  if (!saved || !saved.v) { if (!saved || saved.rate === undefined || saved.rate === 0.9) c.rate = VOICE_DEFAULTS.rate; }       // scelte di prima: voce più rapida; se non l'hai toccata passa al valore nuovo
+  c.v = VOICE_DEFAULTS.v;
   return c;
 }

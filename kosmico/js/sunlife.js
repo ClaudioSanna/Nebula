@@ -283,8 +283,8 @@ export class SunLife {
     this.playing = false; this._controls();
     const all = [this.nameEl, this.timeEl, this.blurbEl]; if (this.tab === 'sun' && this.earthEl) all.push(this.earthEl);
     const make = (nodes) => { const list = [], owner = []; nodes.forEach((n, ni) => { for (const x of parts(n.textContent)) { list.push(x); owner.push(ni); } }); return { nodes, list, owner }; };
-    // con la voce registrata si leggono il nome e il testo della fase (le sole parole fisse); «quanto tempo fa» e «la Terra, qui» cambiano a ogni istante: li legge solo la voce del telefono
-    let r = make(all); const fixed = make([this.nameEl, this.blurbEl]); if (rg.hasRecording && rg.hasRecording(fixed.list)) r = fixed;
+    // si leggono il nome e il testo della fase (le sole parole fisse, registrate); «quanto tempo fa» e «la Terra, qui» cambiano a ogni istante e non hanno voce
+    const r = make([this.nameEl, this.blurbEl]);
     const mark = (idx) => { all.forEach((n) => n.classList.remove('rg-read')); if (idx >= 0 && r.nodes[r.owner[idx]]) r.nodes[r.owner[idx]].classList.add('rg-read'); };
     rg.say(r.list, { id: 'sunlife', hl: mark }).then((ok) => { if (!ok) mark(-1); });
   }

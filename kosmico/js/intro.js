@@ -5,14 +5,20 @@
 // La scala è una sola variabile, e = log10 dell'altezza dello schermo in metri. Fino a e ≈ 7 la vista è una mappa 2D
 // (proiezione azimutale equidistante centrata sul sito, con anelli a distanza nota); poi si dissolve nel globo 3D e
 // la camera del motore prende il comando, con il fuoco che passa dal sito alla Terra, al Sole, al centro della galassia.
+// Il volo è raccontato dalla voce di Rigel (registrata, in italiano): ogni didascalia ha la sua voce, e il volo dura quanto la voce che racconta il tratto
+// (introtesti.js: i tratti e i testi). Il browser lascia parlare solo dopo un tocco: se non c'è ancora stato, l'apertura aspetta un «Tocca per cominciare».
+// Senza registrazione (inglese, voce spenta, file che non arriva) il volo è quello di sempre, muto.
 import { clamp, lerp, smoothstep, vscale, vsub, vadd, vnorm, vdot, vcross, DEG } from './util.js';
 import { tr, getLang, t, onLang } from './i18n.js';
+import { parts } from './voci.js';
+import { ICONS } from './icons.js';
 import { Place } from './place.js';
+import { CAP, SEGS, segAt, narrazione, E0, E_END } from './introtesti.js';
 
 export const SITE = { lat: 40.7911, lon: 8.4489 };          // Monte d'Accoddi, 40°47′28″ N 8°26′56″ E
 const RE = 6371008.8;                                          // raggio medio della Terra (m)
 const LN10 = Math.LN10;
-const E_MIN = 1.5, E0 = 2.1, E_END = 21.35;                    // log10 dell'altezza dello schermo (m): si parte con l'altare intero nello schermo
+const E_MIN = 1.5;                                             // log10 dell'altezza dello schermo (m): si parte (E0) con l'altare intero nello schermo
 const E_OUT0 = 6.5, E_OUT1 = 7.1;                              // dissolvenza dalla mappa al globo
 const FINAL = { yaw: 0.9, pitch: 0.62 };                        // inquadratura finale (nel riferimento galattico)
 export const STORE_SEEN = 'kosmico.introSeen';
@@ -28,30 +34,7 @@ const UNIT = {
   it: ['1 metro', '10 metri', '100 metri', '1 chilometro', '10 chilometri', '100 chilometri', '1.000 chilometri', '10.000 chilometri', '100.000 chilometri', '1 milione di km', '10 milioni di km', '100 milioni di km', '1 miliardo di km', '10 miliardi di km', '100 miliardi di km', '1.000 miliardi di km', 'circa 1 anno luce', 'circa 10 anni luce', 'circa 100 anni luce', 'circa 1.000 anni luce', 'circa 10.000 anni luce', 'circa 100.000 anni luce'],
   en: ['1 metre', '10 metres', '100 metres', '1 kilometre', '10 kilometres', '100 kilometres', '1,000 kilometres', '10,000 kilometres', '100,000 kilometres', '1 million km', '10 million km', '100 million km', '1 billion km', '10 billion km', '100 billion km', '1 trillion km', 'about 1 light-year', 'about 10 light-years', 'about 100 light-years', 'about 1,000 light-years', 'about 10,000 light-years', 'about 100,000 light-years'],
 };
-// ciò che si vede (o ciò che c'è) a quella scala
-const CAP = {
-  start: { it: ['Monte d’Accoddi', 'Sassari, Sardegna. Un altare preistorico di 37 × 30 metri con una rampa di 42, costruito tra seimila e quattromila anni fa.'], en: ['Monte d’Accoddi', 'Sassari, Sardinia. A prehistoric altar of 37 × 30 metres with a 42-metre ramp, built between six and four thousand years ago.'] },
-  3: { it: 'La campagna della Nurra, nel nord-ovest della Sardegna.', en: 'The countryside of the Nurra, in north-west Sardinia.' },
-  4: { it: 'Porto Torres e il Golfo dell’Asinara. Sassari è a undici chilometri.', en: 'Porto Torres and the Gulf of Asinara. Sassari is eleven kilometres away.' },
-  5: { it: 'La Sardegna settentrionale e, oltre il mare, la Corsica.', en: 'Northern Sardinia and, across the sea, Corsica.' },
-  6: { it: 'Il Mediterraneo occidentale, dalla Provenza alla Tunisia.', en: 'The western Mediterranean, from Provence to Tunisia.' },
-  7: { it: 'La Terra intera: 12.742 chilometri di diametro.', en: 'The whole Earth: 12,742 kilometres across.' },
-  8: { it: 'A 36.000 chilometri d’altezza orbitano i satelliti geostazionari.', en: 'Geostationary satellites orbit 36,000 kilometres up.' },
-  9: { it: 'La Luna gira attorno alla Terra a 384.000 chilometri.', en: 'The Moon circles the Earth at 384,000 kilometres.' },
-  10: { it: 'Terra e Luna sono ormai un puntino; il Sole è ancora a 150 milioni di chilometri.', en: 'Earth and Moon are now a speck; the Sun is still 150 million kilometres away.' },
-  11: { it: 'L’orbita della Terra: 150 milioni di chilometri dal Sole, una unità astronomica.', en: 'The Earth’s orbit: 150 million kilometres from the Sun, one astronomical unit.' },
-  12: { it: 'Il Sistema Solare interno: Mercurio, Venere, Terra, Marte e la fascia degli asteroidi.', en: 'The inner Solar System: Mercury, Venus, Earth, Mars and the asteroid belt.' },
-  13: { it: 'I pianeti giganti: Giove, Saturno, Urano e Nettuno, a 4,5 miliardi di chilometri.', en: 'The giant planets: Jupiter, Saturn, Uranus and Neptune, 4.5 billion kilometres out.' },
-  14: { it: 'Oltre Nettuno: la fascia di Kuiper e le due Voyager, uscite dall’eliosfera.', en: 'Beyond Neptune: the Kuiper belt and the two Voyagers, out of the heliosphere.' },
-  15: { it: 'Qui, a migliaia di unità astronomiche dal Sole, comincia la nube di Oort, il serbatoio delle comete.', en: 'Here, thousands of astronomical units from the Sun, the Oort cloud begins: the reservoir of comets.' },
-  16: { it: 'Un anno luce: la strada che la luce percorre in un anno, 9.461 miliardi di chilometri.', en: 'One light-year: the distance light travels in a year, 9,461 billion kilometres.' },
-  17: { it: 'Le stelle più vicine: Proxima Centauri è a 4,2 anni luce.', en: 'The nearest stars: Proxima Centauri is 4.2 light-years away.' },
-  18: { it: 'Sirio, Vega, Arturo: molte delle stelle che vediamo a occhio nudo vivono qui, entro cento anni luce.', en: 'Sirius, Vega, Arcturus: many of the stars we see with the naked eye live here, within a hundred light-years.' },
-  19: { it: 'Mille anni luce: la Bolla Locale, e le Pleiadi a 444 anni luce.', en: 'A thousand light-years: the Local Bubble, and the Pleiades at 444 light-years.' },
-  20: { it: 'Un tratto del Braccio di Orione. Il centro della galassia è a circa 26.000 anni luce.', en: 'A stretch of the Orion Arm. The galactic centre is about 26,000 light-years away.' },
-  21: { it: 'La Via Lattea: un disco di centinaia di miliardi di stelle, largo circa centomila anni luce.', en: 'The Milky Way: a disc of hundreds of billions of stars, about a hundred thousand light-years across.' },
-  end: { it: ['Questa è la nostra galassia', 'Il Sole è un punto di questo disco, a metà strada tra il centro e il bordo.'], en: ['This is our galaxy', 'The Sun is a point in this disc, about halfway between the centre and the edge.'] },
-};
+// ciò che si vede (o ciò che c'è) a quella scala, e ciò che la voce racconta: i testi stanno in introtesti.js (li usa anche lo strumento che registra la voce)
 
 // ------------------------------------------------------------------------------------------ luoghi sulla mappa
 // h0–h1: altezze dello schermo (m) entro cui il nome compare. imp: 1 grande città … 3 piccolo centro; kind: city | region | sea
@@ -124,9 +107,10 @@ export class Intro {
     this._loaded = false;
     this._endT = 0; this._endBy = '';
     this._timeSave = null;
+    this._nar = null; this._narTok = 0;          // la voce: null = volo muto; altrimenti { i: tratto in corso, busy: sta parlando, free: da quando si può passare oltre, D: secondi del tratto, tok }
     this._buildDom();
     this._bindNav();
-    onLang(() => { if (this.active) { this._texts(); this._caption(true); } });
+    onLang(() => { if (this.active) { this._texts(); this._caption(true); if (this._nar && getLang() !== 'it') this._noNar(); } });
   }
 
   // i gesti: sulla mappa un tocco ferma il volo (poi pizzico e rotellina girano la scala); dal globo in poi si riprende il comando
@@ -180,19 +164,26 @@ export class Intro {
       <div id="is-top"><div id="is-exp" aria-hidden="true"></div><div id="is-unit"></div></div>
       <div id="is-cap" aria-live="polite"><div id="is-title"></div><p id="is-text"></p></div>
       <div id="is-hint"></div>
-      <div id="is-btns"><button id="is-resume" class="btn primary" hidden></button><button id="is-skip" class="btn"></button></div>
-      <div id="is-bar"><i></i></div>`;
+      <div id="is-btns"><button id="is-voice" class="btn" hidden></button><button id="is-resume" class="btn primary" hidden></button><button id="is-skip" class="btn"></button></div>
+      <div id="is-bar"><i></i></div>
+      <div id="is-gate" hidden><div class="gate-in"><h2 class="gate-t"></h2><p class="gate-s"></p><button id="is-go" class="btn primary"></button><button id="is-nogo" class="btn quiet"></button></div></div>`;
     app.appendChild(ui);
     this.ui = ui;
     this.$ = (s) => ui.querySelector(s);
     this.$('#is-skip').onclick = () => this.finish('skip');
     this.$('#is-resume').onclick = () => this.resume();
+    this.$('#is-voice').onclick = () => this._toggleVoice();
+    this.$('#is-go').onclick = () => this._goVoice(true);
+    this.$('#is-nogo').onclick = () => this._goVoice(false);
   }
 
   _texts() {
     this.$('#is-skip').textContent = t('skipIntro') + ' ›';
     this.$('#is-resume').textContent = t('introResume') + ' ▶';
-    this.$('#is-hint').textContent = this.mode === 'hold' ? '' : t('introHint');
+    this.$('#is-hint').textContent = this.mode === 'hold' || this.mode === 'wait' ? '' : t('introHint');
+    this.$('#is-gate .gate-t').textContent = 'Monte d’Accoddi'; this.$('#is-gate .gate-s').textContent = t('introGoSub');
+    this.$('#is-go').textContent = t('introGo') + ' ▶'; this.$('#is-nogo').textContent = t('introNoVoice');
+    this._voiceBtn();
   }
 
   _resize() {
@@ -219,7 +210,7 @@ export class Intro {
     if (!this._loaded) await this.load();
     this._resize();
     this.colors = this._colors();
-    this.active = true; this.mode = 'play'; this.e = E0; this._k = null;
+    this.active = true; this.mode = this._wantVoice() ? 'wait' : 'play'; this.e = E0; this._k = null;       // 'wait': il volo parte quando si sa se la voce può parlare
     document.body.classList.add('intro');
     this.ui.hidden = false;
     app.mix = app.mixTarget = 1;                 // l'apertura usa le dimensioni e le distanze vere
@@ -234,7 +225,82 @@ export class Intro {
     this._caption(true);
     this.update(0);
     this._hintT = 6;
+    if (this.mode === 'wait') this._narSetup();
   }
+
+  // ----------------------------------------------------------------------------------------- la voce
+  // si vuole la voce? Italiano, voce di Rigel accesa e l'apertura raccontata (Impostazioni)
+  _wantVoice() { const rg = this.app.rigel; return !!(rg && rg.audio && rg.cfg.introVoice !== false && getLang() === 'it'); }
+  // c'è la registrazione di questo tratto?
+  _hasVoice(id) { const rg = this.app.rigel; return !!(rg && rg.planMs(parts(narrazione(id, 'it')), 'it')); }
+  // si controlla che le registrazioni ci siano, si scaricano, e si vede se il browser lascia parlare: se sì parte il volo con la voce, se no si chiede un tocco
+  async _narSetup() {
+    const rg = this.app.rigel, tok = ++this._narTok;
+    let ok = false;
+    try { await rg.whenReady(2500); ok = this._hasVoice('start'); } catch (err) { /* niente */ }
+    if (tok !== this._narTok || !this.active) return;
+    if (!ok) { this._nar = null; this.mode = 'play'; this._texts(); return; }                  // senza la registrazione si vola in silenzio, come prima
+    this._nar = { i: -1, busy: false, free: 0, D: 0, tok: 0 };
+    for (const sg of SEGS) rg.prefetch(parts(narrazione(sg.id, 'it')), 'it');                  // tutte le registrazioni dell'apertura (circa un megabyte), prima che servano
+    let go = false; try { go = await rg.probe(); } catch (err) { /* niente */ }
+    if (tok !== this._narTok || !this.active) return;
+    if (go) { this.mode = 'play'; this._texts(); } else this._gate(true);                      // il browser vuole un tocco prima di far parlare
+  }
+  _gate(show) { this.$('#is-gate').hidden = !show; if (show) { this.mode = 'wait'; this._texts(); } }
+  // il tocco su «Tocca per cominciare» (con la voce) o su «Senza voce»
+  async _goVoice(yes) {
+    if (this.mode !== 'wait') return;
+    const rg = this.app.rigel;
+    if (!yes) { this._noNar(); return; }
+    this.$('#is-gate').hidden = true;
+    try { await rg.unlockNow(); } catch (err) { /* niente */ }
+    if (!this.active) return;
+    this.mode = 'play'; this._texts();
+  }
+  // il pulsante dell'altoparlante: voce accesa o spenta (si ricorda)
+  _toggleVoice() {
+    const rg = this.app.rigel; if (!rg) return;
+    if (this._nar) { rg.set('introVoice', false); this._noNar(); return; }
+    rg.set('introVoice', true);
+    if (this.mode === 'hold') { this._nar = { i: -1, busy: false, free: 0, D: 0, tok: 0 }; this._voiceBtn(); return; }
+    this._nar = null; this.mode = 'wait'; this._narSetup(); this._voiceBtn();
+  }
+  _voiceBtn() {
+    const b = this.$('#is-voice'), rg = this.app.rigel, can = !!(rg && rg.audio && getLang() === 'it' && this._hasVoice('start'));
+    b.hidden = !can; if (!can) return;
+    const on = !!this._nar || (this.mode === 'wait' && rg.cfg.introVoice !== false);
+    b.classList.toggle('off', !on); b.innerHTML = ICONS.volume; b.setAttribute('aria-label', t(on ? 'introVoiceOn' : 'introVoiceOff')); b.title = t(on ? 'introVoiceOn' : 'introVoiceOff');
+  }
+  // niente voce (per questo volo): si tace e il volo riprende al passo di sempre
+  _noNar() {
+    const rg = this.app.rigel; this._narTok++;
+    if (rg && rg._cur && rg._cur.id === 'intro') rg.stop();
+    this._nar = null; this.$('#is-gate').hidden = true;
+    if (this.active && this.mode === 'wait') this.mode = 'play';
+    this._texts();
+  }
+  // al passo del volo si toglie ciò che la voce non può seguire: ogni tratto dura quanto la sua voce, e dal tratto dopo non si passa finché quella di prima non ha finito
+  _pace(step, dt) {
+    const nv = this._nar, now = performance.now();
+    let i = segAt(this.e);
+    if (nv.i !== i) {                                                         // si è entrati in un tratto nuovo
+      if (nv.i >= 0 && (nv.busy || now < nv.free)) return Math.max(0, Math.min(step, SEGS[nv.i].to - 1e-4 - this.e));      // la voce di prima non ha finito: il volo aspetta qui
+      this._startVoice(i); i = segAt(this.e);
+    }
+    const sg = SEGS[nv.i];
+    if (nv.D > 0) step = Math.min(step, (sg.to - sg.from) / (nv.D + 0.5) * dt);       // il tratto dura quanto la voce (più mezzo secondo di respiro)
+    if (nv.busy) step = Math.min(step, Math.max(0, sg.to - 1e-4 - this.e));          // finché parla, da questo tratto non si esce
+    return step;
+  }
+  _startVoice(i) {
+    const rg = this.app.rigel, nv = this._nar, list = parts(narrazione(SEGS[i].id, 'it')), ms = rg.planMs(list, 'it'), tok = ++nv.tok;
+    nv.i = i; nv.D = ms / 1000; nv.busy = false;
+    if (!ms) return;                                                          // questo tratto non ha la registrazione: si va avanti in silenzio, al passo di sempre
+    nv.busy = true;
+    rg.say(list, { id: 'intro' }).then(() => { if (nv.tok === tok) { nv.busy = false; nv.free = performance.now() + 350; } });
+  }
+  // fermi o finiti: la voce tace
+  _stopVoice() { const rg = this.app.rigel; if (rg && rg._cur && rg._cur.id === 'intro') rg.stop(); if (this._nar) this._nar.busy = false; }
 
   // se al sito è notte, si sposta l'orologio alla prossima mattina: sul globo si vedrà il lato illuminato
   _pickDaylight() {
@@ -278,10 +344,10 @@ export class Intro {
     this.theta = Math.atan2(vdot(up, Ee), vdot(up, Nn));
   }
 
-  resume() { if (!this.active) return; this.mode = 'play'; this.$('#is-resume').hidden = true; this._texts(); }
+  resume() { if (!this.active) return; this.mode = 'play'; this.$('#is-resume').hidden = true; if (this._nar) { this._nar.i = -1; this._nar.free = 0; } this._texts(); }       // la voce riprende il tratto da capo
   hold() {
     if (!this.active || this.mode !== 'play') return;
-    this.mode = 'hold';
+    this.mode = 'hold'; this._stopVoice();
     this.$('#is-resume').hidden = false; this._texts();
   }
 
@@ -290,6 +356,7 @@ export class Intro {
     if (!this.active) return;
     const app = this.app, nav = app.nav;
     this.active = false; this.mode = 'idle';
+    this._narTok++; this._stopVoice(); this._nar = null; this.$('#is-gate').hidden = true;
     this._endT = performance.now(); this._endBy = how;
     document.body.classList.remove('intro', 'map-on');
     this.ui.hidden = true; this.map.style.opacity = 0; this.mapAlpha = 0;
@@ -347,7 +414,7 @@ export class Intro {
     if (this._loaded === false) return;
     this._resize();
     // avanzamento della scala
-    if (this.mode === 'play') this.e += rate(this.e) * dt;
+    if (this.mode === 'play') this.e += this._nar ? this._pace(rate(this.e) * dt, dt) : rate(this.e) * dt;
     else if (this.mode === 'hold' && this._lastLogT !== null) {
       const dl = nav.logDistT - this._lastLogT;
       if (Math.abs(dl) > 1e-7) this.e = clamp(this.e + dl / LN10, E_MIN, E_OUT1 + 0.3);
