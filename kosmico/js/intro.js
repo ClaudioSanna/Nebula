@@ -230,7 +230,7 @@ export class Intro {
 
   // ----------------------------------------------------------------------------------------- la voce
   // si vuole la voce? Italiano, voce di Rigel accesa e l'apertura raccontata (Impostazioni)
-  _wantVoice() { const rg = this.app.rigel; return !!(rg && rg.audio && rg.cfg.introVoice !== false && rg.cfg.rec !== false && getLang() === 'it'); }
+  _wantVoice() { const rg = this.app.rigel; return !!(rg && rg.audio && rg.cfg.introVoice !== false && getLang() === 'it'); }
   // c'è la registrazione di questo tratto?
   _hasVoice(id) { const rg = this.app.rigel; return !!(rg && rg.planMs(parts(narrazione(id, 'it')), 'it')); }
   // si controlla che le registrazioni ci siano, si scaricano, e si vede se il browser lascia parlare: se sì parte il volo con la voce, se no si chiede un tocco
@@ -266,7 +266,7 @@ export class Intro {
     this._nar = null; this.mode = 'wait'; this._narSetup(); this._voiceBtn();
   }
   _voiceBtn() {
-    const b = this.$('#is-voice'), rg = this.app.rigel, can = !!(rg && rg.audio && rg.cfg.rec !== false && getLang() === 'it' && this._hasVoice('start'));
+    const b = this.$('#is-voice'), rg = this.app.rigel, can = !!(rg && rg.audio && getLang() === 'it' && this._hasVoice('start'));
     b.hidden = !can; if (!can) return;
     const on = !!this._nar || (this.mode === 'wait' && rg.cfg.introVoice !== false);
     b.classList.toggle('off', !on); b.innerHTML = ICONS.volume; b.setAttribute('aria-label', t(on ? 'introVoiceOn' : 'introVoiceOff')); b.title = t(on ? 'introVoiceOn' : 'introVoiceOff');
@@ -297,7 +297,7 @@ export class Intro {
     nv.i = i; nv.D = ms / 1000; nv.busy = false;
     if (!ms) return;                                                          // questo tratto non ha la registrazione: si va avanti in silenzio, al passo di sempre
     nv.busy = true;
-    rg.say(list, { id: 'intro', recOnly: true }).then(() => { if (nv.tok === tok) { nv.busy = false; nv.free = performance.now() + 350; } });
+    rg.say(list, { id: 'intro' }).then(() => { if (nv.tok === tok) { nv.busy = false; nv.free = performance.now() + 350; } });
   }
   // fermi o finiti: la voce tace
   _stopVoice() { const rg = this.app.rigel; if (rg && rg._cur && rg._cur.id === 'intro') rg.stop(); if (this._nar) this._nar.busy = false; }

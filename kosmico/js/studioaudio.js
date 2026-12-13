@@ -3,7 +3,7 @@
 //   e si affianca alle immagini nel registratore.
 // · Render perfetto: durante i fotogrammi la musica viene solo annotata (vedi Sound.beginCapture); alla fine si rifà in un contesto
 //   offline, si taglia alla durata esatta del video, si aggiungono le dissolvenze e si codifica (AAC se c'è, altrimenti Opus) dentro l'MP4.
-// La voce NON si registra: il browser non permette di catturare la sintesi vocale.
+// La voce di Rigel NON entra nel video: sono file registrati e si potrebbero mescolare, ma non è fatto.
 
 export const AUDIO_SR = 48000;
 export const AUDIO_CH = 2;

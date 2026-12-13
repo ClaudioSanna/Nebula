@@ -178,12 +178,13 @@ export class Names {
     for (const r of show) box.append(this.card(r));
     if (all.length > show.length) box.append(el('div', { class: 'kp-row nm-more' }, pill(S(`Mostra altri ${Math.min(CHUNK, all.length - show.length)}`, `Show ${Math.min(CHUNK, all.length - show.length)} more`), 'plus', () => this.fillList(this._shown + CHUNK))));
   }
-  // «Ascolta»: la voce di Rigel legge il nome, che cosa significa e la nota (registrati, in italiano); dove manca la registrazione, il telefono
+  // «Ascolta»: la voce di Rigel legge il nome, che cosa significa e la nota (registrati, in italiano). Il tasto compare solo dove c'è la registrazione (lo si sa quando arriva l'elenco)
   _listen(r) {
-    const rg = this.app.rigel; if (!rg || !rg.supported) return '';
+    const rg = this.app.rigel; if (!rg || !rg.audio) return '';
     const id = 'nome-' + r.i, list = blocchi(nomeDaLeggere(r, getLang()));
-    const b = el('button', { class: 'btn rg-listen', style: 'margin: 2px 0 12px', 'data-rg-listen': id, onclick: () => { if (rg._speaking && rg._cur && rg._cur.id === id) rg.stop(); else rg.say(list, { id }); } });
+    const b = el('button', { class: 'btn rg-listen', hidden: true, style: 'margin: 2px 0 12px', 'data-rg-listen': id, onclick: () => { if (rg._speaking && rg._cur && rg._cur.id === id) rg.stop(); else rg.say(list, { id }); } });
     b.innerHTML = ICONS.volume + `<span>${T('Ascolta', 'Listen')}</span>`;
+    rg.cardsReady().then(() => { if (rg.hasRecording(list)) b.hidden = false; });
     return b;
   }
   card(r) {
