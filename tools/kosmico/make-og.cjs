@@ -24,8 +24,8 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const ROOT = path.resolve(__dirname, '..', '..', 'kosmico');
 const OUT = args.out ? path.resolve(args.out) : path.join(ROOT, 'assets');
-// «Kosmico» viene dal greco kósmos, che voleva dire «ordine» e anche «bellezza» (da qui anche «cosmetico»): il claim racconta il nome
-const CLAIM = args.claim || 'Ordine e bellezza';
+// il claim scelto da Claudio; l'altra idea sul tavolo era «Esplora l’immenso»
+const CLAIM = args.claim || 'Accendi le stelle';
 const QUALITA = +(args.qualita || 86);
 const SCENA = (args.scena || 'sun,7e9,0.5,0.5').split(',').map((x, i) => (i === 0 ? x : Number(x)));
 const FILE = { minimale: 'og.jpg', cielo: 'og-cielo.jpg' };
