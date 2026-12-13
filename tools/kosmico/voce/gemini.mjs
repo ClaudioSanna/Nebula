@@ -18,7 +18,8 @@ export const NOTE = {
   normale: 'Style: calm, warm and unhurried, like a gentle storyteller of the night sky. Sincere and natural, never theatrical, no irony.\nPacing: slow and even, with natural pauses between sentences.\nAccent: standard Italian.',
   lenta: 'Style: calm, warm and deeply unhurried, like a gentle storyteller of the night sky. Sincere and natural, never theatrical, no irony.\nPacing: very slow, spacious and deliberate, with generous pauses between sentences.\nAccent: standard Italian.',
 };
-export const prompt = (testo, note = NOTE.normale) => `# AUDIO PROFILE: Narratore del cielo\n## "Una voce sola, nella notte"\n\n### DIRECTOR'S NOTES\n${note}\n\n#### TRANSCRIPT\n${testo}`;
+// L'okina hawaiana (ʻ) manda in confusione la voce: davanti a un nome corto («Hiʻiaka») inventa un discorso intero. Alla voce si manda l'apostrofo; la chiave del frammento resta quella del testo originale.
+export const prompt = (testo, note = NOTE.normale) => `# AUDIO PROFILE: Narratore del cielo\n## "Una voce sola, nella notte"\n\n### DIRECTOR'S NOTES\n${note}\n\n#### TRANSCRIPT\n${String(testo).replace(/\u02bb/g, "'")}`;
 export async function parla(testo, { voce = VOCE, modello = MODELLO, note } = {}) {
   const r = await post(`/models/${modello}:generateContent`, { contents: [{ parts: [{ text: prompt(testo, note) }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voce } } } } });
   if (r.json && r.json.error) return { err: `${r.code} ${r.json.error.status}: ${String(r.json.error.message).slice(0, 200)}`, limite: r.code === 429 || r.json.error.status === 'RESOURCE_EXHAUSTED' };
