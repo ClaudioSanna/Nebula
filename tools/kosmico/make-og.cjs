@@ -24,8 +24,9 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const ROOT = path.resolve(__dirname, '..', '..', 'kosmico');
 const OUT = args.out ? path.resolve(args.out) : path.join(ROOT, 'assets');
-// il claim scelto da Claudio: richiama «M’illumino / d’immenso» di Ungaretti (idee scartate: «Accendi le stelle», «Esplora l’immenso»)
-const CLAIM = args.claim || 'Illuminati d’immenso';
+// il claim scelto da Claudio: richiama «M’illumino / d’immenso» di Ungaretti. L’accento sulla «ù» ne fa l’imperativo («illùminati», come «m’illùmino»)
+// e lo distingue dagli Illuminati della società segreta (idee scartate: «Accendi le stelle», «Esplora l’immenso»)
+const CLAIM = args.claim || 'Illùminati d’immenso';
 const QUALITA = +(args.qualita || 86);
 const SCENA = (args.scena || 'sun,7e9,0.5,0.5').split(',').map((x, i) => (i === 0 ? x : Number(x)));
 const FILE = { minimale: 'og.jpg', cielo: 'og-cielo.jpg' };
