@@ -1,7 +1,9 @@
-// La voce di Kosmico: legge, a mezza voce, dove siamo, le schede e i viaggi guidati. È solo una voce: non si presenta e non parla di sé.
-// Dove c'è la registrazione parla quella: la voce «Iapetus» di Google (Gemini), registrata in anticipo con tools/kosmico/voce/ e messa in kosmico/voce/.
-// Una lettura è tutta registrata o tutta del telefono, mai a metà. Negli altri casi (testi che cambiano con il luogo e l'ora, schede generate al volo,
-// inglese, registrazione che non parte) usa la sintesi vocale del telefono (speechSynthesis): le voci sono quelle che il telefono ha per la lingua
+// La voce di Kosmico (Rigel): legge, a mezza voce, l'apertura, le schede, i viaggi guidati, la contemplazione, il Sole e l'origine del Sistema Solare, e dice dove siamo.
+// È solo una voce: non si presenta e non parla di sé.
+// Dove c'è la registrazione parla quella: la voce «Iapetus» di Google (Gemini), registrata in anticipo con tools/kosmico/voce/ e messa in kosmico/voce/
+// (indice.json: viaggi, apertura…; indice-schede.json: le schede, che si carica quando serve).
+// Una lettura è tutta registrata o tutta del telefono, mai a metà (le schede: la parte registrata, dal principio). Negli altri casi (testi che cambiano con il
+// luogo e l'ora, schede generate al volo, inglese, registrazione che non parte) usa la sintesi vocale del telefono (speechSynthesis): le voci sono quelle che il telefono ha per la lingua
 // (su Android: «Sintesi vocale»): se ce n'è una maschile e naturale la sceglie da sola; altrimenti si sceglie dall'elenco in Impostazioni.
 // Calda e pacata: frasi intere, una pausa tra l'una e l'altra. Mentre parla, la musica si abbassa.
 // La voce NON entra nei video dello Studio (la sintesi del telefono non si può catturare; i file registrati si potrebbero mescolare, ma non è fatto).
@@ -13,12 +15,14 @@ import { fmtDist } from './util.js';
 import { windName } from './sky.js';
 import * as SE from './skyevents.js';
 import { rigelAvatar } from './hub.js';
-import { speakable as speakText, parts, gapAfter, voiceId, voiceLabel, voiceGender, sortVoices, pickVoice, describeVoice, summarizeVoices, migrateVoiceCfg, clipKeys, clipPath, FRASI, VOICE_DEFAULTS } from './voci.js';
+import { speakable as speakText, parts, blocchi, gapAfter, voiceId, voiceLabel, voiceGender, sortVoices, pickVoice, describeVoice, summarizeVoices, migrateVoiceCfg, clipKeys, clipPath, FRASI, VOICE_DEFAULTS } from './voci.js';
 
 export { parts };
 export const speakable = (text, lang = getLang()) => speakText(text, lang);
 
 const KEY = 'kosmico.voice';
+const SILENZIO = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+const CARD_SECS = ['origin', 'principle', 'rhythm', 'story', 'etym', 'analogy', 'thought'];       // le sezioni di una scheda che raccontano, nell'ordine in cui compaiono
 const T = (it, en) => (getLang() === 'it' ? it : en);
 const S2 = (it, en) => ({ it, en });
 const online = () => typeof navigator === 'undefined' || navigator.onLine !== false;
@@ -47,8 +51,9 @@ export class Rigel {
     this.cfg = migrateVoiceCfg(c);                        // chi aveva la voce di prima (più grave e rapida, metallica) passa a quella calda e pacata
     this.voices = []; this._tok = 0; this._speaking = false; this._hl = null; this._cur = null;
     // la voce registrata: un solo elemento audio, sempre lo stesso (sbloccato da un tocco, suona anche quando la frase dopo parte da sola), e l'indice di ciò che c'è
-    this.clips = null; this.audio = typeof Audio !== 'undefined' ? new Audio() : null; this._blobs = new Map(); this._live = false; this._unl = null; this._cancelClip = null;
-    if (this.audio) { try { this.audio.preservesPitch = true; this.audio.volume = 1; } catch (e) { /* niente */ } this._loadClips(); this._unlock(); }
+    this.clips = null; this.audio = typeof Audio !== 'undefined' ? new Audio() : null; this._blobs = new Map(); this._keep = new Set(); this._live = false; this._unl = null; this._cancelClip = null;
+    this._ready = null; this._cards = null; this._core = null;
+    if (this.audio) { try { this.audio.preservesPitch = true; this.audio.volume = 1; } catch (e) { /* niente */ } this._loadClips(); this._unlock(); setTimeout(() => this.cardsReady(), 4000); }
     if (this.synth) {
       this._loadVoices();
       try { this.synth.addEventListener('voiceschanged', () => this._loadVoices()); } catch (e) { this.synth.onvoiceschanged = () => this._loadVoices(); }
@@ -76,12 +81,14 @@ export class Rigel {
 
   // ------------------------------------------------------------------------------------- parlare
   // `input` è un testo o un elenco di frasi; ritorna una promessa: true se ha finito di parlare, false se è stata fermata.
-  // `o.phone`: solo la voce del telefono (serve a sentire quella scelta in Impostazioni).
+  // `o.phone`: solo la voce del telefono (serve a sentire quella scelta in Impostazioni). `o.rec`: la voce registrata anche se in Impostazioni è spenta.
+  // `o.recOnly`: o la voce registrata o niente, mai il telefono (l'apertura: se la registrazione manca, il volo prosegue in silenzio).
+  // `o.onSource(chi, perché)`: a ogni pezzo dice chi parla ('rec' o 'phone') e, se è il telefono, perché la registrazione non c'è o non è partita.
   say(input, o = {}) {
     const L = o.lang || getLang();
     const list = (Array.isArray(input) ? input : parts(input)).filter(Boolean);
-    const plan = o.phone ? null : this._plan(list, L);                          // le registrazioni, se ci sono tutte
-    if (!plan && !this.synth) return Promise.resolve(false);
+    const plan = o.phone ? null : this._plan(list, L, o.rec);                   // le registrazioni, se ci sono tutte
+    if (!plan && (!this.synth || o.recOnly)) return Promise.resolve(false);
     this.stop(true);
     if (!list.length) return Promise.resolve(true);
     const token = ++this._tok;
@@ -100,7 +107,8 @@ export class Rigel {
         let fired = false, dog = 0;
         const done = () => { if (fired || token !== this._tok) return; fired = true; clearTimeout(dog); setTimeout(next, idx === list.length - 1 ? 0 : gapAfter(txt)); };      // una pausa lunga a fine frase, breve dopo una virgola
         const phone = () => {
-          if (!this.synth) { done(); return; }
+          if (!this.synth || o.recOnly) { done(); return; }
+          if (o.onSource) { try { o.onSource('phone', o.phone ? '' : !plan ? this._whyNot(L, o) : (this._why && this._why.key === plan.keys[idx] ? this._why.why : '')); } catch (e) { /* niente */ } }
           try {
             const u = new SpeechSynthesisUtterance(speakable(txt, L));
             const v = this.voiceFor(L); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = L === 'it' ? 'it-IT' : 'en-GB';
@@ -114,6 +122,7 @@ export class Rigel {
         if (plan && !key) { done(); return; }                                   // un pezzo senza parole
         if (!key) { phone(); return; }
         const next2 = plan.keys[idx + 1]; if (next2) this._url(next2, L).catch(() => { /* ci penserà il frammento */ });       // intanto si scarica il successivo
+        if (o.onSource) { try { o.onSource('rec', ''); } catch (e) { /* niente */ } }
         this._clip(key, L, clamp(this.cfg.rate * (o.rate || 1) / VOICE_DEFAULTS.rate, 0.75, 1.3), this.clips[L][key], () => token === this._tok, done, phone);       // se la registrazione non parte, parla il telefono
       };
       setTimeout(next, 90);                                                     // dopo cancel() Chrome ha bisogno di un attimo
@@ -122,21 +131,43 @@ export class Rigel {
   // ------------------------------------------------------------------------------------- la voce registrata
   _loadClips() {
     if (typeof fetch === 'undefined') return;
-    try { fetch(new URL('../voce/indice.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.clip) this.clips = j.clip; }).catch(() => { /* niente registrazioni: parla il telefono */ }); } catch (e) { /* niente */ }
+    try {
+      this._ready = fetch(new URL('../voce/indice.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).then((j) => {
+        if (j && j.clip) { this.clips = j.clip; this._core = {}; for (const l of Object.keys(j.clip)) this._core[l] = Object.keys(j.clip[l]); }       // _core: ciò che serve subito (si può scaricare tutto)
+      }).catch(() => { /* niente registrazioni: parla il telefono */ });
+    } catch (e) { /* niente */ }
+  }
+  // l'elenco delle registrazioni è arrivato (o non arriva: si va avanti dopo `ms`)
+  whenReady(ms = 2500) { return Promise.race([this._ready || Promise.resolve(), new Promise((r) => setTimeout(r, ms))]); }
+  // le schede hanno tante registrazioni: il loro elenco è a parte e si carica una volta sola, appena serve (o dopo qualche secondo dall'avvio)
+  cardsReady() {
+    if (typeof fetch === 'undefined') return Promise.resolve();
+    if (!this._cards) {
+      this._cards = Promise.resolve(this._ready).then(() => fetch(new URL('../voce/indice-schede.json', import.meta.url))).then((r) => (r.ok ? r.json() : null)).then((j) => {
+        if (j && j.clip && this.clips) { for (const l of Object.keys(j.clip)) this.clips[l] = Object.assign(this.clips[l] || {}, j.clip[l]); this._cardsOk = true; }
+      }).catch(() => { this._cards = null; });
+    }
+    return this._cards;
   }
   hasRecordings(lang = getLang()) { return !!(this.audio && this.clips && this.clips[lang] && Object.keys(this.clips[lang]).length); }
-  // le chiavi delle registrazioni per questo elenco di frasi, se ci sono tutte (e la voce registrata è accesa); altrimenti null
-  _plan(list, lang) {
-    if (!this.audio || this.cfg.rec === false || !this.clips || !this.clips[lang]) return null;
+  // le chiavi delle registrazioni per questo elenco di frasi, se ci sono tutte (e la voce registrata è accesa, o `force`); altrimenti null
+  _plan(list, lang, force) {
+    if (!this.audio || (this.cfg.rec === false && !force) || !this.clips || !this.clips[lang]) return null;
     const p = clipKeys(list, lang, this.clips[lang]); return p.ok ? p : null;
+  }
+  // perché non c'è la registrazione (per dirlo a chi ascolta)
+  _whyNot(lang, o = {}) {
+    return !this.audio ? T('questo browser non ha il lettore audio', 'this browser has no audio player') : (this.cfg.rec === false && !o.rec) ? T('la voce registrata è spenta', 'the recorded voice is off')
+      : !this.clips ? T('l’elenco delle registrazioni non è arrivato', 'the list of recordings did not arrive') : !Object.keys(this.clips[lang] || {}).length ? T('non ci sono registrazioni in questa lingua', 'there are no recordings in this language')
+        : T('questo testo non è registrato', 'this text is not recorded');
   }
   // chi chiama può chiedere se un elenco è tutto registrato, per scegliere cosa far leggere
   hasRecording(list, lang = getLang()) { return !!this._plan(list, lang); }
   // quanto pesano le registrazioni in una lingua (a 64 kbit/s, circa 8 KB al secondo di voce)
-  recMB(lang = 'it') { const c = this.clips && this.clips[lang]; return c ? Math.max(1, Math.round(Object.values(c).reduce((x, y) => x + y, 0) / 1000 * 8 / 1024)) : 0; }
+  recMB(lang = 'it') { const c = this.clips && this.clips[lang], k = this._core && this._core[lang]; return c && k ? Math.max(1, Math.round(k.reduce((x, y) => x + (c[y] || 0), 0) / 1000 * 8 / 1024)) : 0; }
   // le scarica tutte, così la voce funziona anche senza rete: passano dal service worker, che le tiene da parte (se la pagina non è ancora sotto il suo controllo, le scarica lui)
   async preload(onProgress, lang = 'it') {
-    const all = this.clips && this.clips[lang] ? Object.keys(this.clips[lang]) : [], urls = all.map((k) => new URL('../' + clipPath(k, lang), import.meta.url).href), total = urls.length;
+    const all = this._core && this._core[lang] ? this._core[lang] : [], urls = all.map((k) => new URL('../' + clipPath(k, lang), import.meta.url).href), total = urls.length;
     if (!total) return { n: 0, bad: 0 };
     let n = 0, bad = 0; const q = urls.slice();
     try { if ('serviceWorker' in navigator && !navigator.serviceWorker.controller) { const reg = await navigator.serviceWorker.ready; if (reg && reg.active) reg.active.postMessage({ warm: urls.slice(0, 400) }); } } catch (e) { /* niente */ }
@@ -146,13 +177,45 @@ export class Rigel {
   }
   // un tocco qualsiasi sblocca l'elemento audio (su iPhone solo così può parlare dopo, quando la frase successiva parte da sola)
   _unlock() {
-    const SILENZIO = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
-    const go = () => {
-      document.removeEventListener('click', go, true); document.removeEventListener('touchend', go, true);
-      const a = this.audio; if (!a || this._live) return;
-      try { a.muted = true; a.src = SILENZIO; const p = a.play(); this._unl = (p && p.then ? p.then(() => { a.pause(); }) : Promise.resolve()).catch(() => { /* pazienza */ }).then(() => { a.muted = false; this._unl = null; }); } catch (e) { a.muted = false; }
-    };
+    const go = () => { document.removeEventListener('click', go, true); document.removeEventListener('touchend', go, true); this._silent(); };
     document.addEventListener('click', go, true); document.addEventListener('touchend', go, true);
+  }
+  // fa suonare un silenzio sul lettore, dentro il tocco in corso: così il lettore è sbloccato. Se non risponde entro 1,5 s si va avanti lo stesso,
+  // senza fermare ciò che parte dopo (chi parte dopo aspetta questa promessa).
+  _silent() {
+    const a = this.audio; if (!a || this._live) return this._unl || Promise.resolve();
+    try {
+      a.muted = true; a.src = SILENZIO; const p = a.play(); let mio = true;
+      const fine = () => { mio = false; a.muted = false; this._unl = null; };
+      this._unl = Promise.race([(p && p.then ? p.then(() => { if (mio) a.pause(); }) : Promise.resolve()).catch(() => { /* pazienza */ }), new Promise((r) => setTimeout(r, 1500))]).then(fine);
+    } catch (e) { a.muted = false; }
+    return this._unl || Promise.resolve();
+  }
+  // da chiamare dentro un tocco (il pulsante «Tocca per cominciare»): il lettore audio è pronto a parlare
+  unlockNow() { return this._silent().then(() => true); }
+  // il browser lascia parlare senza un tocco (installata sulla schermata Home, o l'utente ha già toccato la pagina)? Si prova con un silenzio, col volume.
+  probe() {
+    if (!this.audio) return Promise.resolve(false);
+    return new Promise((res) => {
+      try {
+        const a = new Audio(SILENZIO), p = a.play(); setTimeout(() => res(false), 1500);
+        if (!p || !p.then) { res(true); return; }
+        p.then(() => { try { a.pause(); } catch (e) { /* niente */ } res(true); }, () => res(false));
+      } catch (e) { res(false); }
+    });
+  }
+  // quanto dura, a voce, un elenco di frasi (millisecondi) se è tutto registrato; altrimenti 0. Serve a dare il ritmo all'apertura.
+  planMs(list, lang = getLang()) {
+    const l = list.filter(Boolean), p = this._plan(l, lang); if (!p) return 0;
+    const f = clamp(this.cfg.rate / VOICE_DEFAULTS.rate, 0.75, 1.3); let ms = 90;
+    p.keys.forEach((k, i) => { if (k) ms += this.clips[lang][k] / f + (i < l.length - 1 ? gapAfter(l[i]) : 0); });
+    return ms;
+  }
+  // scarica in anticipo le registrazioni di un elenco di frasi (l'apertura): restano pronte anche se nel frattempo parte un'altra lettura
+  prefetch(list, lang = getLang()) {
+    const p = this._plan(list.filter(Boolean), lang); if (!p) return false;
+    for (const k of p.keys) if (k) { this._keep.add(k); this._url(k, lang).catch(() => { /* ci penserà il frammento */ }); }
+    return true;
   }
   // una registrazione: si scarica (di solito è già nella cache del service worker), si suona, e al termine si passa oltre.
   // Se non parte entro 12 secondi o dà errore, `onFail` fa parlare il telefono al suo posto.
@@ -160,18 +223,18 @@ export class Rigel {
     const a = this.audio; let over = false, dog = 0;
     const stopDog = () => clearTimeout(dog);
     this._cancelClip = () => { over = true; stopDog(); };                                   // se la lettura si ferma o viene sostituita, il controllo di questo pezzo non deve più scattare
-    const fail = () => { if (over) return; over = true; stopDog(); this._live = false; try { a.pause(); } catch (e) { /* niente */ } if (alive()) onFail(); };
-    dog = setTimeout(fail, 12000);
+    const fail = (why) => { if (over) return; over = true; stopDog(); this._live = false; this._why = { t: Date.now(), why: String(why || 'motivo ignoto'), key }; try { a.pause(); } catch (e) { /* niente */ } if (alive()) onFail(); };      // il motivo si ricorda: la diagnostica lo mostra
+    dog = setTimeout(() => fail('non parte entro 12 secondi'), 12000);
     this._url(key, L).then((url) => (this._unl || Promise.resolve()).then(() => {
       if (over || !alive()) { over = true; stopDog(); return; }
       a.onended = () => { if (over) return; over = true; stopDog(); this._live = false; this._cancelClip = null; this._forget(key); onEnd(); };
-      a.onerror = fail;
+      a.onerror = () => fail('errore del file audio' + (a.error ? ' (codice ' + a.error.code + ')' : ''));
       a.onpause = () => { if (!over && !a.ended && this._live) { over = true; stopDog(); this._live = false; this.stop(); } };         // «pausa» dai comandi del telefono: ferma anche la lettura
-      a.onplaying = () => { stopDog(); dog = setTimeout(fail, (ms || 8000) / rate + 5000); };                                        // partita: si controlla solo che finisca
+      a.onplaying = () => { stopDog(); dog = setTimeout(() => fail('non finisce in tempo'), (ms || 8000) / rate + 5000); };                                        // partita: si controlla solo che finisca
       try { a.defaultPlaybackRate = rate; } catch (e) { /* niente */ }
       this._live = true; a.src = url; try { a.playbackRate = rate; } catch (e) { /* niente */ }
-      const p = a.play(); if (p && p.catch) p.catch(fail);
-    })).catch(fail);
+      const p = a.play(); if (p && p.catch) p.catch((e) => fail('il telefono non lascia partire l’audio: ' + (e && e.name || e)));
+    })).catch((e) => fail('file non scaricabile: ' + (e && e.message || e)));
   }
   // le registrazioni si scaricano come file interi (così passano dal service worker e funzionano anche senza rete) e si suonano da un indirizzo locale
   _url(key, L) {
@@ -182,12 +245,12 @@ export class Rigel {
     }
     return p;
   }
-  _forget(key) { const p = this._blobs.get(key); if (!p) return; this._blobs.delete(key); p.then((u) => URL.revokeObjectURL(u), () => { /* niente */ }); }
+  _forget(key) { this._keep.delete(key); const p = this._blobs.get(key); if (!p) return; this._blobs.delete(key); p.then((u) => URL.revokeObjectURL(u), () => { /* niente */ }); }
   _stopClip() {
     if (this._cancelClip) { this._cancelClip(); this._cancelClip = null; }
     this._live = false; const a = this.audio;
     if (a) { a.onended = a.onerror = a.onpause = a.onplaying = null; try { a.pause(); } catch (e) { /* niente */ } }
-    for (const k of [...this._blobs.keys()]) this._forget(k);
+    for (const k of [...this._blobs.keys()]) if (!this._keep.has(k)) this._forget(k);                  // quelle scaricate in anticipo restano
   }
   stop(quiet) {
     this._tok++;
@@ -208,7 +271,13 @@ export class Rigel {
     this._speakingOff();
     const so = this.app.sound; if (so && so.on && so.duck) { try { so.duck(false); } catch (e) { /* niente */ } }
   }
-  _syncButtons() { for (const b of document.querySelectorAll('[data-rg-listen]')) { const on = this._speaking && b.dataset.rgListen === (this._cur && this._cur.id); b.classList.toggle('on', !!on); b.innerHTML = (on ? ICONS.pause : ICONS.volume) + `<span>${on ? T('Ferma', 'Stop') : T('Ascolta', 'Listen')}</span>`; } }
+  _syncButtons() {
+    for (const b of document.querySelectorAll('[data-rg-listen]')) {
+      const on = this._speaking && b.dataset.rgListen === (this._cur && this._cur.id), solo = !!b.dataset.rgIcon;       // solo icona: l'altoparlante accanto al titolo di una sezione
+      b.classList.toggle('on', !!on); b.innerHTML = (on ? ICONS.pause : ICONS.volume) + (solo ? '' : `<span>${on ? T('Ferma', 'Stop') : T('Ascolta', 'Listen')}</span>`);
+      if (solo) b.setAttribute('aria-label', on ? T('Ferma', 'Stop') : T('Ascolta questa parte', 'Listen to this part'));
+    }
+  }
 
   // una riga di testo che si illumina frase per frase mentre Rigel la legge
   decorate(node, text, id) {
@@ -226,22 +295,61 @@ export class Rigel {
   }
 
   // ------------------------------------------------------------------------------------- le schede
-  // legge la scheda aperta: titolo, riassunto e i primi paragrafi delle sezioni principali
-  readCard(root, id = 'card') {
+  // I pezzi di una scheda che si leggono, nell'ordine in cui compaiono: titolo, riassunto, poi i paragrafi delle sezioni che raccontano
+  // (non i numeri, le fonti né gli approfondimenti chiusi). È l'unico posto che decide cosa si legge: lo usa anche lo strumento che registra le schede.
+  cardNodes(root) {
+    const out = [], one = (sec, n) => { if (n && n.textContent.trim()) out.push({ sec, n }); };
+    one('title', root.querySelector('.card-title')); one('lead', root.querySelector('.card-lead'));
+    for (const key of CARD_SECS) { const sec = root.querySelector(`.sec[data-sec="${key}"]`); if (sec) for (const p of sec.querySelectorAll(':scope > p, :scope > .thought > p, :scope > .etym > p')) one(key, p); }
+    return out;
+  }
+  // dei pezzi, quanti (dal primo) hanno la registrazione. Basta un pezzo che manca e la lettura registrata si ferma lì.
+  _recCount(nodes, lang = getLang()) {
+    if (!this.audio || this.cfg.rec === false || !this.clips || !this.clips[lang]) return 0;
+    let n = 0; for (const x of nodes) { if (!clipKeys(blocchi(x.n.textContent), lang, this.clips[lang]).ok) break; n++; } return n;
+  }
+  // legge la scheda aperta (o solo i pezzi `only`, una sezione). Con la voce registrata legge tutto ciò che è registrato, dal titolo in poi; altrimenti il telefono
+  // legge il titolo, il riassunto e i primi paragrafi (non più di 1300 caratteri circa).
+  readCard(root, id = 'card', only = null, again = false) {
     if (!root) return;
     if (this._speaking && this._cur && this._cur.id === id) { this.stop(); return; }
-    const title = root.querySelector('.card-title'), lead = root.querySelector('.card-lead');
-    const paras = [];
-    for (const key of ['origin', 'principle', 'story', 'rhythm', 'analogy']) { const sec = root.querySelector(`.sec[data-sec="${key}"]`); if (sec) for (const p of sec.querySelectorAll(':scope > p')) paras.push(p); }
-    const nodes = []; let chars = 0;
-    if (title) nodes.push(title); if (lead) { nodes.push(lead); chars += lead.textContent.length; }
-    const head = nodes.length;
-    for (const p of paras) { if (chars > 1300) break; nodes.push(p); chars += p.textContent.length; }
-    const build = (n) => { const list = [], owner = []; nodes.slice(0, n).forEach((x, ni) => { for (const y of parts(x.textContent)) { list.push(y); owner.push(ni); } }); return { list, owner }; };
-    let r = build(nodes.length);
-    if (head) { const short = build(head); if (this.hasRecording(short.list)) r = short; }       // con la voce registrata si leggono il titolo e il riassunto, che sono quelli registrati
-    const mark = (idx) => { root.querySelectorAll('.rg-read').forEach((n) => n.classList.remove('rg-read')); if (idx >= 0 && nodes[r.owner[idx]]) nodes[r.owner[idx]].classList.add('rg-read'); };
+    if (!this._cardsOk && !again) { this.cardsReady().then(() => this.readCard(root, id, only, true)); return; }       // l'elenco delle registrazioni delle schede non è ancora arrivato
+    const nodes = only || this.cardNodes(root);
+    const build = (ns, split) => { const list = [], owner = []; ns.forEach((x, ni) => { for (const y of split(x.n.textContent)) { list.push(y); owner.push(ni); } }); return { list, owner }; };
+    const rc = this._recCount(nodes);
+    let ns, r;
+    if (rc >= (only ? nodes.length : Math.min(2, nodes.length)) && rc > 0) { ns = nodes.slice(0, rc); r = build(ns, (t) => blocchi(t)); }       // la parte registrata
+    else {
+      ns = []; let chars = 0;
+      if (only) ns = only;
+      else {
+        for (const x of nodes) if (x.sec === 'title' || x.sec === 'lead') { ns.push(x); if (x.sec === 'lead') chars += x.n.textContent.length; }
+        for (const key of ['origin', 'principle', 'story', 'rhythm', 'analogy']) for (const x of nodes) if (x.sec === key) { if (chars > 1300) break; ns.push(x); chars += x.n.textContent.length; }
+      }
+      r = build(ns, (t) => parts(t));
+    }
+    const mark = (idx) => { root.querySelectorAll('.rg-read').forEach((n) => n.classList.remove('rg-read')); const x = idx >= 0 && ns[r.owner[idx]]; if (x) { x.n.classList.add('rg-read'); this._reveal(x.n); } };
     this.say(r.list, { id, hl: mark }).then((ok) => { if (!ok) mark(-1); });
+  }
+  // se il pezzo che si sta leggendo è fuori dalla parte visibile della scheda, la scheda scorre fino a lui
+  _reveal(n) {
+    try {
+      const sc = n.closest('#sheet-body'); if (!sc) return;
+      const a = n.getBoundingClientRect(), b = sc.getBoundingClientRect(), top = Math.max(b.top, 0), bot = Math.min(b.bottom, window.innerHeight) - 60;
+      if (a.top < top + 6 || a.bottom > bot) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } catch (e) { /* niente */ }
+  }
+  // accanto al titolo di ogni sezione che ha la registrazione: un altoparlante per ascoltare solo quella
+  async decorateCard(root) {
+    if (!root || !this.audio) return;
+    await this.cardsReady(); if (!root.isConnected) return;
+    const all = this.cardNodes(root);
+    for (const key of CARD_SECS) {
+      const ns = all.filter((x) => x.sec === key); if (!ns.length || this._recCount(ns) < ns.length) continue;
+      const h = root.querySelector(`.sec[data-sec="${key}"] > h3`); if (!h || h.querySelector('.sec-listen')) continue;
+      h.append(el('button', { class: 'sec-listen', 'data-rg-listen': 'sec-' + key, 'data-rg-icon': '1', onclick: () => this.readCard(root, 'sec-' + key, ns) }));
+    }
+    this._syncButtons();
   }
 
   // ------------------------------------------------------------------------------------- «dove siamo?»
@@ -303,14 +411,15 @@ export class Rigel {
   }
 
   // ------------------------------------------------------------------------------------- impostazioni
-  // una frase qualunque, senza presentazioni: serve solo a sentire com'è la voce
-  demo(o = {}) { this.say(parts(T(FRASI.demo.it, FRASI.demo.en)), { id: 'demo', phone: !!o.phone }); }
+  // una frase qualunque, senza presentazioni: serve solo a sentire com'è la voce. `o.phone`: quella del telefono; `o.rec`: Rigel, la registrata (anche se spenta)
+  demo(o = {}) { this.say(parts(T(FRASI.demo.it, FRASI.demo.en)), { id: 'demo', phone: !!o.phone, rec: !!o.rec, onSource: o.onSource }); }
   // che voce è in uso e, se non è quella che si vorrebbe (maschile, naturale), come averne una migliore: sul telefono, nelle impostazioni di Android
   _voiceNote(list) {
     const it = getLang() === 'it', s = summarizeVoices(list), cur = this.voiceFor();
     const rec = !this.hasRecordings() ? '' : this.cfg.rec !== false
-      ? T('Voce registrata: Iapetus, una voce di Google registrata in anticipo e salvata nell’app (dopo il primo ascolto funziona anche senza rete). Dove manca la registrazione, per esempio nei testi che cambiano con il luogo e con l’ora, parla la voce del telefono. ', 'Recorded voice: Iapetus, a Google voice recorded in advance and kept in the app (after the first listen it works offline too). Where there is no recording, for example in texts that change with the place and the time, the phone voice speaks. ')
-      : T('Voce registrata spenta: parla solo la voce del telefono. ', 'Recorded voice off: only the phone voice speaks. ');
+      ? T('Rigel è la voce registrata (una voce di Google, «Iapetus», registrata in anticipo e salvata nell’app: dopo il primo ascolto funziona anche senza rete). Dove manca la registrazione, per esempio nei testi che cambiano con il luogo e con l’ora, nelle schede generate al momento e in inglese, parla la voce del telefono. ',
+        'Rigel is the recorded voice (a Google voice, “Iapetus”, recorded in advance and kept in the app: after the first listen it works offline too). Where there is no recording, for example in texts that change with the place and the time, in cards made on the fly and in English, the phone voice speaks. ')
+      : T('La voce di Rigel è spenta: parla solo la voce del telefono. ', 'Rigel’s voice is off: only the phone voice speaks. ');
     const end = T(' La voce non si registra nei video.', ' The voice is not recorded in videos.');
     if (!this.synth) return rec + end.trim();
     if (!list.length) return rec + T('Il telefono non ha una voce per questa lingua: in Android, Impostazioni → cerca «Sintesi vocale».', 'Your phone has no voice for this language: in Android, Settings → search “Text-to-speech”.') + end;
@@ -328,20 +437,28 @@ export class Rigel {
     if (!this.synth && !rec) return h.grp(title, el('p', { class: 'set-note' }, T('Questo browser non ha la sintesi vocale: la voce non è disponibile. I testi restano tutti da leggere.', 'This browser has no speech synthesis: the voice is not available. All texts can still be read.')));
     const list = this.voicesFor(), note = el('p', { class: 'set-note' }, this._voiceNote(list));
     const rng = (k, min, max) => el('input', { type: 'range', min, max, step: 0.02, value: this.cfg[k], 'aria-label': k, oninput: (e) => this.set(k, +e.target.value) });
-    const rows = [h.toggle(T('Racconta i viaggi a voce', 'Narrate journeys aloud'), !!this.cfg.auto, (v) => { this.setAuto(v); h.rebuild(); })];
-    if (rec) rows.push(h.toggle(T('Voce registrata (Iapetus)', 'Recorded voice (Iapetus)'), this.cfg.rec !== false, (v) => { this.set('rec', !!v); h.rebuild(); }));
+    const stato = el('p', { class: 'set-note rg-state', role: 'status', 'aria-live': 'polite' });                  // chi ha parlato davvero, e se non era Rigel, perché
+    const chi = (src, why) => { stato.textContent = src === 'rec' ? T('Hai sentito Rigel: la voce registrata.', 'You heard Rigel: the recorded voice.') : T('Hai sentito la voce del telefono', 'You heard the phone voice') + (why ? ' (' + why + ')' : '') + '.'; };
+    const prova = (kind) => { stato.textContent = T('…', '…'); this.demo({ phone: kind === 'phone', rec: kind === 'rigel', onSource: chi }); };
+    const rows = [];
+    if (rec) rows.push(h.rowl(T('Chi legge', 'Who reads'), h.seg([['rigel', 'Rigel'], ['phone', T('Telefono', 'Phone')]], this.cfg.rec !== false ? 'rigel' : 'phone', (k) => { this.set('rec', k === 'rigel'); h.rebuild(); })));
+    rows.push(h.toggle(T('Racconta i viaggi a voce', 'Narrate journeys aloud'), !!this.cfg.auto, (v) => { this.setAuto(v); h.rebuild(); }));
+    if (rec) rows.push(h.toggle(T('Racconta l’apertura a voce', 'Narrate the opening aloud'), this.cfg.introVoice !== false, (v) => { this.set('introVoice', !!v); h.rebuild(); }));
+    rows.push(h.rowl(T('Velocità', 'Speed'), rng('rate', 0.6, 1.2)));
+    const prv = [];
+    if (rec) prv.push(el('button', { onclick: () => prova('rigel') }, T('Ascolta Rigel', 'Hear Rigel')));
+    if (this.synth) prv.push(el('button', { onclick: () => prova('phone') }, rec ? T('Ascolta il telefono', 'Hear the phone') : T('Prova la voce', 'Try the voice')));
+    rows.push(el('div', { class: 'seg' }, ...prv), stato);
     if (this.synth) {
       const dup = {}, seen = {}; for (const v of list) dup[v.name] = (dup[v.name] || 0) + 1;       // due voci con lo stesso nome si numerano
-      const sel = el('select', { class: 'set-sel', 'aria-label': it ? 'Voce del telefono' : 'Phone voice', onchange: (e) => { this.set('name', e.target.value); note.textContent = this._voiceNote(list); this.demo({ phone: true }); } });      // scelta una voce, la si ascolta subito
+      const sel = el('select', { class: 'set-sel', 'aria-label': it ? 'Voce del telefono' : 'Phone voice', onchange: (e) => { this.set('name', e.target.value); note.textContent = this._voiceNote(list); prova('phone'); } });      // scelta una voce del telefono, la si ascolta subito
       sel.append(el('option', { value: '' }, it ? 'Automatica (maschile, se c’è)' : 'Automatic (male, if there is one)'));
       for (const v of list) { const n = dup[v.name] > 1 ? (seen[v.name] = (seen[v.name] || 0) + 1) : 0; sel.append(el('option', { value: voiceId(v) }, voiceLabel(v, it, n))); }
       const mine = this.cfg.name && list.find((v) => voiceId(v) === this.cfg.name || v.name === this.cfg.name);
       sel.value = mine ? voiceId(mine) : '';
-      rows.push(h.rowl(rec ? T('Voce del telefono', 'Phone voice') : T('Voce', 'Voice'), sel));
+      rows.push(h.rowl(rec ? T('Voce del telefono (di riserva)', 'Phone voice (fallback)') : T('Voce', 'Voice'), sel));
+      rows.push(h.rowl(T('Tono (telefono)', 'Pitch (phone)'), rng('pitch', 0.5, 1.3)));
     }
-    rows.push(h.rowl(T('Velocità', 'Speed'), rng('rate', 0.6, 1.2)));
-    if (this.synth) rows.push(h.rowl(T('Tono (telefono)', 'Pitch (phone)'), rng('pitch', 0.5, 1.3)));
-    rows.push(el('div', { class: 'seg' }, el('button', { onclick: () => this.demo() }, T('Prova la voce', 'Try the voice'))));
     if (rec) {
       const btn = el('button', { onclick: async () => {
         btn.disabled = true; const r = await this.preload((n, t) => { btn.textContent = T(`Scarico… ${n} di ${t}`, `Downloading… ${n} of ${t}`); });
@@ -355,6 +472,7 @@ export class Rigel {
   // per il rapporto di diagnostica: com'è messa la voce registrata
   recReport(lang = 'it') {
     const n = this.clips && this.clips[lang] ? Object.keys(this.clips[lang]).length : 0;
-    return { n, on: this.cfg.rec !== false, audio: !!this.audio, line: !this.audio ? 'nessun elemento audio' : !this.clips ? 'indice non caricato' : `${n} frammenti in ${lang}, ${this.cfg.rec !== false ? 'accesa' : 'spenta'}` };
+    const w = this._why, last = w ? `; ultimo ripiego sul telefono ${Math.round((Date.now() - w.t) / 1000)} s fa: ${w.why}` : '';
+    return { n, on: this.cfg.rec !== false, audio: !!this.audio, why: w ? w.why : '', line: !this.audio ? 'nessun elemento audio' : !this.clips ? 'indice non caricato' : `${n} frammenti in ${lang}, ${this.cfg.rec !== false ? 'accesa' : 'spenta'}${last}` };
   }
 }

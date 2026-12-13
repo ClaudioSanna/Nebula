@@ -39,6 +39,16 @@ export function parts(text, max = 200) {
   }
   return out;
 }
+// I pezzi che la voce REGISTRATA legge d'un fiato (le schede): frasi intere, unite fino a `max` caratteri. Una registrazione più lunga ha un ritmo più
+// naturale di tante frasi incollate, e i file sono meno. Si taglia sempre a fine frase; solo una frase lunghissima si spezza alle virgole.
+export function blocchi(text, max = 450) {
+  const out = []; let cur = '';
+  for (const f of parts(text, 1e9).flatMap((x) => (x.length > 700 ? parts(x, 360) : [x]))) {
+    if (cur && cur.length + 1 + f.length > max) { out.push(cur); cur = f; } else cur = cur ? cur + ' ' + f : f;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
 // la pausa dopo un pezzo: lunga dove la frase finisce, breve dove era solo una virgola (una voce pacata respira tra una frase e l'altra)
 export const gapAfter = (txt) => (/[.!?…]["»”’)]*\s*$/.test(String(txt || '')) ? 420 : 170);
 
@@ -122,7 +132,7 @@ export const clipPath = (key, lang = 'it') => `voce/${lang}/${key}.mp3`;        
 
 // ------------------------------------------------------------------------------------- le scelte salvate
 // Calda e pacata: un filo più lenta del normale e quasi al tono naturale della voce (abbassarlo molto la rende metallica).
-export const VOICE_DEFAULTS = { auto: false, name: '', rate: 0.88, pitch: 0.95, v: 2, rec: true };       // rec: dove c'è, la voce registrata; altrimenti quella del telefono
+export const VOICE_DEFAULTS = { auto: false, name: '', rate: 0.88, pitch: 0.95, v: 2, rec: true, introVoice: true };       // rec: dove c'è, la voce registrata (Rigel); altrimenti quella del telefono. introVoice: l'apertura è raccontata a voce
 export function migrateVoiceCfg(saved) {
   const c = Object.assign({}, VOICE_DEFAULTS, saved || {});
   if (!saved || !saved.v) {                                        // scelte di prima: voce più grave e più rapida; se non le hai toccate passano ai valori nuovi

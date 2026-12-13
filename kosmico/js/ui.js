@@ -646,6 +646,7 @@ export class UI {
     if (this.app.rigel && this.app.rigel.supported) {
       const lb = el('button', { class: 'btn rg-listen', style: 'margin: 6px 0 22px 8px', 'data-rg-listen': 'card', onclick: () => this.app.rigel.readCard(body.querySelector('.card'), 'card') });
       body.querySelector('.card-head').append(lb); this.app.rigel._syncButtons();
+      this.app.rigel.decorateCard(body.querySelector('.card'));                        // e un altoparlante accanto alle sezioni che hanno la voce registrata
     }
     const rel = this._relatives(this.sel);
     if (rel.length) {
@@ -664,7 +665,7 @@ export class UI {
     return out.slice(0, 7);
   }
   closeSheet() { this._stopReading(); this._setSheet('closed'); }
-  _stopReading() { const r = this.app.rigel; if (r && r._cur && r._cur.id === 'card') r.stop(); }
+  _stopReading() { const r = this.app.rigel; if (r && r._cur && /^(card|sec-)/.test(r._cur.id)) r.stop(); }
 
   // ------------------------------------------------------------------------------------- ricerca
   _bindSearch() {

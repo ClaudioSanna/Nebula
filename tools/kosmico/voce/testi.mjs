@@ -2,10 +2,15 @@
 // le schede) e tagliato dalle stesse funzioni (parts → speakable → chiave): così le registrazioni e l'app si incontrano sullo stesso testo.
 // I testi che dipendono da dove sei o da che ora è (dove siamo, il tempo del Sole, le schede di stelle ed esopianeti generate al volo) non si possono
 // registrare: li legge la voce del telefono.
-import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const JS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../kosmico/js');
-export const PACCHETTI = { 1: ['contemplazione', 'viaggi', 'demo', 'sole', 'origine'], 2: ['schede'] };
-export const DESCRIZIONE = { demo: 'frase di prova in Impostazioni', contemplazione: 'modalità contemplazione', viaggi: 'viaggi guidati', sole: 'Il Sole nel tempo (nomi e testi delle fasi)', origine: 'Origine del Sistema Solare (nomi e testi)', schede: 'schede dei corpi: titolo e riassunto' };
+// Il pacchetto 1 è ciò che serve subito (viaggi, contemplazione, apertura…): sta in indice.json, si può scaricare tutto per l'uso senza rete.
+// Il pacchetto 2 sono le schede dei corpi (molte ore di voce): sta in indice-schede.json e si scarica una scheda alla volta, quando la si ascolta.
+export const PACCHETTI = { 1: ['contemplazione', 'viaggi', 'demo', 'sole', 'origine', 'apertura'], 2: ['schede'] };
+export const DESCRIZIONE = { demo: 'frase di prova in Impostazioni', contemplazione: 'modalità contemplazione', viaggi: 'viaggi guidati', sole: 'Il Sole nel tempo (nomi e testi delle fasi)', origine: 'Origine del Sistema Solare (nomi e testi)', apertura: 'apertura da Monte d’Accoddi (la didascalia di ogni scala)', schede: 'schede dei corpi scritte a mano: titolo, riassunto e testo' };
+// le sezioni di una scheda, in tre tempi: prima ciò che si ascolta per primo, poi il resto (si registrano in quest'ordine)
+export const FASI = { title: 1, lead: 1, origin: 1, principle: 1, rhythm: 2, story: 2, analogy: 2, etym: 3, thought: 3 };
+export const pacchettoDi = (g) => +Object.keys(PACCHETTI).find((p) => PACCHETTI[p].includes(g));
 
 // i moduli dei testi non toccano la pagina quando si caricano, ma importano cose che la nominano: si danno loro dei finti
 function finti() {
@@ -16,15 +21,16 @@ function finti() {
 }
 const carica = (f) => import(pathToFileURL(path.join(JS, f)).href);
 
-export async function raccogli(lang = 'it', pacchetto = 1) {
+// `sezioni`: solo per le schede, quali sezioni (title, lead, origin…) prendere; senza, tutte
+export async function raccogli(lang = 'it', pacchetto = 1, { sezioni = null } = {}) {
   finti();
-  const { parts, speakable, recitabile, chiave, FRASI } = await carica('voci.js');
+  const { parts, blocchi, speakable, recitabile, chiave, FRASI } = await carica('voci.js');
   const per = new Map(), conta = {};
-  const add = (gruppo, fonte, testo) => {
-    for (const p of parts(testo)) {
+  const add = (gruppo, fonte, testo, { spezza = parts, fase = 1 } = {}) => {
+    for (const p of spezza(testo)) {
       const base = speakable(p, lang); if (!base) continue;
       const key = chiave(base); let it = per.get(key);
-      if (!it) { it = { key, gruppo, base, testo: recitabile(p, lang), fonti: [] }; per.set(key, it); conta[gruppo] = (conta[gruppo] || 0) + 1; }
+      if (!it) { it = { key, gruppo, fase, pacchetto: pacchettoDi(gruppo), base, testo: recitabile(p, lang), fonti: [] }; per.set(key, it); conta[gruppo] = (conta[gruppo] || 0) + 1; }
       it.fonti.push(fonte);
     }
   };
@@ -35,10 +41,18 @@ export async function raccogli(lang = 'it', pacchetto = 1) {
     if (g === 'viaggi') { const { TOURS } = await carica('tours.js'); for (const t of TOURS) t.steps.forEach((s, i) => add(g, `${t.id}#${i + 1}`, s[lang] ?? s.it)); add(g, 'viaggio#fine', FRASI.fineViaggio[lang]); }
     if (g === 'sole') { const { INFO } = await carica('sundata.js'); for (const [id, x] of Object.entries(INFO)) { add(g, id + ':nome', x.name[lang] ?? x.name.it); add(g, id + ':testo', x.blurb[lang] ?? x.blurb.it); } }
     if (g === 'origine') { const { STAGES } = await carica('origin.js'); for (const s of STAGES) { add(g, s.id + ':nome', s.name[lang] ?? s.name.it); add(g, s.id + ':testo', s.text[lang] ?? s.text.it); } }
-    if (g === 'schede') for (const x of await schede(lang)) add(g, x.fonte, x.testo);
+    if (g === 'apertura') { const { SEGS, narrazione } = await carica('introtesti.js'); for (const sg of SEGS) add(g, `apertura#${sg.id}`, narrazione(sg.id, lang)); }
+    if (g === 'schede') for (const x of await schede(lang, sezioni)) add(g, x.fonte, x.testo, { spezza: blocchi, fase: FASI[x.sezione] || 3 });
   }
   const ordine = (g) => gruppi.indexOf(g);
-  return { items: [...per.values()].sort((a, b) => ordine(a.gruppo) - ordine(b.gruppo)), conta, gruppi };
+  return { items: [...per.values()].sort((a, b) => ordine(a.gruppo) - ordine(b.gruppo) || a.fase - b.fase), conta, gruppi };
 }
-// i titoli e i riassunti delle schede scritte a mano (le stesse righe che la scheda mostra in cima): nel pacchetto 2
-async function schede(lang) { return []; }
+// I testi delle schede scritte a mano, ciascuno com'è sullo schermo (titolo, riassunto, paragrafi delle sezioni che raccontano): li ha tirati fuori
+// dall'app aperta in un browser estrai-schede.mjs, che usa lo stesso disegno della scheda; qui si leggono dal file schede.json.
+async function schede(lang, sezioni) {
+  if (lang !== 'it') return [];                                                          // solo in italiano
+  let j; try { j = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'schede.json'), 'utf8')); } catch (e) { return []; }
+  const ok = sezioni ? new Set(sezioni) : null, out = [];
+  for (const c of j.schede) c.n.forEach(([sezione, testo], i) => { if (!ok || ok.has(sezione)) out.push({ fonte: `${c.id}:${sezione}${i}`, sezione, testo }); });
+  return out;
+}

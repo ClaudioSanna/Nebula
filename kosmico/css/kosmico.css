@@ -229,6 +229,17 @@ body.map-on #labels { visibility: hidden; }
 #is-btns { position: absolute; right: calc(var(--gut) + var(--safe-r)); bottom: calc(var(--safe-b) + 16px); display: flex; gap: 8px; }
 #is-btns .btn { background: var(--panel); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); }
 #is-btns .btn.primary { background: var(--accent); }
+/* «Tocca per cominciare»: il browser lascia parlare la voce solo dopo un tocco, quindi l'apertura aspetta qui (se la voce è accesa e non ha ancora avuto il permesso) */
+#is-gate { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: 24px; pointer-events: auto; background: radial-gradient(ellipse at 50% 55%, rgba(3, 4, 8, .55), rgba(3, 4, 8, .82)); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: isIn .6s cubic-bezier(.2, .8, .2, 1) both; }
+#is-gate[hidden] { display: none; }
+#is-gate .gate-in { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 420px; text-align: center; text-shadow: 0 1px 14px #000; }
+#is-gate .gate-t { font-family: var(--f-disp); font-weight: var(--disp-w); font-size: calc(var(--disp-size) * 1.12); line-height: 1.05; letter-spacing: var(--ls); text-transform: var(--cap); margin: 0; }
+#is-gate .gate-s { margin: 0 0 6px; color: var(--ink2); font-size: .95rem; line-height: 1.4; }
+#is-gate .btn { min-width: 220px; justify-content: center; }
+#is-gate .btn.primary { background: var(--accent); }
+#is-gate .btn.quiet { background: transparent; border-color: transparent; color: var(--ink3); min-width: 0; }
+#is-voice { padding: 0 12px; } #is-voice svg { width: 20px; height: 20px; } #is-voice.off svg { opacity: .45; } #is-voice.off::after { content: ''; position: absolute; width: 22px; height: 2px; background: currentColor; transform: rotate(-45deg); border-radius: 1px; }
+#is-btns .btn { position: relative; }
 #is-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line2); }
 #is-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
 @keyframes isIn { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
@@ -547,6 +558,10 @@ body.studio-on #labels { display: none; } body.studio-on #app { background: #000
 body.rg-talk .rigel-av { animation-duration: .85s; }
 .rg-listen { display: inline-flex; align-items: center; gap: 7px; } .rg-listen svg { width: 18px; height: 18px; }
 .rg-listen.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* l'altoparlante accanto al titolo di una sezione della scheda: ascolta solo quella (c'è dove la voce di Rigel l'ha registrata) */
+.sec-listen { flex: none; width: 36px; height: 36px; margin: -6px 0; padding: 0; border-radius: 50%; border: 1px solid var(--line2); background: transparent; color: var(--ink2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.sec-listen svg { width: 17px; height: 17px; }
+.sec-listen.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .ib.rg-on { color: var(--accent); }
 .set-sel { width: 100%; min-width: 0; height: 38px; border-radius: var(--r-sm); border: 1px solid var(--line); background: rgba(255, 255, 255, .06); color: var(--ink); font: inherit; font-size: .8rem; padding: 0 8px; }
 .set-sel option { background: #101320; color: #eef0f6; }
@@ -708,3 +723,6 @@ body.studio-on #calm { display: none !important; }
 .sl-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; }
 .sl-play { display: inline-flex; align-items: center; gap: 7px; height: 38px; border-radius: 99px; padding: 0 18px; }
 .sl-play svg { width: 18px; height: 18px; }
+/* avviso con un tocco (nuova versione pronta) */
+.banner { position: absolute; z-index: 13; left: 50%; bottom: calc(var(--tb-h) + var(--safe-b) + 24px); transform: translateX(-50%); height: auto; min-height: 38px; max-width: min(92vw, 520px); padding: 8px 18px; white-space: normal; text-align: center; background: var(--panel-solid); border-color: var(--accent); box-shadow: 0 10px 34px rgba(0, 0, 0, .55); cursor: pointer; }
+.banner[hidden] { display: none; }

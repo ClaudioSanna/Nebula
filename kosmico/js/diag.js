@@ -1,6 +1,6 @@
 // Diagnostica: un pannello per capire come va Kosmico su un telefono vero (fps, grafica, funzioni che il browser offre, errori) e un rapporto da copiare.
 // Si apre da «Scopri → Diagnostica», tenendo premuto il logo, oppure con ?diag nell'indirizzo (che mostra anche un contatore di fps sempre acceso).
-import { el, clamp } from './util.js';
+import { el, clamp, BUILD } from './util.js';
 import { ICONS } from './icons.js';
 import { getLang } from './i18n.js';
 import { pill } from './kit.js';
@@ -56,7 +56,7 @@ export class Diag {
       list: [
         ['WebGL 2', !!gl2], [T('Voce (sintesi vocale)', 'Voice (speech synthesis)'), 'speechSynthesis' in w && typeof SpeechSynthesisUtterance !== 'undefined'],
         [T('Voci in italiano', 'Italian voices') + (vr ? ` (${vr.n})` : ''), vr ? vr.n > 0 : false], [T('Tra queste, una voce maschile', 'Among them, a male voice'), vr && vr.n ? (vr.hasMale ? true : vr.allFemale ? false : null) : false],
-        [T('Voce registrata (Iapetus)', 'Recorded voice (Iapetus)'), !!(rg && rg.hasRecordings && rg.hasRecordings('it'))],
+        [T('Voce registrata (Rigel)', 'Recorded voice (Rigel)'), !!(rg && rg.hasRecordings && rg.hasRecordings('it'))],
         [T('Sensori di orientamento', 'Orientation sensors'), 'DeviceOrientationEvent' in w], [T('Schermo sempre acceso', 'Screen wake lock'), !!(navigator.wakeLock)],
         [T('Posizione (GPS)', 'Location (GPS)'), !!navigator.geolocation], [T('Condivisione', 'Share sheet'), !!navigator.share], [T('Appunti', 'Clipboard'), !!(navigator.clipboard && navigator.clipboard.writeText)],
         [T('Audio (Web Audio)', 'Audio (Web Audio)'), !!(w.AudioContext || w.webkitAudioContext)], [T('Registrazione video', 'Video recording'), !!w.MediaRecorder],
@@ -83,7 +83,7 @@ export class Diag {
     let store = ''; try { const e = await navigator.storage.estimate(); store = `${(e.usage / 1048576).toFixed(0)} MB / ${(e.quota / 1048576).toFixed(0)} MB`; } catch (e) { /* niente */ }
     let cache = ''; try { cache = (await caches.keys()).join(', '); } catch (e) { /* niente */ }
     const mem = performance.memory ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)} MB` : 'n/d';
-    const L = [`Kosmico · diagnostica · ${new Date().toLocaleString()}`, `Pagina: ${location.href.split('#')[0]}`, `Browser: ${navigator.userAgent}`,
+    const L = [`Kosmico · diagnostica · ${new Date().toLocaleString()}`, `Versione del codice: ${BUILD} · service worker: ${'serviceWorker' in navigator && navigator.serviceWorker.controller ? 'attivo (la pagina è sotto il suo controllo)' : 'non attivo'}`, `Pagina: ${location.href.split('#')[0]}`, `Browser: ${navigator.userAgent}`,
       `Schermo: ${innerWidth}×${innerHeight} · DPR ${devicePixelRatio} · canvas ${R && R.cssW ? Math.round(R.cssW * R.pix) + '×' + Math.round(R.cssH * R.pix) : '?'} · pixel ratio usato ${R ? R.pix : '?'}`,
       `Qualità: ${q} · ${s.fps.toFixed(1)} fps (medio ${s.avg.toFixed(1)} ms, 95° percentile ${s.worst.toFixed(1)} ms)`, `GPU: ${cp.gpu || 'n/d'} · texture max ${cp.maxTex} · float ${cp.floatTex ? 'sì' : 'no'}`,
       `Memoria JS: ${mem} · Archivio: ${store || 'n/d'} · Cache: ${cache || 'n/d'}`, `Rete: ${navigator.onLine ? 'online' : 'offline'}`,
