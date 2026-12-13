@@ -332,6 +332,11 @@ body.studio-on #labels { display: none; } body.studio-on #app { background: #000
 .kp-b > h3::after, .kp-gt::after { content: ''; flex: 1; height: 1px; background: var(--line2); }
 .kp-note { font-size: .78rem; color: var(--ink3); line-height: 1.45; margin: 8px 0; }
 .kp-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.sh-seg { margin: 2px 0 12px; }
+.sh-app { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
+.sh-app img { width: 48px; height: 48px; flex: none; border-radius: var(--r-sm); }
+.sh-app b { display: block; font-size: 1rem; }
+.sh-app span { display: block; font-size: .8rem; color: var(--ink2); line-height: 1.35; }
 .lnk { color: var(--accent2); font-size: .82rem; font-weight: 600; padding: 8px 4px; }
 .lnk:hover { text-decoration: underline; }
 .pill { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 15px; border-radius: 99px; border: 1px solid var(--line); background: var(--line2); font-size: .84rem; font-weight: 600; letter-spacing: var(--ls); white-space: nowrap; transition: transform .12s, background .15s; }
