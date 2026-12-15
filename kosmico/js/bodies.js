@@ -373,7 +373,7 @@ export class BodyRenderer {
       const ang = s.drad / d;                                   // raggio angolare
       const body = smoothstep(0.0006, 0.005, ang);
       const idx = s === w.sun ? this.sunIndex : s.hyg;
-      if (idx !== undefined && idx >= 0) skips.push({ i: idx, keep: 1 - body });
+      if (idx !== undefined && idx >= 0 && body > 0) skips.push({ i: idx, keep: 1 - body });
       if (body <= 0.003) continue;
       glare = Math.max(glare, smoothstep(0.003, 0.03, ang));
       const g = this._glowFor(s.id);
@@ -386,6 +386,7 @@ export class BodyRenderer {
       g.uniforms.uIntensity.value = 0.85 * closeFade * body;
       g.mesh.visible = g.uniforms.uIntensity.value > 0.01; g.mesh.renderOrder = 5;
     }
+    skips.sort((a, b) => a.keep - b.keep);                     // lo shader ne ha quattro posti: prima le stelle più vicine
     this.starSkips = skips;
     this.glare = glare;
   }

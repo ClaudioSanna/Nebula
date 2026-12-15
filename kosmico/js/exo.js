@@ -137,6 +137,16 @@ export class ExoSystems {
     return { kind: 1, colA: A_, colB: B_, colC: C_, crat: 0.8, seed: seed % 97 + 1 };
   }
 
+  // la stessa stella nel catalogo HYG (il punto più vicino entro il 3% della distanza): da vicino quel punto va spento,
+  // altrimenti diventa un disco bianco enorme sopra la stella disegnata come corpo
+  _hygNear(pos) {
+    const sd = this.app.stars && this.app.stars.data; if (!sd) return undefined;
+    const f = sd.f, x = pos[0] / PC, y = pos[1] / PC, z = pos[2] / PC, r = Math.hypot(x, y, z);
+    let best = -1, bd = (0.03 * r + 0.05) ** 2;
+    for (let i = 0; i < sd.sunIndex; i++) { const o = i * 8, dx = f[o] - x, dy = f[o + 1] - y, dz = f[o + 2] - z, q = dx * dx + dy * dy + dz * dz; if (q < bd) { bd = q; best = i; } }
+    return best >= 0 ? best : undefined;
+  }
+
   // carica il sistema nel mondo (se non c'è già) e restituisce la stella
   ensure(hostName) {
     const w = this.app.world;
@@ -150,7 +160,7 @@ export class ExoSystems {
     const nm = hostDisp(h.name);
     w.add({
       id, kind: 'star', name: nm, R: ph.R * 695700, gm: (h.star.mass || 1) * GM_SUN, getPos: () => pos, card: id, importance: 5,
-      color: [1, 0.9, 0.7], app: { kind: 3, T: ph.T, L: starHDR(ph.T) }, exoHost: h,
+      color: [1, 0.9, 0.7], app: { kind: 3, T: ph.T, L: starHDR(ph.T) }, exoHost: h, hyg: this._hygNear(pos),
     });
     const pole = { ra: h.ra, dec: h.dec };
     h.planets.forEach((p, idx) => {

@@ -64,6 +64,7 @@ export class Body {
     this.active = true;                  // falso prima del lancio o dopo la fine della traiettoria nota
     this.sat = false;                    // orbita attorno a un corpo che non è una stella
     this.markerColor = spec.color || [0.8, 0.85, 1.0];
+    this.hyg = spec.hyg;                                        // indice della stessa stella nel catalogo HYG: da vicino il suo punto si spegne
     this.importance = spec.importance ?? 5;   // 1 massima
     this.hasCard = !!spec.card;
     this.card = spec.card || spec.id;
