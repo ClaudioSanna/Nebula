@@ -142,7 +142,7 @@ export class Calm {
     const dist = app.ui ? app.ui.cat.viewDistFor(ent) * (sc.k ?? 1) : undefined;
     let yaw = app.nav.yaw + (Math.random() - 0.5) * 1.2, pitch = 0.2 + Math.random() * 0.3;
     if (app.world && app.world.sun && SOLAR.has(ent.kind) && ent !== app.world.sun) {                       // dalla parte del Sole, di sbieco: il pianeta si vede illuminato
-      const a = app.nav.anglesFor(vnorm(vsub(app.world.sun.dpos, ent.dpos)), ent, dist);
+      const a = app.nav.anglesFor(vnorm(vsub(app.world.sun.dposFlat, ent.dposFlat || ent.dpos)), ent, dist);
       yaw = a.yaw + (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.5); pitch = clamp(a.pitch + 0.15, 0.1, 0.6);
     }
     if (sc.pitch !== undefined) pitch = sc.pitch;

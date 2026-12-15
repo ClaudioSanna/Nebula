@@ -1,6 +1,7 @@
 // Kosmico — punto d'ingresso: collega mondo, motore di disegno, navigazione e interfaccia.
 import { Renderer, QUALITY } from './render.js';
 import { buildWorld } from './world.js';
+import { Gravity } from './gravity.js';
 import { BodyRenderer } from './bodies.js';
 import { loadStarData, StarField, Constellations } from './stars.js';
 import { Galaxy } from './galaxy.js';
@@ -40,6 +41,7 @@ export class Kosmico {
     this.canvas = canvas;
     this.R = new Renderer(canvas);
     this.world = buildWorld();
+    this.gravity = new Gravity(); this.world.gravity = this.gravity;     // telo di gravità (livello opzionale)
     this.bodies = new BodyRenderer(this.R.gl, this.R.sceneB, this.world);
     this.nav = new Nav(canvas);
     this.jd = jdFromMs(Date.now());
@@ -47,7 +49,7 @@ export class Kosmico {
     this.playing = true;
     this.mix = 0; this.mixTarget = 0;    // 0 = scala leggibile, 1 = scala vera
     this.places = new Map();
-    this.layers = { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false };
+    this.layers = { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, gravity: false };
     this.orbitIds = new Set();       // corpi di cui mostrare l'orbita a prescindere dal livello (selezione, percorsi)
     this.exposure = 6.8;
     this.stats = { fps: 0, frames: 0 };
@@ -207,6 +209,8 @@ export class Kosmico {
     if (this.playing) this.jd += dt * this.speed / 86400;
     this.mix += (this.mixTarget - this.mix) * (1 - Math.exp(-dt * 3.2));
     if (Math.abs(this.mix - this.mixTarget) < 1e-4) this.mix = this.mixTarget;
+    this.gravity.set(!!this.layers.gravity && !(this.intro && this.intro.active) && !(this.sky && this.sky.active));
+    this.gravity.step(dt);
     this.world.update(this.jd, this.mix);
     this.updatePlaces();
     const intro = this.intro && this.intro.active;
@@ -271,8 +275,8 @@ export class Kosmico {
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
     const dSunKm = dSun * PC;
     const mk = dSunKm < 5 * AU ? 9 : dSunKm < 60 * AU ? 3 : 2;
-    this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts; this.bodies.showMarkers = this.layers.markers;
-    this.bodies.update(view, { dayDim: day, markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
+    this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts && !this.gravity.on; this.bodies.showMarkers = this.layers.markers;
+    this.bodies.update(view, { dayDim: day, markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, gravity: this.gravity, gravTarget: this.nav.target, gravDist: this.nav.dist, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
     this.stars.update(view, this.exposure, starFade * (1 - day), this.bodies.starSkips);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
     this.deepfield.update(view, 1);
     this.R.render(Math.max(this.bodies.glare || 0, this.galaxy.glare || 0));
@@ -300,7 +304,7 @@ export class Kosmico {
     if (!t) return false;
     this.world.update(this.jd, this.mix); this.updatePlaces();
     this.nav.jumpTo(t, dist);
-    const dir = vnorm(vsub(this.world.sun.dpos, t.dpos));
+    const dir = vnorm(vsub(this.world.sun.dposFlat, t.dposFlat || t.dpos));
     this.nav._setFromWorldDir(dir, t);
     this.nav.yaw += off; this.nav.pitch = elev;
     return true;

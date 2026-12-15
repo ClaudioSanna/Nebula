@@ -274,6 +274,9 @@ export class BodyRenderer {
       (v[0] - cam[0]) * U[0] + (v[1] - cam[1]) * U[1] + (v[2] - cam[2]) * U[2],
       (v[0] - cam[0]) * Bk[0] + (v[1] - cam[1]) * Bk[1] + (v[2] - cam[2]) * Bk[2],
     ];
+    // con il telo di gravità acceso i corpi scendono nei pozzi: luce e ombre si calcolano come se fossero ancora sul piano
+    const G = opts.gravity && opts.gravity.on ? opts.gravity : null;
+    const toViewFrom = (o, b) => (G ? toView([b.dpos[0] + o.dposFlat[0] - b.dposFlat[0], b.dpos[1] + o.dposFlat[1] - b.dposFlat[1], b.dpos[2] + o.dposFlat[2] - b.dposFlat[2]]) : toView(o.dpos));
     const halfH = view.height / 2;
     const pxPerRad = view.proj[1] * halfH;     // px per unità di tan
     this.logFc = 2 / Math.log2(view.far + 1);
@@ -316,7 +319,7 @@ export class BodyRenderer {
         m3.set(c0[0], c1[0], c2[0], c0[1], c1[1], c2[1], c0[2], c1[2], c2[2]);
         if (b.app.ring) { u.uRingIn.value = b.app.ring.in * b.k; u.uRingOut.value = b.app.ring.out * b.k; }
         const lamp = b.root && b.root.kind === 'star' ? b.root : sun;       // la stella che illumina il corpo
-        const lampV = lamp === sun ? sunV : toView(lamp.dpos);
+        const lampV = G ? toViewFrom(lamp, b) : (lamp === sun ? sunV : toView(lamp.dpos));
         u.uSunC.value.set(lampV[0], lampV[1], lampV[2]); u.uSunR.value = lamp.drad;
         u.uParam.value.w = view.jd * 86400 - 2451545 * 86400;
         // texture
@@ -333,7 +336,7 @@ export class BodyRenderer {
           if (b.parent && b.parent.kind !== 'star') push(b.parent);
           for (const ch of b.children) push(ch);
           if (b.parent) for (const sb of b.parent.children) push(sb);
-          const withD = cands.map((o) => { const cv = toView(o.dpos); return { o, cv, s: o.drad / Math.max(1, Math.hypot(cv[0] - c[0], cv[1] - c[1], cv[2] - c[2])) }; }).sort((p, q) => q.s - p.s).slice(0, 4);
+          const withD = cands.map((o) => { const cv = toViewFrom(o, b); return { o, cv, s: o.drad / Math.max(1, Math.hypot(cv[0] - c[0], cv[1] - c[1], cv[2] - c[2])) }; }).sort((p, q) => q.s - p.s).slice(0, 4);
           for (const { o, cv } of withD) { occ[oi++].set(cv[0], cv[1], cv[2], o.drad); }
         }
         draw.push({ b, rec, d });
@@ -352,15 +355,16 @@ export class BodyRenderer {
     draw.sort((p, q) => q.d - p.d);
     let ro = 10;
     for (const { b, rec } of draw) { rec.mesh.visible = true; rec.mesh.renderOrder = ro++; }
-    this._updateGlows(view, toView, sunV);
+    this._updateGlows(view, toView, sunV, G);
     this._updateMarkers(view, markers);
     this._updateOrbits(view, toView, opts);
+    this._updateGravityGrid(view, toView, opts);
     this._updateBelts(view, sunV, opts);
   }
 
   // aloni delle stelle. Da lontano una stella è solo il suo punto nel campo stellare; avvicinandosi, il punto svanisce
   // e prende il suo posto l'alone con il disco (dissolvenza incrociata, senza salti)
-  _updateGlows(view, toView, sunV) {
+  _updateGlows(view, toView, sunV, G) {
     const w = this.world;
     for (const g of this.glowPool.values()) g.mesh.visible = false;
     const skips = [];
@@ -371,13 +375,14 @@ export class BodyRenderer {
       if (c[2] >= 0) continue;
       const d = Math.hypot(c[0], c[1], c[2]);
       const ang = s.drad / d;                                   // raggio angolare
-      const body = smoothstep(0.0006, 0.005, ang);
+      // con il telo acceso la stella scende nel pozzo: il suo punto del catalogo resterebbe sul piano, quindi da lontano la disegna l'alone
+      const body = Math.max(smoothstep(0.0006, 0.005, ang), G ? G.g : 0);
       const idx = s === w.sun ? this.sunIndex : s.hyg;
       if (idx !== undefined && idx >= 0 && body > 0) skips.push({ i: idx, keep: 1 - body });
       if (body <= 0.003) continue;
       glare = Math.max(glare, smoothstep(0.003, 0.03, ang));
       const g = this._glowFor(s.id);
-      const size = Math.max(s.drad * 3.0, d * 0.012);
+      const size = Math.max(s.drad * 3.0, d * (G ? 0.03 : 0.012));
       const closeFade = smoothstep(1.03, 3.0, d / s.drad);     // da vicino l'alone lascia vedere la superficie
       const col = s.color || [1, 0.85, 0.6];
       g.uniforms.uLogFc.value = this.logFc; g.uniforms.uProj.value.set(view.proj[0], view.proj[1]);
@@ -430,11 +435,13 @@ export class BodyRenderer {
       const n = pts.points.length - 1;
       const aA = rec.aA.array, aB = rec.aB.array, aU = rec.aU.array;
       const base = b.parent;
+      const gs = opts.gravity && opts.gravity.on ? opts.gravity.sys.get(opts.gravity.sysOf(b, w)) : null;
       // posizioni di visualizzazione dei punti
       const disp = pts.points.map((p) => {
-        if (b.sat) return [base.dpos[0] + p[0] * b.k, base.dpos[1] + p[1] * b.k, base.dpos[2] + p[2] * b.k];
-        const tp = [base.tpos[0] + p[0], base.tpos[1] + p[1], base.tpos[2] + p[2]];
-        return warpVec(tp, w.mix);
+        let q;
+        if (b.sat) q = [base.dposFlat[0] + p[0] * b.k, base.dposFlat[1] + p[1] * b.k, base.dposFlat[2] + p[2] * b.k];
+        else q = warpVec([base.tpos[0] + p[0], base.tpos[1] + p[1], base.tpos[2] + p[2]], w.mix);
+        return gs ? opts.gravity.point(gs, q) : q;
       });
       // u: 0 sul corpo, cresce all'indietro
       const nu0 = orb.nu;
@@ -459,6 +466,59 @@ export class BodyRenderer {
       u.uColor.value.set(col[0] * 0.8 + 0.2, col[1] * 0.8 + 0.2, col[2] * 0.8 + 0.2, aOrb);
       u.uFade.value.set(1.0, 0.12);
       rec.mesh.visible = true; rec.mesh.renderOrder = 4;
+    }
+  }
+
+  // il telo di gravità: una griglia sul piano del sistema che scende nei pozzi (due livelli che si dissolvono l'uno nell'altro con lo zoom)
+  _updateGravityGrid(view, toView, opts) {
+    const G = opts.gravity;
+    if (!this.gridLines) { this.gridLines = [new OrbitLine(4200), new OrbitLine(4200)]; for (const l of this.gridLines) this.scene.add(l.mesh); }
+    for (const l of this.gridLines) l.mesh.visible = false;
+    if (!G || !G.on) return;
+    const w = this.world;
+    const tgt = opts.gravTarget || w.sun;
+    const s = G.sys.get(G.sysOf(tgt, w));
+    if (!s) return;
+    const st = s.star.dposFlat, n = s.n, e1 = s.e1, e2 = s.e2;
+    const rel = [tgt.dposFlat[0] - st[0], tgt.dposFlat[1] - st[1], tgt.dposFlat[2] - st[2]];
+    const u0 = rel[0] * e1[0] + rel[1] * e1[1] + rel[2] * e1[2], v0 = rel[0] * e2[0] + rel[1] * e2[1] + rel[2] * e2[2];
+    const D = Math.max(opts.gravDist || 1, 1);
+    const NL = 44, step0 = D / 6;
+    const lg = Math.log2(Math.max(step0, 1e-3)), k = Math.floor(lg), f = lg - k;
+    for (let lev = 0; lev < 2; lev++) {
+      const step = Math.pow(2, k + lev);
+      const lvA = lev === 0 ? 1 - f : f;
+      if (lvA < 0.02) continue;
+      const iu = Math.round(u0 / step), iv = Math.round(v0 / step);
+      const H = NL / 2 * step;
+      const vert = new Array((NL + 1) * (NL + 1)), al = new Float32Array((NL + 1) * (NL + 1));
+      for (let j = 0; j <= NL; j++) for (let i = 0; i <= NL; i++) {
+        const uu = (iu + i - NL / 2) * step, vv = (iv + j - NL / 2) * step;
+        const p = [st[0] + e1[0] * uu + e2[0] * vv, st[1] + e1[1] * uu + e2[1] * vv, st[2] + e1[2] * uu + e2[2] * vv];
+        const h = G.depth(s, p);
+        const q = toView([p[0] - n[0] * G.g * h, p[1] - n[1] * G.g * h, p[2] - n[2] * G.g * h]);
+        const ix = j * (NL + 1) + i;
+        vert[ix] = q;
+        const rr = Math.hypot(uu - u0, vv - v0) / H;
+        al[ix] = lvA * (1 - smoothstep(0.5, 1.0, rr)) * (0.55 + 0.9 * Math.min(1, h / Math.max(s.depthMax * 0.25, 1)));
+      }
+      const rec = this.gridLines[lev], aA = rec.aA.array, aB = rec.aB.array, aU = rec.aU.array;
+      let c = 0;
+      const seg = (ia, ib) => {
+        const a = vert[ia], b = vert[ib];
+        aA[3 * c] = a[0]; aA[3 * c + 1] = a[1]; aA[3 * c + 2] = a[2];
+        aB[3 * c] = b[0]; aB[3 * c + 1] = b[1]; aB[3 * c + 2] = b[2];
+        aU[2 * c] = al[ia]; aU[2 * c + 1] = al[ib]; c++;
+      };
+      for (let j = 0; j <= NL; j++) for (let i = 0; i < NL; i++) { seg(j * (NL + 1) + i, j * (NL + 1) + i + 1); seg(i * (NL + 1) + j, (i + 1) * (NL + 1) + j); }
+      rec.aA.needsUpdate = rec.aB.needsUpdate = rec.aU.needsUpdate = true;
+      rec.geo.instanceCount = c;
+      const u = rec.uniforms;
+      u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]); u.uRes.value.set(view.width * this.pix, view.height * this.pix);
+      u.uNear.value = view.near; u.uWidth.value = 0.9 * this.pix;
+      u.uColor.value.set(0.5, 0.72, 1.0, 0.34 * G.g);
+      u.uFade.value.set(0, 1);
+      rec.mesh.visible = true; rec.mesh.renderOrder = 3;
     }
   }
 

@@ -142,4 +142,4 @@ export function el(tag, attrs = {}, ...kids) {
 export const starHDR = (T) => 5.5 * Math.min(4, Math.max(0.15, Math.pow(T / 5772, 2)));
 
 // la versione del codice: è la stessa del service worker (sw.js, VERSION); la diagnostica la mostra, così si sa quale versione gira sul telefono
-export const BUILD = 'kosmico-8';
+export const BUILD = 'kosmico-9';

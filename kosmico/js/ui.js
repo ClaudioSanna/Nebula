@@ -27,7 +27,7 @@ export class UI {
     this.items = [];            // candidati dell'ultimo fotogramma (per il tocco)
     this.sheetState = 'closed';
     this.cardToken = 0;
-    this.s = { quality: 'equilibrata', scaleTrue: false, invertX: true, identity: 'A', ...SUONO_DEFAULT, layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false } };
+    this.s = { quality: 'equilibrata', scaleTrue: false, invertX: true, identity: 'A', ...SUONO_DEFAULT, layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, gravity: false, exo: false } };
     this.lastCrumb = 0; this.lastTime = 0;
     this._load();
   }
@@ -67,7 +67,7 @@ export class UI {
   }
 
   _load() {
-    try { const j = JSON.parse(localStorage.getItem(STORE) || 'null'); if (j) { Object.assign(this.s, j); this.s.layers = Object.assign({ constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false }, j.layers || {}); } } catch (e) { /* niente */ }
+    try { const j = JSON.parse(localStorage.getItem(STORE) || 'null'); if (j) { Object.assign(this.s, j); this.s.layers = Object.assign({ constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, gravity: false, exo: false }, j.layers || {}); } } catch (e) { /* niente */ }
   }
   _save() { try { localStorage.setItem(STORE, JSON.stringify(this.s)); } catch (e) { /* niente */ } }
 
@@ -751,7 +751,7 @@ export class UI {
     box.append(grp(t('view'), seg([['3d', t('view3d')], ['tav', t('viewTavola')]], this.nav.tavola ? 'tav' : '3d', (k) => { this.nav.tavola = k === 'tav'; this.updateFabs(); this._buildSettings(); }),
       toggle(t('dragInvert'), s.invertX !== false, (v) => { s.invertX = v; this.nav.invertX = v; this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('dragInvertNote'))));
     // livelli
-    const lays = [['orbits', 'lOrbits'], ['labels', 'lLabels'], ['constellations', 'lConst'], ['belts', 'lBelts'], ['markers', 'lMarkers'], ['smallOrbits', 'lSmall']];
+    const lays = [['orbits', 'lOrbits'], ['labels', 'lLabels'], ['constellations', 'lConst'], ['belts', 'lBelts'], ['markers', 'lMarkers'], ['smallOrbits', 'lSmall'], ['gravity', 'lGravity']];
     box.append(grp(t('layers'), ...lays.map(([k, lab]) => toggle(t(lab), !!app.layers[k], (v) => { app.layers[k] = v; s.layers[k] = v; this._save(); this._buildSettings(); }))));
     // identità
     box.append(grp(t('identity'), seg([['A', t('idA')], ['B', t('idB')], ['C', t('idC')]], s.identity, (k) => { s.identity = k; document.documentElement.dataset.identity = k; this._save(); this._buildSettings(); })));
