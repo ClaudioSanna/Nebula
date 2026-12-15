@@ -123,5 +123,10 @@ export class Renderer {
 
   // colore di fondo dietro a tutto (0..1); nero di norma
   setBackdrop(r = 0, g = 0, b = 0) { this.main.back.setRGB(r, g, b, THREE.SRGBColorSpace); }
-  render() { this.gl.info.reset(); this.composer.render(); }
+  // glare (0..1): una stella vicina occupa molto schermo. Il suo disco è così luminoso che il bloom lo spanderebbe su tutto lo schermo,
+  // sbiancandolo (succedeva sul telefono vicino al Sole e ad Alfa Centauri): in quel caso il bloom si abbassa fino a un quinto.
+  render(glare = 0) {
+    if (this.bloom.enabled) this.bloom.strength = this.q.bloom * (1 - 0.8 * Math.min(1, Math.max(0, glare)));
+    this.gl.info.reset(); this.composer.render();
+  }
 }

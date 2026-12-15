@@ -364,6 +364,7 @@ export class BodyRenderer {
     const w = this.world;
     for (const g of this.glowPool.values()) g.mesh.visible = false;
     const skips = [];
+    let glare = 0;                                              // quanto una stella vicina riempie lo schermo (0..1): il bagliore del bloom si attenua
     for (const s of w.stars) {
       if (s.visible === false || s.active === false) continue;
       const c = s === w.sun ? sunV : toView(s.dpos);
@@ -374,6 +375,7 @@ export class BodyRenderer {
       const idx = s === w.sun ? this.sunIndex : s.hyg;
       if (idx !== undefined && idx >= 0) skips.push({ i: idx, keep: 1 - body });
       if (body <= 0.003) continue;
+      glare = Math.max(glare, smoothstep(0.003, 0.03, ang));
       const g = this._glowFor(s.id);
       const size = Math.max(s.drad * 3.0, d * 0.012);
       const closeFade = smoothstep(1.03, 3.0, d / s.drad);     // da vicino l'alone lascia vedere la superficie
@@ -385,6 +387,7 @@ export class BodyRenderer {
       g.mesh.visible = g.uniforms.uIntensity.value > 0.01; g.mesh.renderOrder = 5;
     }
     this.starSkips = skips;
+    this.glare = glare;
   }
 
   _updateMarkers(view, list) {

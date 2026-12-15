@@ -120,6 +120,8 @@ export class Galaxy {
     this.dustU.uFade.value = 1;
     this.points.visible = galFade > 0.004;
     this.dust.visible = galFade > 0.004;
+    // quando il disco riempie gran parte dello schermo il bloom lo trasformerebbe in un velo bianco: il renderer lo attenua
+    this.glare = galFade * smoothstep(0.15, 0.6, Apx / Math.max(1, view.width * view.height));
     return { domeFade, galFade };
   }
 }

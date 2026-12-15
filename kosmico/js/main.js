@@ -88,7 +88,7 @@ export class Kosmico {
     this.bodies.pix = this.R.pix;
 
     // luoghi speciali
-    this.addPlace(new Place('milkyway', { kind: 'galaxy', name: { it: 'Via Lattea', en: 'Milky Way' }, importance: 1,
+    this.addPlace(new Place('milkyway', { kind: 'galaxy', name: { it: 'Via Lattea', en: 'Milky Way' }, importance: 1, extra: { viewDist: 1.5e18 },   // senza questa distanza i viaggi la inquadravano da 5 km, cioè dal suo centro: schermo nero
       getPos: (k) => { const t = (k.jd - J2000) / 365.25e6; const s = sunGalPos(t); return vscale(A.galToEq([-s[0], -s[1], -s[2]]), PC); } }));
 
     this.world.update(this.jd, this.mix);
@@ -275,7 +275,7 @@ export class Kosmico {
     this.bodies.update(view, { dayDim: day, markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
     this.stars.update(view, this.exposure, starFade * (1 - day), this.bodies.starSkips);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
     this.deepfield.update(view, 1);
-    this.R.render();
+    this.R.render(Math.max(this.bodies.glare || 0, this.galaxy.glare || 0));
     this.fades = { dSun, starFade, ...g };
   }
 
