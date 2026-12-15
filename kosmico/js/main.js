@@ -290,6 +290,7 @@ export class Kosmico {
   fly(id, opts) {
     const t = typeof id === 'string' ? this.find(id) : id;
     if (!t) return false;
+    this.world.update(this.jd, this.mix);   // un corpo appena caricato (sistemi di esopianeti, sonde) non ha ancora la posizione: senza questo il volo partiva verso l'origine
     this.nav.flyTo(t, opts);
     return true;
   }
