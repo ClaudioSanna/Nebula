@@ -67,17 +67,25 @@ export const TOURS = [
     blurb: S('L’origine degli elementi.', 'The origin of the elements.'), steps: [
       { to: 'm42', k: 1, it: 'Idrogeno ed elio nascono col Big Bang. Tutto il resto nasce dentro le stelle, che si formano in nubi come questa.', en: 'Hydrogen and helium were born in the Big Bang. Everything else is made inside stars, which form in clouds like this one.' },
       { to: 's:25821', k: 1.4, it: 'In una stella massiccia, il nucleo fonde elementi sempre più pesanti: carbonio, ossigeno, silicio, fino al ferro.', en: 'In a massive star, the core fuses ever heavier elements: carbon, oxygen, silicon, up to iron.' },
-      { to: 'm1', k: 1, it: 'Quando una stella massiccia esplode in supernova, spande questi elementi nello spazio. La Nebulosa del Granchio è il resto di una di queste esplosioni, vista nel 1054.', en: 'When a massive star explodes as a supernova, it scatters these elements into space. The Crab Nebula is the remnant of one such explosion, seen in 1054.' },
+      { to: 'm1', k: 1, cap: S('1054 d.C.', '1054 AD'), it: 'Quando una stella massiccia esplode in supernova, spande questi elementi nello spazio. La Nebulosa del Granchio è il resto di una di queste esplosioni, vista nel 1054.', en: 'When a massive star explodes as a supernova, it scatters these elements into space. The Crab Nebula is the remnant of one such explosion, seen in 1054.' },
       { to: 'm57', k: 1, it: 'Anche le stelle come il Sole, morendo, restituiscono materia: la Nebulosa Anello è fatta degli strati esterni di una stella, ricchi di carbonio e azoto.', en: 'Stars like the Sun also give back matter as they die: the Ring Nebula is made of the outer layers of a star, rich in carbon and nitrogen.' },
       { to: 'sun', k: 1.6, it: 'Il Sole si è formato 4,6 miliardi di anni fa da una nube già arricchita da stelle precedenti.', en: 'The Sun formed 4.6 billion years ago from a cloud already enriched by earlier stars.' },
       { to: 'earth', k: 2, it: 'E la Terra: il calcio delle ossa, il ferro del sangue, l’ossigeno che respiriamo sono stati forgiati in altre stelle.', en: 'And Earth: the calcium in bones, the iron in blood, the oxygen we breathe were forged in other stars.' },
     ] },
+  { id: 'toro', name: S('L’occhio del Toro', 'The eye of the Bull'),
+    blurb: S('Dalle Pleiadi ad Aldebaran, fino a una supernova del 1054.', 'From the Pleiades to Aldebaran, to a supernova of 1054.'), steps: [
+      { to: 'con:Tau', k: 1, con: true, it: 'Il Toro, una costellazione d’inverno tra Orione e le Pleiadi. Il suo occhio rosso è Aldebaran.', en: 'Taurus, a winter constellation between Orion and the Pleiades. Its red eye is Aldebaran.' },
+      { to: 'm45', k: 1, cap: S('444 anni luce', '444 light-years'), it: 'Le Pleiadi: stelle giovani, nate insieme circa cento milioni di anni fa. A occhio nudo se ne contano sei o sette.', en: 'The Pleiades: young stars, born together about a hundred million years ago. To the naked eye you can count six or seven.' },
+      { to: 's:19795', k: 1.6, cap: S('65 anni luce', '65 light-years'), it: 'Aldebaran viene dall’arabo al-dabarān, «colei che segue»: insegue le Pleiadi nel cielo. Sembra nel cuore delle Iadi, ma è molto più vicina. È una gigante arancione di massa quasi solare, con un raggio di circa 44 Soli.', en: 'Aldebaran comes from Arabic al-dabarān, “the follower”: it chases the Pleiades across the sky. It seems to sit in the heart of the Hyades, but it is much closer. It is an orange giant of nearly solar mass, with a radius of about 44 Suns.' },
+      { to: 'm1', k: 1, cap: S('1054 d.C.', '1054 AD'), it: 'Nel 1054 gli astronomi cinesi videro nel Toro una «stella ospite», visibile anche di giorno per 23 giorni. Era una supernova: oggi resta la Nebulosa del Granchio, a 6 500 anni luce, con una pulsar al centro che gira 30 volte al secondo.', en: 'In 1054 Chinese astronomers saw a “guest star” in Taurus, visible even by day for 23 days. It was a supernova: what remains is the Crab Nebula, 6,500 light-years away, with a pulsar at its centre spinning 30 times a second.' },
+      { to: 'sun', k: 1.6, cap: S('Fra 5 miliardi di anni', 'In 5 billion years'), it: 'Il Sole diventerà una gigante rossa come Aldebaran fra circa cinque miliardi di anni.', en: 'The Sun will become a red giant like Aldebaran in about five billion years.' },
+    ] },
   { id: 'messaggi', name: S('Messaggi nel buio', 'Messages in the dark'),
     blurb: S('Voyager, Pioneer, Arecibo e la musica per Luyten.', 'Voyager, Pioneer, Arecibo and the music for Luyten.'), steps: [
-      { to: 'pioneer10', k: 2, it: 'Pioneer 10, 1972: sulla sonda c’è una targa d’alluminio con un uomo, una donna e la mappa del nostro posto nella galassia.', en: 'Pioneer 10, 1972: aboard the probe is an aluminium plaque with a man, a woman and a map of our place in the galaxy.' },
+      { to: 'pioneer10', k: 2, cap: S('1972', '1972'), it: 'Pioneer 10, 1972: sulla sonda c’è una targa d’alluminio con un uomo, una donna e la mappa del nostro posto nella galassia.', en: 'Pioneer 10, 1972: aboard the probe is an aluminium plaque with a man, a woman and a map of our place in the galaxy.' },
       { to: 'voyager1', k: 2, it: 'Le due Voyager portano un Disco d’oro: immagini, saluti in 55 lingue, suoni della Terra e musica, da Bach al blues. Voyager 1 è uscita dall’eliosfera nel 2012.', en: 'Both Voyagers carry a Golden Record: pictures, greetings in 55 languages, sounds of Earth and music, from Bach to blues. Voyager 1 left the heliosphere in 2012.' },
-      { to: 'm13', k: 1, it: 'Nel 1974 dal radiotelescopio di Arecibo partì un messaggio di 1 679 bit verso l’ammasso M13, a 25 000 anni luce. Fu soprattutto una dimostrazione tecnica.', en: 'In 1974 a message of 1,679 bits was sent from the Arecibo radio telescope towards the cluster M13, 25,000 light-years away. It was above all a technical demonstration.' },
-      { to: 's:33152', k: 1.4, it: 'La Stella di Luyten, a 12 anni luce: nel 2017 il festival Sónar le inviò musica e messaggi. Arriveranno nel 2030.', en: 'Luyten’s Star, 12 light-years away: in 2017 the Sónar festival sent it music and messages. They will arrive in 2030.' },
+      { to: 'm13', k: 1, cap: S('1974', '1974'), it: 'Nel 1974 dal radiotelescopio di Arecibo partì un messaggio di 1 679 bit verso l’ammasso M13, a 25 000 anni luce. Fu soprattutto una dimostrazione tecnica.', en: 'In 1974 a message of 1,679 bits was sent from the Arecibo radio telescope towards the cluster M13, 25,000 light-years away. It was above all a technical demonstration.' },
+      { to: 's:33152', k: 1.4, cap: S('2017', '2017'), it: 'La Stella di Luyten, a 12 anni luce: nel 2017 il festival Sónar le inviò musica e messaggi. Arriveranno nel 2030.', en: 'Luyten’s Star, 12 light-years away: in 2017 the Sónar festival sent it music and messages. They will arrive in 2030.' },
     ] },
   { id: 'vita', name: S('Dove potrebbe esserci vita', 'Where life might be'),
     blurb: S('Mondi dove l’acqua liquida è possibile.', 'Worlds where liquid water is possible.'), steps: [
@@ -115,6 +123,7 @@ export class Tours {
   constructor(app) {
     this.app = app; this.tour = null; this.i = 0; this.auto = true; this.timer = 0; this.pn = null;
     this._build();
+    app.on('frame', (view, dt) => this._frame(view, dt));
     onLang(() => { this._buildList(); this._refreshBar(); });
     app.nav.on('interact', () => { if (this.tour && this.auto) { this.auto = false; clearTimeout(this.timer); this._refreshBar(); } });
   }
@@ -123,6 +132,29 @@ export class Tours {
   _build() {
     this.bar = el('div', { id: 'tourbar', hidden: true });
     document.getElementById('app').append(this.bar);
+    // il mirino che inquadra ciò che stai per vedere, e la scritta grande (una data, una distanza) della tappa
+    this.ret = el('div', { id: 'tour-ret' }, el('i'), el('i'), el('i'), el('i'));
+    this.big = el('div', { id: 'tour-big', 'aria-hidden': 'true' });
+    document.getElementById('app').append(this.ret, this.big);
+    this._ent = null; this._retT = 0; this._arrived = 0;
+  }
+  // il mirino segue il corpo della tappa: resta mentre la camera arriva e per un paio di secondi dopo, poi si dissolve
+  _frame(view, dt = 0.016) {
+    const ret = this.ret; if (!ret) return;
+    const e = this.tour && this._ent;
+    let a = 0;
+    if (e) {
+      const sp = this.app.ui && this.app.ui._proj(e.dpos, view);
+      if (sp && Math.abs(sp.nx) < 1.05 && Math.abs(sp.ny) < 1.05) {
+        const rpx = e.screen ? e.screen.rpx : 0;
+        const size = Math.max(54, Math.min(220, rpx * 2 + 34));
+        ret.style.transform = `translate(${sp.x - size / 2}px, ${sp.y - size / 2}px)`; ret.style.width = ret.style.height = size + 'px';
+        if (this.app.nav.flight) this._arrived = 0; else this._arrived += dt;
+        const since = this._arrived;
+        a = since > 2.2 ? Math.max(0, 1 - (since - 2.2) / 0.8) : 1;
+      }
+    }
+    ret.style.opacity = a;
   }
   _buildList() { if (this.pn) { this.pn.body.innerHTML = ''; this._fill(this.pn.body); this.pn.setTitle(u('title')); } }
   _fill(box) {
@@ -171,7 +203,7 @@ export class Tours {
   stop(silent) {
     const app = this.app; clearTimeout(this.timer);
     if (!this.tour) return;
-    const T = this.tour; this.tour = null; this._said = null;
+    const T = this.tour; this.tour = null; this._said = null; this._ent = null; this._cap(null);
     if (app.rigel) app.rigel.stop();
     this.bar.hidden = true; document.getElementById('hud').classList.remove('touring');
     if (this._saved) {
@@ -204,9 +236,19 @@ export class Tours {
     let fo = { dist, yaw: s.yaw, pitch: s.pitch };
     // una costellazione: la camera si mette dalla parte opposta e guarda verso di lei, da lontano, così le linee fanno da sfondo
     if (s.dist === undefined && s.to.startsWith('con:')) { const c = app.constellations.centers.find((x) => x.abbr === s.to.slice(4)); if (c) { const a = app.nav.anglesFor(c.dir.map((x) => -x), ent, 4e8); fo = { dist: 4e8 * (s.k ?? 1), yaw: a.yaw, pitch: a.pitch }; } }
+    this._ent = ent; this._arrived = 0;
+    this._cap(s);
     app.fly(ent, { ...fo, onDone: () => this._after() });
     this._refreshBar();
     this._speak(s, i);
+  }
+  _cap(s) {
+    const b = this.big; if (!b) return;
+    b.classList.remove('on');
+    const t = s && s.cap ? tx(s.cap) : '';
+    clearTimeout(this._capT);
+    if (!t) { b.textContent = ''; return; }
+    this._capT = setTimeout(() => { b.textContent = t; b.classList.add('on'); }, 500);
   }
   // la voce racconta la tappa (se l'hai accesa); `_said` dice quando ha finito, così il viaggio non va avanti a metà frase
   _speak(s, i) {
