@@ -320,7 +320,7 @@ export class Catalog {
   viewDistFor(o) {
     if (o.viewDist) return o.viewDist;
     const r = o.drad || 1;
-    if (o.kind === 'star') return Math.max(r * 7, 6e6);
+    if (o.kind === 'star') return Math.max(r * 20, 6e6);       // a 7 raggi, sul telefono in verticale (campo stretto) il disco riempiva lo schermo di bianco
     if (o.kind === 'moon' || o.kind === 'planet' || o.kind === 'dwarf') return r * 4.6;
     return r * 5;
   }

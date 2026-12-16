@@ -268,6 +268,17 @@ body.map-on #labels { visibility: hidden; }
 .tour-b { display: block; font-size: .8rem; color: var(--ink3); margin-top: 2px; }
 #tourbar { position: absolute; z-index: 6; left: calc(var(--gut) + var(--safe-l)); right: calc(var(--gut) + var(--safe-r)); bottom: calc(var(--tb-h) + var(--safe-b) + 14px); max-width: 600px; margin: 0 auto; padding: 12px 14px 10px; background: var(--panel); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); border: 1px solid var(--line); border-radius: var(--r); }
 #tourbar[hidden] { display: none; }
+#tour-ret { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+#tour-ret i { position: absolute; width: 22%; height: 22%; min-width: 10px; min-height: 10px; border: 0 solid var(--accent); filter: drop-shadow(0 0 4px rgba(0,0,0,.6)); }
+#tour-ret i:nth-child(1) { left: 0; top: 0; border-width: 2px 0 0 2px; }
+#tour-ret i:nth-child(2) { right: 0; top: 0; border-width: 2px 2px 0 0; }
+#tour-ret i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 2px 2px; }
+#tour-ret i:nth-child(4) { right: 0; bottom: 0; border-width: 0 2px 2px 0; }
+#tour-big { position: absolute; z-index: 5; left: var(--gut); right: var(--gut); top: calc(var(--safe-t, 0px) + 22%); text-align: center; pointer-events: none; font-family: var(--f-disp); font-weight: var(--disp-w); font-size: clamp(2rem, 12vw, 4.2rem); line-height: 1.05; letter-spacing: .02em; color: #fff; text-shadow: 0 2px 24px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.6); opacity: 0; transform: translateY(8px); transition: opacity .9s ease, transform .9s ease; }
+#tour-big.on { opacity: .95; transform: none; }
+@media (prefers-reduced-motion: reduce) { #tour-big { transition: opacity .01s; transform: none; } }
+body.calm-on #tour-ret, body.calm-on #tour-big { opacity: 0 !important; }
+
 .tour-meta { font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); font-weight: 700; }
 .tour-txt { margin: 6px 0 8px; font-size: .95rem; line-height: 1.45; }
 .tour-prog { height: 2px; background: var(--line2); border-radius: 2px; overflow: hidden; } .tour-prog i { display: block; height: 100%; background: var(--accent); transition: width .4s; }

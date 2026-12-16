@@ -36,7 +36,9 @@ export class Nav {
     this.sky = null;                       // { lat, lon }: la camera sta sulla superficie del bersaglio e guarda il cielo
     this.upMode = 'auto';
     this._bind();
-    this.minDistOf = (t) => (t && t.drad ? t.drad * 1.004 + 0.02 : 1);
+    // un pianeta o una luna con la mappa fotografica non si avvicina sotto 1,2 raggi: più vicino la mappa è così ingrandita che
+    // un solo colore (una nuvola, un prato) riempie lo schermo, e sul telefono sembrava un lampo bianco o verde
+    this.minDistOf = (t) => (t && t.drad ? t.drad * (t.app && t.app.tex && t.kind !== 'star' ? 1.2 : 1.004) + 0.02 : 1);
   }
 
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); }
@@ -110,8 +112,23 @@ export class Nav {
     const fr = this._frame(target, d1);
     // angoli finali
     let yaw1 = opts.yaw ?? this.yaw, pitch1 = opts.pitch ?? this.pitch;
+    // profilo della distanza lungo il volo (in log, con l'arco che si allontana per vedere il contesto) e avanzamento del centro.
+    // Il centro avanza in proporzione alla distanza della camera in quel momento: così ciò che si guarda scorre a velocità
+    // angolare costante. Prima avanzava in linea retta: nei primi fotogrammi verso Alfa Centauri il centro saltava di
+    // centinaia di milioni di km con la camera a 20 milioni di km dal Sole, che finiva dietro le spalle (scatto e lampo).
+    // A metà strada la camera si allontana almeno fino a circa 0,6 volte la lunghezza del salto: così il tragitto intero sta in vista e
+    // il centro scorre di poco più di una distanza di vista in tutto il volo, invece di decine per fotogramma (viaggi interstellari)
+    // L'arco è in scala logaritmica (lo zoom si distribuisce su tutto il volo) con la cima piatta (radice del seno).
+    const l0 = Math.log(d0), l1 = Math.log(d1), arc = opts.arc ?? 1;
+    const bump = Math.max(Math.log(1 + L / Math.max(Math.max(d0, d1), 1)) * 0.55 * arc, L > 0 ? Math.log(0.6 * arc * L) - lerp(l0, l1, 0.5) : 0, 0);
+    const ldAt = (s) => lerp(l0, l1, s) + bump * Math.sqrt(Math.max(0, Math.sin(Math.PI * clamp(s, 0, 1))));
+    const N = 256, cum = new Float64Array(N + 1);
+    let lref = Math.max(l0, l1); for (let i = 0; i <= 8; i++) lref = Math.max(lref, ldAt(i / 8));   // si sottrae in esponente per non uscire dal campo dei numeri
+    for (let i = 1; i <= N; i++) { const a = (i - 1) / N, b = i / N; cum[i] = cum[i - 1] + 0.5 * (Math.exp(ldAt(a) - lref) + Math.exp(ldAt(b) - lref)) / N; }
+    const tot = cum[N] > 0 ? cum[N] : 1;
+    const prog = (s) => { const x = clamp(s, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)), f = x - i; return (cum[i] + (cum[i + 1] - cum[i]) * f) / tot; };
     this.flight = {
-      t: 0, duration, p0, d0, d1, L, arc: opts.arc ?? 1, target, from: this.target,
+      t: 0, duration, p0, d0, d1, L, arc, ldAt, prog, target, from: this.target,
       yaw0: this.yaw, pitch0: this.pitch, yaw1, pitch1: clamp(pitch1, -1.5, 1.5), onDone: opts.onDone, easeFn: opts.ease || ease,
       fov0: this.fovScale, fov1: opts.fovScale ?? 1,
     };
@@ -170,12 +187,11 @@ export class Nav {
     f.t += dt / f.duration;
     const s = f.easeFn(clamp(f.t, 0, 1));
     const targetNow = f.target.dpos;
-    // centro: dal punto di partenza alla posizione corrente della meta
-    this.center = vadd(vscale(f.p0, 1 - s), vscale(targetNow, s));
+    // centro: dal punto di partenza alla posizione corrente della meta, al passo della distanza (vedi flyTo)
+    const pc = f.prog(s);
+    this.center = vadd(vscale(f.p0, 1 - pc), vscale(targetNow, pc));
     // distanza: log con arco (si allontana per vedere il contesto)
-    const l0 = Math.log(f.d0), l1 = Math.log(f.d1);
-    const bumpBase = Math.max(0, Math.log(1 + f.L / Math.max(Math.max(f.d0, f.d1), 1))) * 0.55 * f.arc;
-    const ld = lerp(l0, l1, s) + bumpBase * Math.sin(Math.PI * s);
+    const ld = f.ldAt(s);
     this.logDist = this.logDistT = clamp(ld, Math.log(DIST_MIN_ABS), Math.log(DIST_MAX));
     this.yaw = f.yaw0 + wrapAngle(f.yaw1 - f.yaw0) * s;
     this.pitch = lerp(f.pitch0, f.pitch1, s);

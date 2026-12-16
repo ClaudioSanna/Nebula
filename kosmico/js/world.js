@@ -53,6 +53,7 @@ export class Body {
     this.rel = [0, 0, 0];                // posizione vera rispetto al genitore
     this.relVel = [0, 0, 0];
     this.dpos = [0, 0, 0];
+    this.dposFlat = [0, 0, 0];           // come dpos, senza lo scivolamento nei pozzi del telo di gravità (luce, ombre, orbite)
     this.drad = this.R;
     this.k = 1;                          // fattore di ingrandimento corrente del sistema
     this.rotM = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];   // corpo → equatoriale
@@ -64,6 +65,7 @@ export class Body {
     this.active = true;                  // falso prima del lancio o dopo la fine della traiettoria nota
     this.sat = false;                    // orbita attorno a un corpo che non è una stella
     this.markerColor = spec.color || [0.8, 0.85, 1.0];
+    this.hyg = spec.hyg;                                        // indice della stessa stella nel catalogo HYG: da vicino il suo punto si spegne
     this.importance = spec.importance ?? 5;   // 1 massima
     this.hasCard = !!spec.card;
     this.card = spec.card || spec.id;
@@ -188,14 +190,16 @@ export class World {
       else if (sys.kind === 'planet' || sys.kind === 'dwarf' || sys.kind === 'asteroid' || sys.kind === 'comet' || sys.kind === 'interstellar') k0 = readableK(sys.R);
       b.k = Math.pow(k0, 1 - mix);
       b.drad = b.R * b.k;
-      if (b.kind === 'star' && !b.parent) { b.dpos = b === this.sun ? [0, 0, 0] : b.tpos.slice(); continue; }
+      if (b.kind === 'star' && !b.parent) { b.dposFlat = b === this.sun ? [0, 0, 0] : b.tpos.slice(); continue; }
       if (b.sat) {
-        b.dpos = vadd(b.parent.dpos, vscale(vsub(b.tpos, b.parent.tpos), b.k));
+        b.dposFlat = vadd(b.parent.dposFlat, vscale(vsub(b.tpos, b.parent.tpos), b.k));
       } else {
         const root = b.root || this.sun;
-        b.dpos = vadd(root.dpos, warpVec(vsub(b.tpos, root.tpos), mix));
+        b.dposFlat = vadd(root.dposFlat, warpVec(vsub(b.tpos, root.tpos), mix));
       }
     }
+    const G = this.gravity;
+    if (G && G.on) G.apply(this); else for (const b of this.bodies) b.dpos = b.dposFlat;
   }
 
   update(jd, mix) { this.updateTrue(jd); this.updateDisplay(mix); }

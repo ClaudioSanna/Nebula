@@ -27,7 +27,7 @@ export class UI {
     this.items = [];            // candidati dell'ultimo fotogramma (per il tocco)
     this.sheetState = 'closed';
     this.cardToken = 0;
-    this.s = { quality: 'equilibrata', scaleTrue: false, invertX: true, identity: 'A', ...SUONO_DEFAULT, layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false } };
+    this.s = { quality: 'equilibrata', scaleTrue: false, invertX: true, identity: 'A', ...SUONO_DEFAULT, layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, gravity: false, exo: false } };
     this.lastCrumb = 0; this.lastTime = 0;
     this._load();
   }
@@ -67,7 +67,7 @@ export class UI {
   }
 
   _load() {
-    try { const j = JSON.parse(localStorage.getItem(STORE) || 'null'); if (j) { Object.assign(this.s, j); this.s.layers = Object.assign({ constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, exo: false }, j.layers || {}); } } catch (e) { /* niente */ }
+    try { const j = JSON.parse(localStorage.getItem(STORE) || 'null'); if (j) { Object.assign(this.s, j); this.s.layers = Object.assign({ constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, gravity: false, exo: false }, j.layers || {}); } } catch (e) { /* niente */ }
   }
   _save() { try { localStorage.setItem(STORE, JSON.stringify(this.s)); } catch (e) { /* niente */ } }
 
@@ -328,7 +328,7 @@ export class UI {
     // stelle con nome
     const starBodyIds = new Set();
     if (app.fades && app.fades.starFade * (1 - ((skyEarth && app.sky.day) || 0)) > 0.1 && app.layers.labels && !(intro && app.intro.e < 15.8)) this._starCands(view, cands, !!intro);
-    for (const b of app.world.bodies) if (b.kind === 'star' && b.hyg !== undefined) starBodyIds.add(b.id);
+    for (const b of app.world.bodies) if (b.kind === 'star' && b.hyg !== undefined) starBodyIds.add('s:' + b.hyg);
     // una stella che è anche un corpo nel mondo si etichetta una volta sola (con il corpo)
     for (let i = cands.length - 1; i >= 0; i--) if (cands[i].kind === 'star' && starBodyIds.has('s:' + cands[i].starIndex)) cands.splice(i, 1);
     // ciò che sta dietro il disco di un corpo più vicino non si etichetta
@@ -751,7 +751,7 @@ export class UI {
     box.append(grp(t('view'), seg([['3d', t('view3d')], ['tav', t('viewTavola')]], this.nav.tavola ? 'tav' : '3d', (k) => { this.nav.tavola = k === 'tav'; this.updateFabs(); this._buildSettings(); }),
       toggle(t('dragInvert'), s.invertX !== false, (v) => { s.invertX = v; this.nav.invertX = v; this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('dragInvertNote'))));
     // livelli
-    const lays = [['orbits', 'lOrbits'], ['labels', 'lLabels'], ['constellations', 'lConst'], ['belts', 'lBelts'], ['markers', 'lMarkers'], ['smallOrbits', 'lSmall']];
+    const lays = [['orbits', 'lOrbits'], ['labels', 'lLabels'], ['constellations', 'lConst'], ['belts', 'lBelts'], ['markers', 'lMarkers'], ['smallOrbits', 'lSmall'], ['gravity', 'lGravity']];
     box.append(grp(t('layers'), ...lays.map(([k, lab]) => toggle(t(lab), !!app.layers[k], (v) => { app.layers[k] = v; s.layers[k] = v; this._save(); this._buildSettings(); }))));
     // identità
     box.append(grp(t('identity'), seg([['A', t('idA')], ['B', t('idB')], ['C', t('idC')]], s.identity, (k) => { s.identity = k; document.documentElement.dataset.identity = k; this._save(); this._buildSettings(); })));
