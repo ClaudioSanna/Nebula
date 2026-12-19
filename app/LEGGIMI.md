@@ -1,6 +1,6 @@
 # Blaze Muay Thai – app per smartphone
 
-Versione installabile (PWA) della settimana di allenamenti. Funziona anche offline, dopo la prima apertura.
+Versione installabile (PWA) della settimana di allenamenti, con tre modalità: Baby (4-8 anni, 45'), Junior (9-15, 60') e Senior (dai 16, 60'). Funziona anche offline, dopo la prima apertura.
 
 ## Dove si trova
 GitHub Pages è già attivo su questo repo e pubblica il branch predefinito. Dopo il merge, l'app è online su:

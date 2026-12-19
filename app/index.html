@@ -12,6 +12,15 @@
 <link rel="icon" href="icons/icon-v2.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">
 <title>Blaze Muay Thai</title>
+<meta name="description" content="La settimana di allenamento Blaze per Baby, Junior e Senior: lezioni, timer dei round e sicurezza.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Blaze Muay Thai · Settimana di allenamento">
+<meta property="og:description" content="La settimana di allenamento Blaze per Baby, Junior e Senior: lezioni, timer dei round e sicurezza.">
+<meta property="og:url" content="https://claudiosanna.github.io/Nebula/app/">
+<meta property="og:image" content="https://claudiosanna.github.io/Nebula/app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap">
 <style>
 /* Layout: barra del tempo da 60' in alto, blocchi apribili sotto, timer "In sala" a schermo intero. Look scuro deliberato: nero, giallo, blu */
@@ -19,7 +28,7 @@
   --bg:#0B0B10; --surface:#16161D; --ink:#F5F5F7; --muted:#A3A3B0; --line:#2A2A35;
   --accent:#FFC800; --accent-ink:#0B0B10; --sky:#0063A8; --sky-ink:#FFFFFF;
   --c-soft:#3A3A46; --c-warm:#8A7420; --c-tech:#FFC800; --c-drill:#0063A8; --c-cond:#003F6B; --c-spar:#FFFFFF;
-  --ok:#5BD38A; --font-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --ok:#5BD38A; --fig:#FFC800; --font-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --font-body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -83,15 +92,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .split{display:flex;gap:8px;flex-wrap:wrap}
 .split .tag{font-size:12px;padding:4px 10px}
 .stage-parts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.anims{display:flex;gap:10px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
-.anim-card{flex:0 0 128px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 6px 8px;text-align:center;display:grid;gap:2px}
-.anim-card svg{width:100%;height:auto;display:block}
-.anim-card span{font-size:12px;color:var(--muted);line-height:1.2}
-.stage-anim{display:flex;gap:10px;justify-content:center;align-items:flex-end;min-width:0}
-.stage-card{display:grid;gap:0;text-align:center;min-width:0}
-.stage-card span{font-size:12px;color:var(--muted);margin-top:-6px}
-.stage.rest .stage-anim{--sky:#CFE0FF;--line:#6B9AFF}
-.stage.rest .stage-card span{color:var(--sky-ink)}
 .spunto{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
 .sp-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .week-btn{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:36px;padding:0 14px;font-weight:700;font-size:13px}
@@ -152,6 +152,28 @@ dt{font-weight:700}dd{margin:0;color:var(--muted)}
 .stage-bar{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px}
 .stage-bar button{min-height:64px;border-radius:16px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:17px}
 .stage-bar .go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+body[data-mode="ragazzi"]{--accent:#5CB8FF}
+body[data-mode="bambini"]{--accent:#5BD38A}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.modes button{--m:#FFC800;min-height:58px;border-radius:14px;border:1px solid var(--line);border-bottom:4px solid var(--m);background:var(--surface);font-weight:700;line-height:1.15;padding:6px 4px}
+.modes button[data-setmode="ragazzi"]{--m:#5CB8FF}
+.modes button[data-setmode="bambini"]{--m:#5BD38A}
+.modes button small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.modes button[aria-pressed="true"]{background:var(--m);border-color:var(--m);color:#0B0B10}
+.modes button[aria-pressed="true"] small{color:#0B0B10}
+.weeks{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.weeks span{color:var(--muted);font-size:13px;font-weight:700}
+.weeks button{min-width:44px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:700}
+.weeks button[aria-pressed="true"],.rpe-row button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.rpe-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.rpe-row button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700}
+.mode-pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink);white-space:nowrap;margin-left:auto}
+.stage-call{font-family:var(--font-display);font-weight:700;font-size:clamp(32px,9vw,50px);line-height:1;text-transform:uppercase}
+.stage-call:empty{display:none}
+.grade{display:flex;align-items:center;gap:14px}
+.grade i{width:34px;height:34px;border-radius:50%;flex:0 0 auto;border:2px solid var(--ink)}
+table.narrow{min-width:0}
+.lnk{color:var(--accent);font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <style>html{background:#0B0B10;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}body{margin:0}</style>
@@ -159,10 +181,11 @@ dt{font-weight:700}dd{margin:0;color:var(--muted)}
 <body>
 
 <div class="wrap">
+  <div class="modes" id="modes" role="group" aria-label="Chi alleni"></div>
   <header>
     <div class="head-row">
       <div>
-        <div class="eyebrow">Muay Thai · principianti e amatori</div>
+        <div class="eyebrow" id="hEyebrow"></div>
         <h1>Settimana tipo</h1>
       </div>
       <svg class="hlogo" viewBox="0 -31 506 639" role="img" aria-label="Blaze">
@@ -182,7 +205,7 @@ dt{font-weight:700}dd{margin:0;color:var(--muted)}
 </g>
 </svg>
     </div>
-    <p class="sub">3 lezioni da 60 minuti · lunedì leggero, mercoledì pesante, venerdì sparring progressivo · si chiude sempre con gli addominali. Ogni lezione ha tre momenti: origine, principio, ritmo.</p>
+    <p class="sub" id="hSub"></p>
   </header>
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="Sezioni"></nav>
@@ -192,15 +215,16 @@ dt{font-weight:700}dd{margin:0;color:var(--muted)}
 <div class="stage" id="stage" role="dialog" aria-label="Modalità in sala">
   <div class="stage-top">
     <button class="icon-btn" id="stClose">Esci</button>
+    <span class="mode-pill" id="stMode"></span>
     <span class="sub" id="stPos"></span>
   </div>
   <div class="stage-mid">
     <div class="k" id="stKind"></div>
     <h2 id="stName"></h2>
-    <div class="stage-anim" id="stAnims"></div>
+    <div class="stage-call" id="stCall" aria-live="assertive"></div>
     <div class="clock" id="stClock">00:00</div>
     <p class="stage-tip" id="stTip"></p>
-    <div class="stage-opts"><button class="icon-btn" id="stMet" hidden>Ritmo: no</button><button class="icon-btn" id="stMus" hidden>Musica: no</button></div>
+    <div class="stage-opts"><button class="icon-btn" id="stCalls" hidden>Chiamate: no</button><button class="icon-btn" id="stMet" hidden>Ritmo: no</button><button class="icon-btn" id="stMus" hidden>Musica: no</button></div>
   </div>
   <div class="stage-bar">
     <button id="stPrev">← Prima</button>
@@ -210,32 +234,302 @@ dt{font-weight:700}dd{margin:0;color:var(--muted)}
 </div>
 
 <script>
-const LESSONS = {"lun":{"tab":"Lun","day":"Lunedì","title":"Base e pugni","goal":"Giorno leggero: guardia stabile, posizione dei piedi, spostamenti, i tre pugni base e una difesa semplice. Ritmo basso.","intensity":"Leggera","dow":1,"errors":"Mani che scendono dopo il colpo · pugno solo di braccio · piedi incrociati negli spostamenti · respiro trattenuto.","blocks":[{"n":"Accoglienza e regole","m":4,"k":"soft","p":[["Saluto in fila (wai)",1,"P"],["Origine del giorno",1,"S"],["Principio del giorno",1,"S"],["Regole di sicurezza, infortuni e limitazioni",1,"S"]],"i":["Origine e principio: vedi la scheda \"Spunto del giorno\" (settimana in corso)","Alla prima lezione di un allievo nuovo le regole, il certificato medico e il tesseramento richiedono più tempo: prendilo dal riscaldamento"]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F","corda"],["Mobilità: caviglie, anche, spalle, polsi, collo",3,"F","mobilita"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F",["shadow","jacks"]],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Tecnica","m":18,"k":"tech","p":[["Guardia e posizione: spiegazione e dimostrazione",1,"S","guardia"],["Guardia e posizione: prova",2,"F","guardia"],["Spostamenti: spiegazione e dimostrazione",1,"S","spostamenti"],["Spostamenti: prova",1,"F","spostamenti"],["Jab: spiegazione e dimostrazione",1,"S","jab"],["Jab: prova",2,"F","jab"],["Cross: spiegazione e dimostrazione",1,"S","cross"],["Cross: prova",2,"F","cross"],["Hook: spiegazione e dimostrazione",1,"S","hook"],["Hook: prova",2,"F","hook"],["Combinazioni 1-2 e 1-2-hook: spiegazione e dimostrazione",1,"S",["c12","c12h"]],["Combinazioni 1-2 e 1-2-hook: prova",2,"F",["c12","c12h"]],["Acqua e passaggi",1,"P"]],"i":["Guardia: piedi a larghezza spalle, passo avanti di mezzo metro, peso 50/50, mento basso, mani alte","Spostamenti: avanti, indietro, laterale, senza incrociare i piedi","Jab: spinta dal piede posteriore, ritorno veloce alla guardia","Cross: rotazione di piede, anca e spalla","Hook: gomito alto, ruota il corpo, non solo il braccio"]},{"n":"Drill ai colpitori","m":13,"k":"drill","r":{"n":4,"w":120,"p":30,"swap":{"after":2,"s":60},"lab":["Ritmo basso: solo jab e 1-2 lenti","Ritmo basso: 1-2-hook, senza forzare","Ritmo basso: solo jab e 1-2 lenti","Ritmo basso: 1-2-hook, senza forzare"],"anim":["c12","c12h","c12","c12h"],"bpm":[66,72,66,72],"d":"4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2° (1') e pause da 30\" tra gli altri round"},"p":[["Formare le coppie e prendere i colpitori",1,"P"],["Spiegare il drill e l'obiettivo dei round",1,"S"],["Parte 1: 2 round da 2' con 1 pause da 30\" (colpisce A, tiene B). Correzioni durante i round",4.5,"F",["c12","c12h"]],["Cambio ruolo (una sola volta)",1,"P"],["Parte 2: 2 round da 2' con 1 pause da 30\" (colpisce B, tiene A). Correzioni durante i round",4.5,"F",["c12","c12h"]],["Acqua e riordino dei colpitori",1,"P"]],"i":["Il cambio ruolo è uno solo, dopo i primi 2 round","Correggi durante i round, camminando tra le coppie. Se i presenti sono dispari e tieni tu i colpitori a qualcuno, in quel momento non puoi correggere gli altri","Giorno leggero: tieni il ritmo basso, conta la pulizia del gesto, non la velocità"]},{"n":"Addominali e defaticamento","m":15,"k":"soft","p":[["Crunch (retto addominale alto): 100 ripetizioni",2.2,"F","crunch"],["Sollevamento gambe (retto addominale basso): 100 ripetizioni",2.2,"F","gambe"],["Bicicletta (retto e obliqui): 100 ripetizioni",2.2,"F","bicicletta"],["Russian twist (obliqui, rotazione del busto): 100 ripetizioni",2.2,"F","twist"],["Dead bug (trasverso, stabilità del core): 100 ripetizioni",2.2,"F","deadbug"],["Stretching statico, 20-30\" a posizione",3,"F","stretch"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 100 ripetizioni, per un totale di 500, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}],"tempo":["66-72 BPM","Il drill va a ritmo di metronomo, lento: conta 1-2 a voce sul battito. Nel timer \"In sala\" attiva il pulsante Ritmo."]},"mer":{"tab":"Mer","day":"Mercoledì","title":"Calci e ginocchia","goal":"Giorno pesante: calci, ginocchia e difesa dal calcio, con più round ai colpitori e ritmo alto. Equilibrio e rotazione dell'anca prima di tutto.","intensity":"Pesante","dow":3,"errors":"Calcio dal solo ginocchio senza anca · piede d'appoggio che non ruota · busto troppo indietro · guardia che crolla per la stanchezza.","blocks":[{"n":"Accoglienza e ripasso","m":4,"k":"soft","p":[["Saluto in fila (wai)",1,"P"],["Origine del giorno",1,"S"],["Principio del giorno",1,"S"],["Ripasso e domande",1,"S"]],"i":["Origine e principio: vedi la scheda \"Spunto del giorno\" (settimana in corso)"]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F","corda"],["Mobilità: caviglie, anche (con più attenzione), spalle, polsi, collo",3,"F","mobilita"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F",["shadow","jacks"]],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Tecnica","m":13,"k":"tech","p":[["Teep: spiegazione e dimostrazione",1,"S","teep"],["Teep: prova",2,"F","teep"],["Calcio circolare: spiegazione e dimostrazione",1,"S","tae"],["Calcio circolare: prova",3,"F","tae"],["Ginocchiata diretta: spiegazione e dimostrazione",1,"S","khao"],["Ginocchiata diretta: prova",1,"F","khao"],["Difesa dal calcio (check): spiegazione e dimostrazione",1,"S","check"],["Difesa dal calcio (check): prova",2,"F","check"],["Acqua e passaggi",1,"P"]],"i":["Teep (calcio frontale a spinta): ginocchio su, anca avanti, spinta con la pianta del piede, equilibrio","Calcio circolare (tae): pivot sul piede d'appoggio, rotazione dell'anca, braccio opposto che accompagna. Colpisci con lo stinco, non con il piede","Ginocchiata diretta (khao): anche avanti, busto leggermente indietro, mani che guidano","Check: alza lo stinco davanti al calcio in arrivo, prima da fermo, poi con un partner che calcia lento"]},{"n":"Drill ai colpitori","m":18,"k":"drill","r":{"n":6,"w":120,"p":30,"swap":{"after":3,"s":60},"lab":["Teep e calcio circolare, ritmo medio","Pugno + calcio (1-2-calcio), ritmo sostenuto","Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)","Teep e calcio circolare, ritmo medio","Pugno + calcio (1-2-calcio), ritmo sostenuto","Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)"],"anim":[["teep","tae"],"c12tae","khao",["teep","tae"],"c12tae","khao"],"bpm":[88,96,104,88,96,104],"d":"6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3° (1') e pause da 30\" tra gli altri round"},"p":[["Formare le coppie e prendere i colpitori",1,"P"],["Spiegare il drill e l'obiettivo dei round",1,"S"],["Parte 1: 3 round da 2' con 2 pause da 30\" (colpisce A, tiene B). Correzioni durante i round",7.0,"F",["teep","tae","c12tae","khao"]],["Cambio ruolo (una sola volta)",1,"P"],["Parte 2: 3 round da 2' con 2 pause da 30\" (colpisce B, tiene A). Correzioni durante i round",7.0,"F",["teep","tae","c12tae","khao"]],["Acqua e riordino dei colpitori",1,"P"]],"i":["Il cambio ruolo è uno solo, dopo i primi 3 round","Correggi durante i round, camminando tra le coppie. Se i presenti sono dispari e tieni tu i colpitori a qualcuno, in quel momento non puoi correggere gli altri","Giorno pesante: ritmo alto e più round, ma la tecnica prima della forza"]},{"n":"Addominali e defaticamento","m":15,"k":"soft","p":[["Crunch (retto addominale alto): 100 ripetizioni",2.2,"F","crunch"],["Sollevamento gambe (retto addominale basso): 100 ripetizioni",2.2,"F","gambe"],["Bicicletta (retto e obliqui): 100 ripetizioni",2.2,"F","bicicletta"],["Russian twist (obliqui, rotazione del busto): 100 ripetizioni",2.2,"F","twist"],["Dead bug (trasverso, stabilità del core): 100 ripetizioni",2.2,"F","deadbug"],["Stretching statico, 20-30\" a posizione",3,"F","stretch"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 100 ripetizioni, per un totale di 500, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}],"tempo":["88-104 BPM","Il ritmo sale a ogni round (88, 96, 104). Le combinazioni si contano a voce sul battito: 1-2-calcio su quattro tempi."]},"ven":{"tab":"Ven","day":"Venerdì","title":"Combinazioni e sparring","goal":"Giorno di sparring: unire quanto imparato e provare lo sparring in sicurezza, partendo leggero e finendo più pesante. Chiusura con 300 addominali.","intensity":"Progressiva: da leggera a pesante","dow":5,"note":"Con un gruppo nuovo: niente sparring nella prima settimana e, alla prima volta, ferma la progressione al livello medio. Il clinch non è in questa scheda da 60': lo introduci dalla settimana 3, togliendo 5' dal ripasso.","errors":"Colpire troppo forte nei round leggeri · abbassare la guardia dopo ogni combinazione · dimenticare di respirare · partner troppo diversi per taglia o livello.","blocks":[{"n":"Accoglienza e regole di sparring","m":4,"k":"soft","p":[["Saluto in fila (wai)",1,"P"],["Origine del giorno",1,"S"],["Principio del giorno",1,"S"],["Controllo delle protezioni",1,"P"]],"i":["Origine e principio: vedi la scheda \"Spunto del giorno\" (settimana in corso)"]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F","corda"],["Mobilità: caviglie, anche, spalle, polsi, collo",3,"F","mobilita"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F",["shadow","jacks"]],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Ripasso e combinazioni","m":13,"k":"tech","p":[["Prendere i colpitori e formare le coppie",1,"P"],["Spiegare le 3 combinazioni",2,"S",["c12tae","jtc","c12hl"]],["3 combinazioni × 1'30\" (a vuoto e ai colpitori)",4.5,"F",["c12tae","jtc","c12hl"]],["Cambi",0.5,"P"],["Difesa: spiegazione e dimostrazione",1,"S",["parata","schivata","check"]],["Difesa in coppia a ritmo lento: parata, schivata, check",3,"F",["parata","schivata","check"]],["Acqua",1,"P"]],"i":["1-2-calcio circolare","Jab-teep-cross","1-2-hook-calcio basso"]},{"n":"Sparring progressivo","m":22,"k":"spar","r":{"n":6,"w":120,"p":60,"d":"6 round da 2' con pause da 1': dal contatto leggero al pesante","bpm":[80,80,90,90,100,100],"lab":["LEGGERO ~20%: solo pugni","LEGGERO ~20%: pugni e teep","MEDIO ~35%: pugni e calci al corpo","MEDIO ~35%: libero tecnico","PESANTE ~50%: libero, nuovo partner (mai a piena potenza)","PESANTE ~50%: libero, ultimo round (mai a piena potenza)"]},"p":[["Protezioni e coppie",1,"P"],["Regole dello sparring e livelli di contatto dei round",2,"S"],["6 round da 2'",12,"F"],["5 pause da 1': cambio compagno ogni due round, correzione breve",5,"P"],["Feedback finale",2,"S"]],"i":["Round 1-2 leggero (~20%), 3-4 medio (~35%), 5-6 pesante (~50%): mai a piena potenza, la forza sale solo se il partner regge e rispetta il livello","Round 1 solo pugni · 2 pugni e teep · 3 pugni e calci al corpo · 4 libero tecnico · 5 e 6 libero, con nuovo partner","Dal round 3 consigliato il caschetto","Alla prima volta ferma la progressione al livello medio"]},{"n":"Addominali e defaticamento","m":11,"k":"soft","p":[["Crunch (retto addominale alto): 60 ripetizioni",1.4,"F","crunch"],["Sollevamento gambe (retto addominale basso): 60 ripetizioni",1.4,"F","gambe"],["Bicicletta (retto e obliqui): 60 ripetizioni",1.4,"F","bicicletta"],["Russian twist (obliqui, rotazione del busto): 60 ripetizioni",1.4,"F","twist"],["Dead bug (trasverso, stabilità del core): 60 ripetizioni",1.4,"F","deadbug"],["Stretching statico, 20-30\" a posizione",3,"F","stretch"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 60 ripetizioni, per un totale di 300, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}],"tempo":["80-100 BPM","Anche lo sparring ha il suo ritmo: 80 nei round leggeri, 90 nei medi, 100 nei pesanti. Il ritmo sale insieme al contatto."]}};
-const SPUNTI = [{"w":1,"items":{"lun":{"o":["Wai khru","Il wai è il saluto thailandese a mani giunte; khru significa maestro (dal sanscrito guru). Nel Muay Thai il wai khru è il gesto con cui si onora chi ha insegnato."],"p":["Baricentro e base d'appoggio","Un corpo è stabile se il baricentro resta sopra la base d'appoggio. Per questo la guardia ha i piedi larghi circa quanto le spalle e le ginocchia piegate: base larga, baricentro basso."]},"mer":{"o":["Teep","In thailandese thiip indica il calcio dato spingendo con la pianta del piede. È il \"jab del piede\": serve a tenere la distanza prima di colpire."],"p":["Leva e rotazione","Nel calcio circolare l'anca ruota e la gamba è la leva: a parità di rotazione, più è lunga la leva e più veloce si muove la punta (v = ω · r)."]},"ven":{"o":["Sarama, la musica del ring","In Thailandia i combattimenti sono accompagnati da musica dal vivo (oboe, tamburi, piatti) il cui ritmo segue l'azione. Il ritmo fa parte del combattimento."],"p":["Distanza e tempo di reazione","Una persona reagisce a uno stimolo visivo in circa 0,2 secondi: per questo si legge l'avversario prima che il colpo parta, non quando arriva."]}}},{"w":2,"items":{"lun":{"o":["Nak muay","Nak indica chi pratica o fa qualcosa, muay il combattimento: nak muay è il praticante. Non solo \"pugile\", ma chi vive la disciplina."],"p":["Terza legge di Newton","Spingi il pavimento e il pavimento spinge te. Il pugno parte dal piede, passa dai fianchi e arriva alla mano: più la catena è fluida, meno forza serve dal braccio."]},"mer":{"o":["Khao e le otto armi","Khao è il ginocchio. Il Muay Thai è detto \"arte delle otto armi\" perché usa due pugni, due gomiti, due ginocchia e due tibie."],"p":["Massa e velocità","L'energia di un colpo dipende dalla massa che si muove e dal quadrato della sua velocità: la ginocchiata efficace porta il peso del corpo in avanti, non solo la gamba."]},"ven":{"o":["Mongkhon","Mongkhon significa \"di buon auspicio\". È la corona di corda che il combattente porta durante il rito d'ingresso."],"p":["Respiro e core","Espirare a ogni colpo aumenta la pressione nell'addome e stabilizza il busto: il respiro non è un dettaglio, è parte della tecnica."]}}},{"w":3,"items":{"lun":{"o":["Muay","Si ritiene che muay derivi dal sanscrito mavya, \"legare insieme\" (da verificare). Mani, gomiti, ginocchia e tibie legati in un solo corpo."],"p":["Velocità e precisione","Più si va veloci, meno si è precisi (legge di Fitts): per questo si impara lenti e si accelera solo quando il gesto è pulito."]},"mer":{"o":["Te e thiip","Due verbi per il piede: te, calciare con lo stinco; thiip, spingere con la pianta. Due gesti diversi, due scopi diversi: colpire e fermare."],"p":["Momento angolare","Mentre una gamba ruota, le braccia ruotano al contrario: conservano il momento angolare e aiutano a restare in equilibrio."]},"ven":{"o":["Ram muay","Ram significa danza. Il ram muay è la danza che precede l'incontro: omaggio, preparazione e presentazione del proprio stile."],"p":["Il baricentro dell'altro","Nel clinch l'equilibrio dell'avversario si rompe portando il suo baricentro fuori dalla sua base: si sposta il suo equilibrio, non la sua forza."]}}},{"w":4,"items":{"lun":{"o":["Sok","Sok è il gomito, la più corta delle armi. La distanza più breve è la più difficile da leggere."],"p":["Economia del gesto","Il percorso più corto è il più veloce e consuma meno energia: tornare all'essenziale vuol dire togliere i movimenti che non servono."]},"mer":{"o":["Pra jiad","Le pra jiad sono le fasce portate al braccio: tradizionalmente un portafortuna e un legame con il proprio camp (da verificare)."],"p":["Impulso","L'impulso è forza per tempo: colpire \"attraverso\" il bersaglio, senza fermarsi al contatto, trasferisce più quantità di moto."]},"ven":{"o":["Cinque round","Nei combattimenti thailandesi tradizionali si fanno cinque round da tre minuti con due minuti di pausa."],"p":["Allenamento e riposo","Il corpo migliora nel recupero, non durante lo sforzo (supercompensazione): per questo la settimana alterna giorno leggero, giorno pesante e sparring."]}}}];
+const ADULT_BASE = {"lun":{"tab":"Lun","day":"Lunedì","title":"Base e pugni","goal":"Giorno leggero: guardia stabile, posizione dei piedi, spostamenti, i tre pugni base e una difesa semplice. Ritmo basso.","intensity":"Leggera","dow":1,"errors":"Mani che scendono dopo il colpo · pugno solo di braccio · piedi incrociati negli spostamenti · respiro trattenuto.","blocks":[{"n":"Accoglienza e regole","m":4,"k":"soft","p":[["Saluto in fila (wai)",1,"P"],["Origine del giorno",1,"S"],["Principio del giorno",1,"S"],["Regole di sicurezza, infortuni e limitazioni",1,"S"]],"i":["Origine e principio: vedi la scheda \"Spunto del giorno\" (settimana in corso)","Alla prima lezione di un allievo nuovo le regole, il certificato medico e il tesseramento richiedono più tempo: prendilo dal riscaldamento"]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F","corda"],["Mobilità: caviglie, anche, spalle, polsi, collo",3,"F","mobilita"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F",["shadow","jacks"]],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Tecnica","m":18,"k":"tech","p":[["Guardia e posizione: spiegazione e dimostrazione",1,"S","guardia"],["Guardia e posizione: prova",2,"F","guardia"],["Spostamenti: spiegazione e dimostrazione",1,"S","spostamenti"],["Spostamenti: prova",1,"F","spostamenti"],["Jab: spiegazione e dimostrazione",1,"S","jab"],["Jab: prova",2,"F","jab"],["Cross: spiegazione e dimostrazione",1,"S","cross"],["Cross: prova",2,"F","cross"],["Hook: spiegazione e dimostrazione",1,"S","hook"],["Hook: prova",2,"F","hook"],["Combinazioni 1-2 e 1-2-hook: spiegazione e dimostrazione",1,"S",["c12","c12h"]],["Combinazioni 1-2 e 1-2-hook: prova",2,"F",["c12","c12h"]],["Acqua e passaggi",1,"P"]],"i":["Guardia: piedi a larghezza spalle, passo avanti di mezzo metro, peso 50/50, mento basso, mani alte","Spostamenti: avanti, indietro, laterale, senza incrociare i piedi","Jab: spinta dal piede posteriore, ritorno veloce alla guardia","Cross: rotazione di piede, anca e spalla","Hook: gomito alto, ruota il corpo, non solo il braccio"]},{"n":"Drill ai colpitori","m":13,"k":"drill","r":{"n":4,"w":120,"p":30,"swap":{"after":2,"s":60},"lab":["Ritmo basso: solo jab e 1-2 lenti","Ritmo basso: 1-2-hook, senza forzare","Ritmo basso: solo jab e 1-2 lenti","Ritmo basso: 1-2-hook, senza forzare"],"anim":["c12","c12h","c12","c12h"],"bpm":[66,72,66,72],"d":"4 round da 2': 2 + 2, con un solo cambio ruolo dopo il 2° (1') e pause da 30\" tra gli altri round"},"p":[["Formare le coppie e prendere i colpitori",1,"P"],["Spiegare il drill e l'obiettivo dei round",1,"S"],["Parte 1: 2 round da 2' con 1 pause da 30\" (colpisce A, tiene B). Correzioni durante i round",4.5,"F",["c12","c12h"]],["Cambio ruolo (una sola volta)",1,"P"],["Parte 2: 2 round da 2' con 1 pause da 30\" (colpisce B, tiene A). Correzioni durante i round",4.5,"F",["c12","c12h"]],["Acqua e riordino dei colpitori",1,"P"]],"i":["Il cambio ruolo è uno solo, dopo i primi 2 round","Correggi durante i round, camminando tra le coppie. Se i presenti sono dispari e tieni tu i colpitori a qualcuno, in quel momento non puoi correggere gli altri","Giorno leggero: tieni il ritmo basso, conta la pulizia del gesto, non la velocità"]},{"n":"Addominali e defaticamento","m":15,"k":"soft","p":[["Crunch (retto addominale alto): 100 ripetizioni",2.2,"F","crunch"],["Sollevamento gambe (retto addominale basso): 100 ripetizioni",2.2,"F","gambe"],["Bicicletta (retto e obliqui): 100 ripetizioni",2.2,"F","bicicletta"],["Russian twist (obliqui, rotazione del busto): 100 ripetizioni",2.2,"F","twist"],["Dead bug (trasverso, stabilità del core): 100 ripetizioni",2.2,"F","deadbug"],["Stretching statico, 20-30\" a posizione",3,"F","stretch"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 100 ripetizioni, per un totale di 500, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}],"tempo":["66-72 BPM","Il drill va a ritmo di metronomo, lento: conta 1-2 a voce sul battito. Nel timer \"In sala\" attiva il pulsante Ritmo."]},"mer":{"tab":"Mer","day":"Mercoledì","title":"Calci e ginocchia","goal":"Giorno pesante: calci, ginocchia e difesa dal calcio, con più round ai colpitori e ritmo alto. Equilibrio e rotazione dell'anca prima di tutto.","intensity":"Pesante","dow":3,"errors":"Calcio dal solo ginocchio senza anca · piede d'appoggio che non ruota · busto troppo indietro · guardia che crolla per la stanchezza.","blocks":[{"n":"Accoglienza e ripasso","m":4,"k":"soft","p":[["Saluto in fila (wai)",1,"P"],["Origine del giorno",1,"S"],["Principio del giorno",1,"S"],["Ripasso e domande",1,"S"]],"i":["Origine e principio: vedi la scheda \"Spunto del giorno\" (settimana in corso)"]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F","corda"],["Mobilità: caviglie, anche (con più attenzione), spalle, polsi, collo",3,"F","mobilita"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F",["shadow","jacks"]],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Tecnica","m":13,"k":"tech","p":[["Teep: spiegazione e dimostrazione",1,"S","teep"],["Teep: prova",2,"F","teep"],["Calcio circolare: spiegazione e dimostrazione",1,"S","tae"],["Calcio circolare: prova",3,"F","tae"],["Ginocchiata diretta: spiegazione e dimostrazione",1,"S","khao"],["Ginocchiata diretta: prova",1,"F","khao"],["Difesa dal calcio (check): spiegazione e dimostrazione",1,"S","check"],["Difesa dal calcio (check): prova",2,"F","check"],["Acqua e passaggi",1,"P"]],"i":["Teep (calcio frontale a spinta): ginocchio su, anca avanti, spinta con la pianta del piede, equilibrio","Calcio circolare (tae): pivot sul piede d'appoggio, rotazione dell'anca, braccio opposto che accompagna. Colpisci con lo stinco, non con il piede","Ginocchiata diretta (khao): anche avanti, busto leggermente indietro, mani che guidano","Check: alza lo stinco davanti al calcio in arrivo, prima da fermo, poi con un partner che calcia lento"]},{"n":"Drill ai colpitori","m":18,"k":"drill","r":{"n":6,"w":120,"p":30,"swap":{"after":3,"s":60},"lab":["Teep e calcio circolare, ritmo medio","Pugno + calcio (1-2-calcio), ritmo sostenuto","Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)","Teep e calcio circolare, ritmo medio","Pugno + calcio (1-2-calcio), ritmo sostenuto","Aggiungi la ginocchiata, ultimo round con il massimo impegno (non la massima forza)"],"anim":[["teep","tae"],"c12tae","khao",["teep","tae"],"c12tae","khao"],"bpm":[88,96,104,88,96,104],"d":"6 round da 2': 3 + 3, con un solo cambio ruolo dopo il 3° (1') e pause da 30\" tra gli altri round"},"p":[["Formare le coppie e prendere i colpitori",1,"P"],["Spiegare il drill e l'obiettivo dei round",1,"S"],["Parte 1: 3 round da 2' con 2 pause da 30\" (colpisce A, tiene B). Correzioni durante i round",7.0,"F",["teep","tae","c12tae","khao"]],["Cambio ruolo (una sola volta)",1,"P"],["Parte 2: 3 round da 2' con 2 pause da 30\" (colpisce B, tiene A). Correzioni durante i round",7.0,"F",["teep","tae","c12tae","khao"]],["Acqua e riordino dei colpitori",1,"P"]],"i":["Il cambio ruolo è uno solo, dopo i primi 3 round","Correggi durante i round, camminando tra le coppie. Se i presenti sono dispari e tieni tu i colpitori a qualcuno, in quel momento non puoi correggere gli altri","Giorno pesante: ritmo alto e più round, ma la tecnica prima della forza"]},{"n":"Addominali e defaticamento","m":15,"k":"soft","p":[["Crunch (retto addominale alto): 100 ripetizioni",2.2,"F","crunch"],["Sollevamento gambe (retto addominale basso): 100 ripetizioni",2.2,"F","gambe"],["Bicicletta (retto e obliqui): 100 ripetizioni",2.2,"F","bicicletta"],["Russian twist (obliqui, rotazione del busto): 100 ripetizioni",2.2,"F","twist"],["Dead bug (trasverso, stabilità del core): 100 ripetizioni",2.2,"F","deadbug"],["Stretching statico, 20-30\" a posizione",3,"F","stretch"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 100 ripetizioni, per un totale di 500, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}],"tempo":["88-104 BPM","Il ritmo sale a ogni round (88, 96, 104). Le combinazioni si contano a voce sul battito: 1-2-calcio su quattro tempi."]},"ven":{"tab":"Ven","day":"Venerdì","title":"Combinazioni e sparring","goal":"Giorno di sparring: unire quanto imparato e provare lo sparring in sicurezza, partendo leggero e finendo più pesante. Chiusura con 300 addominali.","intensity":"Progressiva: da leggera a pesante","dow":5,"note":"Con un gruppo nuovo: niente sparring nella prima settimana e, alla prima volta, ferma la progressione al livello medio. Il clinch non è in questa scheda da 60': lo introduci dalla settimana 3, togliendo 5' dal ripasso.","errors":"Colpire troppo forte nei round leggeri · abbassare la guardia dopo ogni combinazione · dimenticare di respirare · partner troppo diversi per taglia o livello.","blocks":[{"n":"Accoglienza e regole di sparring","m":4,"k":"soft","p":[["Saluto in fila (wai)",1,"P"],["Origine del giorno",1,"S"],["Principio del giorno",1,"S"],["Controllo delle protezioni",1,"P"]],"i":["Origine e principio: vedi la scheda \"Spunto del giorno\" (settimana in corso)"]},{"n":"Riscaldamento","m":10,"k":"warm","p":[["Corda o corsetta leggera",3,"F","corda"],["Mobilità: caviglie, anche, spalle, polsi, collo",3,"F","mobilita"],["Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto",3,"F",["shadow","jacks"]],["Cambi e acqua",1,"P"]],"i":["Chi sa già fare qualcosa: shadow boxing lento sulla guardia","Chi non sa ancora fare nulla: apertura di gambe e braccia sul posto"]},{"n":"Ripasso e combinazioni","m":13,"k":"tech","p":[["Prendere i colpitori e formare le coppie",1,"P"],["Spiegare le 3 combinazioni",2,"S",["c12tae","jtc","c12hl"]],["3 combinazioni × 1'30\" (a vuoto e ai colpitori)",4.5,"F",["c12tae","jtc","c12hl"]],["Cambi",0.5,"P"],["Difesa: spiegazione e dimostrazione",1,"S",["parata","schivata","check"]],["Difesa in coppia a ritmo lento: parata, schivata, check",3,"F",["parata","schivata","check"]],["Acqua",1,"P"]],"i":["1-2-calcio circolare","Jab-teep-cross","1-2-hook-calcio basso"]},{"n":"Sparring progressivo","m":22,"k":"spar","r":{"n":6,"w":120,"p":60,"d":"6 round da 2' con pause da 1': dal contatto leggero al pesante","bpm":[80,80,90,90,100,100],"lab":["LEGGERO ~20%: solo pugni","LEGGERO ~20%: pugni e teep","MEDIO ~35%: pugni e calci al corpo","MEDIO ~35%: libero tecnico","PESANTE ~50%: libero, nuovo partner (mai a piena potenza)","PESANTE ~50%: libero, ultimo round (mai a piena potenza)"]},"p":[["Protezioni e coppie",1,"P"],["Regole dello sparring e livelli di contatto dei round",2,"S"],["6 round da 2'",12,"F"],["5 pause da 1': cambio compagno ogni due round, correzione breve",5,"P"],["Feedback finale",2,"S"]],"i":["Round 1-2 leggero (~20%), 3-4 medio (~35%), 5-6 pesante (~50%): mai a piena potenza, la forza sale solo se il partner regge e rispetta il livello","Round 1 solo pugni · 2 pugni e teep · 3 pugni e calci al corpo · 4 libero tecnico · 5 e 6 libero, con nuovo partner","Dal round 3 consigliato il caschetto","Alla prima volta ferma la progressione al livello medio"]},{"n":"Addominali e defaticamento","m":11,"k":"soft","p":[["Crunch (retto addominale alto): 60 ripetizioni",1.4,"F","crunch"],["Sollevamento gambe (retto addominale basso): 60 ripetizioni",1.4,"F","gambe"],["Bicicletta (retto e obliqui): 60 ripetizioni",1.4,"F","bicicletta"],["Russian twist (obliqui, rotazione del busto): 60 ripetizioni",1.4,"F","twist"],["Dead bug (trasverso, stabilità del core): 60 ripetizioni",1.4,"F","deadbug"],["Stretching statico, 20-30\" a posizione",3,"F","stretch"],["Feedback e saluto: una cosa positiva e una correzione a testa",1,"S"]],"i":["5 varianti da 60 ripetizioni, per un totale di 300, in quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)","Crunch (retto alto): schiena a terra, mani ai lati della testa senza tirare il collo, sollevi solo le scapole ed espiri in salita","Sollevamento gambe (retto basso): lombare a terra, gambe piegate se non reggi quelle distese, scendi lento senza toccare il pavimento","Bicicletta (retto e obliqui): il gomito va verso il ginocchio opposto, ruota il busto, non tirare il collo","Russian twist (obliqui): seduto con il busto inclinato indietro, piedi a terra se serve, ruota il busto da un lato all'altro, non solo le braccia","Dead bug (trasverso): schiena a terra, braccio e gamba opposti si allungano lenti, lombare incollata al pavimento","Chi non riesce a finire le ripetizioni si ferma e passa alla variante dopo, senza forzare","Respiro regolare, niente strappi"]}],"tempo":["80-100 BPM","Anche lo sparring ha il suo ritmo: 80 nei round leggeri, 90 nei medi, 100 nei pesanti. Il ritmo sale insieme al contatto."]}};
+const SPUNTI_A = [{"w":1,"items":{"lun":{"o":["Wai khru","Il wai è il saluto thailandese a mani giunte; khru significa maestro (dal sanscrito guru). Nel Muay Thai il wai khru è il gesto con cui si onora chi ha insegnato."],"p":["Baricentro e base d'appoggio","Un corpo è stabile se il baricentro resta sopra la base d'appoggio. Per questo la guardia ha i piedi larghi circa quanto le spalle e le ginocchia piegate: base larga, baricentro basso."]},"mer":{"o":["Teep","In thailandese thiip indica il calcio dato spingendo con la pianta del piede. È il \"jab del piede\": serve a tenere la distanza prima di colpire."],"p":["Leva e rotazione","Nel calcio circolare l'anca ruota e la gamba è la leva: a parità di rotazione, più è lunga la leva e più veloce si muove la punta (v = ω · r)."]},"ven":{"o":["Sarama, la musica del ring","In Thailandia i combattimenti sono accompagnati da musica dal vivo (oboe, tamburi, piatti) il cui ritmo segue l'azione. Il ritmo fa parte del combattimento."],"p":["Distanza e tempo di reazione","Una persona reagisce a uno stimolo visivo in circa 0,2 secondi: per questo si legge l'avversario prima che il colpo parta, non quando arriva."]}}},{"w":2,"items":{"lun":{"o":["Nak muay","Nak indica chi pratica o fa qualcosa, muay il combattimento: nak muay è il praticante. Non solo \"pugile\", ma chi vive la disciplina."],"p":["Terza legge di Newton","Spingi il pavimento e il pavimento spinge te. Il pugno parte dal piede, passa dai fianchi e arriva alla mano: più la catena è fluida, meno forza serve dal braccio."]},"mer":{"o":["Khao e le otto armi","Khao è il ginocchio. Il Muay Thai è detto \"arte delle otto armi\" perché usa due pugni, due gomiti, due ginocchia e due tibie."],"p":["Massa e velocità","L'energia di un colpo dipende dalla massa che si muove e dal quadrato della sua velocità: la ginocchiata efficace porta il peso del corpo in avanti, non solo la gamba."]},"ven":{"o":["Mongkhon","Mongkhon significa \"di buon auspicio\". È la corona di corda che il combattente porta durante il rito d'ingresso."],"p":["Respiro e core","Espirare a ogni colpo aumenta la pressione nell'addome e stabilizza il busto: il respiro non è un dettaglio, è parte della tecnica."]}}},{"w":3,"items":{"lun":{"o":["Muay","Si ritiene che muay derivi dal sanscrito mavya, \"legare insieme\" (da verificare). Mani, gomiti, ginocchia e tibie legati in un solo corpo."],"p":["Velocità e precisione","Più si va veloci, meno si è precisi (legge di Fitts): per questo si impara lenti e si accelera solo quando il gesto è pulito."]},"mer":{"o":["Te e thiip","Due verbi per il piede: te, calciare con lo stinco; thiip, spingere con la pianta. Due gesti diversi, due scopi diversi: colpire e fermare."],"p":["Momento angolare","Mentre una gamba ruota, le braccia ruotano al contrario: conservano il momento angolare e aiutano a restare in equilibrio."]},"ven":{"o":["Ram muay","Ram significa danza. Il ram muay è la danza che precede l'incontro: omaggio, preparazione e presentazione del proprio stile."],"p":["Il baricentro dell'altro","Nel clinch l'equilibrio dell'avversario si rompe portando il suo baricentro fuori dalla sua base: si sposta il suo equilibrio, non la sua forza."]}}},{"w":4,"items":{"lun":{"o":["Sok","Sok è il gomito, la più corta delle armi. La distanza più breve è la più difficile da leggere."],"p":["Economia del gesto","Il percorso più corto è il più veloce e consuma meno energia: tornare all'essenziale vuol dire togliere i movimenti che non servono."]},"mer":{"o":["Pra jiad","Le pra jiad sono le fasce portate al braccio: tradizionalmente un portafortuna e un legame con il proprio camp (da verificare)."],"p":["Impulso","L'impulso è forza per tempo: colpire \"attraverso\" il bersaglio, senza fermarsi al contatto, trasferisce più quantità di moto."]},"ven":{"o":["Cinque round","Nei combattimenti thailandesi tradizionali si fanno cinque round da tre minuti con due minuti di pausa."],"p":["Allenamento e riposo","Il corpo migliora nel recupero, non durante lo sforzo (supercompensazione): per questo la settimana alterna giorno leggero, giorno pesante e sparring."]}}}];
 const KIND = {soft:'Accoglienza / defaticamento',warm:'Riscaldamento',tech:'Tecnica',drill:'Drill',cond:'Condizionamento',spar:'Sparring'};
-const MONTH = [
-  ['1','Fondamentali: guardia, pugni, teep e calcio circolare','Nessuno, poi il primo sparring (leggero e medio)'],
-  ['2','Combinazioni pugno-calcio, difesa','Da leggero a medio, 6 round'],
-  ['3','Clinch di base (5\' tolti dal ripasso del venerdì), ginocchiate controllate, difesa dal calcio','Da leggero a pesante (~50%), 6 round'],
-  ['4','Ripasso e valutazione, piccola dimostrazione tra compagni','Da leggero a pesante, sempre controllato']
-];
-const SAFETY = {
+const SAFETY_A = {
   gear:['Paradenti','Paratibie','Guantoni da 14-16 oz','Conchiglia','Fasce alle mani','Caschetto leggero (facoltativo)'],
-  rules:['Contatto progressivo: ~20% nei round leggeri, ~35% nei medi, al massimo ~50% nei pesanti, mai a piena potenza','Caschetto consigliato dal round 3 (livello medio)','Niente colpi pieni alla testa, né a ginocchia e articolazioni','Partner di livello e peso simili, cambio compagno ogni due round','Al fischio o a "stop" ci si ferma subito','Chi è stanco o si sente male lo dice senza dover spiegare','Lo sparring è una scelta: chi non vuole continua ai colpitori','Con un gruppo nuovo: nessuno sparring nella prima settimana, solo drill a contatto zero o molto leggero']
+  rules:['Contatto progressivo: ~20% nei round leggeri, ~35% nei medi, al massimo ~50% nei pesanti, mai a piena potenza','Caschetto consigliato dal round 3 (livello medio)','Niente colpi pieni alla testa, né a ginocchia e articolazioni','Partner di livello e peso simili, cambio compagno ogni due round','Al fischio o a "stop" ci si ferma subito','Chi è stanco o si sente male lo dice senza dover spiegare','Lo sparring è una scelta: chi non vuole continua ai colpitori','Con un gruppo nuovo: nessuno sparring nella prima settimana, solo drill a contatto zero o molto leggero'],
+  intro:'A 16 e 17 anni si è ancora minorenni: per loro solo tocco controllato con caschetto e corpetto, mai gomiti né ginocchiate alla testa, e consenso dei genitori.',
+  wbc:null /* la riga 16-17 si aggiunge dopo WBC_ROWS */
 };
-const CHECK = {
+const CHECK_A = {
   'Prima della lezione':['Sala pulita e sicura, pavimento libero','Colpitori, sacchi, corde, timer dei round','Protezioni di riserva (paradenti, paratibie, guantoni)','Kit di pronto soccorso e ghiaccio istantaneo','Acqua e asciugamani'],
   'Amministrazione':['Registro presenze','Certificato medico di idoneità e liberatoria per ogni allievo (genitori se minorenni)','Assicurazione della palestra e tua copertura da istruttore'],
   'Dopo la lezione':['Annota infortuni, punti da correggere, cosa preparare','Controlla l\'attrezzatura']
 };
 const GLOSS = [['Wai','Saluto con le mani giunte e un breve inchino, verso il maestro e i compagni'],['Teep','Calcio frontale a spinta'],['Tae','Calcio circolare'],['Khao','Ginocchiata'],['Plum','Presa del collo nel clinch'],['Check','Difesa dal calcio sollevando lo stinco']];
 
+/* ===== Modalità: Baby (4-8), Junior (9-15), Senior (dai 16). Le chiavi interne restano bambini, ragazzi, adulti. ===== */
+/* Le lezioni dei minori sono una proposta didattica da confermare con il formatore WBC. */
+const MINOR_NOTE = 'Proposta da confermare con il tuo formatore WBC prima di usarla in palestra.';
+
+/* ---- Baby 4-8 anni, 45 minuti ---- */
+const kHello = regola => ({n:'Accoglienza',m:5,k:'soft',p:[['Saluto in cerchio (wai)',1,'P'],['La regola di oggi: '+regola,2,'S'],['La storia del giorno (vedi Spunto)',2,'S']],i:['Poche parole, una regola sola, ripetuta insieme']});
+const kEnd = (gioco,anim) => ({n:'Gioco finale e calma',m:8,k:'soft',p:[[gioco,3,'F',anim],['Allungamento a storie: l\'albero, la farfalla, il gatto',3,'F','stretch'],['Cerchio finale: ognuno dice cosa gli è piaciuto, poi saluto',2,'S']],i:['Chiudi con un complimento vero a ciascuno']});
+const KID_WARM_TIPS = ['Nessuna eliminazione: chi sbaglia rientra subito'];
+const KID_PATH_TIPS = ['Niente cronometro né classifica: ognuno al suo passo','Tappetini sotto gli appoggi; le capovolte non servono','Se si forma la fila, apri una seconda stazione'];
+const KID_TECH_TIPS = ['Si colpisce solo il colpitore, mai un compagno','Una correzione alla volta, mostrandola'];
+const KIDS = {
+ lun:{tab:'Lun',day:'Lunedì',title:'Equilibrio e guardia',goal:'Stare in equilibrio, trovare la guardia e muoversi senza incrociare i piedi, tutto giocando.',intensity:'Gioco',dow:1,
+  errors:'Spiegazioni lunghe · file in attesa · gare che escludono chi è più lento · un compagno usato come bersaglio.',
+  blocks:[
+   kHello('allo stop tutti fermi come statue'),
+   {n:'Gioco di attivazione',m:8,k:'warm',kl:'Gioco',p:[['Semaforo: verde si corre, giallo si cammina, rosso statua',4,'F','spostamenti',['Verde','Giallo','Rosso, statua']],['Andature degli animali: orso, granchio, rana',3,'F','striscia',['Orso','Granchio','Rana','Statua']],['Acqua',1,'P']],i:KID_WARM_TIPS},
+   {n:'Percorso motorio',m:12,k:'drill',kl:'Movimento',p:[['Mostra il percorso una volta',2,'S'],['Giri: striscia sotto, salta nei cerchi, cammina sulla linea, lancia e afferra la palla',8,'F',['striscia','jacks']],['Acqua e riordino insieme',2,'P']],i:KID_PATH_TIPS},
+   {n:'Tecnica a gioco',m:12,k:'tech',kl:'Tecnica',p:[['La guardia del guerriero: mostra e prova',3,'F','guardia',['Guardia','Rilassa']],['I passi sul binario: avanti e indietro senza incrociare',3,'F','spostamenti',['Passo avanti','Passo indietro','Guardia','Statua']],['Jab sui colpitori che tieni tu, a turno; gli altri aspettano in guardia',5,'F','jab'],['Acqua',1,'P']],i:KID_TECH_TIPS},
+   kEnd('Lo specchio: a coppie a distanza, uno si muove e l\'altro imita','shadow')
+  ],
+  tempo:['Il loro passo','Niente metronomo: il ritmo è quello del gioco. Batti le mani per accelerare e rallentare.']},
+ mer:{tab:'Mer',day:'Mercoledì',title:'Calci e salti',goal:'Saltare, stare su una gamba sola e scoprire ginocchio, teep e calcio sui colpitori.',intensity:'Gioco',dow:3,
+  errors:'Colpitori tenuti troppo alti · bambini fermi ad aspettare · chiedere forza invece di equilibrio.',
+  blocks:[
+   kHello('si calcia solo il colpitore, e solo al via'),
+   {n:'Gioco di attivazione',m:8,k:'warm',kl:'Gioco',p:[['Corda o salti sulla linea',4,'F','corda',['Salta','Un piede','Due piedi','Statua']],['Le isole: si salta di cerchio in cerchio senza cadere in mare',3,'F','jacks'],['Acqua',1,'P']],i:KID_WARM_TIPS},
+   {n:'Percorso motorio',m:12,k:'drill',kl:'Movimento',p:[['Mostra il percorso una volta',2,'S'],['Giri: equilibrio su un piede, ostacolo basso, tunnel da strisciare, palla nel cerchio',8,'F',['striscia','jacks']],['Acqua e riordino insieme',2,'P']],i:KID_PATH_TIPS},
+   {n:'Tecnica a gioco',m:12,k:'tech',kl:'Tecnica',p:[['Il fenicottero: equilibrio su una gamba, poi ginocchio al colpitore',3,'F','khao',['Ginocchio destro','Ginocchio sinistro','Statua']],['Teep, spingi la porta: sul colpitore',4,'F','teep'],['Calcio circolare sul colpitore basso',4,'F','tae'],['Acqua',1,'P']],i:KID_TECH_TIPS},
+   kEnd('Staffetta senza vincitori: porta il guanto, torna in guardia','spostamenti')
+  ],
+  tempo:['Il loro passo','Niente metronomo: conta tu ad alta voce, piano, mentre calciano.']},
+ ven:{tab:'Ven',day:'Venerdì',title:'Giochi di tocco',goal:'Toccare piano, difendersi e fidarsi del compagno: distanza e controllo, senza sparring.',intensity:'Gioco',dow:5,
+  errors:'Tocchi che diventano colpi · coppie molto diverse per taglia · lasciare una coppia senza sguardo.',
+  blocks:[
+   kHello('si tocca piano e solo dove dico io, spalle e ginocchia'),
+   {n:'Gioco di attivazione',m:8,k:'warm',kl:'Gioco',p:[['Acchiapparella del saluto: chi è preso fa il wai e rientra',4,'F','jacks'],['Andature degli animali',3,'F','striscia',['Orso','Granchio','Rana','Statua']],['Acqua',1,'P']],i:KID_WARM_TIPS},
+   {n:'Percorso motorio',m:12,k:'drill',kl:'Movimento',p:[['Mostra il percorso una volta',2,'S'],['A coppie: uno guida e l\'altro segue, con passaggi di palla',8,'F',['spostamenti','jacks']],['Acqua e riordino insieme',2,'P']],i:KID_PATH_TIPS},
+   {n:'Tecnica a gioco',m:12,k:'tech',kl:'Giochi di tocco',p:[['Tocca la spalla, piano, e prova a non farti toccare',4,'F','schivata'],['I guantoni fermano un tocco lento sul braccio',3,'F','parata'],['Uno-due sui colpitori che tieni tu, a turno',4,'F','c12'],['Acqua',1,'P']],i:['Il tocco è leggero come una piuma: chi spinge si ferma un giro','Mai alla testa, mai alla pancia con forza','Coppie di taglia simile']},
+   kEnd('Le statue in guardia: al battito delle mani ci si muove, nel silenzio si resta fermi','guardia')
+  ],
+  tempo:['Piano','Il venerdì vince chi controlla, non chi è veloce.']}
+};
+const SPUNTI_K = [
+ {w:1,items:{lun:{o:['Il wai','Si uniscono le mani e si fa un piccolo inchino: è il modo thailandese di salutare e di dire grazie.'],p:['La statua','Con i piedi un po\' larghi e le ginocchia morbide è più difficile cadere. Provate!']},
+  mer:{o:['Otto parti','Nel Muay Thai si usano mani, gomiti, ginocchia e tibie: due per tipo, otto in tutto.'],p:['Prima guardo','Prima guardo il colpitore, poi calcio.']},
+  ven:{o:['La musica','In Thailandia gli incontri hanno la loro musica, con tamburi, piattini e uno strumento a fiato.'],p:['Piano è bravo','Toccare piano è più difficile che toccare forte.']}}},
+ {w:2,items:{lun:{o:['Nak muay','Nak muay vuol dire chi pratica il muay: da oggi è il vostro nome.'],p:['Parte dal piede','Il pugno comincia dal piede che spinge a terra.']},
+  mer:{o:['Khao','Khao vuol dire ginocchio.'],p:['Il fenicottero','Su una gamba sola si sta meglio guardando un punto fermo.']},
+  ven:{o:['Mongkhon','È la corona di corda che si porta prima dell\'incontro, come portafortuna.'],p:['Soffia','Quando colpisci, butta fuori l\'aria.']}}},
+ {w:3,items:{lun:{o:['Ram muay','È una danza di saluto prima dell\'incontro, per ringraziare i maestri.'],p:['Lento, poi veloce','Prima si fa bene piano, poi si va più veloci.']},
+  mer:{o:['Teep','È il calcio che spinge, con la pianta del piede.'],p:['Le braccia aiutano','Quando calci, le braccia ti tengono in equilibrio.']},
+  ven:{o:['Khru','Khru vuol dire maestro. Rispetto per chi insegna e per il compagno.'],p:['La giusta distanza','Né troppo vicino né troppo lontano: misurala con il braccio teso.']}}},
+ {w:4,items:{lun:{o:['Sok','Sok vuol dire gomito. Lo studierete da grandi.'],p:['Pochi movimenti','Muoversi bene vale più che muoversi tanto.']},
+  mer:{o:['Pra jiad','Sono le fasce al braccio, un portafortuna.'],p:['Atterra piano','Si salta e si atterra con le ginocchia morbide, senza far rumore.']},
+  ven:{o:['Il saluto finale','Dopo ogni gioco si saluta il compagno.'],p:['Il riposo','Il corpo diventa forte anche mentre dorme.']}}}
+];
+
+/* ---- Junior 9-15 anni, 60 minuti ---- */
+const tHello = ultimo => ({n:'Accoglienza e regole',m:4,k:'soft',p:[['Saluto in fila (wai)',1,'P'],['Origine del giorno',1,'S'],['Principio del giorno',1,'S'],[ultimo,1,'S']],i:['Origine e principio: vedi la scheda "Spunto del giorno"']});
+const tWarm = () => ({n:'Riscaldamento con gioco',m:10,k:'warm',p:[['Gioco di attivazione a coppie o a squadre',4,'F','jacks'],['Mobilità: caviglie, ginocchia, anche, colonna toracica, spalle, polsi, collo',3,'F','mobilita'],['Corda',2,'F','corda'],['Acqua',1,'P']],i:['Il gioco non diventa una gara a chi resiste di più']});
+const tCore = () => ({n:'Core a tempo e defaticamento',m:10,k:'soft',p:[['Crunch: 2 volte 30", con 30" di pausa',2,'F','crunch'],['Bicicletta: 2 volte 30", con 30" di pausa',2,'F','bicicletta'],['Dead bug lento: 2 volte 30", con 30" di pausa',2,'F','deadbug'],['Stretching statico, 20" a posizione',3,'F','stretch'],['Feedback e saluto',1,'S']],i:['A tempo, senza contare le ripetizioni e senza classifiche','Chi sente male a schiena o collo si ferma e lo dice']});
+const tPairs = (lab,anim,bpm,calls,parte) => ({n:'Lavoro a coppie ai colpitori',m:13,k:'drill',calls,
+  r:{n:6,w:90,p:30,swap:{after:3,s:60},lab:lab.concat(lab),anim:anim.concat(anim),bpm:bpm.concat(bpm),d:'6 round da 1\'30": 3 + 3, con un solo cambio ruolo dopo il 3° (1\') e pause da 30" tra gli altri round'},
+  p:[['Coppie per età e taglia, prendere i colpitori',1,'P'],['Parte 1: 3 round da 1\'30" (colpisce A, tiene B)',5.5,'F',parte],['Cambio ruolo',1,'P'],['Parte 2: 3 round da 1\'30" (colpisce B, tiene A)',5.5,'F',parte]],
+  i:['Si colpisce il colpitore con controllo, mai il compagno','Correggi durante i round, camminando tra le coppie']});
+const TEEN_RULES_TIPS = ['Tocco: il colpo si ferma, non spinge. Chi va forte esce e torna ai colpitori','Fino a 13 anni nessun colpo alla testa','Dai 14 anni alla testa solo un tocco controllato, con il caschetto','Mai gomiti né ginocchiate alla testa','Coppia di età diverse: vale la regola del più giovane','Paradenti, paratibie, corpetto, caschetto, gomitiere, conchiglia, guantoni uguali'];
+function teenLessons(w){
+  const first = w===1;
+  return {
+   lun:{tab:'Lun',day:'Lunedì',title:'Base e coordinazione',goal:'Guardia, spostamenti, jab e cross, con tanta coordinazione. Ritmo basso.',intensity:'Leggera',dow:1,
+    errors:'Mani che scendono · piedi incrociati · forza prima della tecnica · confronti davanti al gruppo.',
+    blocks:[tHello('Regole, fastidi e infortuni da segnalare'),tWarm(),
+     {n:'Coordinazione',m:8,k:'drill',kl:'Movimento',p:[['Appoggi su scaletta o linee a terra',3,'F','spostamenti',['Avanti','Indietro','Destra','Sinistra']],['A coppie: lancio e presa restando in guardia',3,'F','guardia'],['Acqua e passaggi',2,'P']],i:['Prima pulito, poi veloce']},
+     {n:'Tecnica',m:15,k:'tech',p:[['Guardia e spostamenti: dimostrazione',1,'S',['guardia','spostamenti']],['Guardia e spostamenti: prova',3,'F',['guardia','spostamenti']],['Jab: dimostrazione',1,'S','jab'],['Jab: prova',3,'F','jab'],['Cross: dimostrazione',1,'S','cross'],['Cross: prova',3,'F','cross'],['Uno-due lento a vuoto',2,'F','c12'],['Acqua',1,'P']],i:['Spinta dal piede, rotazione dell\'anca, ritorno in guardia']},
+     tPairs(['Jab lento e preciso','1-2, torna in guardia','Jab e passo indietro'],['jab','c12',['jab','spostamenti']],[66,72,72],['Jab','Uno due','Indietro','Guardia'],['jab','c12']),
+     tCore()],
+    tempo:['66-72 BPM','Ritmo lento: conta uno-due sul battito.']},
+   mer:{tab:'Mer',day:'Mercoledì',title:'Calci e difesa',goal:'Teep, calcio circolare, check e ginocchiata al corpo, con equilibrio prima della forza.',intensity:'Media',dow:3,
+    errors:'Calcio dal solo ginocchio · piede d\'appoggio fermo · guardia che cade · colpitori tenuti male.',
+    blocks:[tHello('Ripasso e domande'),tWarm(),
+     {n:'Coordinazione',m:8,k:'drill',kl:'Movimento',p:[['Equilibrio su una gamba: tenere, girare, ripartire',3,'F','check',['Destra','Sinistra','Fermo']],['Saltelli e cambi di guardia',3,'F','corda'],['Acqua e passaggi',2,'P']],i:['Si guarda un punto fermo, si respira']},
+     {n:'Tecnica',m:15,k:'tech',p:[['Teep: dimostrazione',1,'S','teep'],['Teep: prova',3,'F','teep'],['Calcio circolare: dimostrazione',1,'S','tae'],['Calcio circolare: prova',3,'F','tae'],['Check: dimostrazione',1,'S','check'],['Check: prova con calcio lento',2,'F','check'],['Ginocchiata al corpo: dimostrazione',1,'S','khao'],['Ginocchiata al corpo: prova al colpitore',2,'F','khao'],['Acqua',1,'P']],i:['La ginocchiata si prova al corpo, sul colpitore','Il calcio si colpisce con lo stinco, con controllo']},
+     tPairs(['Teep al colpitore','Calcio circolare al corpo','1-2 e calcio'],['teep','tae','c12tae'],[80,88,88],['Teep','Calcio','Uno due','Ginocchio','Guardia'],['teep','tae','c12tae']),
+     tCore()],
+    tempo:['80-88 BPM','Ritmo medio: la tecnica prima della forza.']},
+   ven:{tab:'Ven',day:'Venerdì',title:first?'Coppie e difesa':'Tocco tecnico',
+    goal:first?'Prima settimana: distanza, difesa e colpitori, senza sparring.':'Unire quanto imparato con un tocco controllato: chi controlla è bravo, chi va forte esce.',
+    intensity:first?'Leggera':'Controllata',dow:5,
+    note:first?'Gruppo nuovo: nessuno sparring nella prima settimana. Dalla settimana 2 il tocco tecnico.':'Lo sparring è una scelta: chi non vuole continua ai colpitori.',
+    errors:'Tocchi che diventano colpi · coppie troppo diverse · vergogna nel dire "basta".',
+    blocks:[tHello('Controllo delle protezioni e regole del tocco'),tWarm(),
+     {n:'Ripasso e difesa',m:15,k:'tech',p:[['Coppie per età, taglia ed esperienza',1,'P'],['Ripasso di jab, cross, teep e calcio',4,'F',['c12','teep','tae'],['Uno due','Teep','Calcio']],['Parata, schivata e check: dimostrazione',2,'S',['parata','schivata','check']],['Difesa a coppie a ritmo lento',6,'F',['parata','schivata','check'],['Parata','Schivata','Check']],['Acqua',2,'P']],i:['La difesa si prova con colpi lenti e annunciati']},
+     first?{n:'Lavoro a coppie senza sparring',m:21,k:'drill',
+       r:{n:6,w:90,p:60,d:'6 round da 1\'30" con pause da 1\', senza sparring',lab:['Distanza: uno avanza, l\'altro la mantiene, senza colpire','Parata su colpi lenti, senza impatto','Teep ai colpitori','Calcio circolare ai colpitori','1-2 ai colpitori','Jab-teep-cross ai colpitori'],anim:['spostamenti','parata','teep','tae','c12','jtc']},
+       p:[['Protezioni e coppie',2,'P'],['Spiegare il lavoro: contatto zero o quasi',2,'S'],['6 round da 1\'30"',9,'F'],['5 pause da 1\': cambio compagno ogni due round',5,'P'],['Feedback: una cosa fatta bene dal compagno',3,'S']],i:['Qui non si tocca con forza, mai','Se una coppia accelera, fermala e ripeti la consegna']}
+     :{n:'Sparring tecnico a tocco',m:21,k:'spar',
+       r:{n:6,w:90,p:60,d:'6 round da 1\'30" con pause da 1\', solo tocco',lab:['Tocco al corpo, solo pugni','Teep per tenere la distanza','Calci al corpo controllati','Uno attacca, l\'altro difende e risponde','Si invertono i ruoli','Tocco libero con un nuovo compagno'],anim:['c12','teep','tae',['parata','c12'],['schivata','c12'],'jtc']},
+       p:[['Protezioni e coppie',2,'P'],['Regole del tocco',2,'S'],['6 round da 1\'30"',9,'F'],['5 pause da 1\': cambio compagno ogni due round',5,'P'],['Feedback: una cosa fatta bene dal compagno',3,'S']],i:TEEN_RULES_TIPS},
+     tCore()],
+    tempo:['Il controllo','Niente metronomo nel tocco: il ritmo lo decide il controllo.']}
+  };
+}
+const SPUNTI_T = [
+ {w:1,items:{lun:{o:['Wai khru','Wai è il saluto a mani giunte, khru vuol dire maestro. Con il wai khru si ringrazia chi insegna.'],p:['Base larga, baricentro basso','Piedi larghi come le spalle e ginocchia un po\' piegate: così è difficile farti perdere l\'equilibrio.']},
+  mer:{o:['Teep','Thiip è il calcio che spinge con la pianta del piede: serve a tenere l\'altro alla giusta distanza.'],p:['La gamba è una leva','Quando l\'anca ruota, il piede va più veloce del ginocchio: per questo si calcia ruotando.']},
+  ven:{o:['Sarama','È la musica che accompagna gli incontri in Thailandia: oboe, tamburi e piattini.'],p:['Guardare prima','Per reagire serve circa un quinto di secondo: guarda spalle e anche per capire cosa parte.']}}},
+ {w:2,items:{lun:{o:['Nak muay','Nak muay è chi pratica il muay: non solo chi combatte, ma chi vive la disciplina.'],p:['Azione e reazione','Spingi il pavimento e il pavimento spinge te: il pugno parte dal piede.']},
+  mer:{o:['Le otto armi','Pugni, gomiti, ginocchia e tibie: due per tipo, otto in tutto.'],p:['Tutto il corpo','Un colpo funziona quando si muove il peso del corpo, non solo il braccio o la gamba.']},
+  ven:{o:['Mongkhon','La corona di corda del rito d\'ingresso: vuol dire buon auspicio.'],p:['Soffia','Butta fuori l\'aria a ogni colpo: il busto resta stabile e non vai in apnea.']}}},
+ {w:3,items:{lun:{o:['Muay','Si pensa che la parola venga da un termine antico che vuol dire legare insieme (da verificare).'],p:['Preciso, poi veloce','Più vai veloce, meno sei preciso: si impara lenti e si accelera quando il gesto è pulito.']},
+  mer:{o:['Te e thiip','Te è calciare con lo stinco, thiip è spingere con la pianta: due gesti, due scopi.'],p:['Le braccia aiutano','Mentre la gamba ruota, le braccia ruotano al contrario e ti tengono in piedi.']},
+  ven:{o:['Ram muay','È la danza prima dell\'incontro: un omaggio e un modo di presentarsi.'],p:['Controllo','Saper fermare un colpo è più difficile che tirarlo forte.']}}},
+ {w:4,items:{lun:{o:['Sok','Sok vuol dire gomito, l\'arma più corta. Tra ragazzi alla testa non si usa mai.'],p:['La via più corta','Togli i movimenti che non servono: sei più veloce e ti stanchi meno.']},
+  mer:{o:['Pra jiad','Le fasce al braccio: un portafortuna legato al proprio camp (da verificare).'],p:['Colpitore e compagno','Sul colpitore accompagna il movimento, sul compagno fermati al tocco.']},
+  ven:{o:['Il rispetto','Prima e dopo ogni round si saluta il compagno: senza di lui non ti alleni.'],p:['Riposo','Il corpo migliora mentre recupera: dormire bene fa parte dell\'allenamento.']}}}
+];
+
+/* ---- Senior: la settimana di base, con il carico che cambia nelle 4 settimane ---- */
+const ADULT_ABS = {1:[300,180],2:[400,240],3:[500,300],4:[300,180]};
+const MOBIL = 'Mobilità: caviglie, ginocchia, anche, colonna toracica, spalle, polsi, collo';
+function setAbs(b,total,dead){
+  const n = total/5;
+  b.p.slice(0,4).forEach(p=>{p[0]=p[0].replace(/\d+ ripetizioni$/,n+' ripetizioni');});
+  b.p[4][0]='Dead bug (trasverso, stabilità del core): '+dead;
+  b.i[0]=`Traguardo ${total}: quattro varianti da ${n} ripetizioni più il dead bug a tempo, che vale la quinta. In quest'ordine: alto, basso, obliqui, rotazione, trasverso (così il collo non si stanca presto)`;
+}
+function adultLessons(w){
+  const A0 = JSON.parse(JSON.stringify(ADULT_BASE)), lun=A0.lun, mer=A0.mer, ven=A0.ven;
+  const [big,small] = ADULT_ABS[w];
+  lun.blocks[1].p[1][0]=MOBIL;
+  ven.blocks[1].p[1][0]=MOBIL;
+  mer.blocks[1].p=[['Corda o corsetta leggera',3,'F','corda'],['Mobilità: caviglie, ginocchia, anche (con più attenzione), colonna toracica, spalle, polsi, collo',2,'F','mobilita'],['Calci lenti e controllati, senza bersaglio',1.5,'F','tae'],['Attivazione: chi sa già fare qualcosa, shadow boxing lento sulla guardia · chi non sa ancora, apertura di gambe e braccia sul posto',2.5,'F',['shadow','jacks']],['Cambi e acqua',1,'P']];
+  setAbs(lun.blocks[4],big,'2 minuti lenti');
+  setAbs(mer.blocks[4],big,'2 minuti lenti');
+  setAbs(ven.blocks[4],small,'1 minuto e 15" lenti');
+  const guardia = (w===2||w===3) ? ['Cambia guardia'] : [];
+  lun.blocks[3].calls=['Jab','Uno due','Uno due gancio','Guardia','Indietro'].concat(guardia);
+  mer.blocks[3].calls=['Teep','Calcio','Uno due calcio','Ginocchio','Check'].concat(guardia);
+  ven.blocks[2].p[2][4]=['Uno due calcio','Jab, teep, cross','Uno due gancio calcio'];
+  ven.blocks[2].p[5][4]=['Parata','Schivata','Check'];
+  if(w===1||w===4){
+    mer.intensity = w===4?'Media (scarico)':'Media';
+    mer.goal='Calci, ginocchia e difesa dal calcio, con più tempo sulla tecnica e 4 round ai colpitori. Equilibrio e rotazione dell\'anca prima di tutto.';
+    const tec=mer.blocks[2];
+    tec.m=18;
+    tec.p[5][1]=3;
+    tec.p.splice(tec.p.length-1,0,['Calci lenti a vuoto: equilibrio sulla gamba d\'appoggio',3,'F','tae']);
+    const d=mer.blocks[3], lab=['Teep e calcio circolare, ritmo medio','1-2-calcio e ginocchiata, ritmo sostenuto'], anim=[['teep','tae'],['c12tae','khao']];
+    d.m=13;
+    d.r={n:4,w:120,p:30,swap:{after:2,s:60},lab:lab.concat(lab),anim:anim.concat(anim),bpm:[88,96,88,96],d:'4 round da 2\': 2 + 2, con un solo cambio ruolo dopo il 2° (1\') e pause da 30" tra gli altri round'};
+    d.p=[['Formare le coppie e prendere i colpitori',1,'P'],['Spiegare il drill e l\'obiettivo dei round',1,'S'],['Parte 1: 2 round da 2\' con una pausa da 30" (colpisce A, tiene B)',4.5,'F',['teep','tae','c12tae','khao']],['Cambio ruolo (una sola volta)',1,'P'],['Parte 2: 2 round da 2\' con una pausa da 30" (colpisce B, tiene A)',4.5,'F',['teep','tae','c12tae','khao']],['Acqua e riordino dei colpitori',1,'P']];
+    d.i=['Il cambio ruolo è uno solo, dopo i primi 2 round','Correggi durante i round, camminando tra le coppie','La tecnica prima della forza'];
+    mer.tempo=['88-96 BPM','In ogni parte il secondo round sale da 88 a 96 battiti. Le combinazioni si contano a voce sul battito.'];
+  }
+  const s=ven.blocks[3];
+  if(w===1){
+    ven.title='Combinazioni e coppie';
+    ven.goal=`Prima settimana: unire quanto imparato a coppie, senza sparring. Chiusura con ${small} addominali.`;
+    ven.intensity='Media';
+    ven.note='Prima settimana: nessuno sparring, solo lavoro a coppie a contatto zero o molto leggero. Lo sparring comincia dalla settimana 2.';
+    ven.blocks[0].n='Accoglienza e regole';
+    s.n='Lavoro a coppie senza sparring'; s.k='drill';
+    s.r={n:6,w:120,p:60,d:'6 round da 2\' con pause da 1\', senza sparring',bpm:[80,80,90,90,90,90],
+      lab:['Distanza: uno avanza, l\'altro la mantiene, senza colpire','Parata e schivata su colpi lenti, senza impatto','Teep per tenere la distanza, tocco leggerissimo al corpo','Check su calcio lento','1-2-calcio circolare ai colpitori','Jab-teep-cross ai colpitori'],
+      anim:['spostamenti',['parata','schivata'],'teep','check','c12tae','jtc']};
+    s.p=[['Protezioni e coppie',1,'P'],['Spiegare il lavoro: nessuno sparring',2,'S'],['6 round da 2\'',12,'F',['spostamenti','parata','teep','check']],['5 pause da 1\': cambio compagno ogni due round, correzione breve',5,'P'],['Feedback finale',2,'S']];
+    s.i=['Contatto zero o molto leggero','Se una coppia accelera, fermala e ripeti la consegna'];
+    ven.tempo=['80-90 BPM','Ritmo regolare: prima la distanza e il controllo.'];
+  } else {
+    ven.goal=`Giorno di sparring: unire quanto imparato e provare in sicurezza, partendo leggero. Chiusura con ${small} addominali.`;
+    if(w===2){
+      ven.intensity='Da leggera a media';
+      ven.note='Primo sparring: ferma la progressione al livello medio. Lo sparring è una scelta.';
+      s.r.lab=['LEGGERO ~20%: solo pugni','LEGGERO ~20%: pugni e teep','MEDIO ~35%: pugni e calci al corpo','MEDIO ~35%: a tema, uno attacca e l\'altro difende e risponde','MEDIO ~35%: si invertono i ruoli','MEDIO ~35%: libero tecnico, nuovo partner'];
+      s.r.bpm=[80,80,90,90,90,90];
+      s.r.d='6 round da 2\' con pause da 1\': dal contatto leggero al medio';
+      s.i=['Round 1-2 leggero (~20%), 3-6 medio (~35%)','La forza sale solo se il partner regge e rispetta il livello','Dal round 3 consigliato il caschetto'];
+      ven.tempo=['80-90 BPM','80 nei round leggeri, 90 nei medi.'];
+    } else if(w===3){
+      ven.note='Il clinch non è in questa scheda da 60\': lo introduci ora, togliendo 5\' dal ripasso.';
+      s.r.lab[3]='MEDIO ~35%: a tema, uno attacca e l\'altro difende e risponde';
+    } else {
+      ven.intensity='Leggera e media (scarico)';
+      ven.note='Settimana di scarico: meno forza, più pulizia. Puoi chiudere con una piccola dimostrazione tra compagni.';
+      s.r.lab=['LEGGERO ~20%: solo pugni','LEGGERO ~20%: pugni e teep','LEGGERO ~20%: calci al corpo','MEDIO ~35%: a tema, attacco e difesa','MEDIO ~35%: libero tecnico','MEDIO ~35%: libero, piccola dimostrazione tra compagni'];
+      s.r.bpm=[80,80,80,90,90,90];
+      s.r.d='6 round da 2\' con pause da 1\': leggero e medio';
+      s.i=['Round 1-3 leggero (~20%), 4-6 medio (~35%): questa settimana non si sale oltre','Correzioni brevi e una cosa positiva a testa'];
+      ven.tempo=['80-90 BPM','Scarico: ritmo tranquillo.'];
+    }
+    s.i=s.i.concat('Con 16 e 17 anni: solo tocco controllato con caschetto, vale la regola del più giovane');
+  }
+  return A0;
+}
+
+/* ---- Mese, sicurezza, checklist per modalità ---- */
+const MONTH_A = [
+  ['1','Fondamentali: guardia, pugni, teep e calcio circolare','Nessuno: lavoro a coppie'],
+  ['2','Combinazioni pugno-calcio, difesa, 6 round il mercoledì','Da leggero a medio'],
+  ['3','Clinch di base (5\' tolti dal ripasso del venerdì), ginocchiate controllate, difesa dal calcio','Da leggero a pesante (~50%)'],
+  ['4','Scarico, ripasso e valutazione','Leggero e medio']
+];
+const MONTH_T = [
+  ['1','Guardia, spostamenti, jab, cross; coordinazione','Nessuno: lavoro a coppie'],
+  ['2','Teep, calcio circolare, check','A tocco, al corpo'],
+  ['3','Ginocchiata al corpo, difesa e risposta','A tocco, con temi'],
+  ['4','Ripasso e piccola dimostrazione','A tocco, sempre controllato']
+];
+const MONTH_K = [
+  ['1','Equilibrio, guardia, andature','Nessuno: giochi'],
+  ['2','Salti, ginocchio, teep e calcio sui colpitori','Nessuno'],
+  ['3','Giochi di tocco, distanza, coordinazione','Nessuno'],
+  ['4','Ripasso e piccola festa per i genitori','Nessuno']
+];
+const HEAD_RULE = 'Colpo forte alla testa, confusione, mal di testa o nausea: chi l\'ha preso si ferma subito, non riprende in giornata, avvisi i genitori e serve una visita medica. Il regolamento WBC Youth prevede almeno 30 giorni di stop dopo un KO da colpo alla testa o una commozione diagnosticata.';
+const WBC_URL = 'https://www.wbcamateurmuaythai.com/wp-content/uploads/2024/07/WBC-MuayThai-Youth-Competition-Rules-.pdf';
+const WBC_ROWS = [
+  ['10-11','3 round da 1\', pausa 1\'','Nessun colpo alla testa'],
+  ['12-13','3 round da 1\'30", pausa 1\'','Niente gomiti né ginocchiate alla testa'],
+  ['14-15','3 round da 2\', pausa 1\' (titolo nazionale: 5 round, pausa 1\'30")','Niente ginocchiate alla testa'],
+  ['16-17','3 round da 2\', pausa 1\' (titoli: 5 round, pausa 1\'30")','Nei tornei il documento non indica divieti; nei titoli valgono le regole degli adulti, con più tutela da parte dell\'arbitro']
+];
+SAFETY_A.wbc=WBC_ROWS.slice(3);
+const SAFETY_T = {
+  gear:['Paradenti','Paratibie','Guantoni da 10-12 oz, stessa misura nella coppia','Corpetto','Gomitiere','Conchiglia','Caschetto','Fasce alle mani'],
+  rules:['Tocco controllato: nessun colpo con forza','Fino a 13 anni nessun colpo alla testa; dai 14 solo un tocco controllato con il caschetto','Mai gomiti né ginocchiate alla testa','Coppie per età, taglia ed esperienza; con età diverse vale la regola del più giovane','Allo "stop" ci si ferma subito','Lo sparring è una scelta: chi non vuole continua ai colpitori','Niente diete o sudate forzate per rientrare in un peso','Gruppo nuovo: nessuno sparring nella prima settimana'],
+  head:HEAD_RULE, wbc:WBC_ROWS.slice(0,3),
+  intro:'In allenamento queste regole sono più prudenti di quelle di gara. A 9 anni il regolamento WBC prevede solo esibizioni, non gare.'
+};
+const SAFETY_K = {
+  gear:['Tappetini e ostacoli morbidi per il percorso','Colpitori leggeri, tenuti da te','Guantoni della misura giusta','Acqua per ognuno'],
+  rules:['Nessuno sparring','Nessun colpo alla testa','Si colpisce solo il colpitore, mai un compagno','Nei giochi di tocco solo spalle e ginocchia, piano','Niente obiettivi di ripetizioni e niente punizioni fisiche','Nessuna gara a eliminazione','Un adulto sempre presente e tutti sempre in vista','Acqua spesso, anche se non la chiedono'],
+  head:HEAD_RULE,
+  intro:'Nel programma WBC MuayThai Youth le gare partono dai 10 anni (a 8 e 9 solo esibizioni): a questa età si gioca e si impara.'
+};
+const CHECK_T = {
+  'Prima della lezione':['Sala pulita e sicura, pavimento libero','Colpitori, corde, timer dei round','Protezioni complete per ogni ragazzo','Kit di pronto soccorso e ghiaccio istantaneo','Acqua'],
+  'Documenti (controlla con la palestra quali servono)':['Consenso firmato dai genitori','Certificato medico di ogni ragazzo','Contatto di emergenza','Allergie, farmaci e limitazioni segnalate','Consenso per foto e video, altrimenti niente riprese','Assicurazione della palestra e tua copertura da istruttore'],
+  'Dopo la lezione':['Annota infortuni e colpi alla testa, avvisa i genitori','Controlla l\'attrezzatura']
+};
+const CHECK_K = {
+  'Prima della lezione':['Sala senza spigoli né oggetti in giro','Tappetini e percorso controllati','Colpitori leggeri','Kit di pronto soccorso e ghiaccio istantaneo','Acqua'],
+  'Documenti (controlla con la palestra quali servono)':['Consenso firmato dai genitori','Certificato medico di ogni bambino','Contatto di emergenza','Chi può venire a prenderlo','Allergie, farmaci e limitazioni segnalate','Consenso per foto e video, altrimenti niente riprese','Assicurazione della palestra e tua copertura da istruttore'],
+  'Dopo la lezione':['Ogni bambino è andato via con chi è autorizzato','Annota cadute e colpi, avvisa i genitori','Riordina il materiale']
+};
+const GRADES = [['01','Yellow','#FFC800'],['02','Brown','#8B5A2B'],['03','Blue','#0063A8'],['04','Purple','#7B4EA3'],['05','Black','#000000'],['06','Green & Gold','linear-gradient(135deg,#1F8A4C 50%,#D4AF37 50%)']];
+const GRADES_URL = 'https://www.wbcitaly.com/grading-program-mt/';
+
+const MODES = {
+  bambini:{label:'Baby',ages:'4-8 anni',eyebrow:'Muay Thai · Baby, da 4 a 8 anni',sub:'3 lezioni da 45 minuti · equilibrio, salti e giochi di tocco. Si impara giocando: nessuno sparring, nessun colpo alla testa.',
+    minor:true,rpe:false,grades:true,lessons:()=>KIDS,spunti:SPUNTI_K,month:MONTH_K,safety:SAFETY_K,check:CHECK_K,
+    monthText:'Le prime quattro settimane di un gruppo nuovo, senza date: parti dalla 1.'},
+  ragazzi:{label:'Junior',ages:'9-15 anni',eyebrow:'Muay Thai · Junior, da 9 a 15 anni',sub:'3 lezioni da 60 minuti · coordinazione, tecnica e tocco controllato. Ogni lezione ha tre momenti: origine, principio, ritmo.',
+    minor:true,rpe:true,grades:true,lessons:teenLessons,spunti:SPUNTI_T,month:MONTH_T,safety:SAFETY_T,check:CHECK_T,
+    monthText:'Le prime quattro settimane di un gruppo nuovo, senza date: parti dalla 1.'},
+  adulti:{label:'Senior',ages:'dai 16',eyebrow:'Muay Thai · Senior, dai 16 anni',sub:'3 lezioni da 60 minuti · lunedì leggero, mercoledì pesante, venerdì sparring progressivo · si chiude sempre con gli addominali. Ogni lezione ha tre momenti: origine, principio, ritmo.',
+    minor:false,rpe:true,grades:false,lessons:adultLessons,spunti:SPUNTI_A,month:MONTH_A,safety:SAFETY_A,check:CHECK_A,
+    monthText:'Settimane di un gruppo nuovo, senza date: parti dalla 1 quando comincia un gruppo. Dal secondo mese puoi ripartire dalla 2.'}
+};
+
 const $ = s => document.querySelector(s);
-const TABS = [['lun','Lun'],['mer','Mer'],['ven','Ven'],['mese','Primo mese'],['spunti','Spunti'],['musica','Musica'],['sicurezza','Sicurezza'],['checklist','Checklist'],['glossario','Parole']];
+let mode, week, LESSONS, SPUNTI, MONTH, SAFETY, CHECK, TABS;
 const store = {
   get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
+const weekKey=()=>mode==='adulti'?'mt-week':'mt-week-'+mode;
+const checkKey=()=>mode==='adulti'?'mt-check':'mt-check-'+mode;
+function loadData(){
+  const M=MODES[mode];
+  LESSONS=M.lessons(week); SPUNTI=M.spunti; MONTH=M.month; SAFETY=M.safety; CHECK=M.check;
+  TABS=[['lun','Lun'],['mer','Mer'],['ven','Ven'],['mese','Primo mese'],['spunti','Spunti']].concat(M.grades?[['gradi','Gradi']]:[],[['musica','Musica'],['sicurezza','Sicurezza'],['checklist','Checklist'],['glossario','Parole']]);
+}
+function useMode(m){
+  mode=Object.prototype.hasOwnProperty.call(MODES,m)?m:'adulti';
+  week=Math.min(4,Math.max(1,+(store.get(weekKey())||1)));
+  loadData();
+  document.body.dataset.mode=mode;
+}
+useMode(store.get('mt-mode'));
 const todayDow = new Date().getDay();
 let current = (location.hash||'').slice(1);
 if(!TABS.some(t=>t[0]===current)){ current = ({1:'lun',3:'mer',5:'ven'})[todayDow] || 'lun'; }
@@ -245,151 +539,8 @@ const fm=x=>{const m=Math.floor(x),sec=Math.round((x-m)*60);return !sec?`${m}'`:
 const TAGN={S:'Spiegare',F:'Fare',P:'Passaggi'};
 const sums=ps=>ps.reduce((o,p)=>(o[p[2]]+=p[1],o),{S:0,F:0,P:0});
 const splitHtml=ps=>{const t=sums(ps);return '<div class="split">'+['S','F','P'].filter(k=>t[k]).map(k=>`<span class="tag ${k}">${TAGN[k]} ${fm(t[k])}</span>`).join('')+'</div>'};
-/* ===== Animazioni a bastoncini (SVG, nessuna libreria) ===== */
-const GY=128,SEGL={t:30,th:22,sh:22,ua:14,fa:15,head:13,ft:7};
-const rad=a=>a*Math.PI/180;
-const dv=a=>[Math.sin(rad(a)),Math.cos(rad(a))];            /* 0 = giù, 90 = avanti, 180 = su */
-const P0={x:0,lift:0,t:8,hd:0,a1u:25,a1l:160,a2u:35,a2l:165,l1u:40,l1l:0,l2u:-30,l2l:10};   /* guardia */
-const LAY={x:0,lift:0,hx:88,hy:123,t:-90,hd:0,a1u:90,a1l:90,a2u:90,a2l:90,l1u:140,l1l:20,l2u:140,l2l:20};  /* sdraiato */
-const FJ={arm:10,leg:5,lift:0};
-const FT={s:0};
-function joints(p){
-  const hx=(p.hx!==undefined?p.hx:80)+p.x;
-  const ay=(u,l)=>SEGL.th*dv(u)[1]+SEGL.sh*dv(l)[1];
-  const hy=p.hy!==undefined?p.hy:GY-p.lift-Math.max(ay(p.l1u,p.l1l),ay(p.l2u,p.l2l));
-  const hip=[hx,hy],tv=[Math.sin(rad(p.t)),-Math.cos(rad(p.t))];
-  const sh=[hip[0]+SEGL.t*tv[0],hip[1]+SEGL.t*tv[1]];
-  const hv=[Math.sin(rad(p.t+p.hd)),-Math.cos(rad(p.t+p.hd))];
-  const head=[sh[0]+SEGL.head*hv[0],sh[1]+SEGL.head*hv[1]];
-  const limb=(o,u,l,a,b,foot)=>{const A=dv(u),B=dv(l),k=[o[0]+a*A[0],o[1]+a*A[1]],e=[k[0]+b*B[0],k[1]+b*B[1]],r=[o,k,e];
-    if(foot){const f=dv(l+90);r.push([e[0]+SEGL.ft*f[0],e[1]+SEGL.ft*f[1]]);}return r;};
-  return {hip,sh,head,a1:limb(sh,p.a1u,p.a1l,SEGL.ua,SEGL.fa),a2:limb(sh,p.a2u,p.a2l,SEGL.ua,SEGL.fa),
-          l1:limb(hip,p.l1u,p.l1l,SEGL.th,SEGL.sh,1),l2:limb(hip,p.l2u,p.l2l,SEGL.th,SEGL.sh,1)};
-}
-const NS='http://www.w3.org/2000/svg';
-const mk=(tag,attrs,par)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);par&&par.appendChild(e);return e;};
-const LINE='fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
-function buildSvg(svg,v){
-  svg.setAttribute('viewBox','22 12 120 124');svg.setAttribute('aria-hidden','true');svg.innerHTML='';
-  const st=(c)=>({fill:'none','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round',style:`stroke:var(${c})`});
-  mk('line',{x1:12,x2:148,y1:GY+3,y2:GY+3,style:'stroke:var(--line)','stroke-width':2,'stroke-linecap':'round'},svg);
-  if(v==='side'){
-    return {a2:mk('path',st('--sky'),svg),l2:mk('path',st('--sky'),svg),torso:mk('line',st('--ink'),svg),
-      head:mk('circle',{r:7,fill:'var(--bg)','stroke-width':3.5,style:'stroke:var(--ink)'},svg),
-      l1:mk('path',st('--accent'),svg),a1:mk('path',st('--accent'),svg)};
-  }
-  return {la:mk('line',st('--sky'),svg),ll:mk('line',st('--sky'),svg),torso:mk('line',st('--ink'),svg),sho:mk('line',st('--ink'),svg),
-    head:mk('circle',{r:7,fill:'var(--bg)','stroke-width':3.5,style:'stroke:var(--ink)'},svg),
-    rl:mk('line',st('--accent'),svg),ra:mk('line',st('--accent'),svg),
-    ball:v==='twist'?mk('circle',{r:6,fill:'var(--accent)',style:'stroke:var(--ink)','stroke-width':1.5},svg):null};
-}
-const d3=pts=>'M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');
-function draw(els,v,p){
-  if(v==='side'){
-    const j=joints(p);
-    els.a2.setAttribute('d',d3(j.a2));els.l2.setAttribute('d',d3(j.l2));
-    els.torso.setAttribute('x1',j.hip[0]);els.torso.setAttribute('y1',j.hip[1]);els.torso.setAttribute('x2',j.sh[0]);els.torso.setAttribute('y2',j.sh[1]);
-    els.head.setAttribute('cx',j.head[0]);els.head.setAttribute('cy',j.head[1]);
-    els.l1.setAttribute('d',d3(j.l1));els.a1.setAttribute('d',d3(j.a1));
-  }else if(v==='jacks'){
-    const hy=GY-p.lift-44,sy=hy-30,s=[80,sy];
-    const ends=(o,len,a)=>[o[0]+len*Math.sin(rad(a)),o[1]+len*Math.cos(rad(a))];
-    const set=(e,a,b)=>{e.setAttribute('x1',a[0]);e.setAttribute('y1',a[1]);e.setAttribute('x2',b[0]);e.setAttribute('y2',b[1]);};
-    set(els.torso,[80,hy],s);set(els.sho,[68,sy+1],[92,sy+1]);
-    set(els.la,[68,sy+1],ends([68,sy+1],28,-p.arm));set(els.ra,[92,sy+1],ends([92,sy+1],28,p.arm));
-    set(els.ll,[76,hy],ends([76,hy],44,-p.leg));set(els.rl,[84,hy],ends([84,hy],44,p.leg));
-    els.head.setAttribute('cx',80);els.head.setAttribute('cy',sy-13);
-  }else{ /* russian twist visto da davanti */
-    const s=p.s,hy=108,sy=78,w=12*Math.cos(Math.abs(s)*0.95),hands=[80+36*s,sy+22];
-    const set=(e,a,b)=>{e.setAttribute('x1',a[0]);e.setAttribute('y1',a[1]);e.setAttribute('x2',b[0]);e.setAttribute('y2',b[1]);};
-    set(els.torso,[80,hy],[80,sy]);set(els.sho,[80-w,sy+1],[80+w,sy+1]);
-    set(els.la,[80-w,sy+1],hands);set(els.ra,[80+w,sy+1],hands);
-    set(els.ll,[76,hy],[66,GY-6]);set(els.rl,[84,hy],[94,GY-6]);
-    els.head.setAttribute('cx',80+4*s);els.head.setAttribute('cy',sy-13);
-    els.ball.setAttribute('cx',hands[0]);els.ball.setAttribute('cy',hands[1]);
-  }
-}
-/* ---- definizione delle animazioni ---- */
-const A={};
-const key=(base,keys,T,v)=>({v:v||'side',keys:keys.map(([t,o])=>[t,Object.assign({},base,o)]),T});
-function seq(clips,pause,base){base=base||P0;let t=0;const ks=[[0,{}]];for(const c of clips)for(const [dt,o] of c){t+=dt;ks.push([t,o]);}return key(base,ks,t+(pause||300));}
-const SUP={l1u:6,l1l:3}; /* gamba d'appoggio quasi dritta */
-const C={
- jab:[[110,{a1u:85,a1l:92,t:12}],[110,{a1u:85,a1l:92,t:12}],[140,{}]],
- cross:[[130,{a2u:80,a2l:88,t:16,l2u:-25,l2l:35}],[110,{a2u:80,a2l:88,t:16,l2u:-25,l2l:35}],[160,{}]],
- hook:[[130,{a1u:85,a1l:215,t:4}],[110,{a1u:85,a1l:100,t:16}],[70,{a1u:85,a1l:100,t:16}],[150,{}]],
- teep:[[180,Object.assign({l2u:78,l2l:2,t:-3},SUP)],[130,Object.assign({l2u:80,l2l:90,t:-12},SUP)],[110,Object.assign({l2u:80,l2l:90,t:-12},SUP)],[190,Object.assign({l2u:78,l2l:2,t:-3},SUP)],[160,{}]],
- tae:[[170,Object.assign({l2u:-40,l2l:-25,t:8},SUP)],[170,Object.assign({l2u:88,l2l:90,t:-24,a1u:-50,a1l:-40,a2u:70,a2l:150},SUP)],[90,Object.assign({l2u:88,l2l:90,t:-24,a1u:-50,a1l:-40,a2u:70,a2l:150},SUP)],[240,{}]],
- low:[[160,Object.assign({l2u:-35,l2l:-20,t:10},SUP)],[150,Object.assign({l2u:58,l2l:60,t:-8,a1u:-30,a1l:-20},SUP)],[90,Object.assign({l2u:58,l2l:60,t:-8,a1u:-30,a1l:-20},SUP)],[230,{}]],
- khao:[[170,Object.assign({l2u:88,l2l:-8,t:-10,a1u:70,a1l:105,a2u:76,a2l:112},SUP)],[220,Object.assign({l2u:88,l2l:-8,t:-10,a1u:70,a1l:105,a2u:76,a2l:112},SUP)],[190,{}]]
-};
-const slow=(clip,f)=>clip.map(([d,o])=>[d*f,o]);
-A.guardia=key(P0,[[0,{}],[450,{l1u:46,l2u:-36,t:11}],[900,{}]],900);
-A.spostamenti=key(P0,[[0,{}],[260,{l1u:58,l1l:12,x:7}],[480,{l1u:42,l2u:-18,l2l:6,x:14}],[700,{l1u:42,l2u:-18,l2l:6,x:14}],[920,{l2u:-46,l2l:14,x:7}],[1140,{}]],1400);
-A.jab=seq([C.jab],500);A.cross=seq([C.cross],500);A.hook=seq([C.hook],500);
-A.c12=seq([C.jab,C.cross],450);A.c12h=seq([C.jab,C.cross,C.hook],450);
-A.teep=seq([C.teep],500);A.tae=seq([C.tae],500);A.khao=seq([C.khao],500);
-A.c12tae=seq([C.jab,C.cross,C.tae],450);A.jtc=seq([C.jab,C.teep,C.cross],450);A.c12hl=seq([C.jab,C.cross,C.hook,C.low],450);
-A.shadow=seq([slow(C.jab,1.6),slow(C.cross,1.6)],700);
-A.check=key(P0,[[0,{}],[200,{l1u:78,l1l:4,l2u:-6,l2l:0,t:2}],[700,{l1u:78,l1l:4,l2u:-6,l2l:0,t:2}],[950,{}]],1300);
-A.parata=key(P0,[[0,{}],[160,{t:3,a1u:15,a1l:178,a2u:25,a2l:180,l1u:44}],[700,{t:3,a1u:15,a1l:178,a2u:25,a2l:180,l1u:44}],[860,{}]],1200);
-A.schivata=key(P0,[[0,{}],[200,{t:24,hd:-8,l1u:66,l1l:-14,l2u:-48,l2l:18,a1u:10,a1l:175,a2u:20,a2l:178}],[520,{t:24,hd:-8,l1u:66,l1l:-14,l2u:-48,l2l:18,a1u:10,a1l:175,a2u:20,a2l:178}],[760,{}]],1100);
-const STAND={t:2,l1u:3,l1l:0,l2u:-3,l2l:0};
-const JUMP=Object.assign({},STAND,{lift:9,l1u:22,l1l:-38,l2u:18,l2l:-38});
-A.corda=key(P0,[[0,Object.assign({},STAND,{a1u:35,a1l:100,a2u:35,a2l:100})],[170,Object.assign({},JUMP,{a1u:35,a1l:100,a2u:35,a2l:100})],[340,Object.assign({},STAND,{a1u:35,a1l:100,a2u:35,a2l:100})]],340);
-A.mobilita={v:'side',T:2400,keys:[0,600,1200,1800].map((t,i)=>[t,Object.assign({},P0,STAND,{a1u:i*90,a1l:i*90,a2u:i*90+180,a2l:i*90+180})]),end:Object.assign({},P0,STAND,{a1u:360,a1l:360,a2u:540,a2l:540})};
-A.jacks={v:'jacks',keys:[[0,{arm:10,leg:5,lift:0}],[330,{arm:165,leg:24,lift:7}],[660,{arm:10,leg:5,lift:0}]].map(([t,o])=>[t,Object.assign({},FJ,o)]),T:660};
-/* a terra */
-const LH={a1u:-135,a1l:15,a2u:-135,a2l:15};  /* mani dietro la testa */
-A.crunch=key(LAY,[[0,Object.assign({},LH)],[700,Object.assign({},LH,{t:-52,hd:-6})],[900,Object.assign({},LH,{t:-52,hd:-6})],[1500,Object.assign({},LH)]],1700);
-const LEGS=(a,b)=>({l1u:a,l1l:a,l2u:b,l2l:b});
-A.gambe=key(LAY,[[0,LEGS(88,88)],[900,LEGS(172,172)],[1100,LEGS(172,172)],[2000,LEGS(88,88)]],2200);
-const BA={t:-72,hd:-4,a1u:-135,a1l:15,a2u:-135,a2l:15};
-A.bicicletta=key(LAY,[[0,Object.assign({},BA,{l1u:150,l1l:55,l2u:105,l2l:100})],[500,Object.assign({},BA,{l1u:105,l1l:100,l2u:150,l2l:55})],[1000,Object.assign({},BA,{l1u:150,l1l:55,l2u:105,l2l:100})]],1000);
-const DB={a1u:180,a1l:180,a2u:180,a2l:180,l1u:180,l1l:90,l2u:180,l2l:90};
-A.deadbug=key(LAY,[[0,DB],[700,Object.assign({},DB,{a1u:268,a1l:268,l2u:98,l2l:96})],[1400,DB],[2100,Object.assign({},DB,{a2u:268,a2l:268,l1u:98,l1l:96})],[2800,DB]],2800);
-A.twist={v:'twist',T:2000,keys:[[0,{s:-1}],[1000,{s:1}]].map(([t,o])=>[t,Object.assign({},FT,o)]),end:{s:-1}};
-A.stretch=key(P0,[[0,Object.assign({},STAND,{a1u:20,a1l:60,a2u:30,a2l:70})],[500,Object.assign({},STAND,{l1u:-8,l1l:-158,a1u:-25,a1l:-110,a2u:30,a2l:70})],[1500,Object.assign({},STAND,{l1u:-8,l1l:-158,a1u:-25,a1l:-110,a2u:30,a2l:70})],[2000,Object.assign({},STAND,{a1u:20,a1l:60,a2u:30,a2l:70})]],2300);
-const NAMES={guardia:'Guardia',spostamenti:'Spostamenti',jab:'Jab',cross:'Cross',hook:'Hook',c12:'1-2',c12h:'1-2-hook',teep:'Teep',tae:'Calcio circolare',khao:'Ginocchiata',check:'Check',parata:'Parata',schivata:'Schivata',
-  corda:'Corda',mobilita:'Cerchi di braccia',shadow:'Shadow boxing lento',jacks:'Apertura gambe e braccia',c12tae:'1-2-calcio circolare',jtc:'Jab-teep-cross',c12hl:'1-2-hook-calcio basso',
-  crunch:'Crunch',gambe:'Sollevamento gambe',bicicletta:'Bicicletta',twist:'Russian twist',deadbug:'Dead bug',stretch:'Stretching quadricipite'};
-const smooth=x=>x*x*(3-2*x);
-function poseAt(an,t){
-  t=((t%an.T)+an.T)%an.T;const ks=an.keys;let i=ks.length-1;for(let k=0;k<ks.length;k++){if(t<ks[k][0]){i=k-1;break;}}
-  const a=ks[i],b=i+1<ks.length?ks[i+1]:[an.T,an.end||ks[0][1]],bp=i+1<ks.length?b[1]:b[1];
-  const span=(i+1<ks.length?ks[i+1][0]:an.T)-a[0],f=span>0?smooth(Math.min(1,Math.max(0,(t-a[0])/span))):0,out={};
-  for(const k in a[1])out[k]=a[1][k]+((bp[k]!==undefined?bp[k]:a[1][k])-a[1][k])*f;
-  return out;
-}
-const LIVE=[];let rafOn=false;
-const REDUCE=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-function mountAnim(svg,keyName,group){
-  const an=A[keyName];if(!an)return;const els=buildSvg(svg,an.v);
-  const it={svg,an,els,t0:performance.now()+Math.random()*200,group:group||'view'};
-  draw(els,an.v,poseAt(an,REDUCE?an.T*0.3:0));
-  if(!REDUCE){LIVE.push(it);if(!rafOn){rafOn=true;requestAnimationFrame(loopAnim);}}
-}
-function loopAnim(now){
-  for(const it of LIVE)draw(it.els,it.an.v,poseAt(it.an,now-it.t0));
-  if(LIVE.length)requestAnimationFrame(loopAnim);else rafOn=false;
-}
-function clearAnims(group){for(let i=LIVE.length-1;i>=0;i--)if(LIVE[i].group===group)LIVE.splice(i,1);}
 const keysOf=k=>k?(Array.isArray(k)?k:[k]):[];
 
-const animKeys=b=>{const ks=[];const add=k=>keysOf(k).forEach(x=>{if(!ks.includes(x)&&A[x])ks.push(x)});b.p.forEach(p=>add(p[3]));if(b.r&&b.r.anim)b.r.anim.forEach(add);return ks;};
-const animStrip=b=>{const ks=animKeys(b);return ks.length?`<div class="anims">${ks.map(k=>`<div class="anim-card"><svg data-anim="${k}"></svg><span>${NAMES[k]||k}</span></div>`).join('')}</div>`:'';};
-let stKeys='';
-function stageAnims(b){
-  let ks=[];
-  if(b.r&&b.r.anim){const idx=S.ph==='rest'?S.round:S.round-1;ks=keysOf(b.r.anim[Math.min(idx,b.r.anim.length-1)]);}
-  else{const el=b.m*60-S.left;let acc=0;for(let k=0;k<b.p.length;k++){acc+=b.p[k][1]*60;if(el<acc||k===b.p.length-1){ks=keysOf(b.p[k][3]);break;}}}
-  ks=ks.filter(x=>A[x]);const sig=ks.join(',');if(sig===stKeys)return;stKeys=sig;
-  clearAnims('stage');const box=$('#stAnims'),w=ks.length<2?190:ks.length===2?150:108;
-  box.innerHTML=ks.map(k=>`<div class="stage-card"><svg data-sa="${k}" style="width:${w}px;height:auto"></svg><span>${NAMES[k]||k}</span></div>`).join('');
-  box.querySelectorAll('svg').forEach(sv=>mountAnim(sv,sv.dataset.sa,'stage'));
-}
-
-let week=Math.min(4,Math.max(1,+(store.get('mt-week')||1)));
 const spuntoCard=id=>{const it=SPUNTI[week-1].items[id],L=LESSONS[id];return `<div class="spunto"><div class="sp-head"><b>Spunto del giorno</b><button class="week-btn" data-week="1" aria-label="Cambia settimana">Settimana ${week} ›</button></div>
   <div class="sp-grid"><div><span class="tag S">Origine</span><h4>${it.o[0]}</h4><p>${it.o[1]}</p></div>
   <div><span class="tag F">Principio</span><h4>${it.p[0]}</h4><p>${it.p[1]}</p></div>
@@ -463,8 +614,26 @@ function renderTabs(){
     return `<button class="tab" role="tab" data-t="${id}" aria-selected="${id===current}">${l}${sub}</button>`;
   }).join('');
 }
+const isoDay=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;};
+const dayIt=d=>d.split('-').reverse().slice(0,2).join('/');
+function rpeCard(id){
+  const mine=(store.get('mt-rpe')||[]).filter(x=>x.m===mode&&x.l===id), today=mine.find(x=>x.d===isoDay()), last=mine[mine.length-1];
+  let warn='';
+  if(last&&mode==='adulti'&&id==='lun'&&last.v>=6) warn='Il giorno leggero è risultato pesante: la prossima volta togli qualcosa.';
+  if(last&&mode==='ragazzi'&&last.v>=8) warn='Troppo pesante per dei ragazzi: la prossima volta alleggerisci.';
+  const hist=mine.slice(-4).reverse().map(x=>`${dayIt(x.d)}: <b>${x.v}</b>`).join(' · ');
+  return `<div class="card"><h3>Quanto è stata dura?</h3><p class="sub">A fine lezione chiedi al gruppo e segna un numero da 1 (facilissima) a 10 (al limite). Resta solo su questo telefono, senza nomi.</p>
+    <div class="rpe-row">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-rpe="${n}" data-l="${id}" aria-pressed="${!!today&&today.v===n}">${n}</button>`).join('')}</div>
+    ${hist?`<p class="sub">Ultime: ${hist}</p>`:''}${warn?`<div class="errors"><b>Attenzione.</b> ${warn}</div>`:''}</div>`;
+}
+function saveRpe(id,v){
+  const all=(store.get('mt-rpe')||[]).filter(x=>!(x.m===mode&&x.l===id&&x.d===isoDay()));
+  all.push({d:isoDay(),m:mode,l:id,w:week,v});
+  store.set('mt-rpe',all.slice(-200));
+}
 function lessonView(id){
-  const L = LESSONS[id];
+  const L = LESSONS[id], M = MODES[mode];
+  const total = L.blocks.reduce((a,b)=>a+b.m,0);
   const isToday = L.dow===todayDow;
   const open = openBlock[id] ?? -1;
   const bar = L.blocks.map((b,i)=>`<button class="seg" data-k="${b.k}" style="flex:${b.m}" data-b="${i}" aria-pressed="${open===i}" aria-label="${b.n}, ${b.m} minuti">${b.m}'</button>`).join('');
@@ -474,31 +643,48 @@ function lessonView(id){
     const parts = `<ul class="parts">${b.p.map(p=>`<li><span class="tag ${p[2]}">${TAGN[p[2]]}</span><span>${p[0]}</span><b>${fm(p[1])}</b></li>`).join('')}</ul>`;
     const pts = b.i.length ? `<ul>${b.i.map(x=>`<li>${x}</li>`).join('')}</ul>` : '';
     return `<div class="block" style="--c:var(--c-${b.k})"><button data-toggle="${i}" aria-expanded="${isOpen}">
-      <span class="dot"></span><span class="t">${b.n}<small>${KIND[b.k]}</small></span><span class="min">${fm(b.m)}</span></button>
-      ${isOpen?`<div class="body">${splitHtml(b.p)}${animStrip(b)}${rounds}${parts}${b.i.length?'<h3 style="font-size:18px">Punti da curare</h3>':''}${pts}</div>`:''}</div>`;
+      <span class="dot"></span><span class="t">${b.n}<small>${b.kl||KIND[b.k]}</small></span><span class="min">${fm(b.m)}</span></button>
+      ${isOpen?`<div class="body">${splitHtml(b.p)}${rounds}${parts}${b.i.length?'<h3 style="font-size:18px">Punti da curare</h3>':''}${pts}</div>`:''}</div>`;
   }).join('');
   return `<section class="lesson-head">
-    <div class="chips"><span class="chip">${L.day}</span><span class="chip">60 minuti</span><span class="chip">${L.intensity}</span>${isToday?'<span class="chip today">Oggi</span>':''}</div>
+    <div class="chips"><span class="chip">${L.day}</span><span class="chip">${total} minuti</span><span class="chip">${L.intensity}</span>${isToday?'<span class="chip today">Oggi</span>':''}</div>
     <h2>${L.title}</h2><p class="sub">${L.goal}</p>
     ${splitHtml(L.blocks.flatMap(b=>b.p))}<button class="cta" data-live="${id}">Avvia in sala</button></section>
+    <div class="weeks" role="group" aria-label="Settimana del programma"><span>Settimana</span>${[1,2,3,4].map(n=>`<button data-setweek="${n}" aria-pressed="${n===week}">${n}</button>`).join('')}${mode==='adulti'&&week===4?'<span>Scarico</span>':''}</div>
+    ${M.minor?`<div class="note">${MINOR_NOTE}</div>`:''}
     ${spuntoCard(id)}
     <div><div class="timeline" role="group" aria-label="Linea del tempo della lezione">${bar}</div></div>
-    <div class="scale"><span>0'</span><span>20'</span><span>40'</span><span>60'</span></div>
+    <div class="scale"><span>0'</span><span>${total/3}'</span><span>${total*2/3}'</span><span>${total}'</span></div>
     ${L.note?`<div class="note">${L.note}</div>`:''}
     <div class="blocks">${blocks}</div>
-    <div class="errors"><b>Errori comuni.</b> ${L.errors}</div>`;
+    <div class="errors"><b>Errori comuni.</b> ${L.errors}</div>
+    ${M.rpe?rpeCard(id):''}`;
 }
 function meseView(){
   const rows = MONTH.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
-  return `<div class="card"><h2>Il primo mese in sintesi</h2><p class="sub">Settimane di un gruppo nuovo, senza date: parti dalla 1 quando comincia un gruppo.</p><div class="table-wrap"><table><thead><tr><th>Settimana</th><th>Focus</th><th>Sparring</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  return `<div class="card"><h2>Il primo mese in sintesi</h2><p class="sub">${MODES[mode].monthText}</p><div class="table-wrap"><table><thead><tr><th>Settimana</th><th>Focus</th><th>Sparring</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 function sicurezzaView(){
-  return `<div class="cols"><div class="card"><h2>Protezioni obbligatorie</h2><ul class="plain">${SAFETY.gear.map(x=>`<li>${x}</li>`).join('')}</ul></div>
-    <div class="card"><h2>Regole dello sparring</h2><ul class="plain">${SAFETY.rules.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+  const M=MODES[mode], K=SAFETY;
+  const wbc=K.wbc?`<div class="card"><h2>Limiti nelle gare WBC Youth</h2><div class="table-wrap"><table class="narrow"><thead><tr><th>Età</th><th>Round</th><th>Divieti</th></tr></thead><tbody>${K.wbc.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>
+    <p class="sub">Protezioni obbligatorie in gara: guantoni da 10 o 12 oz, corpetto, paradenti, gomitiere, conchiglia, fasce, paratibie, caschetto.</p>
+    <a class="lnk" href="${WBC_URL}" target="_blank" rel="noopener">Regolamento WBC MuayThai Youth (PDF in inglese)</a></div>`:'';
+  return `${K.intro?`<div class="note">${K.intro}</div>`:''}
+    <div class="cols"><div class="card"><h2>${M.minor?'Cosa serve':'Protezioni obbligatorie'}</h2><ul class="plain">${K.gear.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    <div class="card"><h2>${M.minor?'Regole':'Regole dello sparring'}</h2><ul class="plain">${K.rules.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>
+    ${K.head?`<div class="errors"><b>Colpo alla testa.</b> ${K.head}</div>`:''}${wbc}
     <div class="note">Proposta didattica, non un protocollo medico. Per idoneità, assicurazione e responsabilità dell'istruttore vale il regolamento della palestra o della federazione.</div>`;
 }
+function gradiView(){
+  return `<div class="card"><h2>Gradi WBC MuayThai Youth</h2><p class="sub">Il percorso per i giovani di WBC Italy: sei livelli, con una valutazione tecnica e un diploma per ogni grado superato.</p>
+    ${GRADES.map(([n,l,c])=>`<div class="grade"><i style="background:${c}"></i><b>${n} · ${l}</b></div>`).join('')}</div>
+    <div class="card"><h3>Cosa si valuta</h3><ul class="plain"><li>Tecniche fondamentali</li><li>Equilibrio e coordinazione</li><li>Lavoro al sacco e ai colpitori</li><li>Sparring e controllo</li><li>Clinch, nei livelli avanzati</li></ul>
+    <p class="sub">Servono la palestra registrata in WBC Italy e, per ogni atleta, lo Sport Pass o la Membership attivi. Alla fine del percorso c'è il Mongkol WBC benedetto in Thailandia.</p>
+    <a class="lnk" href="${GRADES_URL}" target="_blank" rel="noopener">Il programma sul sito WBC Italy</a></div>
+    <div class="note">WBC Italy non pubblica età e contenuti di ogni livello: chiedili al formatore prima di parlare di esami con le famiglie.</div>`;
+}
 function checklistView(){
-  const saved = store.get('mt-check') || {};
+  const saved = store.get(checkKey()) || {};
   let total=0, done=0;
   const groups = Object.entries(CHECK).map(([g,items])=>`<div class="card"><h3>${g}</h3>${items.map((x,i)=>{
     const key=g+'|'+i; total++; if(saved[key]) done++;
@@ -511,43 +697,83 @@ function glossView(){
   return `<div class="card"><h2>Parole thailandesi</h2><dl>${GLOSS.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>`;
 }
 function render(){
+  $('#hEyebrow').textContent=MODES[mode].eyebrow; $('#hSub').textContent=MODES[mode].sub;
+  $('#modes').innerHTML=Object.entries(MODES).map(([k,M])=>`<button data-setmode="${k}" aria-pressed="${k===mode}">${M.label}<small>${M.ages}</small></button>`).join('');
   renderTabs();
   const v = $('#view');
   v.innerHTML = LESSONS[current] ? lessonView(current)
-    : current==='mese' ? meseView() : current==='spunti' ? spuntiView() : current==='musica' ? musicaView() : current==='sicurezza' ? sicurezzaView()
+    : current==='mese' ? meseView() : current==='spunti' ? spuntiView() : current==='gradi' ? gradiView() : current==='musica' ? musicaView() : current==='sicurezza' ? sicurezzaView()
     : current==='checklist' ? checklistView() : glossView();
   v.style.display='grid'; v.style.gap='16px';
-  clearAnims('view'); v.querySelectorAll('svg[data-anim]').forEach(sv=>mountAnim(sv,sv.dataset.anim,'view'));
 }
+function setMode(m){
+  if(m===mode) return;
+  useMode(m); store.set('mt-mode',mode);
+  for(const k in openBlock) delete openBlock[k];
+  if(!TABS.some(t=>t[0]===current)) current='lun';
+  render();
+}
+function setWeek(n){ week=n; store.set(weekKey(),n); loadData(); render(); }
 function go(id){ current=id; try{history.replaceState(null,'','#'+id)}catch(e){} render(); window.scrollTo({top:0}); }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-t],[data-toggle],[data-b],[data-live],[data-go],[data-week],[data-setweek],[data-play],[data-del],#stMet,#stMus,#reset');
+  const t=e.target.closest('[data-t],[data-toggle],[data-b],[data-live],[data-go],[data-week],[data-setweek],[data-play],[data-del],[data-setmode],[data-rpe],#stMet,#stMus,#stCalls,#reset');
   if(!t) return;
   if(t.dataset.play){const id=+t.dataset.play;if(prevId===id){music.pause();prevId=null;return render();}const tr=TRACKS.find(x=>x.id===id);if(tr){if(musUrl)try{URL.revokeObjectURL(musUrl)}catch(e){}musUrl=URL.createObjectURL(tr.blob);music.src=musUrl;musTrack=id;music.playbackRate=1;music.play().catch(()=>{});prevId=id;}return render();}
   if(t.dataset.del){if(t.dataset.sure!==t.dataset.del){t.dataset.sure=t.dataset.del;t.textContent='Sicuro?';return;}const id=+t.dataset.del;if(musTrack===id){music.pause();musTrack=null;}dbReq('readwrite',o=>o.delete(id)).then(loadTracks).then(render);return;}
   if(t.id==='stMus'){musOn=!musOn;store.set('mt-mus',musOn);if(musOn){metOn=false;store.set('mt-met',false);nextClick=0;if(S&&S.run&&S.ph==='work')musicStart();}else musicPause();if(S)paint();return;}
-  if(t.dataset.week){week=week%4+1;store.set('mt-week',week);return render();}
-  if(t.dataset.setweek){week=+t.dataset.setweek;store.set('mt-week',week);return render();}
+  if(t.dataset.setmode) return setMode(t.dataset.setmode);
+  if(t.dataset.rpe){saveRpe(t.dataset.l,+t.dataset.rpe);return render();}
+  if(t.dataset.week) return setWeek(week%4+1);
+  if(t.dataset.setweek) return setWeek(+t.dataset.setweek);
+  if(t.id==='stCalls'){callsOn=!callsOn;store.set('mt-calls',callsOn);clearCall();if(callsOn)say('Chiamate attive');else hush();if(S)paint();return;}
   if(t.id==='stMet'){metOn=!metOn;store.set('mt-met',metOn);if(metOn){musOn=false;store.set('mt-mus',false);musicPause();}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}nextClick=0;beatN=0;if(S)paint();return;}
   if(t.dataset.t) return go(t.dataset.t);
   if(t.dataset.go) return go(t.dataset.go);
   if(t.dataset.toggle!==undefined){const i=+t.dataset.toggle; openBlock[current]=openBlock[current]===i?-1:i; return render();}
   if(t.dataset.b!==undefined){openBlock[current]=+t.dataset.b; render(); const el=document.querySelector(`[data-toggle="${t.dataset.b}"]`); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); return;}
   if(t.dataset.live) return startStage(t.dataset.live);
-  if(t.id==='reset'){store.set('mt-check',{}); render();}
+  if(t.id==='reset'){store.set(checkKey(),{}); render();}
 });
 document.addEventListener('change',async e=>{
   if(e.target.id==='addTracks'){const msg=document.getElementById('trkMsg');const fs=[...e.target.files];for(let i=0;i<fs.length;i++){if(msg)msg.textContent=`Analizzo ${i+1} di ${fs.length}: ${fs[i].name}`;const bpm=await estimateBpm(fs[i]);await dbReq('readwrite',o=>o.add({name:fs[i].name.replace(/\.[^.]+$/,''),bpm,lic:'',blob:fs[i]}));}await loadTracks();render();return;}
   if(e.target.dataset&&e.target.dataset.bpm){const id=+e.target.dataset.bpm,v=Math.max(50,Math.min(220,+e.target.value||100)),tr=TRACKS.find(x=>x.id===id);if(tr){tr.bpm=v;await dbReq('readwrite',o=>o.put(tr));}e.target.value=v;return;}
   if(e.target.dataset&&e.target.dataset.lic){const id=+e.target.dataset.lic,tr=TRACKS.find(x=>x.id===id);if(tr){tr.lic=e.target.value;await dbReq('readwrite',o=>o.put(tr));}return;}
   if(e.target.matches('[data-key]')){
-    const s=store.get('mt-check')||{}; s[e.target.dataset.key]=e.target.checked; store.set('mt-check',s);
+    const s=store.get(checkKey())||{}; s[e.target.dataset.key]=e.target.checked; store.set(checkKey(),s);
     const boxes=[...document.querySelectorAll('[data-key]')], n=boxes.filter(b=>b.checked).length;
     $('#cnt').textContent=n+'/'+boxes.length; $('#bar').style.width=(n/boxes.length*100)+'%';
   }
 });
 addEventListener('hashchange',()=>{const h=location.hash.slice(1); if(TABS.some(t=>t[0]===h)&&h!==current){current=h;render();}});
+
+/* ---- Chiamate vocali casuali (voce del telefono) ---- */
+let callsOn=!!store.get('mt-calls'),callIn=0,lastCall='';
+const canSpeak=typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';
+function say(t){if(!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';u.rate=1.05;speechSynthesis.speak(u);}catch(e){}}
+function hush(){try{if(canSpeak)speechSynthesis.cancel();}catch(e){}}
+function clearCall(){callIn=0;const el=document.getElementById('stCall');if(el)el.textContent='';}
+const hasCalls=b=>!!(b.calls||b.p.some(p=>p[4]));
+/* nei round le chiamate seguono le tecniche del round in corso */
+const ROUND_CALLS={jab:['Jab'],c12:['Jab','Uno due'],c12h:['Uno due','Uno due gancio'],teep:['Teep'],tae:['Calcio'],c12tae:['Uno due','Uno due calcio'],khao:['Ginocchio'],check:['Check'],spostamenti:['Avanti','Indietro']};
+function curCalls(b){
+  if(b.r){
+    if(S.ph!=='work'||!b.calls) return null;
+    const ks=keysOf(b.r.anim&&b.r.anim[S.round-1]), list=[...new Set(ks.flatMap(k=>ROUND_CALLS[k]||[]))];
+    return list.length?list.concat('Guardia',b.calls.includes('Cambia guardia')?['Cambia guardia']:[]):b.calls;
+  }
+  const el=b.m*60-S.left;let acc=0;
+  for(const p of b.p){acc+=p[1]*60;if(el<acc)return p[4]||null;}
+  return null;
+}
+function callTick(){
+  const b=LESSONS[S.id].blocks[S.b], list=callsOn?curCalls(b):null;
+  if(!list||S.left<5){clearCall();return;}
+  if(!callIn){callIn=(MODES[mode].minor?5:3)+Math.floor(Math.random()*4);return;}
+  if(--callIn) return;
+  let c;do{c=list[Math.floor(Math.random()*list.length)];}while(list.length>1&&c===lastCall);
+  lastCall=c;document.getElementById('stCall').textContent=c;say(c);
+}
 
 /* ---- Modalità in sala ---- */
 let S=null, tick=null, wake=null, actx=null;
@@ -577,7 +803,7 @@ function ringOnce(){
   try{navigator.vibrate&&navigator.vibrate(220)}catch(e){}
 }
 function startStage(id){
-  stKeys='';nextClick=0;beatN=0;clearInterval(metTimer);metTimer=setInterval(metLoop,30);
+  nextClick=0;beatN=0;clearInterval(metTimer);metTimer=setInterval(metLoop,30);
   S={id,b:0,ph:'work',round:1,left:0,run:false};
   $('#stage').classList.add('on'); document.body.style.overflow='hidden';
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
@@ -585,7 +811,7 @@ function startStage(id){
 }
 function loadBlock(i){
   const L=LESSONS[S.id]; S.b=Math.max(0,Math.min(L.blocks.length-1,i)); const b=L.blocks[S.b];
-  S.run=false; clearInterval(tick); musicPause(); S.ph='work'; S.swap=false; S.round=1; S.left=b.r?b.r.w:b.m*60; paint();
+  S.run=false; clearInterval(tick); musicPause(); hush(); clearCall(); S.ph='work'; S.swap=false; S.round=1; S.left=b.r?b.r.w:b.m*60; paint();
 }
 function tipFor(b){
   if(b.r){const idx=S.ph==='rest'?S.round:S.round-1,lab=b.r.lab&&b.r.lab[idx];return lab?(S.ph==='rest'?'Prossimo round · ':'')+lab:(b.i[0]||'');}
@@ -597,11 +823,13 @@ function paint(){
   const L=LESSONS[S.id], b=L.blocks[S.b], st=$('#stage');
   st.classList.toggle('rest',S.ph==='rest');
   $('#stPos').textContent=`${S.b+1}/${L.blocks.length} · ${L.day}`;
+  $('#stMode').textContent=MODES[mode].label;
+  const cb=$('#stCalls');cb.hidden=!(canSpeak&&hasCalls(b));cb.textContent=callsOn?'Chiamate: sì':'Chiamate: no';
   const part = b.r&&b.r.swap ? ` · parte ${S.round>b.r.swap.after||(S.swap)?2:1} di 2` : '';
-  $('#stKind').textContent = b.r ? (S.swap?'Cambio ruolo: passa i colpitori':S.ph==='rest'?`Pausa · round ${S.round} di ${b.r.n}${part}`:`Round ${S.round} di ${b.r.n}${part}`) : KIND[b.k]+' · '+b.m+' min';
+  $('#stKind').textContent = b.r ? (S.swap?'Cambio ruolo: passa i colpitori':S.ph==='rest'?`Pausa · round ${S.round} di ${b.r.n}${part}`:`Round ${S.round} di ${b.r.n}${part}`) : (b.kl||KIND[b.k])+' · '+b.m+' min';
   $('#stName').textContent = S.swap?'Cambio ruolo':S.ph==='rest'?'Riposo':b.n;
   $('#stClock').textContent=fmt(S.left);
-  $('#stTip').textContent=tipFor(b); stageAnims(b);
+  $('#stTip').textContent=tipFor(b);
   const mus=$('#stMus');mus.hidden=!(b.r&&b.r.bpm&&TRACKS.length);mus.textContent=musOn?'Musica: sì':'Musica: no';
   const mb=$('#stMet');mb.hidden=!(b.r&&b.r.bpm);if(!mb.hidden){const bp=b.r.bpm[Math.min(S.round-1,b.r.bpm.length-1)];mb.textContent=metOn?'Ritmo: '+bp+' BPM':'Ritmo: no';}
   $('#stGo').textContent=S.run?'Pausa':'Avvia';
@@ -613,25 +841,25 @@ function step(){
     const b=LESSONS[S.id].blocks[S.b];
     if(b.r){
       if(S.ph==='work'){
-        if(S.round>=b.r.n){ringBell();musicPause();S.run=false;clearInterval(tick);S.left=0;paint();$('#stKind').textContent='Round finiti';return;}
+        if(S.round>=b.r.n){clearCall();ringBell();musicPause();S.run=false;clearInterval(tick);S.left=0;paint();$('#stKind').textContent='Round finiti';return;}
         S.ph='rest';S.swap=!!(b.r.swap&&S.round===b.r.swap.after);S.left=S.swap?b.r.swap.s:b.r.p;ringBell();musicPause();
       }else{S.ph='work';S.swap=false;S.round++;S.left=b.r.w;ringOnce();musicStart();}
-    }else{beep(1000,500);S.run=false;clearInterval(tick);S.left=0;}
+    }else{clearCall();beep(1000,500);S.run=false;clearInterval(tick);S.left=0;}
   }
+  if(S.run&&S.left>0) callTick();
   paint();
 }
 $('#stGo').onclick=()=>{
   if(!S)return; beep(0.1,1);
-  if(S.run){S.run=false;clearInterval(tick);musicPause();}
+  if(S.run){S.run=false;clearInterval(tick);musicPause();hush();}
   else{ if(S.left<=0){loadBlock(S.b);} const bb=LESSONS[S.id].blocks[S.b]; if(bb.r&&S.ph==='work'&&S.round===1&&S.left===bb.r.w) ringOnce(); S.run=true; if(bb.r&&S.ph==='work') musicStart();tick=setInterval(step,1000);}
   paint();
 };
 $('#stNext').onclick=()=>loadBlock(S.b+1);
 $('#stPrev').onclick=()=>loadBlock(S.b-1);
 $('#stClose').onclick=()=>{
-  musicPause();
+  musicPause(); hush(); clearCall();
   clearInterval(metTimer);
-  clearAnims('stage'); stKeys=''; $('#stAnims').innerHTML='';
   clearInterval(tick); S=null; $('#stage').classList.remove('on'); document.body.style.overflow='';
   try{wake&&wake.release()}catch(e){} wake=null;
 };
