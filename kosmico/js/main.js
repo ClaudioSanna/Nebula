@@ -6,6 +6,8 @@ import { BodyRenderer } from './bodies.js';
 import { loadStarData, StarField, Constellations } from './stars.js';
 import { Galaxy } from './galaxy.js';
 import { DeepField } from './deepfield.js';
+import { Volumes } from './volumes.js';
+import { neb3d } from './nebulae.js';
 import { Nav } from './nav.js';
 import { PC, AU, J2000, DEG, jdFromMs, vlen, vadd, vsub, vscale, vnorm, smoothstep, clamp } from './util.js';
 import * as A from './astro.js';
@@ -88,6 +90,7 @@ export class Kosmico {
     this.constellations = new Constellations(this.R.sceneA, cons);
     this.galaxy = new Galaxy(this.R.sceneA, { count: this.R.q.galaxyN });
     this.deepfield = new DeepField(this.R.sceneA);
+    this.volumes = new Volumes(this.R.sceneA, this.deepfield); this.volumes.quality = this.R.quality;
     this.bodies.pix = this.R.pix;
 
     // luoghi speciali
@@ -165,6 +168,7 @@ export class Kosmico {
   setQuality(id) {
     this.R.setQuality(id);
     this.galaxy && this.galaxy.rebuild(this.R.q.galaxyN);
+    if (this.volumes) this.volumes.quality = this.R.quality;
     this.bodies.pix = this.R.pix;
     for (const [k, b] of Object.entries(this.bodies.belts)) {
       const n = b.mesh.geometry.getAttribute('position').count;
@@ -280,6 +284,8 @@ export class Kosmico {
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts && !this.gravity.on; this.bodies.showMarkers = this.layers.markers;
     this.bodies.update(view, { dayDim: day, markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, gravity: this.gravity, gravTarget: this.nav.target, gravDist: this.nav.dist, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
     this.stars.update(view, this.exposure, starFade * (1 - day), this.bodies.starSkips);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
+    const tgt = this.nav.flight ? this.nav.flight.target : this.nav.target;
+    this.volumes.update(view, tgt && tgt.id);
     this.deepfield.update(view, 1);
     this.R.render(Math.max(this.bodies.glare || 0, this.galaxy.glare || 0));
     this.fades = { dSun, starFade, ...g };
@@ -297,6 +303,11 @@ export class Kosmico {
     const t = typeof id === 'string' ? this.find(id) : id;
     if (!t) return false;
     this.world.update(this.jd, this.mix);   // un corpo appena caricato (sistemi di esopianeti, sonde) non ha ancora la posizione: senza questo il volo partiva verso l'origine
+    // una nebulosa in 3D si raggiunge dal lato della Terra, dove ha l'aspetto della fotografia; poi le si gira attorno
+    if (t.deep && neb3d(t.id) && (!opts || opts.yaw === undefined)) {
+      const an = this.nav.anglesFor(vnorm(vscale(t.dpos, -1)), t, (opts && opts.dist) || t.viewDist);
+      opts = { ...opts, yaw: an.yaw + 0.09, pitch: (opts && opts.pitch) ?? an.pitch + 0.06 };
+    }
     this.nav.flyTo(t, opts);
     return true;
   }

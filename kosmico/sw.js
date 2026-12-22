@@ -2,7 +2,7 @@
 // a ogni apertura con rete si aggiornano in sottofondo (stale-while-revalidate). Per forzare un aggiornamento, cambia VERSION.
 // Il manifest e le icone fanno eccezione: si chiedono prima alla rete (con un tempo massimo di 4 s, poi vale la copia salvata),
 // così un'icona nuova arriva subito anche all'installazione dell'app; senza rete si usa la copia salvata.
-const VERSION = 'kosmico-12';
+const VERSION = 'kosmico-13';
 const FRESH = /\/(manifest\.webmanifest|assets\/icon[^/]*)$/;
 // Le registrazioni della voce (voce/it/<impronta del testo>.mp3) non cambiano mai con lo stesso nome: si prendono dalla copia salvata, senza richiederle ogni volta alla rete
 // (se si rifà una registrazione basta cambiare VERSION). Una volta ascoltate, funzionano anche senza rete.

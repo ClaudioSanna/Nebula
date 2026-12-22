@@ -4,6 +4,7 @@
 import { t, tr, getLang } from './i18n.js';
 import { el } from './util.js';
 import { autoCard } from './cardsauto.js';
+import { neb3d, LEVEL } from './nebulae.js';
 
 // importazioni con percorso scritto per intero: così il pacchettatore le riconosce e ne fa pezzi a parte
 const GROUPS = {
@@ -43,6 +44,7 @@ export async function composeCard(app, ent, obj) {
   let hand = g[ent.id] || null, aliasOf = null;
   if (typeof hand === 'string') { aliasOf = hand; hand = g[hand] || null; }
   const card = { id: ent.id, auto: !hand, ...auto };
+  if (ent.deep) card.shape = neb3d(ent.id);
   // con un rimando la scheda prende anche il nome della voce a cui rimanda (es. "Epsilon Eridani" invece di "eps Eri")
   // solo i sistemi dell'archivio degli esopianeti prendono il nome della stella; le compagne (61 Cygni B) tengono il proprio
   if (aliasOf && hand && String(ent.id).startsWith('exo:') && app.catalog && app.catalog.get) { const te = app.catalog.get(aliasOf); if (te) card.title = te.name; }
@@ -119,6 +121,7 @@ export function renderCard(card, opts = {}) {
     card.etym ? section('etym', S('etym'), etymBlock(card.etym)) : null,
     card.analogy ? section('analogy', S('analogy'), para(card.analogy, card.analogyMore)) : null,
     card.thought ? section('thought', S('thought'), thoughtBlock(card.thought)) : null,
+    card.shape ? section('shape', S('shape'), shapeBlock(card.shape)) : null,
     card.data && card.data.length ? section('data', S('data'), el('dl', { class: 'dl' }, ...card.data.flatMap((d) => [el('dt', {}, T(d.l)), el('dd', {}, T(d.v))]))) : null,
     card.sources && card.sources.length ? section('sources', S('sources'), el('ul', { class: 'src' }, ...card.sources.map((s) => el('li', {}, s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener' }, T(s.t)) : T(s.t))))) : null,
   ];
@@ -127,6 +130,11 @@ export function renderCard(card, opts = {}) {
   return root;
 }
 
+// da dove viene la forma tridimensionale: misurata, modello scientifico o interpretazione, con i crediti
+function shapeBlock(n) {
+  return [el('p', {}, el('span', { class: 'badge shape-' + n.level }, T(LEVEL[n.level]))), el('p', {}, T(n.note)),
+    n.src.length ? el('ul', { class: 'src' }, ...n.src.map((s) => el('li', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.credit), s.lic ? ' · ' + (s.lic.startsWith('CC') ? s.lic : T({ it: s.lic, en: 'public domain' })) : ''))) : null];
+}
 function etymBlock(e) {
   const rows = Array.isArray(e) ? e : [e];
   return rows.map((x) => el('div', { class: 'etym' },

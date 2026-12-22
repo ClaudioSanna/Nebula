@@ -63,6 +63,7 @@ export class DeepField {
     g.setIndex(index);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.count = n;
+    this.index = new Map(items.map((d, i) => [d.id, i])); this.aE2 = g.getAttribute('aE2'); this.glow = items.map((d) => d.glow ?? GLOW[d.style]);
     this.uniforms = {
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
       uHalfH: { value: 400 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 },
@@ -72,6 +73,15 @@ export class DeepField {
     this.points.frustumCulled = false;
     this.points.renderOrder = 4;
     scene.add(this.points);
+  }
+
+  // abbassa lo sprite quando al suo posto c'è il volume (js/volumes.js)
+  setGlow(id, k) {
+    const i = this.index.get(id); if (i === undefined) return;
+    const v = this.glow[i] * k, a = this.aE2;
+    if (Math.abs(a.array[i * 16 + 3] - v) < 1e-4) return;
+    for (let j = 0; j < 4; j++) a.array[i * 16 + j * 4 + 3] = v;
+    a.needsUpdate = true;
   }
 
   update(view, fade = 1) {
