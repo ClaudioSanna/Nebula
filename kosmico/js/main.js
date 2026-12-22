@@ -151,7 +151,8 @@ export class Kosmico {
     }
     this._bindLifecycle();
     // uso senza rete: si attiva solo su indirizzi pubblici (https), o con ?sw in locale
-    if ('serviceWorker' in navigator && !q.has('nosw') && (location.protocol === 'https:' || q.has('sw')) && (!/^(localhost|127\.)/.test(location.hostname) || q.has('sw'))) { const was = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then((reg) => { if (!was) this._warmCache(reg); }).catch(() => {}); if (was) this._watchUpdate(); }
+    if ('serviceWorker' in navigator && !q.has('nosw') && (location.protocol === 'https:' || q.has('sw')) && (!/^(localhost|127\.)/.test(location.hostname) || q.has('sw'))) { const was = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then((reg) => { if (!was) this._warmCache(reg); else this._watchUpdate(reg); }).catch(() => {}); }
+    try { sessionStorage.removeItem('kosmico-ripara'); } catch (e) { /* niente */ }
     this.ready = true;
     this.progress(1);
     this.emit('ready');
@@ -179,15 +180,17 @@ export class Kosmico {
 
   // La prima volta il service worker non controlla ancora la pagina, quindi i file già scaricati non passano da lui: gli si passa l'elenco
   // (quello che il browser sa di aver caricato), così già alla prima visita l'app si riapre anche senza rete.
-  // se mentre l'app è aperta si installa una versione nuova (appena pubblicata), lo si dice: un tocco e riparte aggiornata.
-  // La cache nuova si riempie subito con quello che la pagina ha caricato, così la versione nuova funziona anche senza rete.
-  _watchUpdate() {
+  // se mentre l'app è aperta si scarica una versione nuova (appena pubblicata), lo si dice: un tocco e riparte aggiornata. Senza tocco, parte da sola alla prossima apertura.
+  _watchUpdate(reg) {
     let done = false;
-    navigator.serviceWorker.addEventListener('controllerchange', async () => {
-      if (done) return; done = true;
-      try { this._warmCache(await navigator.serviceWorker.ready); } catch (e) { /* niente */ }
-      this.panels.banner({ it: 'Nuova versione pronta · tocca per aggiornare', en: 'New version ready · tap to update' }, () => location.reload(), 'upd');
-    });
+    const tell = () => {
+      if (done || !reg.waiting) return; done = true;
+      this.panels.banner({ it: 'Nuova versione pronta · tocca per aggiornare', en: 'New version ready · tap to update' }, () => window.__kSW ? window.__kSW.apply(reg) : location.reload(), 'upd');
+    };
+    const follow = (w) => { if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') tell(); }); };
+    reg.addEventListener('updatefound', () => follow(reg.installing));
+    follow(reg.installing); tell();
+    reg.update().catch(() => {});     // il browser, da solo, controlla solo quando il service worker è a riposo: può passare molto tempo
   }
 
   _warmCache(reg) {
@@ -364,6 +367,7 @@ async function boot() {
     window.__k = app.debugApi();
   } catch (e) {
     console.error(e);
+    if (window.__kSW && await window.__kSW.repair()) return;     // si ricarica con file tutti nuovi
     const sub = document.getElementById('msg-sub');
     if (msg) msg.classList.remove('done');
     if (sub) { sub.className = 'msg-err'; sub.textContent = 'Kosmico non riesce a partire: ' + (e && e.message ? e.message : e); }

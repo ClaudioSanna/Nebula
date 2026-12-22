@@ -29,6 +29,32 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="stylesheet" href="css/kosmico.css">
+<script>
+// Aggiornamenti e avvio. Sta qui, e non nei moduli, perché deve funzionare anche quando i moduli non partono.
+(() => {
+  const sw = navigator.serviceWorker; let go = false;
+  const K = window.__kSW = {
+    // attiva la versione che aspetta e ricarica la pagina, così pagina e codice cambiano insieme
+    apply(reg) { if (reg && reg.waiting) { go = true; reg.waiting.postMessage({ skip: true }); } else location.reload(); },
+    // se l'avvio fallisce: una volta sola, con la rete, si buttano le copie salvate (non la voce) e si riparte da zero
+    async repair() {
+      try {
+        if (!sw || !sw.controller || !navigator.onLine || sessionStorage.getItem('kosmico-ripara')) return false;
+        sessionStorage.setItem('kosmico-ripara', '1');
+        for (const k of await caches.keys()) if (/^kosmico-\d+$/.test(k)) await caches.delete(k);
+        const reg = await sw.getRegistration(); if (reg) await reg.unregister();
+        await fetch(location.pathname, { cache: 'reload' }).catch(() => {});
+        location.reload(); return true;
+      } catch (e) { return false; }
+    },
+  };
+  if (!sw) return;
+  sw.addEventListener('controllerchange', () => { if (go) { go = false; location.reload(); } });
+  if (sw.controller) sw.getRegistration().then((reg) => { if (reg && reg.waiting) K.apply(reg); }).catch(() => {});
+  // un modulo che manca o non combacia con gli altri ferma tutto prima che main.js possa accorgersene
+  addEventListener('error', (e) => { if (!window.__app && (e.message || (e.target && e.target.type === 'module'))) K.repair(); }, true);
+})();
+</script>
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
