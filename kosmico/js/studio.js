@@ -3,6 +3,7 @@ import { getLang, onLang } from './i18n.js';
 import { ICONS } from './icons.js';
 import { el, clamp } from './util.js';
 import { TOURS } from './tours.js';
+import { composeCard, renderCard } from './cards.js';
 import { pickRecorderType, pickAudio, prepare, silence, encodeAudio, PREROLL, AUDIO_SR } from './studioaudio.js';
 
 const RATIOS = { '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1], '16:9': [16, 9] };
@@ -11,16 +12,16 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const D = {
   it: { title: 'Studio', frame: 'Cornice', move: 'Movimento', dur: 'Durata', photo: 'Foto', rec: 'Registra', perfect: 'Render perfetto', real: 'Tempo reale', size: 'Risoluzione', mode: 'Video',
     close: 'Chiudi', cancel: 'Annulla', save: 'Salva', share: 'Condividi', safe: 'Margini sicuri',
-    free: 'Libero', orbit: 'Giro attorno', approach: 'Avvicinamento', recede: 'Allontanamento (potenze di dieci)', dolly: 'Carrellata laterale', flyto: 'Volo verso il corpo toccato', helix: 'Il Sole nella galassia', tour: 'Viaggio guidato: ',
+    free: 'Libero', orbit: 'Giro attorno', approach: 'Avvicinamento', recede: 'Allontanamento (potenze di dieci)', dolly: 'Carrellata laterale', flyto: 'Volo verso il corpo toccato', scheda: 'Racconto del corpo toccato (con la voce)', helix: 'Il Sole nella galassia', tour: 'Viaggio guidato: ',
     noSel: 'Tocca prima un corpo da raggiungere.', noWC: 'Il render perfetto richiede un browser recente (WebCodecs).', rendering: 'Render', recording: 'Registrazione', done: 'Pronto', fail: 'Non è riuscito: ',
-    audio: 'Audio', withMusic: 'Con musica', noMusic: 'Senza', soundOff: 'Il suono è spento.', soundOn: 'Accendi', audioRender: 'Preparo la musica', withAudio: 'con musica', silentAudio: 'senza audio: non è riuscito',
-    note: 'La musica delle sfere finisce nel video; la voce di Rigel, per ora, no. Il tempo reale esce a 720 pixel di base, il render perfetto a 1080.', tourOnly: 'I viaggi si registrano solo in tempo reale.', codec: 'Codec' },
+    audio: 'Audio', withMusic: 'Con musica', noMusic: 'Senza', soundOff: 'Il suono è spento.', soundOn: 'Accendi', voice: 'Voce di Rigel', withVoice: 'Con voce', noVoice: 'Senza', withVoiceDone: 'con voce', noScript: 'Di questo corpo non c’è ancora un racconto registrato.', audioRender: 'Preparo la musica', withAudio: 'con musica', silentAudio: 'senza audio: non è riuscito',
+    note: 'La musica delle sfere e la voce di Rigel finiscono nel video (la voce solo in tempo reale). Il tempo reale esce a 720 pixel di base, il render perfetto a 1080.', tourOnly: 'Viaggi e racconti con la voce si registrano solo in tempo reale.', codec: 'Codec' },
   en: { title: 'Studio', frame: 'Frame', move: 'Move', dur: 'Length', photo: 'Photo', rec: 'Record', perfect: 'Perfect render', real: 'Real time', size: 'Resolution', mode: 'Video',
     close: 'Close', cancel: 'Cancel', save: 'Save', share: 'Share', safe: 'Safe margins',
-    free: 'Free', orbit: 'Orbit', approach: 'Approach', recede: 'Pull back (powers of ten)', dolly: 'Lateral dolly', flyto: 'Fly to the tapped body', helix: 'The Sun in the galaxy', tour: 'Guided journey: ',
+    free: 'Free', orbit: 'Orbit', approach: 'Approach', recede: 'Pull back (powers of ten)', dolly: 'Lateral dolly', flyto: 'Fly to the tapped body', scheda: 'The tapped body, narrated (with voice)', helix: 'The Sun in the galaxy', tour: 'Guided journey: ',
     noSel: 'Tap a body to fly to first.', noWC: 'Perfect render needs a recent browser (WebCodecs).', rendering: 'Rendering', recording: 'Recording', done: 'Ready', fail: 'It did not work: ',
-    audio: 'Audio', withMusic: 'With music', noMusic: 'None', soundOff: 'Sound is off.', soundOn: 'Turn on', audioRender: 'Preparing the music', withAudio: 'with music', silentAudio: 'no audio: it failed',
-    note: 'The music of the spheres goes into the video; Rigel’s voice does not, for now. Real time comes out at 720 pixels, perfect render at 1080.', tourOnly: 'Journeys can only be recorded in real time.', codec: 'Codec' },
+    audio: 'Audio', withMusic: 'With music', noMusic: 'None', soundOff: 'Sound is off.', soundOn: 'Turn on', voice: 'Rigel’s voice', withVoice: 'With voice', noVoice: 'None', withVoiceDone: 'with voice', noScript: 'This body has no recorded narration yet.', audioRender: 'Preparing the music', withAudio: 'with music', silentAudio: 'no audio: it failed',
+    note: 'The music of the spheres and Rigel’s voice go into the video (voice in real time only). Real time comes out at 720 pixels, perfect render at 1080.', tourOnly: 'Journeys and voiced narrations can only be recorded in real time.', codec: 'Codec' },
 };
 const u = (k) => D[getLang()][k];
 const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `kosmico-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
@@ -28,7 +29,7 @@ const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'
 export class Studio {
   constructor(app) {
     this.app = app; this.open = false; this.busy = false;
-    this.st = { ratio: '9:16', move: 'free', dur: 15, mode: 'real', fps: 30, size: 'hd', safe: true, audio: true };
+    this.st = { ratio: '9:16', move: 'free', dur: 15, mode: 'real', fps: 30, size: 'hd', safe: true, audio: true, voice: true };
     this.canvas = app.R.canvas;
     this.hud = document.getElementById('hud');
     this.panel = el('section', { id: 'studio', hidden: true });
@@ -58,10 +59,12 @@ export class Studio {
     if (sf) { g.setProperty('--st', sf.t * 100 + '%'); g.setProperty('--sb', sf.b * 100 + '%'); g.setProperty('--sl', sf.l * 100 + '%'); g.setProperty('--sr', sf.r * 100 + '%'); }
     this.app.R.resize(true);
   }
-  start() {
-    if (this.open) return;
+  // opts.move: apre lo Studio già sul movimento scelto (per esempio 'scheda' o 'tour:orione'): è la scorciatoia dal viaggio e dalla ricerca
+  start(opts = {}) {
+    if (this.open) { if (opts.move) { this.st.move = opts.move; if (opts.move === 'scheda' || opts.move.startsWith('tour:')) this.st.mode = 'real'; this._build(); } return; }
     if (this.app.intro && this.app.intro.active) return;
     if (this.app.tours && this.app.tours.active) this.app.tours.stop(true);
+    if (opts.move) { this.st.move = opts.move; if (opts.move === 'scheda' || opts.move.startsWith('tour:')) this.st.mode = 'real'; }
     this.open = true; this.hud.classList.add('studio'); document.body.classList.add('studio-on');
     this._build(); this.panel.hidden = false;
     requestAnimationFrame(() => this.layout());
@@ -79,21 +82,22 @@ export class Studio {
     const st = this.st, P = this.panel; P.innerHTML = '';
     const seg = (items, cur, on) => { const d = el('div', { class: 'seg' }); for (const [k, l] of items) d.append(el('button', { class: String(k) === String(cur) ? 'on' : '', onclick: () => { on(k); this._build(); this.layout(); } }, l)); return d; };
     const row = (label, ...kids) => el('div', { class: 'st-row' }, el('span', { class: 'st-l' }, label), ...kids);
-    const moves = [['free', u('free')], ['orbit', u('orbit')], ['approach', u('approach')], ['recede', u('recede')], ['dolly', u('dolly')], ['flyto', u('flyto')], ['helix', u('helix')]];
-    const sel = el('select', { class: 'st-sel', onchange: (e) => { st.move = e.target.value; if (st.move.startsWith('tour:')) st.mode = 'real'; this._build(); } });
+    const moves = [['free', u('free')], ['orbit', u('orbit')], ['approach', u('approach')], ['recede', u('recede')], ['dolly', u('dolly')], ['flyto', u('flyto')], ['scheda', u('scheda')], ['helix', u('helix')]];
+    const sel = el('select', { class: 'st-sel', onchange: (e) => { st.move = e.target.value; if (st.move.startsWith('tour:') || st.move === 'scheda') st.mode = 'real'; this._build(); } });
     for (const [k, l] of moves) sel.append(el('option', { value: k, ...(k === st.move ? { selected: true } : {}) }, l));
     for (const T of TOURS.filter((x) => !x.intro).concat(this.app.editor ? this.app.editor.tours() : [])) sel.append(el('option', { value: 'tour:' + T.id, ...(st.move === 'tour:' + T.id ? { selected: true } : {}) }, u('tour') + (T.name[getLang()] || T.name.it)));
     const wc = typeof VideoEncoder !== 'undefined';
-    const isTour = st.move.startsWith('tour:');
+    const isTour = st.move.startsWith('tour:'), realOnly = isTour || st.move === 'scheda';
     P.append(
       el('div', { class: 'set-h' }, el('h2', {}, u('title')), el('button', { class: 'ib', html: ICONS.close, onclick: () => this.end(), 'aria-label': u('close') })),
       row(u('frame'), seg(Object.keys(RATIOS).map((k) => [k, k]), st.ratio, (k) => { st.ratio = k; })),
       row(u('move'), sel),
       row(u('dur'), seg([[8, '8 s'], [15, '15 s'], [30, '30 s'], [60, '60 s']], st.dur, (k) => { st.dur = Number(k); })),
-      row(u('mode'), seg([['real', u('real')], ['perfect', u('perfect')]], isTour ? 'real' : st.mode, (k) => { if (k === 'perfect' && (!wc || isTour)) { this.say(!wc ? u('noWC') : u('tourOnly')); return; } st.mode = k; }),
+      row(u('mode'), seg([['real', u('real')], ['perfect', u('perfect')]], realOnly ? 'real' : st.mode, (k) => { if (k === 'perfect' && (!wc || realOnly)) { this.say(!wc ? u('noWC') : u('tourOnly')); return; } st.mode = k; }),
         seg([[30, '30'], [60, '60']], st.fps, (k) => { st.fps = Number(k); })),
       row(u('size'), seg([['hd', 'HD'], ['4k', '4K']], st.size, (k) => { st.size = k; }), el('span', { class: 'st-l' }, '')),
       row(u('audio'), this._audioChoice(seg)),
+      ...(this._canVoice() ? [row(u('voice'), seg([[1, u('withVoice')], [0, u('noVoice')]], st.voice ? 1 : 0, (k) => { st.voice = Number(k) === 1; }))] : []),
       el('div', { class: 'st-act' },
         el('button', { class: 'btn', onclick: () => this.photo() }, u('photo')),
         el('button', { class: 'btn primary', onclick: () => this.video() }, '● ' + u('rec')),
@@ -108,8 +112,11 @@ export class Studio {
   }
   // c'è musica da mettere nel video? (scelta fatta, suono acceso, contesto audio vivo)
   _wantAudio() { const snd = this.app.sound; return !!(this.st.audio && snd && snd.on && snd.ctx); }
-  // la voce non entra nel video (per ora): durante la ripresa tace (e non abbassa la musica per una voce che nel video non c'è)
-  _hushRigel() { const R = this.app.rigel; if (!R || !R.cfg) return () => {}; const was = R.cfg.auto; try { R.stop(true); } catch (e) { /* niente voce in corso */ } R.cfg.auto = false; return () => { R.cfg.auto = was; }; }
+  // la voce di Rigel può finire nel video (c'è l'elemento audio, ci sono le registrazioni, lingua italiana)
+  _canVoice() { const R = this.app.rigel; return !!(R && R.supported && R.hasRecordings && R.hasRecordings() && getLang() === 'it'); }
+  _wantVoice(realTime = true) { return realTime && this.st.voice && this._canVoice(); }
+  // durante la ripresa la voce parla solo se va nel video (acceso per la durata della ripresa, poi com'era); altrimenti tace e non abbassa la musica
+  _setRigel(on) { const R = this.app.rigel; if (!R || !R.cfg) return () => {}; const was = R.cfg.auto; try { R.stop(true); } catch (e) { /* niente voce in corso */ } R.cfg.auto = !!on; return () => { R.cfg.auto = was; try { R.stop(true); } catch (e) { /* niente */ } }; }
   say(msg, ms = 3200) { this.toast.innerHTML = ''; this.toast.append(typeof msg === 'string' ? document.createTextNode(msg) : msg); this.toast.hidden = false; clearTimeout(this._tt); if (ms) this._tt = setTimeout(() => { this.toast.hidden = true; }, ms); }
 
   // ----------------------------------------------------------------------------------------- dimensioni di uscita
@@ -153,7 +160,7 @@ export class Studio {
   _prepMove(kind) {
     const app = this.app, nav = app.nav, tgt = nav.target;
     const m = { kind, yaw0: nav.yaw, pitch0: nav.pitch, d0: nav.dist, jd0: app.jd, speed0: app.speed, play0: app.playing, tgt, cleanup: () => {} };
-    if (kind === 'flyto') {
+    if (kind === 'flyto' || kind === 'scheda') {
       const sel = app.ui && app.ui.sel;
       if (!sel || sel === tgt) return null;
       m.sel = sel;
@@ -162,7 +169,7 @@ export class Studio {
   }
   _startMove(m, dur) {
     const app = this.app, nav = app.nav; nav.flight = null; nav.yawV = nav.pitchV = 0;
-    if (m.kind === 'flyto') app.fly(m.sel, { duration: dur * 0.92, dist: app.ui.cat.viewDistFor(m.sel) });
+    if (m.kind === 'flyto' || m.kind === 'scheda') app.fly(m.sel, { duration: dur * 0.92, dist: app.ui.cat.viewDistFor(m.sel) });
     if (m.kind === 'helix') {
       const mw = app.find('milkyway'); nav.jumpTo(mw, app.ui.cat.viewDistFor(mw), nav.yaw, 0.9);
       app.speed = (230e6 * 365.25 * 86400) / dur; app.playing = true;
@@ -177,7 +184,7 @@ export class Studio {
     else if (m.kind === 'dolly') { nav.yaw = m.yaw0 - 0.5 + 1.0 * e; nav.pitch = m.pitch0 + 0.06 * Math.sin(Math.PI * e); }
   }
   _endMove(m) {
-    const app = this.app, nav = app.nav;
+    const app = this.app, nav = app.nav; this._said = '';
     if (['orbit', 'approach', 'recede', 'dolly'].includes(m.kind)) { nav.yaw = m.yaw0; nav.pitch = m.pitch0; nav.dist = m.d0; }
     if (m.kind === 'helix') { app.jd = m.jd0; app.speed = m.speed0; app.playing = m.play0; if (app.ui) app.ui.updateTime(true); }
   }
@@ -189,9 +196,17 @@ export class Studio {
     const isTour = st.move.startsWith('tour:');
     const m = isTour ? { kind: 'tour', cleanup() {} } : this._prepMove(st.move);
     if (!m) { this.say(u('noSel')); return; }
+    if (m.kind === 'scheda') {                          // il racconto: titolo, riassunto e sezioni registrate; la durata la dà la voce
+      const ui = app.ui, R = app.rigel;
+      if (!this._canVoice()) { this.say(u('noScript')); return; }
+      const card = await composeCard(app, ui.selEnt, ui.sel);
+      m.script = await R.videoScript(renderCard(card));
+      if (!m.script.list.length) { this.say(u('noScript')); return; }
+      m.name = card.title ? (card.title[getLang()] || card.title.it || String(card.title)) : '';
+    }
     this.busy = true; this.lock.hidden = false;
     try {
-      if (st.mode === 'perfect' && !isTour) await this._perfect(m);
+      if (st.mode === 'perfect' && !isTour && m.kind !== 'scheda') await this._perfect(m);
       else await this._real(m, isTour);
     } catch (e) { console.warn(e); this.say(u('fail') + (e.message || e), 7000); }
     this.lock.hidden = true; this.busy = false; this._unforce();
@@ -210,16 +225,22 @@ export class Studio {
     const { w, h } = this.outSize('video');
     this._force(w, h);
     let src = this.canvas, cap = null;
-    if (isTour) {                          // nei viaggi il testo narrato si "stampa" nel video: si compone il fotogramma su un secondo canvas
+    if (isTour || m.kind === 'scheda') {   // nei viaggi il testo narrato si "stampa" nel video: si compone il fotogramma su un secondo canvas
       cap = document.createElement('canvas'); cap.width = this.canvas.width; cap.height = this.canvas.height; src = cap;
     }
     // la musica: si prende dalla presa a valle del compressore (stesso livello qualunque sia il volume del telefono)
+    const voice = this._wantVoice(true) && (isTour || m.kind === 'scheda' ? true : false);
     const wantAudio = this._wantAudio();
     if (wantAudio && app.sound.ctx.state === 'suspended') { try { await app.sound.ctx.resume(); } catch (e) { /* si registra lo stesso */ } }
     const stream = src.captureStream(st.fps);
-    const aTracks = wantAudio ? app.sound.recTracks() : [];
+    let aTracks = wantAudio ? app.sound.recTracks() : [], tap = null;
+    if (voice) {                         // voce e musica nella stessa traccia
+      tap = app.rigel.recStart(aTracks[0] || null);
+      if (tap) { for (const t of aTracks) t.stop(); aTracks = [tap.track]; }
+    }
     for (const t of aTracks) stream.addTrack(t);
-    const unhush = this._hushRigel();
+    const talks = !!tap;
+    const unhush = this._setRigel(talks);
     try {
       // con la musica; se il registratore la rifiuta (alcuni browser sono schizzinosi) si ripiega sul solo video, come prima
       let withAudio = aTracks.length > 0, pick = null, rec = null;
@@ -233,13 +254,14 @@ export class Studio {
       const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
       const done = new Promise((res) => { rec.onstop = res; });
       let cancelled = false; const cancel = () => { cancelled = true; };
-      const dur = st.dur;
+      const dur = m.kind === 'scheda' ? m.script.ms / 1000 + 3.4 : st.dur;
       let tour = null;
       if (isTour) { tour = app.tours; app.tours.start(st.move.slice(5)); }
       else this._startMove(m, dur);
+      if (m.kind === 'scheda') { this._said = ''; setTimeout(() => { if (talks) app.rigel.say(m.script.list, { id: 'studio', hl: (i) => { this._said = i >= 0 ? m.script.list[i] : ''; } }); }, 700); }
       const t0 = performance.now(); rec.start(500);
       let off = null;
-      if (isTour) off = () => { const ctx = cap.getContext('2d'); ctx.drawImage(this.canvas, 0, 0, cap.width, cap.height); this._caption(ctx, cap); };
+      if (isTour || m.kind === 'scheda') off = () => { const ctx = cap.getContext('2d'); ctx.drawImage(this.canvas, 0, 0, cap.width, cap.height); this._caption(ctx, cap, m); };
       await new Promise((res) => {
         const tick = () => {
           const t = (performance.now() - t0) / 1000;
@@ -255,16 +277,22 @@ export class Studio {
       rec.stop(); await done;
       this._unforce();
       if (cancelled) { this.say(u('cancel'), 1500); return; }
-      this._download(new Blob(chunks, { type: mime.split(';')[0] }), mime.startsWith('video/mp4') ? 'mp4' : 'webm', claim ? ` · ${u('withAudio')}` : '');
+      this._download(new Blob(chunks, { type: mime.split(';')[0] }), mime.startsWith('video/mp4') ? 'mp4' : 'webm', claim ? ` · ${talks ? u('withVoiceDone') + (wantAudio ? ' + ' : '') : ''}${wantAudio || !talks ? u('withAudio') : ''}` : '');
     } finally {
-      unhush(); stream.getTracks().forEach((x) => x.stop());
+      unhush(); if (tap) tap.stop(); stream.getTracks().forEach((x) => x.stop());
     }
   }
 
-  _caption(ctx, cv) {
-    const T = this.app.tours; if (!T || !T.tour) return;
-    const s = T.tour.steps[T.i]; if (!s) return;
-    const text = s[getLang()] ?? s.it, W = cv.width, H = cv.height, fs = Math.round(W * 0.042), pad = Math.round(W * 0.06);
+  _caption(ctx, cv, m) {
+    const T = this.app.tours; let text;
+    if (m && m.kind === 'scheda') { text = this._said; if (m.name) this._bigText(ctx, cv, m.name); if (!text) return; }
+    else {
+      if (!T || !T.tour) return;
+      const s = T.tour.steps[T.i]; if (!s) return;
+      text = s[getLang()] ?? s.it;
+      if (T.big && T.big.classList.contains('on') && T.big.textContent) this._bigText(ctx, cv, T.big.textContent);     // le scritte grandi (data, distanza) finiscono nel video
+    }
+    const W = cv.width, H = cv.height, fs = Math.round(W * 0.042), pad = Math.round(W * 0.06);
     ctx.font = `500 ${fs}px system-ui, sans-serif`; ctx.textBaseline = 'top';
     const words = text.split(' '), lines = []; let cur = '';
     for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (ctx.measureText(tt).width > W - 2 * pad && cur) { lines.push(cur); cur = w; } else cur = tt; }
@@ -273,6 +301,13 @@ export class Studio {
     const g = ctx.createLinearGradient(0, y0 - pad, 0, y0 + bh); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.22, 'rgba(0,0,0,.58)'); g.addColorStop(0.78, 'rgba(0,0,0,.58)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.fillRect(0, y0 - pad, W, bh + pad);
     ctx.fillStyle = '#f4f1ea'; lines.forEach((l, i) => ctx.fillText(l, pad, y0 + i * lh));
+  }
+
+  // una scritta grande, in alto, con ombra: il titolo del racconto, o la data o la distanza di una tappa
+  _bigText(ctx, cv, text) {
+    const W = cv.width, H = cv.height, fs = Math.round(W * 0.085), top = H * (SAFE[this.st.ratio] ? SAFE[this.st.ratio].t + 0.06 : 0.1);
+    ctx.save(); ctx.font = `600 ${fs}px system-ui, sans-serif`; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = fs * 0.35; ctx.fillStyle = '#f4f1ea'; ctx.fillText(text, W / 2, top, W * 0.88); ctx.restore();
   }
 
   async _perfect(m) {

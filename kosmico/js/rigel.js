@@ -5,7 +5,7 @@
 // Non c'è nessun'altra voce, nemmeno quella del telefono: un testo che non ha tutte le registrazioni (testi che cambiano con il luogo e l'ora, schede generate al volo,
 // inglese, schede non ancora registrate) resta da leggere, e il tasto per ascoltarlo non compare. Una lettura è tutta registrata, mai a metà (le schede: la parte registrata, dal principio).
 // Calda e pacata: frasi intere, una pausa tra l'una e l'altra. Mentre parla, la musica si abbassa.
-// La voce NON entra nei video dello Studio (i file registrati si potrebbero mescolare, ma non è fatto).
+// Nei video dello Studio in tempo reale la voce entra (recStart): i file registrati passano da un contesto Web Audio e finiscono nella stessa traccia della musica.
 // Il lavoro sul testo e sulle registrazioni è in voci.js (senza dipendenze, provato da tools/kosmico/prova-voce.mjs).
 import { el, clamp, PC, C_KMS } from './util.js';
 import { ICONS } from './icons.js';
@@ -204,6 +204,7 @@ export class Rigel {
       a.onpause = () => { if (!over && !a.ended && this._live) { over = true; stopDog(); this._live = false; this.stop(); } };         // «pausa» dai comandi del telefono: ferma anche la lettura
       a.onplaying = () => { stopDog(); dog = setTimeout(() => fail('non finisce in tempo'), (ms || 8000) / rate + 5000); };                                        // partita: si controlla solo che finisca
       try { a.defaultPlaybackRate = rate; } catch (e) { /* niente */ }
+      if (this._vctx && this._vctx.state !== 'running') this._vctx.resume().catch(() => { /* pazienza */ });       // dopo una registrazione la voce passa dal contesto audio: deve essere acceso
       this._live = true; a.src = url; try { a.playbackRate = rate; } catch (e) { /* niente */ }
       const p = a.play(); if (p && p.catch) p.catch((e) => fail('il telefono non lascia partire l’audio: ' + (e && e.name || e)));
     })).catch((e) => fail('file non scaricabile: ' + (e && e.message || e)));
@@ -264,6 +265,33 @@ export class Rigel {
     const list = parts(text);
     if (!this.auto || !this.hasRecording(list)) return null;                    // senza registrazione il viaggio fa come se la voce fosse spenta
     return this.say(list, { id, hl: node && node._rgHl });
+  }
+
+  // ------------------------------------------------------------------------------------- per i video
+  // Mette la voce (e, se c'è, la traccia della musica) in una sola traccia audio da affiancare alle immagini del registratore.
+  // L'elemento audio si collega una volta sola a un contesto Web Audio (da quel momento la voce passa da lì, anche per chi ascolta). Ritorna { track, stop } o null.
+  recStart(musicTrack) {
+    const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+    if (!this.audio || !AC) return null;
+    try {
+      if (!this._vctx) { this._vctx = new AC(); this._vsrc = this._vctx.createMediaElementSource(this.audio); this._vsrc.connect(this._vctx.destination); }
+      const ctx = this._vctx; ctx.resume().catch(() => { /* pazienza */ });
+      const dest = ctx.createMediaStreamDestination(); this._vsrc.connect(dest);
+      let ms = null; if (musicTrack) { ms = ctx.createMediaStreamSource(new MediaStream([musicTrack])); ms.connect(dest); }
+      return { track: dest.stream.getAudioTracks()[0], stop: () => { try { this._vsrc.disconnect(dest); } catch (e) { /* già staccato */ } try { if (ms) ms.disconnect(); } catch (e) { /* già staccato */ } dest.stream.getTracks().forEach((t) => t.stop()); } };
+    } catch (e) { console.warn('voce nel video', e); return null; }
+  }
+  // Il racconto di un corpo per un video: titolo, riassunto e poi le sezioni, finché le registrazioni ci sono e non si superano `maxMs`. Ritorna { list, ms } (list vuoto: niente da dire).
+  async videoScript(root, maxMs = 42000) {
+    await this.cardsReady();
+    const nodes = this.cardNodes(root), [da, a] = this._recRun(nodes), list = [];
+    let ms = 0;
+    for (const x of nodes.slice(da, a)) {
+      const bl = blocchi(x.n.textContent), m = this.planMs(bl);
+      if (list.length && ms + m > maxMs) break;
+      list.push(...bl); ms += m;
+    }
+    return { list, ms: list.length ? this.planMs(list) : 0 };
   }
 
   // ------------------------------------------------------------------------------------- le schede

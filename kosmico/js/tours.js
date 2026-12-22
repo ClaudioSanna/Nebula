@@ -295,6 +295,7 @@ export class Tours {
       el('button', { class: 'ib', html: this.auto ? ICONS.pause : ICONS.play, 'aria-label': this.auto ? u('pause') : u('play'), onclick: () => { this.auto = !this.auto; if (this.auto) { this._speak(s, this.i); this._after(); } else { clearTimeout(this.timer); if (this.app.rigel) this.app.rigel.stop(); } this._refreshBar(); } }),
       el('button', { class: 'ib', html: ICONS.right, 'aria-label': u('next'), onclick: () => { if (this.i < n - 1) this._go(this.i + 1); else this.stop(); } }),
       el('button', { class: 'btn', onclick: () => { const e = this.app.find(s.to); if (e && this.app.ui) { this.auto = false; clearTimeout(this.timer); this.app.ui.select(e); this.app.ui.openSheet(); this._refreshBar(); } } }, u('card')),
+      el('button', { class: 'ib', html: ICONS.camera, 'aria-label': getLang() === 'it' ? 'Fai un video di questo viaggio' : 'Make a video of this journey', onclick: () => { if (T.id && this.app.features.studio) { const id = T.id; this.stop(true); this.app.studio.start({ move: 'tour:' + id }); } } }),
       el('button', { class: 'ib', html: ICONS.close, 'aria-label': u('exit'), onclick: () => this.stop() }));
     if (rg && rg.supported) {
       const on = rg.auto, vb = el('button', { class: 'ib' + (on ? ' rg-on' : ''), html: on ? ICONS.volume : ICONS.soundOff, 'aria-label': getLang() === 'it' ? (on ? 'Spegni la voce' : 'Accendi la voce') : (on ? 'Turn the voice off' : 'Turn the voice on'), title: getLang() === 'it' ? 'Voce' : 'Voice',
