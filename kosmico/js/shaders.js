@@ -345,25 +345,38 @@ void main(){
 
 // ------------------------------------------------------------------------------------------ linee e punti nel cielo (costellazioni)
 export const SKYLINE_VERT = /* glsl */ `${COMMON}
-in vec3 aDir;       // direzione unitaria equatoriale
+in vec2 aCorner;    // x: 0..1 lungo il segmento, y: −1..1 trasversale
+in vec3 aA; in vec3 aB;       // direzioni unitarie equatoriali degli estremi
 in float aId;       // numero della costellazione
 uniform mat3 uView;
 uniform vec2 uProj;
+uniform vec2 uRes;  // risoluzione in pixel
+uniform float uWidth;
 uniform float uHi;  // costellazione da evidenziare (-1 = nessuna)
-out float vHi;
+out float vHi; out float vSide;
 void main(){
   vHi = abs(aId - uHi) < 0.5 ? 1.0 : 0.0;
-  vec3 v = uView * aDir;
-  if (v.z >= -1e-4){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
+  vec3 a = uView * aA, b = uView * aB;
+  // la parte dietro la telecamera si taglia: prima l'estremo nascosto finiva in un angolo dello schermo e tirava una riga attraverso il cielo
+  float nz = -0.05;
+  if (a.z > nz && b.z > nz){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  if (a.z > nz) a = mix(a, b, (nz - a.z) / (b.z - a.z));
+  else if (b.z > nz) b = mix(b, a, (nz - b.z) / (a.z - b.z));
+  vec2 sa = a.xy * uProj / -a.z * uRes * 0.5, sb = b.xy * uProj / -b.z * uRes * 0.5;
+  vec2 dir = sb - sa; float len = length(dir);
+  dir = len > 1e-4 ? dir / len : vec2(1.0, 0.0);
+  vec2 sp = mix(sa, sb, aCorner.x) + vec2(-dir.y, dir.x) * aCorner.y * (uWidth * 0.5 + 1.0);
+  gl_Position = vec4(sp / (uRes * 0.5), 0.0, 1.0);
+  vSide = aCorner.y * (uWidth * 0.5 + 1.0);
 }`;
 export const SKYLINE_FRAG = /* glsl */ `${COMMON}
 uniform vec4 uColor;
-in float vHi;
+uniform float uWidth;
+in float vHi; in float vSide;
 layout(location = 0) out vec4 outColor;
 void main(){
   vec4 c = mix(uColor, vec4(1.0, 0.86, 0.52, min(1.0, uColor.a * 4.0 + 0.25)), vHi);
-  outColor = vec4(c.rgb * c.a, 1.0);
+  outColor = vec4(c.rgb * c.a * clamp(uWidth * 0.5 + 0.5 - abs(vSide), 0.0, 1.0), 1.0);
 }`;
 
 // ------------------------------------------------------------------------------------------ corpi sferici (passaggio B)
@@ -412,7 +425,8 @@ uniform vec4  uParam;        // x: contrasto, y: densità crateri, z: seme, w: t
 uniform vec3  uAtmCol;
 uniform vec3  uAtmH;         // x: altezza (frazione di R), y: intensità, z: diffusione
 uniform float uRingIn, uRingOut;
-uniform sampler2D uRingTex;
+uniform sampler2D uRingTex;   // 2048×1 con mipmap
+uniform float uPxA;           // ampiezza di un pixel (rad)
 uniform vec4  uOcc[4];       // occultatori: xyz centro (vista), w raggio (0 = vuoto)
 uniform float uStarT;        // temperatura (K) per kind 3
 uniform float uStarL;        // luminosità HDR per kind 3
@@ -512,7 +526,10 @@ void main(){
       float rr = length(rp.xy);
       if (rr > uRingIn && rr < uRingOut){
         float u = (rr - uRingIn) / (uRingOut - uRingIn);
-        vec4 rt = texture(uRingTex, vec2(u, 0.5));
+        // quanto raggio copre un pixel: visti di taglio o da lontano gli anelli sottili si mediano, altrimenti sfarfallano
+        vec2 vd = normalize(d.xy + 1e-9), er = rp.xy / rr;
+        float foot = uPxA * tr * length(vec2(dot(er, vd) / max(abs(d.z), 1e-4), er.x * vd.y - er.y * vd.x));
+        vec4 rt = textureLod(uRingTex, vec2(u, 0.5), max(log2(foot * 2048.0 / (uRingOut - uRingIn)), 0.0));
         ringA = rt.a; ringC = rt.rgb; tRing = tr;
         // lato illuminato o in controluce
         vec3 Lb = Rt * Lv;
@@ -520,9 +537,9 @@ void main(){
         // ombra del pianeta sull'anello
         vec3 rs = vec3(rp.xy, rp.z * sz);
         vec3 ls = vec3(Lb.xy, Lb.z * sz);
-        float bb = dot(rs, ls), cc = dot(rs, rs) - uR * uR;
-        float dd = bb * bb - dot(ls, ls) * cc;
-        float shadow = (dd > 0.0 && -bb > 0.0) ? 0.04 : 1.0;
+        float bb = dot(rs, ls), soft = max(uR * 0.008, uPxA * tr);
+        float axis = sqrt(max(dot(rs, rs) - bb * bb / dot(ls, ls), 0.0));       // distanza dall'asse dell'ombra
+        float shadow = bb < 0.0 ? mix(0.04, 1.0, smoothstep(uR - soft, uR + soft, axis)) : 1.0;
         float shade = side > 0.0 ? 1.0 : (0.12 + 0.9 * (1.0 - rt.a) * 0.6);
         ringC *= shade * shadow;
         ringC *= eclipseVis(uRot * rp + uC);
@@ -612,7 +629,7 @@ void main(){
           float rq = length(q.xy);
           if (rq > uRingIn && rq < uRingOut){
             float u = (rq - uRingIn) / (uRingOut - uRingIn);
-            vis *= 1.0 - 0.92 * texture(uRingTex, vec2(u, 0.5)).a;
+            vis *= 1.0 - 0.92 * textureLod(uRingTex, vec2(u, 0.5), max(log2(uPxA * -hitV.z * 2.0 / max(abs(Lb.z), 0.1) * 2048.0 / (uRingOut - uRingIn)), 0.0)).a;
           }
         }
       }
@@ -714,49 +731,52 @@ void main(){
 }`;
 
 // ------------------------------------------------------------------------------------------ linee larghe (orbite, traiettorie)
+// Gli estremi arrivano già proiettati e ritagliati sullo schermo (OrbitLine.trace, in doppia precisione): vicino a un corpo la sua orbita ha punti a
+// miliardi di chilometri e punti accanto alla telecamera, e in precisione singola la scheda grafica disegnava righe a caso.
 export const LINE_VERT = /* glsl */ `${COMMON}
 in vec2 aCorner;         // x: 0..1 lungo il segmento, y: −1..1 trasversale
-in vec3 aA; in vec3 aB;  // estremi, spazio vista
+in vec3 aA; in vec3 aB;  // estremi: x, y in pixel dal centro dello schermo, z = distanza lungo la vista (km)
+in vec2 aP; in vec2 aN;  // punto prima di aA e punto dopo aB (uguali ad aA e aB se la linea comincia o finisce lì)
 in vec2 aU;              // parametro di dissolvenza agli estremi
-uniform vec2 uProj;
 uniform vec2 uRes;       // risoluzione in pixel
 uniform float uWidth;    // spessore in pixel
-uniform float uNear;
-out float vU; out float vSide; out float vW;
+out vec2 vPx; out vec2 vInv;       // pixel; (1/w, u/w)
+flat out vec2 vA; flat out vec2 vDir;
 void main(){
-  vec3 a = aA, b = aB;
-  float ua = aU.x, ub = aU.y;
-  // ritaglio contro il piano vicino
-  float nz = -uNear;
-  if (a.z > nz && b.z > nz){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  if (a.z > nz){ float t = (nz - a.z) / (b.z - a.z); a = mix(a, b, t); ua = mix(ua, ub, t); }
-  else if (b.z > nz){ float t = (nz - b.z) / (a.z - b.z); b = mix(b, a, t); ub = mix(ub, ua, t); }
-  vec4 ca = vec4(a.xy * uProj, 0.0, -a.z), cb = vec4(b.xy * uProj, 0.0, -b.z);
-  vec2 sa = ca.xy / ca.w * uRes * 0.5, sb = cb.xy / cb.w * uRes * 0.5;
-  vec2 dir = sb - sa; float len = length(dir);
-  dir = len > 1e-4 ? dir / len : vec2(1.0, 0.0);
+  bool end = aCorner.x > 0.5;
+  vec2 dir = aB.xy - aA.xy; float len = length(dir);
+  if (len < 1e-3){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  dir /= len;
   vec2 nrm = vec2(-dir.y, dir.x);
-  float hw = uWidth * 0.5 + 0.75;
-  vec2 sp = mix(sa, sb, aCorner.x) + dir * (aCorner.x * 2.0 - 1.0) * hw * 0.5 + nrm * aCorner.y * hw;
-  vec4 c = mix(ca, cb, aCorner.x);
-  gl_Position = vec4(sp / (uRes * 0.5) * c.w, 0.0, c.w);
-  vU = mix(ua, ub, aCorner.x); vSide = aCorner.y; vW = c.w;
+  float hw = uWidth * 0.5 + 1.0;
+  vec2 here = end ? aB.xy : aA.xy;
+  // giunto ad angolo: i due segmenti vicini condividono gli stessi vertici, senza sovrapporsi (prima ogni giunto era un puntino più chiaro)
+  vec2 od = end ? aN - aB.xy : aA.xy - aP;
+  float ol = length(od);
+  vec2 off = nrm;
+  if (ol > 1e-3){ vec2 m = nrm + vec2(-od.y, od.x) / ol; float q = dot(m, nrm); if (q > 1.0) off = m / q; }
+  vec2 sp = here + off * aCorner.y * hw;
+  gl_Position = vec4(sp / (uRes * 0.5), 0.0, 1.0);
+  float iw = 1.0 / (end ? aB.z : aA.z);
+  vInv = vec2(iw, (end ? aU.y : aU.x) * iw);
+  vPx = sp; vA = aA.xy; vDir = dir;
 }`;
 export const LINE_FRAG = /* glsl */ `${COMMON}
-in float vU; in float vSide; in float vW;
+in vec2 vPx; in vec2 vInv;
+flat in vec2 vA; flat in vec2 vDir;
 uniform vec4 uColor;
 uniform float uWidth;
 uniform vec2 uFade;      // x: alfa al capo (u=0), y: alfa in coda (u=1)
 layout(location = 0) out vec4 outColor;
 void main(){
-  float hw = uWidth * 0.5 + 0.75;
-  float d = abs(vSide) * hw;
-  float a = clamp((uWidth * 0.5 + 0.5 - d), 0.0, 1.0);
-  float f = mix(uFade.x, uFade.y, clamp(vU, 0.0, 1.0));
+  vec2 q = vPx - vA;
+  float d = abs(q.x * vDir.y - q.y * vDir.x);
+  float a = clamp(uWidth * 0.5 + 0.5 - d, 0.0, 1.0);
+  float f = mix(uFade.x, uFade.y, clamp(vInv.y / vInv.x, 0.0, 1.0));
   a *= f * uColor.a;
   if (a <= 0.003) discard;
   outColor = vec4(uColor.rgb * a, a);
-  gl_FragDepth = logDepth(vW);
+  gl_FragDepth = logDepth(1.0 / vInv.x);
 }`;
 
 // ------------------------------------------------------------------------------------------ punti nel sistema solare (fasce, nube di Oort)

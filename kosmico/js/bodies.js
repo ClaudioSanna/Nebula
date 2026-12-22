@@ -83,7 +83,7 @@ function makeRingTexture(kind = 'saturn') {
     data[4 * i + 3] = Math.round(a * edge * 255);
   }
   const t = new THREE.DataTexture(data, W, 1, THREE.RGBAFormat);
-  t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+  t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
   return t;
 }
 
@@ -94,20 +94,65 @@ class OrbitLine {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('aCorner', new THREE.BufferAttribute(new Float32Array([0, -1, 1, -1, 1, 1, 0, 1]), 2));
     g.setIndex([0, 1, 2, 0, 2, 3]);
-    this.aA = new THREE.InstancedBufferAttribute(new Float32Array(maxSeg * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    this.aB = new THREE.InstancedBufferAttribute(new Float32Array(maxSeg * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    this.aU = new THREE.InstancedBufferAttribute(new Float32Array(maxSeg * 2), 2).setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('aA', this.aA); g.setAttribute('aB', this.aB); g.setAttribute('aU', this.aU);
+    const at = (n) => new THREE.InstancedBufferAttribute(new Float32Array(maxSeg * n), n).setUsage(THREE.DynamicDrawUsage);
+    this.at = { aA: at(3), aB: at(3), aP: at(2), aN: at(2), aU: at(2) };
+    for (const k in this.at) g.setAttribute(k, this.at[k]);
+    this.n = 0;
     g.instanceCount = 0;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.uniforms = {
-      uLogFc: { value: 0 }, uProj: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2() }, uWidth: { value: 1.5 }, uNear: { value: 1e-3 },
+      uLogFc: { value: 0 }, uRes: { value: new THREE.Vector2() }, uWidth: { value: 1.5 },
       uColor: { value: new THREE.Vector4(1, 1, 1, 0.5) }, uFade: { value: new THREE.Vector2(1, 0.2) },
     };
     this.mesh = new THREE.Mesh(g, matRaw(S.LINE_VERT, S.LINE_FRAG, this.uniforms, 'premult', { depthWrite: false }));
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     this.geo = g;
+  }
+  begin(view, pix, logFc) {
+    this.n = 0;
+    this.hx = view.width * pix / 2; this.hy = view.height * pix / 2; this.near = view.near;
+    this.px = view.proj[0] * this.hx; this.py = view.proj[1] * this.hy;
+    this.uniforms.uLogFc.value = logFc; this.uniforms.uRes.value.set(this.hx * 2, this.hy * 2);
+  }
+  // aggiunge una spezzata: punti nello spazio vista (km), us = parametro di dissolvenza di ogni punto (o coppie [fine del segmento prima, inizio del dopo])
+  trace(pts, us) {
+    const { aA, aB, aP, aN, aU } = this.at, GX = this.hx + 8, GY = this.hy + 8, near = this.near;
+    const { px, py } = this;
+    let prev = -1;           // segmento a cui il prossimo si attacca
+    const add = (a, ua, b, ub) => {
+      // ritaglio in coordinate omogenee contro il piano vicino e i quattro lati dello schermo (con un margine di pochi pixel)
+      const wa = -a[2], wb = -b[2];
+      let t0 = 0, t1 = 1;
+      const cut = (fa, fb) => { if (fa < 0 && fb < 0) { t0 = 2; return; } if (fa < 0) t0 = Math.max(t0, fa / (fa - fb)); else if (fb < 0) t1 = Math.min(t1, fa / (fa - fb)); };
+      cut(wa - near, wb - near);
+      const xa = a[0] * px, xb = b[0] * px, ya = a[1] * py, yb = b[1] * py;
+      cut(GX * wa - xa, GX * wb - xb); cut(GX * wa + xa, GX * wb + xb); cut(GY * wa - ya, GY * wb - yb); cut(GY * wa + ya, GY * wb + yb);
+      if (t0 >= t1 || this.n >= this.max) { prev = -1; return; }
+      const k = this.n++, w0 = Math.max(wa + (wb - wa) * t0, near), w1 = Math.max(wa + (wb - wa) * t1, near);
+      const x0 = (xa + (xb - xa) * t0) / w0, y0 = (ya + (yb - ya) * t0) / w0, x1 = (xa + (xb - xa) * t1) / w1, y1 = (ya + (yb - ya) * t1) / w1;
+      aA.array.set([x0, y0, w0], 3 * k); aB.array.set([x1, y1, w1], 3 * k);
+      aU.array[2 * k] = ua + (ub - ua) * t0; aU.array[2 * k + 1] = ua + (ub - ua) * t1;
+      aP.array[2 * k] = x0; aP.array[2 * k + 1] = y0; aN.array[2 * k] = x1; aN.array[2 * k + 1] = y1;
+      if (prev >= 0 && t0 === 0) {
+        aP.array[2 * k] = aA.array[3 * prev]; aP.array[2 * k + 1] = aA.array[3 * prev + 1];
+        aN.array[2 * prev] = x1; aN.array[2 * prev + 1] = y1;
+      }
+      prev = t1 === 1 ? k : -1;
+    };
+    // punti più vicini di un pixel e mezzo al precedente non servono: la loro direzione è solo rumore
+    let last = 0;
+    const inA = (u) => (u.length ? u[1] : u), inB = (u) => (u.length ? u[0] : u);
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[last], q = pts[i], wp = -p[2], wq = -q[2];
+      if (i < pts.length - 1 && !us[i].length && wp > near && wq > near && Math.hypot(p[0] / wp * px - q[0] / wq * px, p[1] / wp * py - q[1] / wq * py) < 1.5) continue;
+      add(p, inA(us[last]), q, inB(us[i])); last = i;
+    }
+  }
+  end(width) {
+    this.geo.instanceCount = this.n; this.uniforms.uWidth.value = width;
+    for (const k in this.at) { const a = this.at[k]; a.clearUpdateRanges(); a.addUpdateRange(0, this.n * a.itemSize); a.needsUpdate = true; }
+    this.mesh.visible = this.n > 0;
   }
 }
 
@@ -244,7 +289,7 @@ export class BodyRenderer {
       uParam: { value: new THREE.Vector4(1, a.crat ?? 1, a.seed ?? 1, 0) },
       uAtmCol: { value: new THREE.Color(...(a.atm ? a.atm.slice(0, 3) : [0, 0, 0])) },
       uAtmH: { value: new THREE.Vector3(a.atm ? a.atm[3] : 0, a.atm ? a.atm[4] : 0, 0) },
-      uRingIn: { value: a.ring ? a.ring.in : 0 }, uRingOut: { value: a.ring ? a.ring.out : 0 }, uRingTex: { value: this.ringTex },
+      uRingIn: { value: a.ring ? a.ring.in : 0 }, uRingOut: { value: a.ring ? a.ring.out : 0 }, uRingTex: { value: this.ringTex }, uPxA: { value: 1e-3 },
       uOcc: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
       uStarT: { value: a.T || 5772 }, uStarL: { value: a.L || 1 }, uOpacity: { value: 1 }, uClouds: { value: a.clouds || 0 },
     };
@@ -318,6 +363,7 @@ export class BodyRenderer {
         const col = (j) => [R[0] * M[0][j] + R[1] * M[1][j] + R[2] * M[2][j], U[0] * M[0][j] + U[1] * M[1][j] + U[2] * M[2][j], Bk[0] * M[0][j] + Bk[1] * M[1][j] + Bk[2] * M[2][j]];
         const c0 = col(0), c1 = col(1), c2 = col(2);
         m3.set(c0[0], c1[0], c2[0], c0[1], c1[1], c2[1], c0[2], c1[2], c2[2]);
+        u.uPxA.value = 1 / (pxPerRad * this.pix);
         if (b.app.ring) { u.uRingIn.value = b.app.ring.in * b.k; u.uRingOut.value = b.app.ring.out * b.k; }
         const lamp = b.root && b.root.kind === 'star' ? b.root : sun;       // la stella che illumina il corpo
         const lampV = G ? toViewFrom(lamp, b) : (lamp === sun ? sunV : toView(lamp.dpos));
@@ -443,13 +489,15 @@ export class BodyRenderer {
       if (rpxOrb < 3) continue;
       // se la camera è molto più vicina al genitore del raggio dell'orbita, la linea la circonda e diventa solo rumore: si spegne
       const inside = (forced ? 1 : 1 - smoothstep(1.2, 3.5, orbR / Math.max(parentD, 1e-9))) * smoothstep(3, 9, rpxOrb);
-      if (inside < 0.02) continue;
+      // da vicino al corpo la sua orbita è una riga dritta che gli spunta dai fianchi e passa accanto alla telecamera: non dice niente, si spegne
+      const sc = b.screen, dOrb = Math.hypot(b.dpos[0] - b.parent.dpos[0], b.dpos[1] - b.parent.dpos[1], b.dpos[2] - b.parent.dpos[2]);
+      const away = sc ? smoothstep(0.015, 0.05, sc.d / Math.max(dOrb, 1e-9)) * (1 - smoothstep(0.2, 0.45, sc.rpx / (Math.min(view.width, view.height) / 2))) : 1;
+      const vis = inside * away;
+      if (vis < 0.02) continue;
       const orb = this.world.orbitOf(b, view.jd);
       if (!orb || !isFinite(orb.p) || orb.p <= 0) continue;
       const pts = A.orbitPoints(orb, b.sat ? 120 : 220, 40);
       const rec = this._orbitFor(b);
-      const n = pts.points.length - 1;
-      const aA = rec.aA.array, aB = rec.aB.array, aU = rec.aU.array;
       const base = b.parent;
       const gs = opts.gravity && opts.gravity.on ? opts.gravity.sys.get(opts.gravity.sysOf(b, w)) : null;
       // posizioni di visualizzazione dei punti
@@ -462,26 +510,18 @@ export class BodyRenderer {
       // u: 0 sul corpo, cresce all'indietro
       const nu0 = orb.nu;
       const us = pts.nus.map((nu) => { let d = nu0 - nu; d = ((d % TAU) + TAU) % TAU; return d / TAU; });
-      const vv = disp.map(toView);
-      let k = 0;
-      for (let i = 0; i < n && k < rec.max; i++, k++) {
-        aA[3 * k] = vv[i][0]; aA[3 * k + 1] = vv[i][1]; aA[3 * k + 2] = vv[i][2];
-        aB[3 * k] = vv[i + 1][0]; aB[3 * k + 1] = vv[i + 1][1]; aB[3 * k + 2] = vv[i + 1][2];
-        let ua = us[i], ub = us[i + 1];
-        // il passaggio da u≈1 a u≈0 avviene sul corpo: tiene la coerenza dell'ultimo segmento
-        if (ub < ua - 0.5) ub = 1.0;
-        aU[2 * k] = ua; aU[2 * k + 1] = ub;
-      }
-      rec.aA.needsUpdate = rec.aB.needsUpdate = rec.aU.needsUpdate = true;
-      rec.geo.instanceCount = k;
+      // sul corpo u passa da 1 (la coda) a 0 (il capo): quel punto ha due valori
+      if (pts.closed) us.push(us[0]);
+      const uu = us.map((x, i) => (i && x < us[i - 1] - 0.5 ? [1, x] : x));
+      rec.begin(view, this.pix, this.logFc);
+      rec.trace(disp.map(toView), uu);
+      rec.end((b.sat ? 1.1 : 1.35) * this.pix);
       const u = rec.uniforms;
-      u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]); u.uRes.value.set(view.width * this.pix, view.height * this.pix);
-      u.uNear.value = view.near; u.uWidth.value = (b.sat ? 1.1 : 1.35) * this.pix;
       const col = b.markerColor;
-      const aOrb = (opts.orbitAlpha ?? 0.5) * (b.sat ? 0.8 : 1) * (forced ? 1.5 : 1) * inside;
+      const aOrb = (opts.orbitAlpha ?? 0.5) * (b.sat ? 0.8 : 1) * (forced ? 1.5 : 1) * vis;
       u.uColor.value.set(col[0] * 0.8 + 0.2, col[1] * 0.8 + 0.2, col[2] * 0.8 + 0.2, aOrb);
       u.uFade.value.set(1.0, 0.12);
-      rec.mesh.visible = true; rec.mesh.renderOrder = 4;
+      rec.mesh.renderOrder = 4;
     }
   }
 
@@ -516,25 +556,18 @@ export class BodyRenderer {
         const ix = j * (NL + 1) + i;
         vert[ix] = q;
         const rr = Math.hypot(uu - u0, vv - v0) / H;
-        al[ix] = lvA * (1 - smoothstep(0.5, 1.0, rr)) * (0.55 + 0.9 * Math.min(1, h / Math.max(s.depthMax * 0.25, 1)));
+        // i fili accanto alla telecamera attraversano lo schermo a ogni minimo movimento: si spengono
+        al[ix] = lvA * smoothstep(0.35, 0.7, Math.hypot(q[0], q[1], q[2]) / D) * (1 - smoothstep(0.5, 1.0, rr)) * (0.55 + 0.9 * Math.min(1, h / Math.max(s.depthMax * 0.25, 1)));
       }
-      const rec = this.gridLines[lev], aA = rec.aA.array, aB = rec.aB.array, aU = rec.aU.array;
-      let c = 0;
-      const seg = (ia, ib) => {
-        const a = vert[ia], b = vert[ib];
-        aA[3 * c] = a[0]; aA[3 * c + 1] = a[1]; aA[3 * c + 2] = a[2];
-        aB[3 * c] = b[0]; aB[3 * c + 1] = b[1]; aB[3 * c + 2] = b[2];
-        aU[2 * c] = al[ia]; aU[2 * c + 1] = al[ib]; c++;
-      };
-      for (let j = 0; j <= NL; j++) for (let i = 0; i < NL; i++) { seg(j * (NL + 1) + i, j * (NL + 1) + i + 1); seg(i * (NL + 1) + j, (i + 1) * (NL + 1) + j); }
-      rec.aA.needsUpdate = rec.aB.needsUpdate = rec.aU.needsUpdate = true;
-      rec.geo.instanceCount = c;
+      const rec = this.gridLines[lev];
+      rec.begin(view, this.pix, this.logFc);
+      const riga = (ix) => { const p = [], a = []; for (let i = 0; i <= NL; i++) { p.push(vert[ix(i)]); a.push(al[ix(i)]); } rec.trace(p, a); };
+      for (let j = 0; j <= NL; j++) { riga((i) => j * (NL + 1) + i); riga((i) => i * (NL + 1) + j); }
+      rec.end(0.9 * this.pix);
       const u = rec.uniforms;
-      u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]); u.uRes.value.set(view.width * this.pix, view.height * this.pix);
-      u.uNear.value = view.near; u.uWidth.value = 0.9 * this.pix;
       u.uColor.value.set(0.5, 0.72, 1.0, 0.34 * G.g);
       u.uFade.value.set(0, 1);
-      rec.mesh.visible = true; rec.mesh.renderOrder = 3;
+      rec.mesh.renderOrder = 3;
     }
   }
 
