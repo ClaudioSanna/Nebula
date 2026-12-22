@@ -23,7 +23,7 @@ const ITEMS = [
   { id: 'studio', g: 'crea', icon: 'camera', hue: 6, needs: 'studio', title: S('Foto e video', 'Photo and video'), blurb: S('Immagini per i social e video con la musica dell’universo.', 'Social images and videos with the music of the universe.'), run: (a) => a.studio.start() },
   { id: 'share', g: 'crea', icon: 'share', hue: 150, needs: 'share', isNew: true, title: S('Condividi', 'Share'), blurb: S('Un link a questa vista del cielo, oppure all’app stessa.', 'A link to this view of the sky, or to the app itself.'), run: (a) => a.share.share() },
   { id: 'calm', g: 'lasciati', icon: 'wave', hue: 238, needs: 'calm', isNew: true, title: S('Contemplazione', 'Contemplation'), blurb: S('Schermo acceso, volo lento, musica armonica e una voce calma.', 'Screen on, slow flight, harmonic music and a calm voice.'), run: (a) => a.calm.start() },
-  { id: 'rigel', g: 'lasciati', icon: 'sparkle', hue: 205, needs: 'rigel', isNew: true, title: S('Chiedi a Rigel', 'Ask Rigel'), blurb: S('Fatti raccontare dove sei, in poche parole.', 'Find out where you are, in a few words.'), run: (a) => a.rigel.tellHere() },
+  { id: 'rigel', g: 'lasciati', icon: 'sparkle', hue: 205, needs: 'ask', isNew: true, title: S('Chiedi a Rigel', 'Ask Rigel'), blurb: S('Una domanda, scritta o a voce: Rigel risponde con le schede.', 'A question, typed or spoken: Rigel answers from the cards.'), run: (a) => a.ask.open() },
 ];
 
 const SAYS = [

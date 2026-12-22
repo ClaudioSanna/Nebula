@@ -754,3 +754,16 @@ body.studio-on #calm { display: none !important; }
 /* avviso con un tocco (nuova versione pronta) */
 .banner { position: absolute; z-index: 13; left: 50%; bottom: calc(var(--tb-h) + var(--safe-b) + 24px); transform: translateX(-50%); height: auto; min-height: 38px; max-width: min(92vw, 520px); padding: 8px 18px; white-space: normal; text-align: center; background: var(--panel-solid); border-color: var(--accent); box-shadow: 0 10px 34px rgba(0, 0, 0, .55); cursor: pointer; }
 .banner[hidden] { display: none; }
+
+/* Chiedi a Rigel */
+.ask-form { display: flex; gap: 6px; align-items: center; }
+.ask-form .ask-q { flex: 1; font-family: var(--f-ui); font-size: .95rem; margin: 6px 0; }
+.ask-mic.on { background: var(--accent); color: var(--accent-ink); animation: qpulse 1.1s ease-in-out infinite; }
+.ask-ex { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.ask-ex .pill { font-size: .8rem; }
+.ask-you { margin: 14px 0 8px; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: rgba(255, 255, 255, .07); color: var(--ink); font-size: .92rem; width: fit-content; max-width: 90%; margin-left: auto; }
+.ask-row { display: flex; gap: 12px; align-items: flex-start; }
+.ask-txt { flex: 1; min-width: 0; }
+.ask-txt p { margin: 0 0 10px; font-size: .94rem; line-height: 1.55; color: var(--ink); }
+.ask-txt p.ask-note { color: var(--ink2); font-size: .85rem; }
+.ask-a .kp-row { margin-left: 52px; }
