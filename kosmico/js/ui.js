@@ -76,7 +76,7 @@ export class UI {
     const L = getLang();
     $('#chip-go').textContent = t('go'); $('#chip-card').textContent = t('card');
     $('#q').placeholder = t('search'); $('#q-hint').textContent = t('searchHint');
-    $('#btn-search').setAttribute('aria-label', t('search')); $('#sheet-min').setAttribute('aria-label', t('sheetLower')); $('#mini-up').setAttribute('aria-label', t('sheetRaise')); if (!this._rec) $('#q-mic').setAttribute('aria-label', t('micStart')); $('#btn-share').setAttribute('aria-label', t('shareView')); $('#btn-share').title = t('shareView'); $('#btn-settings').setAttribute('aria-label', t('settings'));
+    $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-ask').setAttribute('aria-label', getLang() === 'en' ? 'Ask Rigel' : 'Chiedi a Rigel'); $('#btn-ask').title = $('#btn-ask').getAttribute('aria-label'); $('#sheet-min').setAttribute('aria-label', t('sheetLower')); $('#mini-up').setAttribute('aria-label', t('sheetRaise')); if (!this._rec) $('#q-mic').setAttribute('aria-label', t('micStart')); $('#btn-share').setAttribute('aria-label', t('shareView')); $('#btn-share').title = t('shareView'); $('#btn-settings').setAttribute('aria-label', t('settings'));
     $('#btn-tavola').title = t('viewTavola'); $('#btn-scale').title = t('scale'); $('#btn-tours').title = t('tours'); $('#btn-studio').title = t('studio'); $('#btn-hub').title = t('hub');
     for (const [id, k] of [['hub', 'hub'], ['tours', 'fabTours'], ['scale', 'fabScale'], ['tavola', 'fabPlate'], ['studio', 'fabPhoto']]) { const f = $('#btn-' + id + ' .fl'); if (f) f.textContent = t(k); }
     { let seen = false; try { seen = !!localStorage.getItem('kosmico.hubSeen'); } catch (e) { /* niente */ } $('#btn-hub').classList.toggle('seen', seen); }
@@ -93,6 +93,7 @@ export class UI {
   _bindHud() {
     const app = this.app;
     $('#btn-search').onclick = () => this.openSearch();
+    $('#btn-ask').onclick = () => { if (app.ask) app.ask.open(null, true); };         // il microfono in alto: apre «Chiedi a Rigel» e si mette subito ad ascoltare
     $('#btn-settings').onclick = () => this.openSettings();
     $('#btn-brand').onclick = () => this.openSettings('credits');
     $('#btn-hub').onclick = () => app.hub.open();
