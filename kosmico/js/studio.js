@@ -14,13 +14,13 @@ const D = {
     close: 'Chiudi', cancel: 'Annulla', save: 'Salva', share: 'Condividi', safe: 'Margini sicuri',
     free: 'Libero', orbit: 'Giro attorno', approach: 'Avvicinamento', recede: 'Allontanamento (potenze di dieci)', dolly: 'Carrellata laterale', flyto: 'Volo verso il corpo toccato', scheda: 'Racconto del corpo toccato (con la voce)', helix: 'Il Sole nella galassia', tour: 'Viaggio guidato: ',
     noSel: 'Tocca prima un corpo da raggiungere.', noWC: 'Il render perfetto richiede un browser recente (WebCodecs).', rendering: 'Render', recording: 'Registrazione', done: 'Pronto', fail: 'Non è riuscito: ',
-    audio: 'Audio', withMusic: 'Con musica', noMusic: 'Senza', soundOff: 'Il suono è spento.', soundOn: 'Accendi', voice: 'Voce di Rigel', withVoice: 'Con voce', noVoice: 'Senza', withVoiceDone: 'con voce', noScript: 'Di questo corpo non c’è ancora un racconto registrato.', audioRender: 'Preparo la musica', withAudio: 'con musica', silentAudio: 'senza audio: non è riuscito',
+    audio: 'Audio', withMusic: 'Con musica', noMusic: 'Senza', soundOff: 'Il suono è spento.', soundOn: 'Accendi', voice: 'Voce di Rigel', withVoice: 'Con voce', noVoice: 'Senza', withVoiceDone: 'con voce', noAac: 'Instagram vuole l’audio AAC: questo telefono non lo produce, il file potrebbe uscire muto o essere rifiutato.', noScript: 'Di questo corpo non c’è ancora un racconto registrato.', audioRender: 'Preparo la musica', withAudio: 'con musica', silentAudio: 'senza audio: non è riuscito',
     note: 'La musica delle sfere e la voce di Rigel finiscono nel video (la voce solo in tempo reale). Il tempo reale esce a 720 pixel di base, il render perfetto a 1080.', tourOnly: 'Viaggi e racconti con la voce si registrano solo in tempo reale.', codec: 'Codec' },
   en: { title: 'Studio', frame: 'Frame', move: 'Move', dur: 'Length', photo: 'Photo', rec: 'Record', perfect: 'Perfect render', real: 'Real time', size: 'Resolution', mode: 'Video',
     close: 'Close', cancel: 'Cancel', save: 'Save', share: 'Share', safe: 'Safe margins',
     free: 'Free', orbit: 'Orbit', approach: 'Approach', recede: 'Pull back (powers of ten)', dolly: 'Lateral dolly', flyto: 'Fly to the tapped body', scheda: 'The tapped body, narrated (with voice)', helix: 'The Sun in the galaxy', tour: 'Guided journey: ',
     noSel: 'Tap a body to fly to first.', noWC: 'Perfect render needs a recent browser (WebCodecs).', rendering: 'Rendering', recording: 'Recording', done: 'Ready', fail: 'It did not work: ',
-    audio: 'Audio', withMusic: 'With music', noMusic: 'None', soundOff: 'Sound is off.', soundOn: 'Turn on', voice: 'Rigel’s voice', withVoice: 'With voice', noVoice: 'None', withVoiceDone: 'with voice', noScript: 'This body has no recorded narration yet.', audioRender: 'Preparing the music', withAudio: 'with music', silentAudio: 'no audio: it failed',
+    audio: 'Audio', withMusic: 'With music', noMusic: 'None', soundOff: 'Sound is off.', soundOn: 'Turn on', voice: 'Rigel’s voice', withVoice: 'With voice', noVoice: 'None', withVoiceDone: 'with voice', noAac: 'Instagram wants AAC audio: this phone does not produce it, so the file may come out silent or be refused.', noScript: 'This body has no recorded narration yet.', audioRender: 'Preparing the music', withAudio: 'with music', silentAudio: 'no audio: it failed',
     note: 'The music of the spheres and Rigel’s voice go into the video (voice in real time only). Real time comes out at 720 pixels, perfect render at 1080.', tourOnly: 'Journeys and voiced narrations can only be recorded in real time.', codec: 'Codec' },
 };
 const u = (k) => D[getLang()][k];
@@ -277,7 +277,7 @@ export class Studio {
       rec.stop(); await done;
       this._unforce();
       if (cancelled) { this.say(u('cancel'), 1500); return; }
-      this._download(new Blob(chunks, { type: mime.split(';')[0] }), mime.startsWith('video/mp4') ? 'mp4' : 'webm', claim ? ` · ${talks ? u('withVoiceDone') + (wantAudio ? ' + ' : '') : ''}${wantAudio || !talks ? u('withAudio') : ''}` : '');
+      this._download(new Blob(chunks, { type: mime.split(';')[0] }), mime.startsWith('video/mp4') ? 'mp4' : 'webm', (claim ? ` · ${talks ? u('withVoiceDone') + (wantAudio ? ' + ' : '') : ''}${wantAudio || !talks ? u('withAudio') : ''}` : '') + (claim ? (mime.includes('mp4a') ? ' · AAC' : ` · Opus ⚠ ${u('noAac')}`) : ''));
     } finally {
       unhush(); if (tap) tap.stop(); stream.getTracks().forEach((x) => x.stop());
     }
