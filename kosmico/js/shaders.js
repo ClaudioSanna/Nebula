@@ -60,6 +60,8 @@ uniform float uMaxPoint;
 uniform float uFade;        // dissolvenza globale
 uniform vec4  uSkipI;        // indici di stelle disegnate anche come corpi (-1 nessuna)
 uniform vec4  uSkipF;        // quanto del punto resta per ciascuna (0 = nulla)
+uniform vec4  uOcc[2];        // i due dischi più grandi davanti alle stelle: direzione (vista) e raggio angolare
+uniform float uStep;         // quanto si è spostata la camera nell'ultimo fotogramma (pc)
 out vec3 vCol;
 out float vAlpha;
 out float vBright;
@@ -75,6 +77,16 @@ void main(){
   vCol = bvColor(aAttr.y);
   float vid = float(gl_VertexID);
   float keep = vid == uSkipI.x ? uSkipF.x : (vid == uSkipI.y ? uSkipF.y : (vid == uSkipI.z ? uSkipF.z : (vid == uSkipI.w ? uSkipF.w : 1.0)));
+  // La scheda grafica butta via un punto appena il suo centro esce dallo schermo: per una stella luminosa spariva di colpo anche il suo bagliore (lampo
+  // al bordo girando la vista). La si spegne poco prima, su un margine più largo quanto più è brillante.
+  vec2 ed = abs(v.xy * uProj) / max(-v.z, 1e-9);
+  float edge = 1.0 - smoothstep(1.0 - mix(0.03, 0.3, clamp(log2(1.0 + x) / 5.0, 0.0, 1.0)), 1.0, max(ed.x, ed.y));
+  // in volo, una stella che si attraversa in due o tre fotogrammi è solo un lampo: non si disegna
+  float pass = uStep > 0.0 ? smoothstep(2.0, 9.0, r / uStep) : 1.0;
+  // dietro un pianeta: una stella brillante che spunta dal bordo si accende in un piccolo tratto, non in un colpo solo con tutto il suo bagliore
+  float limb = 1.0;
+  for (int i = 0; i < 2; i++) if (uOcc[i].w > 0.0) limb *= smoothstep(uOcc[i].w, uOcc[i].w * 1.08 + 0.03, acos(clamp(dot(v / r, uOcc[i].xyz), -1.0, 1.0)));
+  keep *= edge * pass * limb;
   vAlpha = vis * uFade * keep;
   gl_PointSize = clamp(sz, 1.0, uMaxPoint);
   if (v.z >= -1e-6 || vis <= 0.0 || keep <= 0.002){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }

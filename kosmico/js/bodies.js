@@ -344,10 +344,10 @@ export class BodyRenderer {
       } else rec.mesh.visible = false;
 
       // marcatore
-      if (this.showMarkers && inFront && b.visible && b.active !== false && b.importance <= (opts.markerLevel ?? 9)) {
+      if (this.showMarkers && inFront && b.visible && b.active !== false && b.importance <= 9) {
         const ms = b.kind === 'star' ? 7 : (b.kind === 'planet' ? 5.5 : (b.kind === 'moon' ? 4 : (b.kind === 'probe' ? 6 : 4.5)));
         const mk = b.kind === 'probe' ? 3 : (b.kind === 'asteroid' || b.kind === 'comet' || b.kind === 'interstellar' ? 0 : 1);
-        let fade = 1 - smoothstep(3, 9, rpx);
+        let fade = (1 - smoothstep(3, 9, rpx)) * (opts.markFade ? opts.markFade(b.importance) : 1);
         // un satellite vicinissimo al suo pianeta (visto da lontano) non ha un marcatore suo: i cerchietti si impilerebbero in una riga che lampeggia
         if (b.sat && b.parent && b.parent.screen && b.parent.screen.front) fade *= smoothstep(8, 14, Math.hypot(sx - b.parent.screen.sx, sy - b.parent.screen.sy));
         if (fade > 0.02 && Math.abs(ndcX) < 1.1 && Math.abs(ndcY) < 1.1) markers.push({ c, col: b.markerColor, size: ms, kind: mk, a: fade * (b.markerAlpha ?? 1) * (b.kind === 'star' && b.id !== 'sun' ? 1 - (opts.dayDim || 0) : 1), b, sx, sy, d });     // di giorno le stelle (diverse dal Sole) si spengono
@@ -442,7 +442,7 @@ export class BodyRenderer {
       const rpxOrb = orbR / Math.max(parentD, 1e-9) * view.proj[1] * view.height / 2;
       if (rpxOrb < 3) continue;
       // se la camera è molto più vicina al genitore del raggio dell'orbita, la linea la circonda e diventa solo rumore: si spegne
-      const inside = forced ? 1 : 1 - smoothstep(1.2, 3.5, orbR / Math.max(parentD, 1e-9));
+      const inside = (forced ? 1 : 1 - smoothstep(1.2, 3.5, orbR / Math.max(parentD, 1e-9))) * smoothstep(3, 9, rpxOrb);
       if (inside < 0.02) continue;
       const orb = this.world.orbitOf(b, view.jd);
       if (!orb || !isFinite(orb.p) || orb.p <= 0) continue;
@@ -543,10 +543,11 @@ export class BodyRenderer {
     const days = view.jd - 2451545.0;
     const eq = view.viewFromEq;   // Matrix3 mondo→vista
     for (const [k, b] of Object.entries(this.belts)) {
-      const show = this.showBelts && (opts.belts?.[k] ?? true);
-      b.mesh.visible = show;
-      if (!show) continue;
+      const fade = this.showBelts ? +(opts.belts?.[k] ?? 1) : 0;
+      b.mesh.visible = fade > 0.004;
+      if (!b.mesh.visible) continue;
       const u = b.uniforms;
+      b.gain ??= u.uGain.value; u.uGain.value = b.gain * fade;
       u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]);
       u.uCamRel.value.set(sunV[0], sunV[1], sunV[2]);
       u.uViewFromEq.value.copy(eq);

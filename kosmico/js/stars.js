@@ -43,7 +43,7 @@ export class StarField {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.uniforms = {
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
-      uYears: { value: 0 }, uExposure: { value: 6.8 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 },
+      uYears: { value: 0 }, uExposure: { value: 6.8 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uStep: { value: 0 }, uOcc: { value: [new THREE.Vector4(), new THREE.Vector4()] },
       uSkipI: { value: new THREE.Vector4(-1, -1, -1, -1) }, uSkipF: { value: new THREE.Vector4(1, 1, 1, 1) },
     };
     const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.STARS_VERT, fragmentShader: S.STARS_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
@@ -71,9 +71,14 @@ export class StarField {
   colorIndex(i) { return this.data.f[i * 8 + 7]; }
 
   // skips: stelle che sono anche corpi disegnati a parte [{i, keep}]: keep = quanto del punto resta (0 nulla, 1 tutto)
-  update(view, exposure, fade, skips = []) {
-    const u = this.uniforms;
+  // discs: dischi che coprono le stelle [{dir (mondo), ang}]
+  update(view, exposure, fade, skips = [], discs = []) {
+    const u = this.uniforms, R = view.right, U = view.up, B = view.back;
+    u.uOcc.value.forEach((o, i) => { const q = discs[i]; if (!q) { o.set(0, 0, 0, 0); return; } const a = q.dir, dot = (b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; o.set(dot(R), dot(U), dot(B), q.ang); });
     u.uLogFc.value = 0;
+    // passo della camera: conta solo se dura più di un fotogramma (un salto istantaneo non spegne le stelle vicine) e cala per gradi
+    const c = [view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC], b = this._cam || c, d = Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]);
+    this._cam = c; u.uStep.value = Math.max(Math.min(d, (this._d || 0) * 1.5), u.uStep.value * 0.85 - 1e-6); this._d = d;
     u.uCam.value.set(view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC);
     u.uView.value.copy(view.viewFromEq);
     u.uProj.value.set(view.proj[0], view.proj[1]);

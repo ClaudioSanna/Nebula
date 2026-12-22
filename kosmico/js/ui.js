@@ -358,7 +358,7 @@ export class UI {
     }
     this.items = cands;
     // disegno con collisioni
-    this._drawLabels(cands, view);
+    this._drawLabels(cands, view, dt);
   }
 
   _starCands(view, cands, calm) {
@@ -398,7 +398,11 @@ export class UI {
     }
   }
 
-  _drawLabels(cands, view) {
+  // Ogni nome ha una memoria (this._lb): compare e scompare in dissolvenza, resta sul lato dove sta e ha la precedenza su chi arriva dopo.
+  // Senza, muovendo la vista i nomi si rubavano il posto a ogni fotogramma e lampeggiavano.
+  _drawLabels(cands, view, dt = 0.016) {
+    const mem = this._lb || (this._lb = new Map()), keyOf = (c) => c.kind === 'star' ? 's:' + c.starIndex : c.obj.id;
+    for (const m of mem.values()) m.on = false;
     const cx = this.cx, W = this.W, H = this.H;
     const app = this.app;
     const labelsOn = app.layers.labels;
@@ -407,7 +411,7 @@ export class UI {
     const css = getComputedStyle(document.documentElement);
     const fUi = css.getPropertyValue('--f-ui').trim() || 'sans-serif';
     const capUpper = css.getPropertyValue('--cap').trim() === 'uppercase';
-    const list = cands.filter((c) => c.show).sort((a, b) => b.pri - a.pri);
+    const list = cands.filter((c) => c.show).sort((a, b) => b.pri + (mem.has(keyOf(b)) ? 14 : 0) - a.pri - (mem.has(keyOf(a)) ? 14 : 0));
     const hit = (r) => { for (const p of placed) if (r.x < p.x + p.w && r.x + r.w > p.x && r.y < p.y + p.h && r.y + r.h > p.y) return true; return false; };
     // atlante dei nomi: un anello e un'etichetta del colore della lingua d'origine (la legenda occupa la fascia in alto)
     const nm = app.names && app.names.active ? app.names : null;
@@ -440,19 +444,28 @@ export class UI {
       const w = cx.measureText(text).width, h = size + 6;
       const off = Math.max(8, Math.min(40, c.r + 8));
       const opts = [[c.x + off, c.y - h / 2], [c.x - off - w, c.y - h / 2], [c.x - w / 2, c.y - off - h], [c.x - w / 2, c.y + off]];
-      let spot = null;
-      for (const [tx, ty] of opts) { const r = { x: tx - 2, y: ty, w: w + 4, h }; if (safe(r) && !hit(r)) { spot = r; break; } }
+      const key = keyOf(c), was = mem.get(key), order = was ? [was.side, ...[0, 1, 2, 3].filter((k) => k !== was.side)] : [0, 1, 2, 3];
+      let spot = null, side = 0;
+      for (const k of order) { const [tx, ty] = opts[k], r = { x: tx - 2, y: ty, w: w + 4, h }; if (safe(r) && !hit(r)) { spot = r; side = k; break; } }
       if (!spot && !isSel) continue;
       if (!spot) spot = { x: c.x + off, y: c.y - h / 2, w: w + 4, h };
       placed.push(spot);
-      cx.lineWidth = 3.2; cx.strokeStyle = 'rgba(0,0,0,.75)'; cx.lineJoin = 'round';
-      const tn = c._tint;
-      cx.fillStyle = isSel ? '#fff' : tn ? tn.color : (c.kind === 'star' ? 'rgba(220,230,255,.9)' : 'rgba(240,242,250,.92)');
-      if (tn && tn.dim && !isSel) cx.globalAlpha = 0.4;
-      cx.strokeText(text, spot.x + 2, spot.y + h / 2); cx.fillText(text, spot.x + 2, spot.y + h / 2);
-      cx.globalAlpha = 1;
+      const tn = c._tint, jump = was && was.side !== side && !isSel, m = was && !jump ? was : { a: 0 };
+      if (jump) mem.set(key + '~', was);                              // cambia lato: il vecchio si spegne dov'era, il nuovo compare in dissolvenza
+      Object.assign(m, { on: true, side, text, font: cx.font, vx: m.text ? spot.x - m.x : 0, vy: m.text ? spot.y - m.y : 0, x: spot.x, y: spot.y, h, k: tn && tn.dim && !isSel ? 0.4 : 1,
+        col: isSel ? '#fff' : tn ? tn.color : (c.kind === 'star' ? 'rgba(220,230,255,.9)' : 'rgba(240,242,250,.92)') });
+      if (isSel) m.a = 1;
+      mem.set(key, m);
       if (++count > (nm ? 90 : 48)) break;
     }
+    cx.lineWidth = 3.2; cx.strokeStyle = 'rgba(0,0,0,.75)'; cx.lineJoin = 'round';
+    for (const [key, m] of mem) {
+      if (m.on) m.a = Math.min(1, m.a + dt / 0.35);
+      else { m.a -= dt / 0.2; m.x += m.vx; m.y += m.vy; if (m.a <= 0 || !labelsOn) { mem.delete(key); continue; } }     // chi esce si spegne continuando il suo moto
+      cx.globalAlpha = m.a * m.a * m.k; cx.font = m.font; cx.fillStyle = m.col;
+      cx.strokeText(m.text, m.x + 2, m.y + m.h / 2); cx.fillText(m.text, m.x + 2, m.y + m.h / 2);
+    }
+    cx.globalAlpha = 1;
     // anello di selezione
     if (this.sel) {
       const c = cands.find((x) => x.obj === this.sel) || (this.selEnt && cands.find((x) => x.ent && x.ent.id === this.selEnt.id));
