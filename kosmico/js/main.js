@@ -283,10 +283,14 @@ export class Kosmico {
     this.constellations.update(view, this.layers.constellations, 1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9))));
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
     const dSunKm = dSun * PC;
-    const mk = dSunKm < 5 * AU ? 9 : dSunKm < 60 * AU ? 3 : 2;
+    // fasce e marcatori si accendono e si spengono con la distanza per gradi: con una soglia netta sparivano in un fotogramma
+    const far = (a, b) => 1 - smoothstep(a * AU, b * AU, dSunKm), near = (a, b) => smoothstep(a * AU, b * AU, dSunKm);
+    const markFade = (imp) => imp <= 2 ? 1 : imp <= 3 ? far(50, 70) : far(4, 6);
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts && !this.gravity.on; this.bodies.showMarkers = this.layers.markers;
-    this.bodies.update(view, { dayDim: day, markerLevel: mk, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, gravity: this.gravity, gravTarget: this.nav.target, gravDist: this.nav.dist, belts: { main: dSunKm < 40 * AU, trojan: dSunKm < 40 * AU, kuiper: dSunKm > 3 * AU && dSunKm < 4e4 * AU, oort: dSunKm > 3e3 * AU && dSunKm < 4e6 * AU } });
-    this.stars.update(view, this.exposure, starFade * (1 - day), this.bodies.starSkips);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
+    this.bodies.update(view, { dayDim: day, markFade, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, gravity: this.gravity, gravTarget: this.nav.target, gravDist: this.nav.dist, belts: { main: far(28, 60), trojan: far(28, 60), kuiper: near(2, 5) * far(1.5e4, 5e4), oort: near(2e3, 6e3) * far(2e6, 5e6) } });
+    const discs = this.bodies.items.filter((i) => i.rpx > 12 && i.body.visible && i.body.active !== false && i.body.kind !== 'star' && i.body.kind !== 'probe').sort((a, b) => b.rpx - a.rpx).slice(0, 2)
+      .map((i) => { const v = vsub(i.body.dpos, view.cam), d = vlen(v); return { dir: vscale(v, 1 / d), ang: Math.asin(Math.min(1, i.body.drad / d)) }; });
+    this.stars.update(view, this.exposure, starFade * (1 - day), this.bodies.starSkips, discs);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
     const tgt = this.nav.flight ? this.nav.flight.target : this.nav.target;
     this.volumes.update(view, tgt && tgt.id);
     this.deepfield.update(view, 1);
