@@ -2,6 +2,7 @@
 import { PC, LY, AU, DEG, J2000, jdFromMs, msFromJd, vlen, vsub, clamp, smoothstep, fmtDist, fmtDate, setNumLang, el } from './util.js';
 import { t, tr, getLang, setLang, onLang, conName, DICT } from './i18n.js';
 import { ICONS, LOGO_SVG } from './icons.js';
+import { norm } from './catalog.js';
 import { composeCard, renderCard } from './cards.js';
 import { canSky } from './sky.js';
 import { QUALITY, QUALITY_ORDER } from './render.js';
@@ -75,7 +76,7 @@ export class UI {
     const L = getLang();
     $('#chip-go').textContent = t('go'); $('#chip-card').textContent = t('card');
     $('#q').placeholder = t('search'); $('#q-hint').textContent = t('searchHint');
-    $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-share').setAttribute('aria-label', t('shareView')); $('#btn-share').title = t('shareView'); $('#btn-settings').setAttribute('aria-label', t('settings'));
+    $('#btn-search').setAttribute('aria-label', t('search')); $('#sheet-min').setAttribute('aria-label', t('sheetLower')); $('#mini-up').setAttribute('aria-label', t('sheetRaise')); if (!this._rec) $('#q-mic').setAttribute('aria-label', t('micStart')); $('#btn-share').setAttribute('aria-label', t('shareView')); $('#btn-share').title = t('shareView'); $('#btn-settings').setAttribute('aria-label', t('settings'));
     $('#btn-tavola').title = t('viewTavola'); $('#btn-scale').title = t('scale'); $('#btn-tours').title = t('tours'); $('#btn-studio').title = t('studio'); $('#btn-hub').title = t('hub');
     for (const [id, k] of [['hub', 'hub'], ['tours', 'fabTours'], ['scale', 'fabScale'], ['tavola', 'fabPlate'], ['studio', 'fabPhoto']]) { const f = $('#btn-' + id + ' .fl'); if (f) f.textContent = t(k); }
     { let seen = false; try { seen = !!localStorage.getItem('kosmico.hubSeen'); } catch (e) { /* niente */ } $('#btn-hub').classList.toggle('seen', seen); }
@@ -567,10 +568,18 @@ export class UI {
   // ------------------------------------------------------------------------------------- scheda
   _bindSheet() {
     $('#sheet-x').onclick = () => this.closeSheet();
+    $('#sheet-min').onclick = () => this.lowerSheet();
+    $('#mini-up').onclick = () => this.raiseSheet();
+    $('#mini-title').onclick = () => this.raiseSheet();
+    $('#mini-listen').onclick = () => {
+      const r = this.app.rigel; if (!r) return;
+      if (this._reading()) r.stop(); else r.readCard($('#sheet-body .card'), 'card');
+      this._syncMini();
+    };
     const sheet = $('#sheet'), grab = $('#sheet-grab');
     let drag = null;
     const H = () => sheet.getBoundingClientRect().height;
-    const fy = { peek: () => H() - 210, half: () => H() * 0.46, full: () => 0, closed: () => H() + 6 };
+    const fy = { mini: () => H() - 64, peek: () => H() - 210, half: () => H() * 0.46, full: () => 0, closed: () => H() + 6 };
     const start = (e) => {
       if (window.innerWidth >= 900) return;
       drag = { y0: e.clientY, t0: performance.now(), base: fy[this.sheetState] ? fy[this.sheetState]() : fy.closed(), last: e.clientY, lt: performance.now(), v: 0 };
@@ -590,7 +599,7 @@ export class UI {
       const cur = clamp(drag.base + (e.clientY - drag.y0), 0, H());
       sheet.style.transform = '';
       const h = H();
-      const pts = [['full', 0], ['half', h * 0.46], ['peek', h - 210], ['closed', h + 6]];
+      const pts = [['full', 0], ['half', h * 0.46], ['peek', h - 210], ['mini', h - 64], ['closed', h + 6]];
       let target = pts.reduce((a, b) => (Math.abs(b[1] - (cur + drag.v * 140)) < Math.abs(a[1] - (cur + drag.v * 140)) ? b : a))[0];
       drag = null;
       if (target === 'closed') this.closeSheet(); else this._setSheet(target);
@@ -600,8 +609,9 @@ export class UI {
   _setSheet(state) {
     this.sheetState = state;
     $('#sheet').dataset.state = state;
-    if (state === 'half' || state === 'full') this.app.panels.push('sheet', () => this._setSheet('closed')); else this.app.panels.pop('sheet');
-    this.hud.classList.toggle('sheet-open', state !== 'closed' && window.innerWidth >= 900);
+    if (state === 'half' || state === 'full' || state === 'mini') this.app.panels.push('sheet', () => this.closeSheet()); else this.app.panels.pop('sheet');
+    this.hud.classList.toggle('sheet-open', state !== 'closed' && state !== 'mini' && window.innerWidth >= 900);
+    clearInterval(this._miniT); if (state === 'mini') { this._syncMini(true); this._miniT = setInterval(() => this._syncMini(), 400); }
     $('#chip').hidden = state !== 'closed' || !this.sel;       // con la scheda aperta il cartiglio non serve
     this._updateSheetShift(true);
   }
@@ -614,10 +624,10 @@ export class UI {
     let sx = 0, sy = 0;
     if (st !== 'closed') {
       const sheet = $('#sheet'), W = window.innerWidth, H = window.innerHeight;
-      if (wide) sx = Math.min(0.3, ((sheet.offsetWidth + 14) / 2) / W);
+      if (wide) sx = st === 'mini' ? 0 : Math.min(0.3, ((sheet.offsetWidth + 14) / 2) / W);
       else {
         const sh = sheet.offsetHeight;
-        const top = H - sh + (st === 'half' ? sh * 0.46 : st === 'peek' ? sh - 210 : 0);
+        const top = H - sh + (st === 'half' ? sh * 0.46 : st === 'peek' ? sh - 210 : st === 'mini' ? sh - 64 : 0);
         sy = Math.max(0, 0.5 - top / (2 * H));
       }
     }
@@ -653,6 +663,7 @@ export class UI {
       const row = el('div', { class: 'goto-row' }, el('h4', {}, t('goFrom')), el('div', { class: 'goto-chips' }, ...rel.map((o) => el('button', { onclick: () => { this.select(o); this.go(o); } }, tr(o.name)))));
       body.querySelector('.card-head').after(row);
     }
+    if (this.sheetState === 'mini') this._syncMini(true);
   }
   // dove si può andare da un corpo: il suo «genitore», i suoi corpi maggiori o, se non ne ha, i suoi vicini
   _relatives(o) {
@@ -665,6 +676,19 @@ export class UI {
     return out.slice(0, 7);
   }
   closeSheet() { this._stopReading(); this._setSheet('closed'); }
+  // abbassa la scheda a una barra sottile: la scena si vede tutta e Rigel continua a parlare
+  lowerSheet() { if (this.sheetState !== 'closed') this._setSheet('mini'); }
+  raiseSheet() { if (this.sheetState === 'mini') this._setSheet(window.innerWidth >= 900 ? 'full' : 'half'); }
+  _reading() { const r = this.app.rigel; return !!(r && r._speaking && r._cur && /^(card|sec-)/.test(r._cur.id)); }
+  // la barra abbassata: titolo, e il tasto della voce (solo se la scheda ha qualcosa di registrato)
+  _syncMini(first) {
+    const lb = $('#sheet-body .rg-listen[data-rg-listen="card"]'), b = $('#mini-listen');
+    if (first) { const ti = $('#sheet-body .card-title'); $('#mini-title').textContent = ti ? ti.textContent : ''; }
+    b.hidden = !lb || lb.hidden;
+    const on = this._reading();
+    b.classList.toggle('on', on); b.innerHTML = on ? ICONS.pause : ICONS.volume;
+    b.setAttribute('aria-label', on ? t('rgStop') : t('rgListen'));
+  }
   _stopReading() { const r = this.app.rigel; if (r && r._cur && /^(card|sec-)/.test(r._cur.id)) r.stop(); }
 
   // ------------------------------------------------------------------------------------- ricerca
@@ -680,10 +704,56 @@ export class UI {
       else if (e.key === 'Escape') this.closeSearch();
     });
     $('#q-x').onclick = () => this.closeSearch();
+    this._bindMic();
     $('#search').addEventListener('pointerdown', (e) => { if (e.target.id === 'search') this.closeSearch(); });
   }
-  openSearch() { $('#search').hidden = false; this._hideSettings(); const q = $('#q'); q.value = ''; this._results(''); setTimeout(() => q.focus(), 30); this.app.panels.push('search', () => this._hideSearch()); }
-  _hideSearch() { $('#search').hidden = true; $('#q').blur(); }
+  // ricerca vocale: il riconoscimento del browser (Chrome su Android lo fa con la rete); si nasconde se il browser non ce l'ha
+  _bindMic() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('#q-mic');
+    if (!SR) return;
+    mic.hidden = false; mic.innerHTML = ICONS.mic;
+    const st = el('div', { class: 'q-status', hidden: true, role: 'status', 'aria-live': 'polite' }); $('#q-hint').before(st);
+    this._micStatus = (txt) => { st.hidden = !txt; st.textContent = txt || ''; };
+    mic.onclick = () => { if (this._rec) this._stopMic(); else this._startMic(SR); };
+  }
+  _stopMic() { const r = this._rec; this._rec = null; const m = $('#q-mic'); if (m) { m.classList.remove('on'); m.setAttribute('aria-label', t('micStart')); } if (r) { try { r.abort(); } catch (e) { /* niente */ } } }
+  _startMic(SR) {
+    const mic = $('#q-mic'), q = $('#q');
+    if (this.app.rigel) this.app.rigel.stop();                    // la voce di Rigel non deve finire nel microfono
+    if (navigator.onLine === false) { this._micStatus(t('micOffline')); return; }
+    const r = new SR();
+    r.lang = getLang() === 'en' ? 'en-US' : 'it-IT'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+    let final = null, err = null;
+    r.onresult = (ev) => {
+      const res = ev.results[ev.results.length - 1];
+      q.value = res[0].transcript; this._results(q.value);
+      if (res.isFinal) final = [...res].map((a) => a.transcript);
+    };
+    r.onerror = (ev) => { err = ev.error; };
+    r.onend = () => {
+      if (this._rec !== r) return;
+      this._stopMic();
+      if (final) { this._micDone(final); return; }
+      this._micStatus(err === 'not-allowed' || err === 'service-not-allowed' ? t('micDenied') : err === 'network' ? t('micOffline') : err && err !== 'no-speech' && err !== 'aborted' ? t('micFail') : t('micNoSpeech'));
+    };
+    try { r.start(); } catch (e) { this._micStatus(t('micFail')); return; }
+    this._rec = r; mic.classList.add('on'); mic.setAttribute('aria-label', t('micStop'));
+    this._micStatus(t('micListening'));
+  }
+  // la frase detta: si tolgono le formule («vai a», «portami su») e si prova ogni alternativa del riconoscimento
+  _micDone(alts) {
+    const lead = /^(?:cerca|trova|mostrami|mostra|portami (?:a|su|da|verso|al|alla|allo|in)|portami|andiamo (?:a|su|da|verso|al|alla|in)|vai (?:a|su|da|verso|al|alla|allo|in)|vai|voglio vedere|fammi vedere|show me|take me to|go to|find|search for|search|show|where is)\s+(?:(?:il|lo|la|l'|i|gli|le|un|una|the|a)\s+)?/i;
+    const clean = (s) => s.trim().replace(lead, '').replace(/[.?!,]+$/g, '').trim();
+    let pick = null;
+    for (const a of alts) { const c = clean(a); if (!c) continue; const ents = this.cat.search(c, 12); if (ents.length) { pick = { c, ents }; break; } }
+    if (!pick) { $('#q').value = clean(alts[0]); this._results($('#q').value); this._micStatus(`${t('micHeard')} «${alts[0].trim()}» · ${t('resultNone')}`); return; }
+    $('#q').value = pick.c; this._results(pick.c);
+    this._micStatus(`${t('micHeard')} «${alts[0].trim()}»`);
+    const exact = pick.ents.find((e) => norm(tr(e.name)) === norm(pick.c));
+    if (exact || pick.ents.length === 1) this.goEntity(exact || pick.ents[0]);        // un nome preciso: ci si va subito; se è ambiguo resta l'elenco da toccare
+  }
+  openSearch() { this._stopMic(); this._micStatus && this._micStatus(''); $('#search').hidden = false; this._hideSettings(); const q = $('#q'); q.value = ''; this._results(''); setTimeout(() => q.focus(), 30); this.app.panels.push('search', () => this._hideSearch()); }
+  _hideSearch() { this._stopMic(); $('#search').hidden = true; $('#q').blur(); }
   closeSearch() { this._hideSearch(); this.app.panels.pop('search'); }
   _results(text) {
     const ul = $('#q-res'); ul.innerHTML = '';
