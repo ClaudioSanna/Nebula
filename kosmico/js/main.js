@@ -27,6 +27,7 @@ import { Here } from './here.js';
 import { Calendar } from './calendar.js';
 import { Names } from './names.js';
 import { Rigel } from './rigel.js';
+import { Ask } from './ask.js';
 import { Diag } from './diag.js';
 import { Editor } from './editor.js';
 import { Lab } from './lab.js';
@@ -124,6 +125,7 @@ export class Kosmico {
     this.calendar = new Calendar(this);
     this.names = new Names(this);
     this.rigel = new Rigel(this);
+    this.ask = new Ask(this);
     this.diag = new Diag(this);
     this.editor = new Editor(this);
     this.lab = new Lab(this);
