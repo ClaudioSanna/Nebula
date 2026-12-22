@@ -30,9 +30,10 @@ module.exports = async (req, res) => {
   const text = p ? p.map((x) => x.text || '').join('').replace(/\*+/g, '').replace(/^#+\s*/gm, '').trim() : '';
   if (!text) {
     const msg = String((r.json && r.json.error && r.json.error.message) || '');
+    console.error('ask: Gemini ha risposto', r.code, msg.slice(0, 300));
     const chiuso = r.code === 402 || r.code === 429 || /spending cap|prepayment|credits|quota/i.test(msg);
-    res.statusCode = r.code === 503 ? 503 : chiuso ? 402 : 502;
-    return res.end(JSON.stringify({ error: r.code === 503 ? 'non attivo' : chiuso ? 'credito' : 'servizio' }));
+    res.statusCode = r.code === 503 && /manca/.test(msg) ? 503 : chiuso ? 402 : 502;
+    return res.end(JSON.stringify({ error: r.code === 503 && /manca/.test(msg) ? 'non attivo' : chiuso ? 'credito' : 'servizio', codice: r.code, dettaglio: msg.slice(0, 200) }));
   }
   res.statusCode = 200; res.end(JSON.stringify({ text }));
 };
