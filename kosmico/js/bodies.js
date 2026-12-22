@@ -196,7 +196,8 @@ export class BodyRenderer {
     this.mPos = new THREE.BufferAttribute(new Float32Array(MAXM * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.mCol = new THREE.BufferAttribute(new Float32Array(MAXM * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.mKind = new THREE.BufferAttribute(new Float32Array(MAXM), 1).setUsage(THREE.DynamicDrawUsage);
-    this.markGeo.setAttribute('aPos', this.mPos); this.markGeo.setAttribute('aCol', this.mCol); this.markGeo.setAttribute('aKind', this.mKind);
+    this.mAlpha = new THREE.BufferAttribute(new Float32Array(MAXM), 1).setUsage(THREE.DynamicDrawUsage);     // opacità del marcatore (il colore è già premoltiplicato)
+    this.markGeo.setAttribute('aPos', this.mPos); this.markGeo.setAttribute('aCol', this.mCol); this.markGeo.setAttribute('aKind', this.mKind); this.markGeo.setAttribute('aAlpha', this.mAlpha);
     this.markGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXM * 3), 3));
     this.markGeo.setDrawRange(0, 0);
     this.markGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
@@ -346,8 +347,23 @@ export class BodyRenderer {
       if (this.showMarkers && inFront && b.visible && b.active !== false && b.importance <= (opts.markerLevel ?? 9)) {
         const ms = b.kind === 'star' ? 7 : (b.kind === 'planet' ? 5.5 : (b.kind === 'moon' ? 4 : (b.kind === 'probe' ? 6 : 4.5)));
         const mk = b.kind === 'probe' ? 3 : (b.kind === 'asteroid' || b.kind === 'comet' || b.kind === 'interstellar' ? 0 : 1);
-        const fade = 1 - smoothstep(3, 9, rpx);
-        if (fade > 0.02 && Math.abs(ndcX) < 1.1 && Math.abs(ndcY) < 1.1) markers.push({ c, col: b.markerColor, size: ms, kind: mk, a: fade * (b.markerAlpha ?? 1) * (b.kind === 'star' && b.id !== 'sun' ? 1 - (opts.dayDim || 0) : 1), b });     // di giorno le stelle (diverse dal Sole) si spengono
+        let fade = 1 - smoothstep(3, 9, rpx);
+        // un satellite vicinissimo al suo pianeta (visto da lontano) non ha un marcatore suo: i cerchietti si impilerebbero in una riga che lampeggia
+        if (b.sat && b.parent && b.parent.screen && b.parent.screen.front) fade *= smoothstep(8, 14, Math.hypot(sx - b.parent.screen.sx, sy - b.parent.screen.sy));
+        if (fade > 0.02 && Math.abs(ndcX) < 1.1 && Math.abs(ndcY) < 1.1) markers.push({ c, col: b.markerColor, size: ms, kind: mk, a: fade * (b.markerAlpha ?? 1) * (b.kind === 'star' && b.id !== 'sun' ? 1 - (opts.dayDim || 0) : 1), b, sx, sy, d });     // di giorno le stelle (diverse dal Sole) si spengono
+      }
+    }
+
+    // i marcatori non hanno test di profondità: quelli dei corpi che stanno dietro a una sfera (la Terra davanti a Saturno e alle sue lune)
+    // non devono comparire sopra il disco; vicino al bordo si spengono con gradualità
+    if (markers.length) {
+      const occ = items.filter((it) => it.front && it.rpx > 2 && it.body.kind !== 'probe' && it.body.visible && it.body.active !== false);
+      if (occ.length) for (const m of markers) {
+        for (const o of occ) {
+          if (o.body === m.b || o.d >= m.d) continue;
+          const dist = Math.hypot(m.sx - o.sx, m.sy - o.sy);
+          if (dist < o.rpx + 2) m.a *= smoothstep(o.rpx * 0.92, o.rpx + 2, dist);
+        }
       }
     }
 
@@ -402,9 +418,9 @@ export class BodyRenderer {
       const m = list[i];
       this.mPos.setXYZ(i, m.c[0], m.c[1], m.c[2]);
       this.mCol.setXYZW(i, m.col[0] * m.a, m.col[1] * m.a, m.col[2] * m.a, m.size);
-      this.mKind.setX(i, m.kind);
+      this.mKind.setX(i, m.kind); this.mAlpha.setX(i, Math.min(1, m.a));
     }
-    this.mPos.needsUpdate = this.mCol.needsUpdate = this.mKind.needsUpdate = true;
+    this.mPos.needsUpdate = this.mCol.needsUpdate = this.mKind.needsUpdate = this.mAlpha.needsUpdate = true;
     this.markGeo.setDrawRange(0, n);
     this.markU.uProj.value.set(view.proj[0], view.proj[1]); this.markU.uPix.value = this.pix; this.markU.uLogFc.value = this.logFc;
   }

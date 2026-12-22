@@ -675,18 +675,19 @@ export const MARK_VERT = /* glsl */ `${COMMON}
 in vec3 aPos;      // spazio vista
 in vec4 aCol;      // rgb + dimensione px
 in float aKind;
+in float aAlpha;
 uniform vec2 uProj;
 uniform float uPix;
-out vec4 vCol; out float vKind;
+out vec4 vCol; out float vKind; out float vAlpha;
 void main(){
   vec3 v = aPos;
-  vCol = aCol; vKind = aKind;
+  vCol = aCol; vKind = aKind; vAlpha = aAlpha;
   if (v.z >= -1e-6){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
   gl_PointSize = aCol.a * uPix;
 }`;
 export const MARK_FRAG = /* glsl */ `${COMMON}
-in vec4 vCol; in float vKind;
+in vec4 vCol; in float vKind; in float vAlpha;
 layout(location = 0) out vec4 outColor;
 void main(){
   vec2 q = gl_PointCoord * 2.0 - 1.0;
@@ -697,7 +698,7 @@ void main(){
   else if (vKind < 2.5){ a = smoothstep(1.0, 0.0, d) * 0.9; }              // alone morbido
   else { float m = abs(q.x) + abs(q.y); a = smoothstep(1.0, 0.85, m) * smoothstep(0.5, 0.68, m); } // rombo (sonde)
   if (a <= 0.0) discard;
-  outColor = vec4(vCol.rgb * a, a);
+  outColor = vec4(vCol.rgb * a, a * vAlpha);     // alfa ridotto con il colore: prima l'anello sbiadito restava opaco e diventava un cerchietto nero
 }`;
 
 // ------------------------------------------------------------------------------------------ linee larghe (orbite, traiettorie)
