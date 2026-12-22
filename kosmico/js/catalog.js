@@ -3,6 +3,7 @@
 import { PC, LY, DEG, J2000, AU, starHDR } from './util.js';
 import * as A from './astro.js';
 import { DEEPSKY } from './deepsky.js';
+import { neb3d } from './nebulae.js';
 import { tr, conName, conGen, GREEK, CONSTELLATIONS, getLang } from './i18n.js';
 import { Place } from './place.js';
 import { ExoSystems, starPhysics, hostDisp, planetDisp } from './exo.js';
@@ -304,6 +305,8 @@ export class Catalog {
     const solid = d.kind === 'nebula' || d.kind === 'cluster' || d.kind === 'galaxy';
     p = new Place(d.id, { kind: d.kind, name: d.name, dpos: pos, drad: solid ? Math.min(size * 0.12, 1e17) : Math.min(size * 0.001, 1e15), importance: d.imp ?? 5, markerColor: d.color, card: d.id });
     p.deep = d; p.sizeKm = size; p.viewDist = Math.max(size * (d.kind === 'structure' ? 1.3 : 2.4), 1e10);
+    const v3 = neb3d(d.id);                               // con una forma 3D la distanza segue le dimensioni vere del volume
+    if (v3) { p.viewDist = v3.halfLy * LY * 3.5; p.drad = v3.halfLy * LY * 0.3; }
     if (d.id === 'localbubble' || d.id === 'localcloud' || d.id === 'gouldbelt' || d.id === 'sunpath') p.getPos = () => [0, 0, 0];
     app.addPlace(p);
     return p;

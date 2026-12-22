@@ -82,6 +82,7 @@ copyDir('data', ['.json']);
 fs.writeFileSync(path.join(OUT, 'data', 'stars.b64.txt'), fs.readFileSync(path.join(SRC, 'data', 'stars.bin')).toString('base64'));
 list.push('data/stars.b64.txt');
 copyDir('assets/tex', ['.jpg', '.png']);
+copyDir('assets/neb', ['.webp']);
 list.push('kosmico.js');
 const chunks = path.join(OUT, 'c');
 if (fs.existsSync(chunks)) for (const f of fs.readdirSync(chunks)) list.push('c/' + f);

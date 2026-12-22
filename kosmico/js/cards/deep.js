@@ -152,6 +152,7 @@ export default {
   },
 
   // -------------------------------------------------------------------------------------------- Nebulosa Aquila
+  'pillars': 'm16',        // stanno dentro la Nebulosa Aquila: stessa scheda
   'm16': {
     lead: S('Una nebulosa di gas luminoso nel Serpente, a circa 5700 anni luce, illuminata da un ammasso di stelle giovanissime. Al suo interno si innalzano tre colonne di gas e polvere alte alcuni anni luce: i Pilastri della Creazione, fotografati dal telescopio Hubble nel 1995 in una delle immagini più famose della storia della scienza.',
             'A nebula of glowing gas in Serpens, about 5,700 light-years away, lit by a cluster of very young stars. Inside it rise three columns of gas and dust several light-years tall: the Pillars of Creation, photographed by the Hubble telescope in 1995 in one of the most famous images in the history of science.'),
