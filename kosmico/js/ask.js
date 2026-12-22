@@ -14,16 +14,16 @@ export class Ask {
   constructor(app) { this.app = app; this.panel = null; this.last = null; }
   get lang() { return getLang(); }
 
-  open(q) {
+  open(q, listen = false) {
     const app = this.app;
     this.panel = app.panels.open({
       id: 'ask', title: { it: 'Chiedi a Rigel', en: 'Ask Rigel' }, sub: { it: 'Una domanda, scritta o a voce: ti rispondo con ciò che c’è nelle schede.', en: 'A question, typed or spoken: I answer from what the cards say.' }, icon: 'sparkle', hue: 205, cls: 'ask',
       onClose: () => { this._stopMic(); if (this._aiAudio) { this._aiAudio.pause(); this._aiAudio = null; } if (this.app.rigel && this.app.rigel._cur && this.app.rigel._cur.id === 'ask') this.app.rigel.stop(); this.panel = null; },
-      build: (box) => this._build(box, q),
+      build: (box) => this._build(box, q, listen),
     });
   }
 
-  _build(box, q0) {
+  _build(box, q0, listen) {
     const it = this.lang === 'it';
     const form = el('form', { class: 'ask-form', onsubmit: (e) => { e.preventDefault(); this.ask(inp.value); } });
     const inp = el('input', { class: 'kp-input ask-q', type: 'text', enterkeyhint: 'send', placeholder: it ? 'Chiedi qualcosa…' : 'Ask something…', 'aria-label': it ? 'La tua domanda' : 'Your question', autocomplete: 'off', spellcheck: 'false' });
@@ -37,7 +37,8 @@ export class Ask {
     box.append(form, this.status, chips, this.out,
       el('p', { class: 'kp-note' }, it ? 'Rigel risponde solo con ciò che è scritto nelle schede: se la domanda va oltre, te lo dice. Dove la sua voce è registrata, ti legge la risposta.' : 'Rigel answers only with what the cards say: if a question goes beyond them, he says so. Where his voice is recorded, he reads the answer.'));
     if (this.lang !== 'it') this.out.append(el('p', { class: 'kp-note' }, 'Ask Rigel understands Italian only, for now.'));
-    if (q0) { inp.value = q0; this.ask(q0); } else setTimeout(() => inp.focus({ preventScroll: true }), 60);
+    if (q0) { inp.value = q0; this.ask(q0); } else if (listen && SR) this._startMic(SR, inp);
+    else setTimeout(() => inp.focus({ preventScroll: true }), 60);
   }
 
   // il microfono: lo stesso riconoscimento della ricerca (si ferma Rigel prima, per non farlo entrare nel microfono)
