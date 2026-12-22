@@ -103,6 +103,7 @@ export class UI {
     $('#btn-scale').onclick = () => { this.s.scaleTrue = !this.s.scaleTrue; app.mixTarget = this.s.scaleTrue ? 1 : 0; this._save(); this.updateFabs(); this._buildSettings(); };
     $('#chip-go').onclick = () => { if (this.sel) this.go(this.sel); };
     $('#chip-card').onclick = () => { if (this.selEnt) this.openSheet(); };
+    const cv = el('button', { id: 'chip-video', class: 'btn' }, 'Video'); $('#chip-go').before(cv); cv.onclick = () => { if (this.sel && app.features.studio) app.studio.start({ move: 'scheda' }); };
     $('#chip-x').onclick = () => this.clearSel();
     const sk = el('button', { id: 'chip-sky', class: 'btn', hidden: true }); $('#chip-go').before(sk); sk.onclick = () => { if (this.sel) app.sky.enter(this.sel); };
     $('#chip .chip-main').onclick = () => { if (this.selEnt) this.openSheet(); };
@@ -652,6 +653,7 @@ export class UI {
     const goBtn = el('button', { class: 'btn primary', style: 'margin: 6px 0 22px' }, t('go'));
     goBtn.onclick = () => this.go(this.sel);
     body.querySelector('.card-head').append(goBtn);
+    if (this.app.features.studio) body.querySelector('.card-head').append(el('button', { class: 'btn', style: 'margin: 6px 0 22px 8px', onclick: () => { this.closeSheet(); this.app.studio.start({ move: 'scheda' }); } }, getLang() === 'it' ? 'Video' : 'Video'));
     // la voce di Rigel legge la scheda (il tasto compare solo se qualcosa è registrato: lo si sa quando arriva l'elenco)
     if (this.app.rigel && this.app.rigel.supported) {
       const lb = el('button', { class: 'btn rg-listen', hidden: true, style: 'margin: 6px 0 22px 8px', 'data-rg-listen': 'card', onclick: () => this.app.rigel.readCard(body.querySelector('.card'), 'card') });
