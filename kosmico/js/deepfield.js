@@ -8,8 +8,8 @@ import * as A from './astro.js';
 import { DEG, PC } from './util.js';
 
 const LY_PC = 1 / 3.26156;
-const STYLE = { emission: 0, open: 1, globular: 2, planetary: 3, supernova: 4, dark: 5, spiral: 6, irregular: 7, bh: 8, pulsar: 9, hyper: 10 };
-const GLOW = { emission: 1.0, open: 1.0, globular: 1.0, planetary: 1.0, supernova: 1.0, dark: 1.0, spiral: 1.0, irregular: 1.0, bh: 1.0, pulsar: 1.0, hyper: 1.0 };
+const STYLE = { emission: 0, open: 1, globular: 2, planetary: 3, supernova: 4, dark: 5, spiral: 6, irregular: 7, bh: 8, pulsar: 9, hyper: 10, elliptical: 11 };
+const GLOW = { emission: 1.0, open: 1.0, globular: 1.0, planetary: 1.0, supernova: 1.0, dark: 1.0, spiral: 1.0, irregular: 1.0, bh: 1.0, pulsar: 1.0, hyper: 1.0, elliptical: 1.0 };
 
 const ADD = (m) => { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; return m; };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

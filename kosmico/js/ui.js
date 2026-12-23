@@ -160,7 +160,7 @@ export class UI {
   // ------------------------------------------------------------------------------------- riga della scala
   _buildRuler() {
     this.ruler = $('#ruler');
-    this.rlMin = -1.7; this.rlMax = 20.6;
+    this.rlMin = -1.7; this.rlMax = 26.08;
     this._buildRulerTicks();
     const track = this.ruler.querySelector('.rl-track');
     const setFrom = (e) => {
@@ -182,7 +182,7 @@ export class UI {
     const box = $('#rl-ticks'); if (!box) return;
     box.innerHTML = '';
     const stops = DICT[getLang()].scaleStops;
-    const marks = [[-1, stops.surface], [3.8, stops.planet], [9.7, stops.system], [13.3, stops.oort], [14.6, stops.stars], [16.6, stops.arm], [18.0, stops.galaxy], [19.6, stops.group]];
+    const marks = [[-1, stops.surface], [3.8, stops.planet], [9.7, stops.system], [13.3, stops.oort], [14.6, stops.stars], [16.6, stops.arm], [18.0, stops.galaxy], [19.6, stops.group], [21.3, stops.cluster], [22.6, stops.web], [24.0, stops.universe], [25.7, stops.theory]];
     const pos = (v) => (1 - (v - this.rlMin) / (this.rlMax - this.rlMin)) * 100;
     for (let d = Math.ceil(this.rlMin); d <= Math.floor(this.rlMax); d++) {
       const tk = el('div', { class: 'rl-tk' }); tk.style.top = pos(d) + '%'; box.append(tk);
@@ -196,11 +196,21 @@ export class UI {
     const v = this.nav.logDist / LN10;
     const f = 1 - (clamp(v, this.rlMin, this.rlMax) - this.rlMin) / (this.rlMax - this.rlMin);
     $('#rl-thumb').style.top = (f * 100) + '%';
-    $('#rl-read').textContent = fmtDist(Math.exp(this.nav.logDist));
+    // oltre l'orizzonte un numero di anni luce non misura più niente
+    $('#rl-read').textContent = this.nav.logDist > Math.log(8e24) ? (getLang() === 'it' ? 'oltre l’orizzonte' : 'beyond the horizon') : fmtDist(Math.exp(this.nav.logDist));
   }
 
   // ------------------------------------------------------------------------------------- percorso (breadcrumb)
-  _lineage(target) {
+  // full: l'indirizzo completo (lo racconta Rigel); altrimenti i livelli più esterni compaiono solo quando la vista è abbastanza larga da contenerli
+  _lineage(target, full = false) {
+    const l = this._lineage0(target), UNI = { id: 'universe', name: { it: 'Universo osservabile', en: 'Observable universe' }, size: 8.6e23, dist: 1.9e24, goto: 'universe' }, LAN = { id: 'laniakea', name: { it: 'Laniakea', en: 'Laniakea' }, size: 4e21, dist: 8e21, goto: 'laniakea' };
+    if (!full && this.nav.dist < 6e19 && !(target && target.deep && target.deep.far)) return l;
+    if (!l.some((n) => n.id === 'lg') && !(target && target.deep && target.deep.far)) l.unshift({ id: 'lg', name: { it: 'Gruppo Locale', en: 'Local Group' }, size: 2e19, dist: 1e20, goto: 'm31', view: 2.2e20 });
+    const id = target && target.id, d = target && target.deep;
+    if (d && d.kind === 'theory') return [...l, UNI];
+    return [...(id === 'universe' ? [] : [UNI]), ...(id === 'laniakea' || (d && d.far && !d.lan) ? [] : [LAN]), ...l];
+  }
+  _lineage0(target) {
     const app = this.app, cat = this.cat;
     const SS = { id: 'sun', name: { it: 'Sistema Solare', en: 'Solar System' }, size: 3e10, dist: 9e9, goto: 'sun' };
     const MW = { id: 'milkyway', name: { it: 'Via Lattea', en: 'Milky Way' }, size: 9e17, dist: 1.5e18, goto: 'milkyway' };
@@ -211,6 +221,7 @@ export class UI {
     const tid = target.id;
     const own = { id: tid, name: target.name, size: Math.max((target.drad || 1) * 3, 1), dist: cat.viewDistFor(target), goto: tid };
     if (tid === 'localgroup') return [LG];
+    if (target.deep && target.deep.far) return [{ ...own, size: target.sizeKm || own.size }];
     if (target.deep && target.deep.kind === 'galaxy' && target.deep.id !== 'milkyway') return [LG, { ...own, size: target.sizeKm || own.size }];
     if (target.deep) { out.push(MW); if ((target.deep.dLy || (target.deep.dPc || 0) * 3.26) < 3000) out.push(ARM); out.push({ ...own, size: target.sizeKm || own.size, dist: target.viewDist || own.dist }); return out; }
     if (tid === 'milkyway') return [LG, MW];
@@ -250,7 +261,8 @@ export class UI {
       b.onclick = () => this._goCrumb(n);
       box.append(b);
     });
-    box.scrollLeft = box.scrollWidth;
+    // la voce attiva resta in vista: di solito è l'ultima, ma allontanandosi è una delle prime
+    const on = box.querySelector('.on'); box.scrollLeft = on ? on.offsetLeft - box.offsetLeft - box.clientWidth + on.offsetWidth + (best < nodes.length - 1 ? 60 : 0) : box.scrollWidth;
   }
   _goCrumb(n) {
     const app = this.app;
@@ -302,6 +314,7 @@ export class UI {
       if (skyEarth && !(b.id === 'sun' || b.id === 'moon' || b.kind === 'planet' || b.kind === 'star')) continue;      // dalla Terra, a occhio nudo: niente sonde, comete, lune di altri pianeti
       if (skyEarth && b.kind === 'star' && b.id !== 'sun' && app.sky.day > 0.5) continue;      // di giorno le stelle non si vedono: niente nomi
       let show = b.importance <= mk;
+      if (app.fades && app.fades.dSun * PC > 5e19) continue;          // fuori dal Gruppo Locale il Sole e i pianeti sono tutti nello stesso punto: basta il nome della Via Lattea
       if (intro) {                                    // in apertura: niente nomi che si accavallano sul genitore
         const pi = b.parent && itemOf.get(b.parent);
         if (pi && Math.hypot(it.sx - pi.sx, it.sy - pi.sy) < 46) show = false;
@@ -313,19 +326,24 @@ export class UI {
     // luoghi del cielo profondo
     if (app.layers.labels) {
       for (const p of app.places.values()) {
-        if (!p.deep) continue;
-        const sp = this._proj(p.dpos, view); if (!sp) continue;
-        if (sp.x < -40 || sp.x > W + 40 || sp.y < -20 || sp.y > H + 20) continue;
+        const home = p.id === 'milkyway';
+        if (!p.deep && !home) continue;
+        if (p.id === 'multiverso') this._bubbleLabel(p, view);
+        const sp = this._proj(p.labelPos || p.dpos, view); if (!sp) continue;
+        if (sp.x < -260 || sp.x > W + 260 || sp.y < -160 || sp.y > H + 160) continue;               // oltre il bordo il nome si dissolve, non si taglia
         const dcam = Math.hypot(p.dpos[0] - view.cam[0], p.dpos[1] - view.cam[1], p.dpos[2] - view.cam[2]);
-        const size = p.sizeKm || 1;
+        const size = home ? 9e17 : p.sizeKm || 1, sunKm = app.fades ? app.fades.dSun * PC : 0;
         const ang = size / Math.max(dcam, 1);
         let show = false;
-        if (p.deep.kind === 'structure') show = ang > 0.03 && ang < 5 && (app.fades ? app.fades.dSun > 20 : true);
+        if (home) show = sunKm > 5e19 && sunKm < 2.4e24;                                        // da lontano: noi siamo lì
+        else if (p.deep.lab) show = sunKm > p.deep.lab[0] && sunKm < p.deep.lab[1];                // ogni nome dell'universo lontano ha la sua scala
+        else if (p.deep.kind === 'structure') show = ang > 0.03 && ang < 5 && (app.fades ? app.fades.dSun > 20 : true);
         else if (p.deep.kind === 'galaxy') show = dcam > size * 0.8 && dcam < 4e20;
         else if (p.deep.kind === 'extreme') show = p.importance <= 4 && dcam > 3e12 && dcam < 5e19;
         else show = ang > 0.004 && dcam > size * 0.3 && dcam < size * 3e4;
         if (p === this.sel) show = true;
-        cands.push({ obj: p, d: dcam, x: sp.x, y: sp.y, r: Math.min(size / dcam * view.proj[1] * H / 2, 400), pri: (p === this.sel ? 1000 : 0) + 70 - (p.importance || 5) * 7, show, kind: 'place' });
+        if (sp.x < -40 || sp.x > W + 40 || sp.y < -20 || sp.y > H + 20) show = false;
+        cands.push({ obj: p, d: dcam, x: sp.x, y: sp.y, r: Math.min(size / dcam * view.proj[1] * H / 2, p.labelPos || (p.deep && p.deep.lab) ? 9 : 400), pri: (p === this.sel ? 1000 : 0) + 70 - (p.importance || 5) * 7, show, kind: 'place' });
       }
     }
     // stelle con nome
@@ -359,6 +377,14 @@ export class UI {
     this.items = cands;
     // disegno con collisioni
     this._drawLabels(cands, view, dt);
+  }
+
+  // «Multiverso» sta accanto a una bolla qualunque fra le più grandi: la tiene finché resta in vista, poi ne sceglie un'altra
+  _bubbleLabel(p, view) {
+    const L = this.app.cosmos ? this.app.cosmos.list : [], at = (b) => b.c.map((x) => x * PC), inside = (s) => s && s.x > view.width * 0.12 && s.x < view.width * 0.68 && s.y > view.height * 0.16 && s.y < view.height * 0.8;
+    if (p._b && inside(this._proj(at(p._b), view))) return;
+    p._b = L.find((b, i) => i && b.phase < 0 && b.r > 2e11 && inside(this._proj(at(b), view))) || p._b || L[2];
+    if (p._b) p.labelPos = at(p._b);
   }
 
   _starCands(view, cands, calm) {
@@ -451,7 +477,7 @@ export class UI {
       if (!spot) spot = { x: c.x + off, y: c.y - h / 2, w: w + 4, h };
       placed.push(spot);
       const tn = c._tint, jump = was && was.side !== side && !isSel, m = was && !jump ? was : { a: 0 };
-      if (jump) mem.set(key + '~', was);                              // cambia lato: il vecchio si spegne dov'era, il nuovo compare in dissolvenza
+      if (jump) mem.set(key + '~' + (this._lbN = ((this._lbN || 0) + 1) % 9), was);                              // cambia lato: il vecchio si spegne dov'era, il nuovo compare in dissolvenza
       Object.assign(m, { on: true, side, text, font: cx.font, vx: m.text ? spot.x - m.x : 0, vy: m.text ? spot.y - m.y : 0, x: spot.x, y: spot.y, h, k: tn && tn.dim && !isSel ? 0.4 : 1,
         col: isSel ? '#fff' : tn ? tn.color : (c.kind === 'star' ? 'rgba(220,230,255,.9)' : 'rgba(240,242,250,.92)') });
       if (isSel) m.a = 1;
@@ -467,7 +493,7 @@ export class UI {
     }
     cx.globalAlpha = 1;
     // anello di selezione
-    if (this.sel) {
+    if (this.sel && !this.sel.labelPos) {                      // un nome senza un corpo (la rete, le ipotesi) non si cerchia
       const c = cands.find((x) => x.obj === this.sel) || (this.selEnt && cands.find((x) => x.ent && x.ent.id === this.selEnt.id));
       let p = c && { x: c.x, y: c.y, r: c.r || 0 };
       if (!p && this.sel.dpos) { const sp = this._proj(this.sel.dpos, view); if (sp) p = { x: sp.x, y: sp.y, r: 0 }; }
@@ -862,6 +888,8 @@ export class UI {
       'Stars: <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG v4.1</a> catalogue (CC BY-SA 4.0). Constellations: <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> (BSD-3). Exoplanets: <a href="https://exoplanetarchive.ipac.caltech.edu" target="_blank" rel="noopener">NASA Exoplanet Archive</a>.'));
     g.append(P('Orbite e posizioni: NASA/JPL (Horizons, Small-Body Database) e <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (MIT). Texture dei corpi: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a> (pubblico dominio). Nebulose in 3D: modelli NASA/CXC/SAO, NASA/STScI, INAF (S. Orlando) e RIKEN (G. Ferrand); fotografie NASA, ESA, ESO e NOIRLab, ritagliate e senza stelle. I crediti di ognuna sono nella sua scheda, alla voce «Forma in 3D».',
       'Orbits and positions: NASA/JPL (Horizons, Small-Body Database) and <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (MIT). Body textures: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a> (public domain). 3D nebulae: models by NASA/CXC/SAO, NASA/STScI, INAF (S. Orlando) and RIKEN (G. Ferrand); photographs by NASA, ESA, ESO and NOIRLab, cropped and with stars removed. Credits for each are in its card, under “3D shape”.'));
+    g.append(P('Universo lontano: galassie misurate da <a href="https://data.desi.lbl.gov/doc/releases/dr1/" target="_blank" rel="noopener">DESI, Data Release 1</a> (CC BY 4.0, <a href="https://arxiv.org/abs/2503.14745" target="_blank" rel="noopener">DESI Collaboration 2025</a>), galassie vicine da <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener">OpenNGC</a> (CC BY-SA 4.0), radiazione cosmica di fondo NASA / WMAP Science Team (pubblico dominio). Dove nessuno ha ancora misurato, i punti più tenui sono un riempimento calcolato, non galassie vere. Le bolle oltre l’orizzonte sono un’ipotesi disegnata.',
+      'Distant universe: galaxies measured by <a href="https://data.desi.lbl.gov/doc/releases/dr1/" target="_blank" rel="noopener">DESI, Data Release 1</a> (CC BY 4.0, <a href="https://arxiv.org/abs/2503.14745" target="_blank" rel="noopener">DESI Collaboration 2025</a>), nearby galaxies from <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener">OpenNGC</a> (CC BY-SA 4.0), cosmic microwave background NASA / WMAP Science Team (public domain). Where nobody has measured yet, the fainter points are a computed filling, not real galaxies. The bubbles beyond the horizon are a drawn hypothesis.'));
     g.append(P('Grafica 3D: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Caratteri: Manrope, Inter, JetBrains Mono (SIL OFL 1.1).',
       '3D graphics: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Typefaces: Manrope, Inter, JetBrains Mono (SIL OFL 1.1).'));
     g.append(P('Nomi delle stelle: elenco approvato dall’Unione Astronomica Internazionale (WGSN); le etimologie sono scritte a mano. Eventi del cielo (fasi, eclissi, stagioni, opposizioni, elongazioni) calcolati sul dispositivo con Astronomy Engine; sciami meteorici dal calendario dell’International Meteor Organization.',

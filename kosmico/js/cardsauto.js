@@ -1,6 +1,6 @@
 // Schede composte in automatico dai dati: numeri, confronti, classificazioni e frasi di contesto, in italiano e in inglese.
 // Non inventano nulla: dove un valore manca lo dicono, dove è stimato lo segnano.
-import { AU, PC, LY, DEG, J2000, C_KMS } from './util.js';
+import { AU, PC, LY, DEG, J2000, C_KMS, fmtDist } from './util.js';
 import * as A from './astro.js';
 import { conName, conGen } from './i18n.js';
 import { SPECT_CLASS } from './catalog.js';
@@ -347,11 +347,11 @@ function deepCard(app, ent) {
   const d = ent.deep;
   const card = { kind: d.kind, title: d.name, facts: [], numbers: [], data: [], sources: [] };
   card.subtitle = ent.sub;
-  card.crumb = d.id === 'localgroup' ? L('Universo vicino', 'Nearby universe') : d.kind === 'galaxy' ? L('Gruppo Locale', 'Local Group') : both((l) => l === 'it' ? 'Via Lattea' : 'Milky Way');
+  card.crumb = d.id === 'localgroup' ? L('Universo vicino', 'Nearby universe') : d.kind === 'theory' ? L('Oltre l’orizzonte', 'Beyond the horizon') : d.far ? L('Universo osservabile', 'Observable universe') : d.kind === 'galaxy' ? L('Gruppo Locale', 'Local Group') : both((l) => l === 'it' ? 'Via Lattea' : 'Milky Way');
   const dLy = d.dLy ?? (d.dPc ? d.dPc * PC / LY : 0);
-  if (dLy > 0) card.facts.push({ v: both((l) => `${num(dLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza dal Sole', 'Distance from the Sun'), c: null });
-  if (d.sizeLy) card.facts.push({ v: both((l) => `${num(d.sizeLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Dimensione', 'Size'), c: null });
-  if (dLy > 0) card.numbers.push({ v: both((l) => fmtSeconds(dLy * LY / C_KMS, l)), l: L('tempo che la sua luce impiega a raggiungerci', 'time its light takes to reach us'), c: null });
+  if (dLy > 0) card.facts.push({ v: both((l) => dLy >= 1e6 ? fmtDist(dLy * LY, l) : `${num(dLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza dal Sole', 'Distance from the Sun'), c: null });
+  if (d.sizeLy) card.facts.push({ v: both((l) => d.sizeLy >= 1e6 ? fmtDist(d.sizeLy * LY, l) : `${num(d.sizeLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Dimensione', 'Size'), c: null });
+  if (dLy > 0 && dLy < 5e8) card.numbers.push({ v: both((l) => fmtSeconds(dLy * LY / C_KMS, l)), l: L('tempo che la sua luce impiega a raggiungerci', 'time its light takes to reach us'), c: null });
   card.lead = ent.sub;
   return card;
 }

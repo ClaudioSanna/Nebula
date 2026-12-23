@@ -312,6 +312,9 @@ void main(){
   } else if (st == 9){     // pulsar / magnetar
     float spikes = exp(-abs(c.x) * 34.0) * exp(-abs(c.y) * 3.2) + exp(-abs(c.y) * 34.0) * exp(-abs(c.x) * 3.2);
     col = tint * (exp(-R2 * 60.0) * 1.8 + exp(-R2 * 10.0) * 0.4 + exp(-R2 * 2.5) * 0.04 + spikes * 0.6);
+  } else if (st == 11){    // galassia ellittica: solo stelle vecchie, un alone che sfuma piano
+    vec2 e = vec2(cr.x, cr.y * 1.12); float q = sqrt(dot(e, e));
+    col = tint * (exp(-q * 8.5) * 1.25 + exp(-q * 3.6) * 0.26 + exp(-q * q * 900.0) * 1.2) * smoothstep(1.0, 0.6, rr);
   } else {                 // ipergigante
     float spikes = exp(-abs(c.x) * 40.0) * exp(-abs(c.y) * 4.0) + exp(-abs(c.y) * 40.0) * exp(-abs(c.x) * 4.0);
     col = tint * (exp(-R2 * 30.0) * 1.7 + exp(-R2 * 7.0) * 0.55 + exp(-R2 * 2.0) * 0.05 + spikes * 0.45);

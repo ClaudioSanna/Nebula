@@ -143,8 +143,8 @@ export class Catalog {
 
   _addDeep(d) {
     const keys = [norm(d.name.it), norm(d.name.en), norm(d.id), ...(d.aliases || []).map(norm)];
-    const kindLabel = { structure: { it: 'Struttura galattica', en: 'Galactic structure' }, nebula: { it: 'Nebulosa', en: 'Nebula' }, cluster: { it: 'Ammasso', en: 'Cluster' }, extreme: { it: 'Oggetto estremo', en: 'Extreme object' }, galaxy: { it: 'Galassia', en: 'Galaxy' } }[d.kind];
-    this._push({ id: d.id, kind: d.kind, name: d.name, keys, imp: d.imp ?? 5, sub: kindLabel, deep: d });
+    const kindLabel = { structure: { it: 'Struttura galattica', en: 'Galactic structure' }, nebula: { it: 'Nebulosa', en: 'Nebula' }, cluster: { it: 'Ammasso', en: 'Cluster' }, extreme: { it: 'Oggetto estremo', en: 'Extreme object' }, galaxy: { it: 'Galassia', en: 'Galaxy' }, cosmic: { it: 'Universo su grande scala', en: 'Large-scale universe' }, theory: { it: 'Ipotesi', en: 'Hypothesis' } }[d.kind];
+    this._push({ id: d.id, kind: d.kind, name: d.name, keys, imp: d.imp ?? 5, sub: d.sub || kindLabel, deep: d });
   }
 
   _addExoHost(h) {
@@ -298,13 +298,16 @@ export class Catalog {
     const d = e.deep;
     let dir, distKm;
     if (d.eq) { dir = A.raDecToVec(d.eq[0], d.eq[1]); distKm = d.dLy * LY; }
-    else { dir = A.galToEqVec(d.gal[0], d.gal[1]); distKm = d.dPc * PC; }
+    else if (d.pos) { const l = Math.hypot(...d.pos) || 1; dir = d.pos.map((x) => x / l); distKm = l * PC; }
+    else { dir = A.galToEqVec(d.gal[0], d.gal[1]); distKm = (d.dPc ?? d.dLy / 3.26156) * PC; }
     const pos = [dir[0] * distKm, dir[1] * distKm, dir[2] * distKm];
     const size = (d.sizeLy || 1) * LY;
     // le strutture sono regioni, non oggetti da cui tenersi a distanza: si può entrarci
     const solid = d.kind === 'nebula' || d.kind === 'cluster' || d.kind === 'galaxy';
     p = new Place(d.id, { kind: d.kind, name: d.name, dpos: pos, drad: solid ? Math.min(size * 0.12, 1e17) : Math.min(size * 0.001, 1e15), importance: d.imp ?? 5, markerColor: d.color, card: d.id });
     p.deep = d; p.sizeKm = size; p.viewDist = Math.max(size * (d.kind === 'structure' ? 1.3 : 2.4), 1e10);
+    if (d.viewLy) p.viewDist = d.viewLy * LY;
+    if (d.at) { const v = d.at.gal ? A.galToEqVec(d.at.gal[0], d.at.gal[1]) : d.at.dir, k = d.at.gal ? d.at.dLy * LY : PC; p.labelPos = [v[0] * k, v[1] * k, v[2] * k]; }   // il nome sta altrove rispetto al punto attorno a cui si gira
     const v3 = neb3d(d.id);                               // con una forma 3D la distanza segue le dimensioni vere del volume
     if (v3) { p.viewDist = v3.halfLy * LY * 3.5; p.drad = v3.halfLy * LY * 0.3; }
     if (d.id === 'localbubble' || d.id === 'localcloud' || d.id === 'gouldbelt' || d.id === 'sunpath') p.getPos = () => [0, 0, 0];

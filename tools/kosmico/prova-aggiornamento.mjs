@@ -42,7 +42,14 @@ if (prev) {
   state.dir = path.resolve(prev); await open(); let s = await until((x) => x.ready || x.err); console.log('     versione precedente:', JSON.stringify(s));
   await page.waitForTimeout(7000); state.dir = KOS; await open();
   await page.evaluate(async () => { (await navigator.serviceWorker.getRegistration()).update(); }).catch(() => {});     // il controllo che il browser fa da solo, prima o poi
-  s = await until((x) => good(x) && x.build === V && x.caches.length === 1 && x.caches[0] === V); ok(!s.scaduto, 'dalla versione precedente a questa, senza toccare nulla', JSON.stringify(s));
+  // fino alla 13 la nuova si installa e ricarica la pagina da sola; dalla 14 in poi aspetta, e parte alla riapertura (vedi sw.js)
+  const daSola = +(/VERSION = 'kosmico-(\d+)'/.exec(fs.readFileSync(path.join(path.resolve(prev), 'sw.js'), 'utf8')) || [0, 0])[1] < 14;
+  if (!daSola) {
+    const pronta = () => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state === 'installed').catch(() => false);
+    let si = false; for (const t = Date.now(); !(si = await pronta()) && Date.now() - t < 60000;) await page.waitForTimeout(300);
+    ok(si, 'la versione nuova si scarica tutta mentre si usa la precedente'); await open();
+  }
+  s = await until((x) => good(x) && x.build === V && x.caches.length === 1 && x.caches[0] === V); ok(!s.scaduto, 'dalla versione precedente a questa, ' + (daSola ? 'senza toccare nulla' : 'alla riapertura'), JSON.stringify(s));
 } else { await open(); const s = await until((x) => good(x) && x.caches.includes(V)); ok(!s.scaduto, 'prima visita', JSON.stringify(s)); }
 await page.evaluate(() => navigator.serviceWorker.ready); await open(); await until(good);
 

@@ -6,6 +6,8 @@ import { BodyRenderer } from './bodies.js';
 import { loadStarData, StarField, Constellations } from './stars.js';
 import { Galaxy } from './galaxy.js';
 import { DeepField } from './deepfield.js';
+import { Cosmos } from './cosmos.js';
+import { tr } from './i18n.js';
 import { Volumes } from './volumes.js';
 import { neb3d } from './nebulae.js';
 import { Nav } from './nav.js';
@@ -90,6 +92,8 @@ export class Kosmico {
     this.constellations = new Constellations(this.R.sceneA, cons);
     this.galaxy = new Galaxy(this.R.sceneA, { count: this.R.q.galaxyN });
     this.deepfield = new DeepField(this.R.sceneA);
+    this.cosmos = new Cosmos(this.R.sceneA);
+    this.cosmos.onFail = () => { if (this.panels) this.panels.toast(tr({ it: 'Le galassie si scaricano la prima volta che arrivi qui: serve la rete. Riprovo da solo.', en: 'Galaxies are downloaded the first time you get here: a connection is needed. I will keep trying.' }), 5000); };
     this.volumes = new Volumes(this.R.sceneA, this.deepfield); this.volumes.quality = this.R.quality;
     this.bodies.pix = this.R.pix;
 
@@ -222,6 +226,7 @@ export class Kosmico {
     this.gravity.step(dt);
     this.world.update(this.jd, this.mix);
     this.updatePlaces();
+    this.dt = dt;
     const intro = this.intro && this.intro.active;
     if (intro) this.intro.update(dt);
     this.nav.update(dt, this.R.cssW / this.R.cssH);
@@ -279,13 +284,17 @@ export class Kosmico {
     // quanto è vicina la camera al Sistema Solare
     const starFade = 1 - smoothstep(Math.log(500), Math.log(9000), Math.log(Math.max(dSun, 1e-9)));
     const day = (this.sky && this.sky.day) || 0;                  // di giorno, visto dalla Terra, stelle e Via Lattea si spengono
-    const g = this.galaxy.update(view, { camGal, dSun, tMyr, domeGain: 0.75 * (1 - day), galGain: 0.055 * (1 - day), dustGain: 1.0 });
+    // da milioni di parsec la Via Lattea è un puntino: i suoi 400.000 punti, tutti nello stesso pixel, farebbero un faro. Si spegne e resta una galassia fra le altre
+    const gone = 1 - smoothstep(Math.log(4e6), Math.log(2.2e7), Math.log(Math.max(dSun, 1)));
+    const g = this.galaxy.update(view, { camGal, dSun, tMyr, gone, domeGain: 0.75 * (1 - day), galGain: 0.055 * (1 - day), dustGain: 1.0 });
     this.constellations.update(view, this.layers.constellations, 1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9))));
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
     const dSunKm = dSun * PC;
     // fasce e marcatori si accendono e si spengono con la distanza per gradi: con una soglia netta sparivano in un fotogramma
     const far = (a, b) => 1 - smoothstep(a * AU, b * AU, dSunKm), near = (a, b) => smoothstep(a * AU, b * AU, dSunKm);
-    const markFade = (imp) => imp <= 2 ? 1 : imp <= 3 ? far(50, 70) : far(4, 6);
+    // fuori dalla Via Lattea il Sole e i pianeti non hanno più un segno loro: resta il nome della galassia
+    const out = 1 - smoothstep(1.5e19, 5e19, dSunKm);
+    const markFade = (imp) => imp <= 2 ? out : imp <= 3 ? far(50, 70) : far(4, 6);
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts && !this.gravity.on; this.bodies.showMarkers = this.layers.markers;
     this.bodies.update(view, { dayDim: day, markFade, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, gravity: this.gravity, gravTarget: this.nav.target, gravDist: this.nav.dist, belts: { main: far(28, 60), trojan: far(28, 60), kuiper: near(2, 5) * far(1.5e4, 5e4), oort: near(2e3, 6e3) * far(2e6, 5e6) } });
     const discs = this.bodies.items.filter((i) => i.rpx > 12 && i.body.visible && i.body.active !== false && i.body.kind !== 'star' && i.body.kind !== 'probe').sort((a, b) => b.rpx - a.rpx).slice(0, 2)
@@ -294,7 +303,8 @@ export class Kosmico {
     const tgt = this.nav.flight ? this.nav.flight.target : this.nav.target;
     this.volumes.update(view, tgt && tgt.id);
     this.deepfield.update(view, 1);
-    this.R.render(Math.max(this.bodies.glare || 0, this.galaxy.glare || 0));
+    this.cosmos.update(view, this.dt || 0.016, this.R.quality, !!(tgt && tgt.deep && tgt.deep.far), this.nav.dist);
+    this.R.render(Math.max(this.bodies.glare || 0, this.galaxy.glare || 0, 0.9 * this.cosmos.glow));
     this.fades = { dSun, starFade, ...g };
   }
 
@@ -315,6 +325,7 @@ export class Kosmico {
       const an = this.nav.anglesFor(vnorm(vscale(t.dpos, -1)), t, (opts && opts.dist) || t.viewDist);
       opts = { ...opts, yaw: an.yaw + 0.09, pitch: (opts && opts.pitch) ?? an.pitch + 0.06 };
     }
+    if (t.deep && t.deep.far && !(opts && opts.dist)) opts = { ...opts, dist: t.viewDist };
     this.nav.flyTo(t, opts);
     return true;
   }

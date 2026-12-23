@@ -90,7 +90,7 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2
 #ruler.open .rl-tk.major span { opacity: 1; }
 .rl-thumb { position: absolute; left: 24px; width: 13px; height: 13px; margin-top: -6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(255, 255, 255, .08), 0 0 14px var(--accent); }
 :root[data-identity="B"] .rl-thumb { border-radius: 0; width: 15px; height: 7px; margin-top: -3px; box-shadow: none; }
-.rl-read { position: absolute; left: 0; bottom: -22px; width: 140px; font-size: .64rem; color: var(--ink2); font-family: var(--f-mono); text-shadow: 0 1px 6px #000; pointer-events: none; letter-spacing: 0; }
+.rl-read { position: absolute; left: 0; bottom: -22px; width: 190px; white-space: nowrap; font-size: .64rem; color: var(--ink2); font-family: var(--f-mono); text-shadow: 0 1px 6px #000; pointer-events: none; letter-spacing: 0; }
 
 /* ------------------------------------------------------------------ pulsanti a destra */
 #fabs { position: absolute; right: calc(var(--gut) + var(--safe-r)); bottom: calc(var(--tb-h) + var(--safe-b) + 128px); display: flex; flex-direction: column; gap: 8px; }
