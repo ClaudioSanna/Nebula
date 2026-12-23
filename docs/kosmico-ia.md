@@ -3,7 +3,13 @@
 Le schede rispondono da sole (gratis, offline). Quando non bastano, o si tocca «Spiegami meglio», l'app chiama due funzioni online nella cartella `api/`:
 
 - `api/ask.js`: testo, Gemini `gemini-3.8-flash`, con i paragrafi della scheda come appunti. 120-200 parole, italiano semplice, dichiara l'incertezza invece di inventare. Se il modello è sovraccarico, ritirato o non risponde, passa da solo a uno di riserva (`gemini-3.7-flash`, poi `gemini-3.5-flash`; si cambiano con la variabile `ASK_RISERVE`), entro 27 secondi. Se il credito è finito si ferma subito. Prova gratuita, con un Google finto: `node tools/kosmico/prova-ia.mjs`.
-- `api/speak.js`: la voce della risposta, Gemini TTS `gemini-3.8-flash-tts` con la voce Iapetus, **solo quando si tocca «Ascolta»**.
+- `api/speak.js`: la voce della risposta, Gemini TTS `gemini-3.8-flash-tts` con la voce Iapetus, quando si tocca «Ascolta». Parte da sola soltanto per le risposte brevi con un numero (vedi sotto): circa 10 secondi di voce, un quarto di centesimo l'una; una frase già sentita nella stessa visita non si richiede.
+
+**Le domande con un numero** («quanto è grande la Luna?», «quanto è lontano Marte?», «quanto peserei su Giove?») non passano dall'IA: `kosmico/js/asknum.js` capisce quale grandezza si chiede (grandezza, distanza, peso, gravità, temperatura, età, luce, velocità) e risponde in una o due frasi, dalle misure del corpo (`misure()` in `cardsauto.js`) o dai dati chiave della scheda. Se il numero non c'è, legge il paragrafo che ne parla. Prova: `node tools/kosmico/prova-domande.mjs`.
+
+**Guasto risolto (23 dicembre 2026):** `/api/ask` falliva sempre (503 o nessuna risposta da tutti i modelli). La chiave su Vercel era, con ogni probabilità, quella di un progetto Google sul **livello gratuito**: collegata la fatturazione al progetto, senza cambiare chiave né rifare il deploy, le risposte sono arrivate subito. Se ricapita, guardare prima il livello del progetto in AI Studio → Chiavi API.
+
+**Risposte tronche o senza accenti:** sulle domande «perché» il modello ragiona anche con `thinkingBudget: 0`, e quel ragionamento conta in `maxOutputTokens`: con 700 la frase si fermava a metà, ora sono 3000. Se lo spazio finisce lo stesso, ci si ferma all'ultima frase intera. A volte il modello scrive «piu», «gravita»: lo vieta un'istruzione, e un testo lungo senza nemmeno un accento passa al modello di riserva.
 
 La chiave di Google sta solo nelle variabili d'ambiente di Vercel; nel sito e nel repository non c'è. Se le funzioni non sono attive l'app torna al «su questo non ho una risposta scritta».
 
