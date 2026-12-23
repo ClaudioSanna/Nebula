@@ -362,7 +362,7 @@ export class UI {
     }
     // stelle con nome
     const starBodyIds = new Set();
-    if (bh && bn.stella && !this.anat.on && !intro) { const s = bn.stella, sp = this._proj([0, 1, 2].map((i) => view.cam[i] + s.da[i]), view), r = s.R / s.lon * view.proj[1] * H / 2; if (sp && r < 60) cands.push({ obj: { id: 'compagna', name: bh.d.stella.nome ? { it: bh.d.stella.nome, en: bh.d.stella.nome } : { it: 'la sua stella', en: 'its star' } }, d: s.lon, x: sp.x, y: sp.y, r, pri: 60, show: r > 14 || Math.hypot(...s.da.map((x, i) => x - bn.v[i])) / s.lon * view.proj[1] * H / 2 > 12, kind: 'muto', sopra: true }); }
+    if (bh && bn.stella && !this.anat.on && !intro) { const s = bn.stella, p = s.da.map((x, i) => x - bn.v[i]), L = Math.hypot(...p), da = bn.D < 2e4 ? bn.direzione(p.map((x) => x / L), L / bh.rs).map((x) => x * s.lon) : s.da, sp = this._proj([0, 1, 2].map((i) => view.cam[i] + da[i]), view), r = s.R / s.lon * view.proj[1] * H / 2; if (sp && r < 60) cands.push({ obj: { id: 'compagna', name: bh.d.stella.nome ? { it: bh.d.stella.nome, en: bh.d.stella.nome } : { it: 'la sua stella', en: 'its star' } }, d: s.lon, x: sp.x, y: sp.y, r, pri: 60, show: r > 14 || L / s.lon * view.proj[1] * H / 2 > 12, kind: 'muto', sopra: true }); }
     if (!bh && app.fades && app.fades.starFade * (1 - ((skyEarth && app.sky.day) || 0)) > 0.1 && app.layers.labels && !(intro && app.intro.e < 15.8)) this._starCands(view, cands, !!intro);
     for (const b of app.world.bodies) if (b.kind === 'star' && b.hyg !== undefined) starBodyIds.add('s:' + b.hyg);
     // una stella che è anche un corpo nel mondo si etichetta una volta sola (con il corpo)
@@ -682,11 +682,12 @@ export class UI {
   }
   _updateSheetShift(force) {
     // con la scheda aperta il bersaglio si sposta al centro della parte di schermo che resta libera
-    const wide = window.innerWidth >= 900, st = this.sheetState, bh = st === 'closed' && this.anat && this.anat.it ? $('#chip').offsetTop : 0;       // un buco nero sta in mezzo fra il percorso in alto e il cartiglio
-    const key = `${st}|${window.innerWidth}x${window.innerHeight}|${bh}`;
+    const wide = window.innerWidth >= 900, st = this.sheetState, bh = st === 'closed' && this.anat && this.anat.it ? $('#chip').offsetTop : 0;       // un buco nero sta in mezzo fra il percorso in alto e il cartiglio, e fra la scala e i bottoni se sono fuori
+    const c = this.hud.classList, lato = bh > 0 && !wide && this.lati ? [c.contains('no-scala') || this.lati.via('scala') ? 0 : c.contains('scala-stretta') ? 44 : this.lati.larg + 12, c.contains('no-bottoni') || c.contains('lati-riga') || this.lati.via('bottoni') ? 0 : this.lati.fabs.classList.contains('due') ? 112 : 70] : [0, 0];
+    const key = `${st}|${window.innerWidth}x${window.innerHeight}|${bh}|${lato}`;
     if (!force && key === this._shiftKey) return;
     this._shiftKey = key;
-    let sx = 0, sy = bh > 0 ? clamp(0.5 - (86 + bh) / 2 / window.innerHeight, 0, 0.2) : 0;
+    let sx = (lato[1] - lato[0]) / 2 / window.innerWidth, sy = bh > 0 ? clamp(0.5 - (86 + bh) / 2 / window.innerHeight, 0, 0.2) : 0;
     if (st !== 'closed') {
       const sheet = $('#sheet'), W = window.innerWidth, H = window.innerHeight;
       if (wide) sx = st === 'mini' ? 0 : Math.min(0.3, ((sheet.offsetWidth + 14) / 2) / W);

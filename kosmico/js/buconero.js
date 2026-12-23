@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { COMMON, SKY_VERT } from './shaders.js';
 import * as A from './astro.js';
-import { AU, DEG, TAU, smoothstep, clamp, vnorm, vcross, vdot, vscale, vadd } from './util.js';
+import { AU, DEG, TAU, smoothstep, clamp, vnorm, vcross, vdot, vscale, vadd, vsub } from './util.js';
 
 export const RS_SOLE = 2.95325;                   // km: raggio dell'orizzonte per ogni massa solare
 const B_OMBRA = 2.598076;                         // l'ombra appare grande 2,6 volte l'orizzonte: 3√3/2
@@ -21,7 +21,7 @@ export const BUCHI = {
   m87bh:   { M: 6.5e9, foto: 3.4, asse: [163, 108], giro: 12, disco: { r0: 1.15, r1: 17, h: 0.09, tau: 1.2, T: 3500, luce: 0.6, tipo: 1 }, macchie: 0, cielo: { stelle: 0.8, luce: 0.7, fascia: 0.55, tipo: 2 }, vista: { k: 27, yaw: 2.2, pitch: 0.42 } },
   cygx1:   { M: 21.2, asse: [27.5, 40], giro: 7, disco: { r0: 3, r1: 17, h: 0.025, tau: 2.4, T: 7800, luce: 0.8, tipo: 0 }, macchie: 0, cielo: { stelle: 0.55, luce: 0.8, fascia: 0.8, tipo: 0 }, vista: { k: 27, oltre: 0.5, pitch: 0.24 },
     stella: { ua: 0.235, R: 22.3, T: 31000, P: 5.599829, e: 0.019, luce: 0.5, punto: 12, fase: 0.4, nome: 'HDE 226868' } },
-  gaiabh3: { M: 32.7, asse: [110.6, 136], giro: 0, disco: null, macchie: 0, cielo: { stelle: 0.7, luce: 1.1, fascia: 1.35, tipo: 0 }, vista: { k: 22, oltre: 0.13, pitch: 0.13 },
+  gaiabh3: { M: 32.7, asse: [110.6, 136], giro: 0, disco: null, macchie: 0, cielo: { stelle: 0.7, luce: 1.1, fascia: 1.35, tipo: 0 }, vista: { k: 30, oltre: 0.025, pitch: 0.054, largo: [0.055, 0.02] },
     stella: { ua: 16.17, R: 4.94, T: 5200, P: 4253.1, e: 0.7291, luce: 1.6, punto: 14, fase: 0.1 } },
 };
 export const rs = (id) => BUCHI[id].M * RS_SOLE;                                                     // km
@@ -218,7 +218,7 @@ export function immagine(u0, r, psi) { let a = 1e-6, b = Math.PI - 1e-6; for (le
 
 export class BuchiNeri {
   constructor(scene, skyTex) {
-    this.scene = scene; this.skyTex = skyTex; this.items = []; this.mix = 0; this.attivo = null; this.t = 0; this.doppler = 1; this.foto = 0; this.v = [1, 0, 0]; this.stella = null; this.quality = 'equilibrata'; this.mesh = null; this.bagliore = 0.3;
+    this.scene = scene; this.skyTex = skyTex; this.items = []; this.mix = 0; this.attivo = null; this.t = 0; this.doppler = 1; this.foto = 0; this.v = [1, 0, 0]; this.stella = null; this.quality = 'equilibrata'; this.mesh = null; this.bagliore = 0.5;
   }
   // chiamato dal catalogo quando un buco nero diventa un luogo dello spazio
   aggiungi(place) {
@@ -229,10 +229,15 @@ export class BuchiNeri {
     it.sistema = d.stella ? d.stella.ua * (1 + d.stella.e) * AU + d.stella.R * R_SOLE : 0; it.lontano = Math.max(60 * place.drad, 2.5 * it.sistema);      // km: quanto è largo tutto (buco nero e stella compagna), e fin dove l'alto della vista è l'asse del disco
   }
   // da che parte ci si arriva: di tre quarti, un po' sopra il disco. Se c'è una stella compagna la si tiene dietro al buco nero, un poco di lato: così si vede la gravità piegarne la luce
-  vista(place, jd) {
+  vista(place, jd, largo = false) {
     const it = place.bh, v = it.d.vista; if (v.oltre === undefined) return { yaw: v.yaw, pitch: v.pitch };
-    const s = compagna(it.d.stella, it.ax, jd).dir, x = it.ax.x, y = vcross(place.north, x);
-    return { yaw: Math.atan2(vdot(s, y), vdot(s, x)) + Math.PI + v.oltre, pitch: v.pitch };
+    const s = compagna(it.d.stella, it.ax, jd).dir, x = it.ax.x, y = vcross(place.north, x), [oltre, pitch] = largo && v.largo ? v.largo : [v.oltre, v.pitch];
+    return { yaw: Math.atan2(vdot(s, y), vdot(s, x)) + Math.PI + oltre, pitch };
+  }
+  // in che direzione (da chi guarda) si vede un punto che sta a r raggi dell'orizzonte dal buco nero attivo, dalla parte p. Con `giro` è la seconda immagine: la luce passata dall'altro lato
+  direzione(p, r, giro = false) {
+    const c = vscale(this.v, -1 / Math.hypot(...this.v)), q = clamp(vdot(p, c), -1, 1), e = vnorm(vsub(p, vscale(c, q))), f = Math.acos(q), x = immagine(1 / this.D, r, giro ? TAU - f : f), s = giro ? -Math.sin(x) : Math.sin(x);
+    return [0, 1, 2].map((i) => e[i] * s - c[i] * Math.cos(x));
   }
   _crea() {
     const g = new THREE.BufferGeometry(); g.setAttribute('aCorner', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setAttribute('position', g.getAttribute('aCorner')); g.setIndex([0, 1, 2, 0, 2, 3]); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);

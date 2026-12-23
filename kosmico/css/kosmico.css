@@ -137,7 +137,7 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2
 #chip-bh { width: 100%; order: 3; } #chip-bh[hidden] { display: none; } .chip.bh { flex-wrap: wrap; } .chip.bh .chip-lead, .chip.bh #chip-go { display: none; }
 .bh-nota { margin: 0; font-size: .8rem; line-height: 1.35; color: var(--ink2); }
 .bh-riga { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; } .bh-riga .pill { height: 34px; padding: 0 8px; font-size: .74rem; } .bh-riga .pill[hidden] { display: none; }
-@media (max-width: 480px) { #chip-bh { order: 0; margin-top: -6px; } .bh-riga { gap: 5px; } .bh-riga .pill { flex: 1 1 auto; justify-content: center; } }
+@media (max-width: 480px) { #chip-bh { order: 0; margin-top: -6px; } .bh-riga { gap: 5px; } .bh-riga .pill { flex: 1 1 auto; justify-content: center; } .bh-riga.uno .pill { flex: 0 0 auto; padding: 0 18px; } }
 @media (max-height: 600px) { .bh-nota { display: none; } .bh-riga { margin-top: 0; } }
 @media (max-height: 560px) and (orientation: landscape) { .chip.bh { gap: 8px; padding-top: 9px; padding-bottom: 9px; } .chip.bh .chip-kind { display: none; } }
 .bh-card { --t: hsl(var(--hue) 90% 62%); width: 100%; display: flex; align-items: center; gap: 14px; margin: 0 0 10px; padding: 12px; text-align: left; border-radius: var(--r); border: 1px solid var(--line2); background: linear-gradient(100deg, hsl(var(--hue) 55% 30% / .28), rgba(255, 255, 255, .02) 70%); transition: border-color .2s, transform .2s; }

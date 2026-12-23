@@ -2,7 +2,7 @@
 // Prova «Chiedi a Rigel» senza browser: capisce la domanda (tipo, parole) e sceglie il paragrafo giusto sulle schede di tools/kosmico/voce/schede.json.
 //   node tools/kosmico/prova-domande.mjs
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { intentOf, ngrams, keywords, pick } from '../../kosmico/js/askcore.js';
+import { intentOf, ngrams, keywords, pick, norm, CONCETTI } from '../../kosmico/js/askcore.js'; import BUCHI from '../../kosmico/js/cards/buchi.js';
 import { quantita, risposta, daiDati, paragrafo, numero, frazione, con } from '../../kosmico/js/asknum.js';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const S = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(AQUI, 'voce/schede.json'), 'utf8')).schede.map((c) => [c.id, c.n.map(([sec, text]) => ({ sec, text }))]));
@@ -30,6 +30,14 @@ for (const [q, id, sub, want, sec] of T) {
   const got = r.kind === 'numbers' ? 'numbers' : r.kind === 'none' ? '' : r.paras[0] && r.paras[0].sec;
   ok(got === sec, `${q}: risposta da «${got}», attesa «${sec}»`);
   console.log(`${got === sec && it === want ? '✓' : '✗'} ${q} → ${r.kind}/${got}${r.paras[0] ? ' · ' + r.paras[0].text.slice(0, 70) + '…' : ''}`);
+}
+// i buchi neri: l'espressione porta alla scheda e alla sezione giusta (i testi nuovi stanno in cards/buchi.js, il resto in schede.json)
+const PEZZI = (id) => { const c = BUCHI[id] || {}, o = (S[id] || []).slice(), q = (sec, t, word) => t && o.push(...t.split('\n\n').map((text) => ({ sec, text, ...(word ? { word } : {}) }))); for (const s of ['lead', 'principle', 'rhythm', 'story', 'analogy']) if (c[s]) q(s, c[s].it); for (const e of c.etym || []) q('etym', e.gloss.it, e.word); if (c.thought) for (const t of Object.values(c.thought)) q('thought', t.it); if (c.shape) q('shape', c.shape.note.it); return o; };
+for (const [q, id, sec, dice] of [['Che cos’è l’orizzonte degli eventi?', 'cygx1', 'etym', 'confine'], ['Che cos’è l’anello di fotoni?', 'sgra', 'shape', 'anello di fotoni'], ['Perché il disco si vede sopra l’ombra?', 'sgra', 'shape', 'piega la luce'], ['Che cos’è un anello di Einstein?', 'gaiabh3', 'shape', 'anello di Einstein'],
+  ['Che cos’è l’effetto Doppler?', 'm87bh', 'analogy', 'corno'], ['Che cosa significa fotone?', 'm87bh', 'etym', 'granello di luce'], ['Perché si chiama buco nero?', 'm87bh', 'etym', 'Calcutta'], ['Chi ha scoperto i buchi neri?', 'm87bh', 'story', 'Michell'], ['Chi ha fotografato il buco nero?', 'm87bh', 'principle', 'fotografa'],
+  ['Che cosa c’è dentro un buco nero?', 'm87bh', 'thought', 'singolarità'], ['Che cos’è un buco nero?', 'cygx1', 'lead', 'buco nero'], ['Come nasce un buco nero?', 'cygx1', 'origin', 'collasso']]) {
+  const n = norm(q), c = CONCETTI.find((x) => x.length > 3 && x[0].test(n)) || CONCETTI.find((x) => x[0].test(n)), r = c && pick(PEZZI(c[1][0]), q, '', intentOf(q), c[3]), p = r && r.paras[0];
+  const bene = !!p && c[1][0] === id && p.sec === sec && p.text.includes(dice); ok(bene, `${q}: ${c && c[1][0]}/${p && p.sec}, atteso ${id}/${sec} con «${dice}»`); console.log(`${bene ? '✓' : '✗'} ${q} → ${c && c[1][0]}/${p && p.sec}`);
 }
 // le domande con un numero: quale grandezza si chiede
 for (const [q, che] of [['Quanto è grande la luna', 'size'], ['Quanto è lontano Marte?', 'dist'], ['A che distanza è Giove dal Sole?', 'dist'], ['Quanto pesa Saturno?', 'mass'], ['Quanto peserei su Marte?', 'grav'], ['Che temperatura c’è su Venere?', 'temp'], ['Quanto fa caldo su Mercurio?', 'temp'],

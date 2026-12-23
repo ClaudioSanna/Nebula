@@ -341,7 +341,7 @@ export class Kosmico {
       opts = { ...opts, yaw: an.yaw + 0.09, pitch: (opts && opts.pitch) ?? an.pitch + 0.06 };
     }
     if (t.bh) t.bh.foto = !!(opts && opts.foto);
-    if (t.bh && (!opts || opts.yaw === undefined)) { const v = t.bh.foto ? this.nav.anglesFor(vnorm(vscale(t.dpos, -1)), t, opts.dist) : this.buchi.vista(t, this.jd); opts = { ...opts, yaw: v.yaw, pitch: (opts && opts.pitch) ?? v.pitch }; }
+    if (t.bh && (!opts || opts.yaw === undefined)) { const v = t.bh.foto ? this.nav.anglesFor(vnorm(vscale(t.dpos, -1)), t, opts.dist) : this.buchi.vista(t, this.jd, this.R.cssW > this.R.cssH); opts = { ...opts, yaw: v.yaw, pitch: (opts && opts.pitch) ?? v.pitch }; }
     if ((t.bh || (t.deep && t.deep.far)) && !(opts && opts.dist)) opts = { ...opts, dist: t.viewDist };
     if (t.ahead && (!opts || opts.yaw === undefined)) opts = { ...opts, ...this._versoStazione(t) };
     this.nav.flyTo(t, opts);

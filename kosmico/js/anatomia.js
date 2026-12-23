@@ -2,10 +2,10 @@
 // (com'è il disco se si toglie quell'effetto) e «Come nella foto» (dalla Terra, sfocato quanto l'immagine vera dell'Event Horizon Telescope).
 // Sotto, sempre, quanto dura davvero un giro del disco: qui il tempo è accelerato o rallentato, e va detto.
 // I punti indicati non sono messi a occhio: per ciascuno si cerca il raggio di luce che arriva da lì (immagine() in buconero.js), così restano giusti da qualunque parte si guardi.
-import { el, clamp, vcross, vdot, vscale, vsub, vnorm } from './util.js';
+import { el, clamp, smoothstep, vcross, vdot, vscale, vsub, vnorm } from './util.js';
 import { tr, onLang } from './i18n.js';
 import { ICONS } from './icons.js';
-import { BUCHI, immagine } from './buconero.js';
+import { BUCHI } from './buconero.js';
 
 const $ = (s) => document.querySelector(s), S = (it, en) => ({ it, en });
 const PARTI = {
@@ -52,7 +52,7 @@ export class Anatomia {
   frame(view, dt) {
     const app = this.app, bn = app.buchi, ui = this.ui, c = document.body.classList, tour = app.tours && app.tours.tour;
     const via = c.contains('studio-on') || c.contains('calm-on') || c.contains('intro') || !!tour, it = bn.attivo && ui.sel === bn.attivo.place && bn.px > (this.it ? 7 : 10) && !via ? bn.attivo : null;
-    if (it !== this.it) { this.spegni(); this.it = it; if (it) this.b.foto.hidden = !FOTO[it.id]; this.b.senza.hidden = !it || !it.d.disco; }
+    if (it !== this.it) { this.spegni(); this.it = it; if (it) this.b.foto.hidden = !FOTO[it.id]; this.b.senza.hidden = !it || !it.d.disco; this.riga.classList.toggle('uno', this.b.senza.hidden); }
     // se in «Come nella foto» si gira o si zooma, si torna nitidi e si resta dove si è
     const nav = app.nav; if (this.foto && !nav.flight) { const q = [nav.yaw, nav.pitch, Math.log(nav.dist)]; if (!this.fermo) this.fermo = q; else if (q.some((x, i) => Math.abs(x - this.fermo[i]) > 0.03)) this.foto = false; }
     ui.lati.libera(this.on || this.foto);                                  // i nomi (e la foto) hanno bisogno di posto: la scala e i bottoni rientrano, e poi tornano
@@ -70,11 +70,9 @@ export class Anatomia {
 
   // dove si vede ciascuna parte: [nome, direzione vista dalla camera]
   _parti(it, D) {
-    const bn = this.app.buchi, u0 = 1 / D, c = vscale(bn.v, -1 / Math.hypot(...bn.v)), n0 = it.ax.n, h = vdot(c, n0), n = h < 0 ? vscale(n0, -1) : n0, alto = Math.asin(clamp(Math.abs(h), 0, 1)), out = [];      // c: dal buco nero verso di noi
-    // la direzione in cui si vede un punto che sta a r raggi dell'orizzonte nella direzione p: di solito la luce fa la strada più corta, ma può anche passare dall'altra parte
-    const vedi = (p, r, giro = false) => { const q = clamp(vdot(p, c), -1, 1), e = vnorm(vsub(p, vscale(c, q))), x = immagine(u0, r, giro ? 2 * Math.PI - Math.acos(q) : Math.acos(q)); return [Math.cos(x), giro ? -Math.sin(x) : Math.sin(x), e]; };
-    const su = vnorm(vsub(n, vscale(c, vdot(n, c)))), lato = vcross(c, su), orlo = Math.asin(Math.min(1, 2.598 * u0 * Math.sqrt(1 - u0))), bordo = (a) => [Math.cos(orlo), Math.sin(orlo) * 1.012, [0, 1, 2].map((i) => su[i] * Math.cos(a) - lato[i] * Math.sin(a))];
-    out.push(['ombra', [1, 0, su]], ['anello', bordo(0.75)]);
+    const bn = this.app.buchi, u0 = 1 / D, c = vscale(bn.v, -1 / Math.hypot(...bn.v)), n0 = it.ax.n, h = vdot(c, n0), n = h < 0 ? vscale(n0, -1) : n0, alto = this.alto = Math.asin(clamp(Math.abs(h), 0, 1)), out = [], vedi = (p, r, giro) => bn.direzione(p, r, giro);      // c: dal buco nero verso di noi; alto: quanto si guarda il disco dall'alto (o da sotto)
+    const su = vnorm(vsub(n, vscale(c, vdot(n, c)))), lato = vcross(c, su), orlo = Math.asin(Math.min(1, 2.598 * u0 * Math.sqrt(1 - u0))), bordo = (a) => [0, 1, 2].map((i) => (su[i] * Math.cos(a) - lato[i] * Math.sin(a)) * Math.sin(orlo) * 1.012 - c[i] * Math.cos(orlo));
+    out.push(['ombra', vscale(c, -1)], ['anello', bordo(0.75)]);
     if (it.d.disco) {
       const f = vnorm(vsub(c, vscale(n, vdot(c, n)))), v = vcross(f, n0);                               // f: il punto del disco più vicino a noi; v: quello che ci viene incontro
       if (alto < 1.2) out.push(['viene', vedi(v, 5)], ['va', vedi(vscale(v, -1), 5)]);
@@ -82,33 +80,41 @@ export class Anatomia {
       if (alto < 0.3 && it.d.disco.r0 < 3) out.push(['sotto', vedi(vscale(f, -1), 4.5, true)]);
     }
     if (it.d.stella && bn.stella) { const s = vsub(bn.stella.da, bn.v), L = Math.hypot(...s), p = vscale(s, 1 / L); out.push(['stella', vedi(p, L / it.rs)], ['stella2', vedi(p, L / it.rs, true)]); }
-    return out.map(([k, [cs, sn, e]]) => [k, [0, 1, 2].map((i) => -c[i] * cs + e[i] * sn)]);
+    return out;
   }
 
   _disegna(view, it) {
-    const ui = this.ui, cx = ui.cx, W = ui.W, H = ui.H, bn = this.app.buchi, css = getComputedStyle(document.documentElement), fUi = css.getPropertyValue('--f-ui').trim() || 'sans-serif', acc = css.getPropertyValue('--accent').trim() || '#e8c46a', maiu = css.getPropertyValue('--cap').trim() === 'uppercase';
+    const ui = this.ui, cx = ui.cx, W = ui.W, H = ui.H, bn = this.app.buchi, css = getComputedStyle(document.documentElement), fUi = css.getPropertyValue('--f-ui').trim() || 'sans-serif', acc = css.getPropertyValue('--accent').trim() || '#e8c46a', maiu = css.getPropertyValue('--cap').trim() === 'uppercase', targa = css.getPropertyValue('--panel').trim() || 'rgba(10,12,24,.7)', orloT = css.getPropertyValue('--line2').trim() || 'rgba(255,255,255,.12)', raggio = parseFloat(css.getPropertyValue('--r-sm')) || 0;
     const pr = (d) => { const z = vdot(d, view.back); return z >= -0.02 ? null : [(vdot(d, view.right) * view.proj[0] / -z * 0.5 + 0.5) * W, (0.5 - vdot(d, view.up) * view.proj[1] / -z * 0.5) * H]; };
     const P = new Map(this._parti(it, bn.D).map(([k, d]) => [k, pr(d)])), o = P.get('ombra'); if (!o) return;
-    const px = bn.px, chip = $('#chip'), cr = $('#crumbs'), top = (cr && cr.offsetHeight ? cr.offsetTop + cr.offsetHeight : 60) + 14, bot = Math.min(chip.offsetHeight ? chip.offsetTop : H - 80, ui.lati.tab.scala.offsetTop || H) - 12, su = o[1] - top, giu = bot - o[1], corto = su < 150;
+    const px = bn.px, chip = $('#chip'), cr = $('#crumbs'), top = (cr && cr.offsetHeight ? cr.offsetTop + cr.offsetHeight : 60) + 14, base = chip.offsetHeight ? chip.offsetTop : H - 80, bot = Math.min(base, ui.lati.tab.scala.offsetTop || H) - 12, su = o[1] - top, giu = bot - o[1], corto = su < 150;
     const xs = Math.max(14, o[0] - 3.4 * px - 170), xd = Math.min(W - 14, o[0] + 3.4 * px + 170), capo = Math.sign((P.get('dietro') || [0, o[1] - 1])[1] - o[1]) || -1, alt = (a, b) => (b * capo < 0 ? o[1] - Math.min(a, su * 0.96) : o[1] + Math.min(a, giu * 0.9));      // capo: da che parte si vede piegato il retro del disco (sopra, o sotto se si guarda da sotto)
     const dx = (k) => (P.get(k) ? P.get(k)[0] > o[0] : false), posti = [];
-    const metti = (k, destra, y) => { const p = P.get(k); if (p && p[0] > 4 && p[0] < W - 4 && p[1] > top - 10 && p[1] < bot + 10) posti.push({ k, p, destra, y }); };
+    const metti = (k, destra, y) => { const p = P.get(k); if (p && p[0] > 4 && p[0] < W - 4 && p[1] > top - 10 && p[1] < base - 4) posti.push({ k, p, destra, y }); };
     metti('dietro', !dx('anello'), alt(Math.max(178, 2.5 * px), 1)); metti('anello', dx('anello'), alt(Math.max(124, 1.75 * px), 1));
     for (const k of ['viene', 'va']) metti(k, dx(k), alt(Math.max(70, 0.95 * px), 1));
     metti('davanti', !dx('anello'), alt(Math.max(104, 1.5 * px), -1)); metti('sotto', dx('anello'), alt(Math.max(150, 2.2 * px), -1));
     for (const [k, a] of [['stella', 1], ['stella2', -1]]) { const p = P.get(k); if (p) metti(k, p[0] > o[0], it.d.disco ? alt(a > 0 ? Math.max(196, 2.7 * px) : Math.max(160, 2.3 * px), a) : clamp(p[1] + (p[1] < o[1] ? -46 : 46), top + 8, bot - 24)); }
-    cx.textBaseline = 'middle'; cx.lineJoin = 'round'; const al = this.a * this.a * (3 - 2 * this.a), testo = (t, x, y, f, col, k) => { cx.font = f; cx.globalAlpha = al * k; cx.strokeStyle = 'rgba(3,5,12,.82)'; cx.lineWidth = 3.4; cx.strokeText(t, x, y); cx.fillStyle = col; cx.fillText(t, x, y); }, occ = [];
-    for (const q of posti.sort((a, b) => a.y - b.y)) {
+    cx.textBaseline = 'middle'; cx.lineJoin = 'round'; const al = this.a * this.a * (3 - 2 * this.a), testo = (t, x, y, f, col, k) => { cx.font = f; cx.globalAlpha = al * k; cx.strokeStyle = 'rgba(3,5,12,.82)'; cx.lineWidth = 3.4; cx.strokeText(t, x, y); cx.fillStyle = col; cx.fillText(t, x, y); }, T = [];
+    for (const q of posti.sort((a, b) => (corto ? a.p[1] - b.p[1] : a.y - b.y))) {
       let [t, s] = PARTI[q.k].map((x) => (x ? tr(x) : '')); if (this.senza && (q.k === 'viene' || q.k === 'va')) s = ''; if (q.k === 'stella') t = it.d.stella.nome || t; if (q.k === 'anello' && !it.d.disco) s = tr(S('luce di stelle che gli ha girato attorno', 'starlight that circled around it')); if (maiu) t = t.toUpperCase(); if (corto) s = '';
-      cx.font = `600 12.5px ${fUi}`; const w1 = cx.measureText(t).width; cx.font = `400 11px ${fUi}`; const w = Math.max(w1, s ? cx.measureText(s).width : 0), h = s ? 31 : 17, x0 = q.destra ? xd - w : xs; let y = clamp(q.y, top + 8, bot - (s ? 21 : 6));
-      for (const r of occ) if (x0 < r.x + r.w && x0 + w > r.x && y - 9 < r.y + r.h && y - 9 + h > r.y) y = r.y + r.h + 11; occ.push({ x: x0, y: y - 9, w, h });
-      // la linea parte dal nome e arriva al punto; il punto ha un cerchietto
-      const lx = q.destra ? xd - w - 7 : xs + w + 7, vicino = q.destra ? q.p[0] > lx - 6 : q.p[0] < lx + 6, ax = vicino ? clamp(q.p[0], x0 + 6, x0 + w - 6) : lx, ay = vicino ? (q.p[1] > y ? y + h - 5 : y - 12) : y + (s ? 7 : 0);
+      // il nome sta in una targhetta (x0, y0, l, h), come tutto il resto dell'interfaccia: sul cielo pieno di luce le sole lettere si confonderebbero
+      cx.font = `600 12.5px ${fUi}`; const w1 = cx.measureText(t).width; cx.font = `400 11px ${fUi}`; const w = Math.max(w1, s ? cx.measureText(s).width : 0), l = w + 16, h = s ? 37 : 23, x0 = q.destra ? xd - w - 8 : xs - 8, dentro = q.p[0] > x0 - 6 && q.p[0] < x0 + l + 6;
+      let y0 = clamp(q.y - 12, top - 4, bot - h); if (dentro && q.p[1] > y0 - 9 && q.p[1] < y0 + h + 9) y0 = q.p[1] - h - 12 > top - 4 ? q.p[1] - h - 12 : q.p[1] + 12;      // mai sopra il punto che indica
+      for (const r of T) if (x0 < r.x0 + r.l && x0 + l > r.x0 && y0 < r.y0 + r.h + 4 && y0 + h + 4 > r.y0) y0 = r.y0 + r.h + 5; T.push({ q, t, s, w1, w, l, h, x0, y0, dentro });
+    }
+    // le targhette non si accavallano: si scende (sopra), e se in fondo il posto finisce si risale
+    for (let i = T.length - 1; i >= 0; i--) { const a = T[i]; let fondo = bot; for (const b of T.slice(i + 1)) if (a.x0 < b.x0 + b.l && a.x0 + a.l > b.x0) fondo = Math.min(fondo, b.y0 - 5); if (a.y0 + a.h > fondo) a.y0 = fondo - a.h; }
+    for (const { q, t, s, w1, l, h, x0, y0, dentro } of T) {
+      const y = y0 + 12;
+      // la linea parte dalla targhetta e arriva al punto; il punto ha un cerchietto
+      const lx = q.destra ? x0 : x0 + l, ax = dentro ? clamp(q.p[0], x0 + 8, x0 + l - 8) : lx, ay = dentro ? (q.p[1] > y0 ? y0 + h : y0) : y0 + h / 2;
       const L = Math.hypot(q.p[0] - ax, q.p[1] - ay); cx.globalAlpha = 0.9 * al; if (L > 10) for (const [c, l] of [['rgba(3,5,12,.6)', 3], [acc, 1.1]]) { cx.strokeStyle = c; cx.lineWidth = l; cx.beginPath(); cx.moveTo(ax, ay); cx.lineTo(q.p[0] - (q.p[0] - ax) / L * 4, q.p[1] - (q.p[1] - ay) / L * 4); cx.stroke(); }
       for (const [c, l] of [['rgba(3,5,12,.6)', 3.4], [acc, 1.5]]) { cx.strokeStyle = c; cx.lineWidth = l; cx.beginPath(); cx.arc(q.p[0], q.p[1], 3.6, 0, 7); cx.stroke(); }
+      cx.globalAlpha = al; cx.fillStyle = targa; cx.strokeStyle = orloT; cx.lineWidth = 1; cx.beginPath(); if (cx.roundRect) cx.roundRect(x0, y0, l, h, raggio); else cx.rect(x0, y0, l, h); cx.fill(); cx.stroke();
       const xt = (m) => (q.destra ? xd - m : xs); testo(t, xt(w1), y, `600 12.5px ${fUi}`, '#fff', 1); if (s) { cx.font = `400 11px ${fUi}`; testo(s, xt(cx.measureText(s).width), y + 15, `400 11px ${fUi}`, 'rgba(232,236,248,.96)', 1); }
     }
-    if (px > 26) { let [t, s] = PARTI.ombra.map(tr); if (maiu) t = t.toUpperCase(); const ce = (a, f, y) => { cx.font = f; testo(a, o[0] - cx.measureText(a).width / 2, y, f, y > o[1] ? 'rgba(232,236,248,.9)' : '#fff', 1); }; const due = px > 78; ce(t, `600 12.5px ${fUi}`, o[1] - (due ? 9 : 0.01)); if (due) ce(s, `400 11px ${fUi}`, o[1] + 8); }
+    if (px > 26) { let [t, s] = PARTI.ombra.map(tr); if (maiu) t = t.toUpperCase(); const ce = (a, f, y, col) => { cx.font = f; testo(a, o[0] - cx.measureText(a).width / 2, y, f, col, 1); }; const due = px > 78, yo = o[1] + (it.d.disco ? capo * 0.34 * px * (1 - smoothstep(0.15, 0.9, this.alto)) : 0); ce(t, `600 12.5px ${fUi}`, yo - (due ? 9 : 0.01), '#fff'); if (due) ce(s, `400 11px ${fUi}`, yo + 8, 'rgba(232,236,248,.9)'); }      // con il disco davanti, dell'ombra si vede soprattutto la metà lontana
     cx.globalAlpha = 1;
   }
 }

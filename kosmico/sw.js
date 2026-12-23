@@ -37,7 +37,7 @@ async function networkFirst(r) {
 const CORE = [
   'css/kosmico.css', 'data/constellations.json', 'data/credits-images.json', 'data/exoplanets.json', 'data/map-coste.json', 'data/names.json', 'data/solar.json',
   'data/stars-names.json', 'data/stars.bin', 'data/stars.meta.json', 'js/ask.js', 'js/askcore.js', 'js/asknum.js', 'js/astro.js', 'js/bodies.js', 'js/calendar.js', 'js/calm.js',
-  'js/cards.js', 'js/cards/cosmo.js', 'js/cards/deep.js', 'js/cards/exo.js', 'js/cards/galaxy.js', 'js/cards/solar-comets.js', 'js/cards/solar-earth.js', 'js/cards/solar-far-moons.js',
+  'js/cards.js', 'js/cards/buchi.js', 'js/cards/cosmo.js', 'js/cards/deep.js', 'js/cards/exo.js', 'js/cards/galaxy.js', 'js/cards/solar-comets.js', 'js/cards/solar-earth.js', 'js/cards/solar-far-moons.js',
   'js/cards/solar-minor.js', 'js/cards/solar-moons.js', 'js/cards/solar-outer.js', 'js/cards/solar-probes.js', 'js/cards/solar-saturn-minor.js',
   'js/cards/solar-small.js', 'js/cards/solar-uranus-moons.js', 'js/cards/solar.js', 'js/cards/stars.js', 'js/cardsauto.js', 'js/catalog.js', 'js/compare.js',
   'js/cosmos.js', 'js/deepfield.js', 'js/deepsky.js', 'js/diag.js', 'js/editor.js', 'js/exo.js', 'js/galaxy.js', 'js/galmodel.js', 'js/gravity.js', 'js/harmony.js', 'js/here.js',

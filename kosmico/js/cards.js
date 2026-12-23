@@ -10,7 +10,7 @@ import { neb3d, LEVEL } from './nebulae.js';
 const GROUPS = {
   solar: [() => import('./cards/solar.js'), () => import('./cards/solar-earth.js'), () => import('./cards/solar-outer.js'), () => import('./cards/solar-moons.js'), () => import('./cards/solar-small.js'), () => import('./cards/solar-saturn-minor.js'), () => import('./cards/solar-uranus-moons.js'), () => import('./cards/solar-far-moons.js'), () => import('./cards/solar-minor.js'), () => import('./cards/solar-comets.js'), () => import('./cards/solar-probes.js')],
   stars: [() => import('./cards/stars.js'), () => import('./cards/exo.js')],
-  deep: [() => import('./cards/deep.js'), () => import('./cards/cosmo.js')],
+  deep: [() => import('./cards/deep.js'), () => import('./cards/cosmo.js'), () => import('./cards/buchi.js')],
   galaxy: [() => import('./cards/galaxy.js')],
 };
 const loaded = {};
@@ -28,9 +28,9 @@ function groupOf(ent, obj) {
 async function loadGroup(g) {
   if (loaded[g]) return loaded[g];
   const out = {};
-  // più file per gruppo: si caricano insieme e si fondono; un file che manca non blocca gli altri
+  // più file per gruppo: si caricano insieme e si fondono (se una voce è scritta in due file, le sue parti si sommano); un file che manca non blocca gli altri
   await Promise.all(GROUPS[g].map(async (f) => {
-    try { const m = await f(); Object.assign(out, m.default || m.CARDS || {}); } catch (e) { /* file assente: le schede restano automatiche */ }
+    try { const m = await f(); for (const [id, c] of Object.entries(m.default || m.CARDS || {})) out[id] = typeof c === 'object' && typeof out[id] === 'object' ? { ...out[id], ...c } : c; } catch (e) { /* file assente: le schede restano automatiche */ }
   }));
   loaded[g] = out;
   return out;
@@ -111,8 +111,9 @@ export function renderCard(card, opts = {}) {
     }
     root.append(g);
   }
-  const S = (k) => t('sec.' + k);
+  const S = (k) => t('sec.' + k), vista = card.shape && card.shape.title;                 // con un titolo suo («Che cosa stai vedendo») questo blocco viene per primo
   const out = [
+    vista ? section('shape', T(vista), shapeBlock(card.shape)) : null,
     section('origin', S('origin'), para(card.origin, card.originMore)),
     section('principle', S('principle'), para(card.principle, card.principleMore)),
     section('rhythm', S('rhythm'), para(card.rhythm, card.rhythmMore)),
@@ -121,7 +122,7 @@ export function renderCard(card, opts = {}) {
     card.etym ? section('etym', S('etym'), etymBlock(card.etym)) : null,
     card.analogy ? section('analogy', S('analogy'), para(card.analogy, card.analogyMore)) : null,
     card.thought ? section('thought', S('thought'), thoughtBlock(card.thought)) : null,
-    card.shape ? section('shape', S('shape'), shapeBlock(card.shape)) : null,
+    card.shape && !vista ? section('shape', S('shape'), shapeBlock(card.shape)) : null,
     card.data && card.data.length ? section('data', S('data'), el('dl', { class: 'dl' }, ...card.data.flatMap((d) => [el('dt', {}, T(d.l)), el('dd', {}, T(d.v))]))) : null,
     card.sources && card.sources.length ? section('sources', S('sources'), el('ul', { class: 'src' }, ...card.sources.map((s) => el('li', {}, s.url ? el('a', { href: s.url, target: '_blank', rel: 'noopener' }, T(s.t)) : T(s.t))))) : null,
   ];
@@ -132,7 +133,7 @@ export function renderCard(card, opts = {}) {
 
 // da dove viene la forma tridimensionale: misurata, modello scientifico o interpretazione, con i crediti
 function shapeBlock(n) {
-  return [el('p', {}, el('span', { class: 'badge shape-' + n.level }, T(LEVEL[n.level]))), el('p', {}, T(n.note)),
+  return [el('p', {}, el('span', { class: 'badge shape-' + n.level }, T(LEVEL[n.level]))), ...(n.title ? para(n.note, n.more) : [el('p', {}, T(n.note))]),
     n.src.length ? el('ul', { class: 'src' }, ...n.src.map((s) => el('li', {}, el('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.credit), s.lic ? ' · ' + (s.lic.startsWith('CC') ? s.lic : T({ it: s.lic, en: 'public domain' })) : ''))) : null];
 }
 function etymBlock(e) {
