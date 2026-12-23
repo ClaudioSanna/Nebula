@@ -26,8 +26,8 @@ export default {
     sources: [src('NGC 253, ESO e NASA/ESA Hubble', 'NGC 253, ESO and NASA/ESA Hubble')],
   },
   'm101': {
-    lead: S('Una spirale vista di fronte, larga quasi il doppio della Via Lattea. I bracci sono sbilanciati, più lunghi da un lato: è il segno del passaggio di altre galassie. Nel maggio 2023 vi è esplosa una supernova visibile con un piccolo telescopio.',
-            'A spiral seen face-on, almost twice as wide as the Milky Way. Its arms are lopsided, longer on one side: the mark of other galaxies passing by. In May 2023 a supernova exploded there, visible in a small telescope.'),
+    lead: S('Una spirale vista di fronte, larga quasi il doppio della Via Lattea. I bracci sono sbilanciati, più lunghi da un lato: è il segno del passaggio di altre galassie. Nel maggio 2023 vi abbiamo visto esplodere una stella: bastava un piccolo telescopio.',
+            'A spiral seen face-on, almost twice as wide as the Milky Way. Its arms are lopsided, longer on one side: the mark of other galaxies passing by. In May 2023 we saw a star explode there: a small telescope was enough.'),
     sources: [src('Messier 101, NASA/ESA Hubble'), src('SN 2023ixf, scoperta da K. Itagaki, 19 maggio 2023', 'SN 2023ixf, discovered by K. Itagaki, 19 May 2023')],
   },
   'm51': {
