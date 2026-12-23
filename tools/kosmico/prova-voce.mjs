@@ -1,7 +1,8 @@
 // Prova dei calcoli della voce (kosmico/js/voci.js), senza browser: come si pulisce e si taglia un testo per la voce, pause, scelte salvate
 // e chiavi delle registrazioni (l'unica voce è Rigel, quella registrata: nessuna voce del telefono).
 // Uso: node tools/kosmico/prova-voce.mjs
-import { speakable, parts, gapAfter, migrateVoiceCfg, VOICE_DEFAULTS, chiave, recitabile, clipKeys, clipPath, FRASI } from '../../kosmico/js/voci.js';
+import { readdirSync, readFileSync } from 'node:fs';
+import { speakable, parts, gapAfter, migrateVoiceCfg, VOICE_DEFAULTS, chiave, recitabile, clipKeys, clipPath, FRASI, passo, silenzio } from '../../kosmico/js/voci.js';
 
 let fail = 0;
 const ok = (nome, cond, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + nome + (extra !== undefined ? '  ' + JSON.stringify(extra) : '')); if (!cond) fail++; };
@@ -48,6 +49,14 @@ ok('pausa breve dopo una virgola', [gapAfter('Siamo qui,'), gapAfter('Così:'), 
   const m5 = migrateVoiceCfg({ v: 2, name: 'Alice', pitch: 0.8, rec: false, auto: true });
   ok('le scelte della voce del telefono (nome, tono, «voce registrata» spenta) non esistono più', !('name' in m5) && !('pitch' in m5) && !('rec' in m5) && m5.auto === true, m5);
   ok('migrare due volte dà lo stesso risultato', JSON.stringify(migrateVoiceCfg(m1)) === JSON.stringify(m1));
+}
+
+// ---- il silenzio che sblocca il lettore e la velocità: la voce deve uscire com'è nel file (il suono vero lo controlla prova-uscita-voce.cjs)
+{
+  const b = Buffer.from(silenzio().split(',')[1], 'base64'), dir = new URL('../../kosmico/js/', import.meta.url), altri = readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'voci.js' && readFileSync(new URL(f, dir), 'utf8').includes('data:audio'));
+  ok('silenzio di sblocco: un WAV vero, a un canale, mai più basso delle registrazioni', b.toString('latin1', 0, 4) === 'RIFF' && b.readUInt32LE(4) === b.length - 8 && b.readUInt16LE(22) === 1 && b.readUInt32LE(24) >= 44100 && b.readUInt32LE(40) === b.length - 44 && b.subarray(44).every((x) => x === 0), { hz: b.readUInt32LE(24) });
+  ok('nessun altro suono scritto nel codice', altri.length === 0, altri);
+  ok('vicino alla velocità naturale la voce non si rielabora, più lontano sì', [0.86, 0.88, 0.9].every((r) => passo(r) === 1) && passo(1) > 1.1 && passo(0.6) === 0.75 && passo(1.2) === 1.3, [0.86, 0.9, 1, 0.6, 1.2].map((r) => +passo(r).toFixed(2)));
 }
 
 // ---- la voce registrata: le chiavi, la copertura, la pronuncia

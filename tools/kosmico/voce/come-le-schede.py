@@ -4,18 +4,19 @@
 Le frasi che si ascoltano di seguito si registrano TUTTE in UNA richiesta sola: ogni richiesta fa nascere una voce un po' diversa, e nel punto in cui si
 passa dall'una all'altra sembrano due persone. Se ne possono fare più versioni («ciak»). Questo strumento taglia ogni ciak alle pause, sceglie quello più
 vicino alle schede e lo rifinisce dal WAV: 1) altezza e passo: le frasi troppo acute si abbassano (al più del 12%) e quelle dette di fretta si allungano (al più
-del 20%) con PSOLA, che lascia fermo il timbro; 2) equalizzazione dolce da 60 Hz a 12 kHz verso il profilo medio delle schede; 3) livello e MP3 a 80 kbps. Alla fine si controlla con stessa-voce.py.
+del 20%) con PSOLA, che lascia fermo il timbro; 2) equalizzazione dolce da 60 Hz a 12 kHz verso il profilo medio delle schede; 3) livello e MP3 (80 kbps, o quanto detto con --kbps). Alla fine si controlla con stessa-voce.py.
 Due errori già fatti, da non rifare: guardare SOLO la chiarezza (i medi, gli acuti): frasi senza bassi suonano «al telefono» anche se sono chiare; e abbassare la
 voce rallentando il nastro: anche solo del 7% sposta il timbro e sembra un'altra persona (somiglianza con le schede da 0,90 a 0,68).
 
-Uso:  python3 tools/kosmico/voce/come-le-schede.py lavoro.json cartella-di-uscita [--misura]
+Uso:  python3 tools/kosmico/voce/come-le-schede.py lavoro.json cartella-di-uscita [--misura] [--kbps 80]     (80 per il pacchetto 1, 64 per una scheda)
 lavoro.json = [{ "frasi": [{ "k": "chiave", "t": "testo", "ms": 2660 (se nota), "da": 119.58 (solo per correggere un taglio: secondi) }, …], "ciak": ["a.wav", "b.wav"] }, …]
+Il lavoro si prepara, si registra e si controlla con ripresa.mjs.
 I tagli si controllano riascoltando i pezzi UNO PER UNO (la prima e l'ultima parola devono essere quelle del testo): nella registrazione intera un taglio sbagliato non si sente.
 Serve ffmpeg, numpy e praat-parselmouth (pip). Scrive <chiave>.mp3 e durate.json ({chiave: millisecondi}, da riportare in voce/indice.json)."""
 import sys, json, os, subprocess
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-HZ = 24000
+HZ = 24000; KBPS = sys.argv[sys.argv.index('--kbps') + 1] if '--kbps' in sys.argv else '80'
 E = [60, 100, 150, 220, 330, 500, 750, 1100, 1600, 2400, 3500, 5000, 7000, 9000, 10500, 11900]             # bande (Hz)
 PESO = np.array([.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, .8, .6, .3]); CE = np.sqrt(np.array(E[:-1]) * np.array(E[1:]))
 # le schede: media di 110 frammenti lunghi del pacchetto 2 (dB per banda rispetto al totale; altezza mediana e nota bassa in Hz; sillabe al secondo)
@@ -76,7 +77,10 @@ def taglia(x, frasi):
     best = [None, [P[j] for j in best[:-1]], None]; d = np.diff([a] + [p[0] for p in best[1]] + [b]); best[2] = np.abs(d / at - 1).max()
     t = [0] + [int(p[0] * 240) for p in best[1]] + [len(x)]; out = []
     for i in range(len(frasi)):
-        y = x[t[i]:t[i + 1]]; o = np.where(livelli(y) > -46)[0]; out.append(y[max(0, o[0] - 3) * 240:(o[-1] + 10) * 240])
+        y = x[t[i]:t[i + 1]]; l = livelli(y); o = np.where(l > -28)[0]; a, b = o[0], o[-1]                     # dalla prima all'ultima parola: respiri e scatti di bocca nelle pause restano fuori
+        while a and l[a - 1] > -46 and o[0] - a < 5: a -= 1
+        while b + 1 < len(l) and l[b + 1] > -46 and b - o[-1] < 20: b += 1
+        out.append(y[max(0, a - 3) * 240:(b + 10) * 240])
     return out, float(best[2])
 
 
@@ -96,7 +100,7 @@ def lufs(p): t = subprocess.run(['ffmpeg', '-hide_banner', '-i', p, '-af', 'ebur
 def salva(k, y, cart):
     n = int(HZ * .006); y = y.copy(); y[:n] *= np.linspace(0, 1, n); y[-n:] *= np.linspace(1, 0, n); y *= .5 / np.abs(y).max(); w, o = os.path.join(cart, k + '.wav'), os.path.join(cart, k + '.mp3')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(HZ), '-ac', '1', '-i', '-', '-c:a', 'pcm_f32le', w], input=y.astype('<f4').tobytes(), check=True)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-af', f'volume={-18.4 - lufs(w):.2f}dB,alimiter=limit=0.84:attack=2:release=40:level=disabled', '-ar', str(HZ), '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '80k', o], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-af', f'volume={-18.4 - lufs(w):.2f}dB,alimiter=limit=0.84:attack=2:release=40:level=disabled', '-ar', str(HZ), '-ac', '1', '-c:a', 'libmp3lame', '-b:a', KBPS + 'k', o], check=True)
     os.remove(w); return o
 
 

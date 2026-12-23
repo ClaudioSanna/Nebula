@@ -7,20 +7,20 @@
 // Calda e pacata: frasi intere, una pausa tra l'una e l'altra. Mentre parla, la musica si abbassa.
 // Nei video dello Studio in tempo reale la voce entra (recStart): i file registrati passano da un contesto Web Audio e finiscono nella stessa traccia della musica.
 // Il lavoro sul testo e sulle registrazioni è in voci.js (senza dipendenze, provato da tools/kosmico/prova-voce.mjs).
-import { el, clamp, PC, C_KMS } from './util.js';
+import { el, PC, C_KMS } from './util.js';
 import { ICONS } from './icons.js';
 import { getLang, onLang, tr } from './i18n.js';
 import { fmtDist } from './util.js';
 import { windName } from './sky.js';
 import * as SE from './skyevents.js';
 import { rigelAvatar } from './hub.js';
-import { speakable as speakText, parts, blocchi, gapAfter, migrateVoiceCfg, clipKeys, clipPath, FRASI, VOICE_DEFAULTS } from './voci.js';
+import { speakable as speakText, parts, blocchi, gapAfter, migrateVoiceCfg, clipKeys, clipPath, FRASI, passo, silenzio } from './voci.js';
 
 export { parts };
 export const speakable = (text, lang = getLang()) => speakText(text, lang);
 
 const KEY = 'kosmico.voice';
-const SILENZIO = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+const SILENZIO = silenzio();                              // non un silenzio qualunque: vedi voci.js
 const CARD_SECS = ['origin', 'principle', 'rhythm', 'story', 'etym', 'analogy', 'thought'];       // le sezioni di una scheda che raccontano, nell'ordine in cui compaiono
 const T = (it, en) => (getLang() === 'it' ? it : en);
 const S2 = (it, en) => ({ it, en });
@@ -94,7 +94,7 @@ export class Rigel {
         if (!key) { done(); return; }                                           // un pezzo senza parole
         const next2 = plan.keys[idx + 1]; if (next2) this._url(next2, L).catch(() => { /* ci penserà il frammento */ });       // intanto si scarica il successivo
         tell('rec');
-        this._clip(key, L, clamp(this.cfg.rate * (o.rate || 1) / VOICE_DEFAULTS.rate, 0.75, 1.3), this.clips[L][key], () => token === this._tok, done,
+        this._clip(key, L, passo(this.cfg.rate, o.rate || 1), this.clips[L][key], () => token === this._tok, done,
           () => { tell('fail', this._why && this._why.key === key ? this._why.why : ''); done(); });       // se la registrazione non parte quel pezzo resta muto, e si va avanti
       };
       setTimeout(next, 90);                                                     // dopo cancel() Chrome ha bisogno di un attimo
@@ -166,20 +166,23 @@ export class Rigel {
   // da chiamare dentro un tocco (il pulsante «Tocca per cominciare»): il lettore audio è pronto a parlare
   unlockNow() { return this._silent().then(() => true); }
   // il browser lascia parlare senza un tocco (installata sulla schermata Home, o l'utente ha già toccato la pagina)? Si prova con un silenzio, col volume.
+  // Il lettore di prova si chiude subito: finché resta aperto tiene occupata l'uscita audio, e la voce dopo dovrebbe passare dalla sua.
   probe() {
     if (!this.audio) return Promise.resolve(false);
     return new Promise((res) => {
+      let a = null, detto = false;
+      const fine = (ok) => { if (detto) return; detto = true; try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) { /* niente */ } res(ok); };
       try {
-        const a = new Audio(SILENZIO), p = a.play(); setTimeout(() => res(false), 1500);
-        if (!p || !p.then) { res(true); return; }
-        p.then(() => { try { a.pause(); } catch (e) { /* niente */ } res(true); }, () => res(false));
-      } catch (e) { res(false); }
+        a = new Audio(SILENZIO); const p = a.play(); setTimeout(() => fine(false), 1500);
+        if (!p || !p.then) { fine(true); return; }
+        p.then(() => fine(true), () => fine(false));
+      } catch (e) { fine(false); }
     });
   }
   // quanto dura, a voce, un elenco di frasi (millisecondi) se è tutto registrato; altrimenti 0. Serve a dare il ritmo all'apertura.
   planMs(list, lang = getLang()) {
     const l = list.filter(Boolean), p = this._plan(l, lang); if (!p) return 0;
-    const f = clamp(this.cfg.rate / VOICE_DEFAULTS.rate, 0.75, 1.3); let ms = 90;
+    const f = passo(this.cfg.rate); let ms = 90;
     p.keys.forEach((k, i) => { if (k) ms += this.clips[lang][k] / f + (i < l.length - 1 ? gapAfter(l[i]) : 0); });
     return ms;
   }
