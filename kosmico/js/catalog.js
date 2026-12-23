@@ -4,7 +4,7 @@ import { PC, LY, DEG, J2000, AU, starHDR, starTint } from './util.js';
 import * as A from './astro.js';
 import { DEEPSKY } from './deepsky.js';
 import { neb3d } from './nebulae.js';
-import { BUCHI } from './buconero.js';
+import { BUCHI } from './buchidati.js';
 import { tr, conName, conGen, GREEK, CONSTELLATIONS, getLang } from './i18n.js';
 import { Place } from './place.js';
 import { ExoSystems, starPhysics, hostDisp, planetDisp } from './exo.js';

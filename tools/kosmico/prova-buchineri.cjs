@@ -4,7 +4,7 @@
  * «Come nella foto» sfoca e poi rimette tutto com'era, nei viaggi e nella contemplazione i tasti non ci sono. Le parti girano insieme: circa un minuto. Serve Playwright.
  * Uso: node tools/kosmico/prova-buchineri.cjs [cartella di Kosmico] [immagine | schermo]
  */
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), url = require('url');
 const ROOT = path.resolve(process.argv[2] || path.resolve(__dirname, '../../kosmico')), solo = process.argv[3] || '';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
@@ -25,6 +25,15 @@ async function pagina(b, nome, w, h, lang, fai) {
     await fai(p, ok);
   } catch (e) { ok(false, 'la prova si è fermata', String(e).slice(0, 380)); }
   ok(!errori.length, 'nessun errore', errori.slice(0, 3)); await cx.close(); return righe.join('\n');
+}
+
+// ------------------------------------------------------------------------------------------------ i numeri scritti nei testi sono quelli che escono dai dati, e la luce si piega come deve
+async function conti() {
+  const righe = [], ok = (c, m, nota = '') => { if (!c) male++; righe.push(`${c ? '  ok  ' : '  NO  '}conti: ${m}${c ? '' : '  → ' + JSON.stringify(nota)}`); }, D = await import(url.pathToFileURL(path.join(ROOT, 'js/buchidati.js')).href), an = fs.readFileSync(path.join(ROOT, 'js/anatomia.js'), 'utf8');
+  const nota = (id) => an.match(new RegExp(id + ": S\\('Un giro al bordo interno del disco dura (\\d+) ([a-z ]+)\\. Qui, (\\d+) secondi")), in_ = { minuti: 60, giorni: 86400, 'millesimi di secondo': 1e-3 }, giri = ['sgra', 'm87bh', 'cygx1'].map((id) => { const n = nota(id); return [id, n && +n[1], n && D.giroVero(id) / in_[n[2]], n && +n[3] === D.BUCHI[id].giro]; });
+  ok(giri.every(([, a, b, c]) => a && Math.abs(a - b) < 0.06 * a && c), `la durata di un giro scritta è quella vera (${giri.map(([id, a, b]) => `${id} ${a} ≈ ${b && b.toFixed(1)}`).join(', ')})`, giri);
+  const e = D.immagine(1e-6, 1e6, Math.PI), teo = Math.sqrt(2 * 1e6 / (1e6 * 2e6)); ok(Math.abs(e / teo - 1) < 0.01, `l’anello di Einstein è grande quanto previsto (${(e * 1e3).toFixed(4)} invece di ${(teo * 1e3).toFixed(4)} millesimi di radiante)`, [e, teo]);
+  const o = D.immagine(1 / 40, 30, Math.PI * 3.98), om = Math.asin(1.5 * Math.sqrt(3) * Math.sqrt(1 - 1 / 40) / 40); ok(o > om && o < om * 1.003, 'la luce che gira quasi due volte attorno arriva dal bordo dell’ombra', [o, om]); return righe.join('\n');
 }
 
 // ------------------------------------------------------------------------------------------------ l'immagine
@@ -105,7 +114,7 @@ const schermo = (extra) => async (p, ok) => {
 };
 
 (async () => {
-  await new Promise((y) => srv.listen(0, '127.0.0.1', y)); const t0 = Date.now(), out = [];
+  await new Promise((y) => srv.listen(0, '127.0.0.1', y)); const t0 = Date.now(), out = [await conti()];
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   if (solo !== 'schermo') out.push(...await Promise.all([pagina(b, 'immagine', 360, 780, 'it-IT', immagine), pagina(b, 'da lontano', 360, 780, 'it-IT', zoom(['sgra', 'm87bh', 'cygx1'])), pagina(b, 'da lontano', 360, 780, 'it-IT', async (p, ok) => { await volo(p, ok); await zoom(['gaiabh3'])(p, ok); })]));
   if (solo !== 'immagine') out.push(...await Promise.all([pagina(b, '360×780', 360, 780, 'it-IT', schermo(true)), pagina(b, '360×655 en', 360, 655, 'en-GB', schermo()), pagina(b, '780×360', 780, 360, 'it-IT', schermo()), pagina(b, '320×568', 320, 568, 'it-IT', schermo())]));

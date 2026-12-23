@@ -23,7 +23,7 @@ for (const line of ETY.trim().split('\n')) {
 const isCatalog = (n) => /^(Ross |Struve |Groombridge |Lacaille |Lalande |Wolf |Kruger |Luyten|Stephenson |VY |UY |EZ |Cygnus |Red Rectangle|Kapteyn|Barnard|Van Maanen|\d+ G\.|p Eridani)/.test(n);
 const out = []; const seen = new Set(); const missing = [];
 for (const r of names.rows) {
-  const n = r[ix('proper')]; if (!n || seen.has(n)) continue;
+  const n = r[ix('proper')] === 'HDE 226868' ? 'Cygnus X-1' : r[ix('proper')]; if (!n || seen.has(n)) continue;      // nell'atlante questa stella resta sotto il nome per cui la si conosce, quello del buco nero che le sta accanto
   if (/ [AB]$/.test(n) && !table.has(n)) continue;                      // le componenti di un sistema portano il nome della principale
   if (/ B$/.test(n)) continue;
   seen.add(n);

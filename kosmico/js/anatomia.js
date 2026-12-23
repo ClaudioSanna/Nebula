@@ -1,11 +1,11 @@
 // Vicino a un buco nero il cartiglio ha tre tasti in più: «Anatomia» (i nomi delle parti, ciascuno con una linea fino al punto giusto), «Senza Doppler»
 // (com'è il disco se si toglie quell'effetto) e «Come nella foto» (dalla Terra, sfocato quanto l'immagine vera dell'Event Horizon Telescope).
 // Sotto, sempre, quanto dura davvero un giro del disco: qui il tempo è accelerato o rallentato, e va detto.
-// I punti indicati non sono messi a occhio: per ciascuno si cerca il raggio di luce che arriva da lì (immagine() in buconero.js), così restano giusti da qualunque parte si guardi.
+// I punti indicati non sono messi a occhio: per ciascuno si cerca il raggio di luce che arriva da lì (immagine() in buchidati.js), così restano giusti da qualunque parte si guardi.
 import { el, clamp, smoothstep, vcross, vdot, vscale, vsub, vnorm } from './util.js';
 import { tr, onLang } from './i18n.js';
 import { ICONS } from './icons.js';
-import { BUCHI } from './buconero.js';
+import { BUCHI } from './buchidati.js';
 
 const $ = (s) => document.querySelector(s), S = (it, en) => ({ it, en });
 const PARTI = {
