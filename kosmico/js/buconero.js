@@ -70,23 +70,29 @@ vec4 foglio(vec3 p, float u, float v, float b, float Lz, float cammino, float z,
 }
 
 vec3 dirCubo(vec2 q, int f){ return normalize(f == 0 ? vec3(1.0, q) : f == 1 ? vec3(-1.0, q) : f == 2 ? vec3(q.x, 1.0, q.y) : f == 3 ? vec3(q.x, -1.0, q.y) : f == 4 ? vec3(q, 1.0) : vec3(q, -1.0)); }
-// una stella vista attraverso la lente resta un punto, ma più o meno luminosa: la si misura in pixel dello schermo, non sul cielo
-float punto(vec3 s, vec3 d, vec3 dx, vec3 dy, vec3 N, float G, float k){
-  vec3 e = s - d; vec2 o = vec2(dot(cross(e, dy), N), dot(cross(dx, e), N)) / G;
-  return exp(-dot(o, o) * k);
+// una stella vista attraverso la lente resta un punto, ma più o meno luminosa: la si misura in pixel dello schermo, non sul cielo.
+// L'orma è il pezzetto di cielo che entra in un pixel (dx, dy) più la grandezza della stella, un quarto di pixel (p). Dove la lente ingrandirebbe all'infinito, cioè per una stella
+// che passa proprio dietro al buco nero, l'orma non si annulla: la stella si stira in un arco sottile lungo l'anello, invece di fare un lampo
+vec4 orma(vec3 d, vec3 dx, vec3 dy, float p, out vec3 a, out vec3 b){
+  a = normalize(cross(d, abs(d.z) < 0.8 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0))); b = cross(d, a);
+  vec2 x = vec2(dot(dx, a), dot(dx, b)), y = vec2(dot(dy, a), dot(dy, b)); vec3 m = vec3(x * x + y * y + p * p * 0.0625, x.x * x.y + y.x * y.y);
+  return vec4(m, max(m.x * m.y - m.z * m.z, 1e-30));
 }
-vec3 cielo(vec3 d, vec3 dx, vec3 dy, float giro){
+float punto(vec3 e, vec3 a, vec3 b, vec4 m, float k){ float x = dot(e, a), y = dot(e, b); return exp(-k * max(0.0, m.y * x * x - 2.0 * m.z * x * y + m.x * y * y) / m.w); }
+// quanto la lente può accendere in tutto una stella: vista esattamente dietro al buco nero sarebbe infinita per un punto, ma le stelle un punto non sono (st: seno dell'angolo dello sguardo dal buco nero; sb: della stella)
+float quieta(float st, float sb){ return 1.0 / (1.0 + 0.08 * max(0.0, st / max(sb, 1e-7) - 1.0)); }
+vec3 cielo(vec3 d, vec3 dx, vec3 dy, float giro, vec3 asse, float st){
   vec3 a = abs(d), col = vec3(0.0); float m = max(a.x, max(a.y, a.z)); vec3 q = d / m;
   int f = a.x == m ? (d.x > 0.0 ? 0 : 1) : a.y == m ? (d.y > 0.0 ? 2 : 3) : (d.z > 0.0 ? 4 : 5);
   vec2 c = f < 2 ? q.yz : f < 4 ? q.xz : q.xy;
-  vec3 N = cross(dx, dy); float G = max(dot(N, N), 1e-24), mu = min(uPxA * uPxA / sqrt(G), 40.0) * smoothstep(6.4, 5.2, giro), largo = 0.5 * (length(dx) + length(dy));
+  vec3 oa, ob; vec4 om = orma(d, dx, dy, uPxA, oa, ob); float mu = uPxA * uPxA / sqrt(om.w) * smoothstep(6.4, 5.2, giro), largo = 0.5 * (length(dx) + length(dy));
   for (int l = 0; l < 4; l++){
     float K = l == 0 ? 9.0 : l == 1 ? 23.0 : l == 2 ? 47.0 : 83.0; vec2 cc = floor((c * 0.5 + 0.5) * K); vec3 h = hash33(vec3(cc, float(f * 7 + l * 31) + 2.5)), h2 = hash33(vec3(cc + 91.7, float(f * 5 + l * 17) + 0.5));
     float fitto = 1.0 - smoothstep(0.1, 0.34, largo * K); if (h.z > uCielo.x * (l == 0 ? 0.5 : 0.75) || fitto <= 0.0) continue;        // dove un pixel abbraccia troppo cielo le stelle non si distinguono più
     vec3 s = dirCubo(((cc + 0.2 + 0.6 * h.xy) / K) * 2.0 - 1.0, f);
-    float fl = (l == 0 ? 0.9 : l == 1 ? 0.34 : 0.16) * (0.16 + 3.2 * pow(h2.x, 9.0)) * mu * fitto;
+    float fl = (l == 0 ? 0.9 : l == 1 ? 0.34 : 0.16) * (0.16 + 3.2 * pow(h2.x, 9.0)) * mu * fitto * quieta(st, length(cross(s, asse)));
     vec3 tin = uCielo.w > 1.5 ? mix(vec3(1.0, 0.62, 0.36), vec3(1.0, 0.86, 0.66), h2.y) : bvColor(h2.y * h2.y * 1.9 - 0.25);
-    col += tin * uCielo.y * fl * (punto(s, d, dx, dy, N, G, 1.0) + 0.06 * min(fl, 3.0) * punto(s, d, dx, dy, N, G, 0.12));
+    col += tin * uCielo.y * fl * (punto(s - d, oa, ob, om, 1.0) + 0.06 * min(fl, 3.0) * punto(s - d, oa, ob, om, 0.12));
   }
   // il chiarore diffuso della Via Lattea: dal Sole è una fascia con il centro da una parte sola; dal centro la fascia gira tutt'intorno; nel cuore di M87 il chiarore è dappertutto
   float lon = atan(d.y, d.x), lat = asin(clamp(d.z, -1.0, 1.0)); if (uCielo.w > 0.5) lon = 0.42 * asin(sin(lon));
@@ -151,11 +157,11 @@ void main(){
     pieno = uStellaC.w * (1.0 - smoothstep(ro - ew, ro + ew, ca)) * min(1.0, ro * ro / (ew * ew));
     if (pieno > 0.0){ vec3 n = (V * (dot(S, V) * L - uStella.w * mu) - S * L) / uStella.w; astro = mix(uStellaC.rgb * vec3(0.3, 0.55, 1.1), uStellaC.rgb * vec3(2.5, 2.3, 2.1), pow(mu, 0.7)) * (0.72 + 0.56 * fbm3(n * 13.0 + 3.0)) * pieno; }
     astro += uStellaC.w * uStellaC.rgb * vec3(0.5, 0.7, 1.0) * fuori * smoothstep(0.004, 0.05, ro) * (0.5 * exp(-al / (0.084 * ro)) + 0.16 * exp(-al / (0.37 * ro)));       // l'alone, largo in proporzione
-    vec3 N = cross(ex, ey); float G = dot(N, N), pp = uPxA * uStellaP.w / L; if (G > 1e-26 && min(length(ex), length(ey)) > pp * 1e-3 && ew < 0.3) astro += uStellaP.rgb * min(pp * pp / sqrt(G), 60.0) * (prima ? 1.0 : smoothstep(6.4, 5.2, fine)) * (1.0 - smoothstep(0.012, 0.03, ro)) * (0.4 * punto(S, V, ex, ey, N, G, 0.35) + 0.02 * punto(S, V, ex, ey, N, G, 0.03));
+    float pp = uPxA * uStellaP.w / L; if (ew < 0.3){ vec3 oa, ob; vec4 om = orma(V, ex, ey, pp, oa, ob); astro += uStellaP.rgb * pp * pp / sqrt(om.w) * (prima ? 1.0 : smoothstep(6.4, 5.2, fine) * quieta(lato, length(cross(uStella.xyz, uC)) / uStellaP.w)) * (1.0 - smoothstep(0.012, 0.03, ro)) * (0.4 * punto(e, oa, ob, om, 0.35) + 0.02 * punto(e, oa, ob, om, 0.03)); }
   }
   if (fine >= 0.0 && T > 0.012){
-    float w = max(length(dx), length(dy)); if (w > 0.3 || min(length(dx), length(dy)) < uPxA * 1e-3){ dx = vec3(0.3, 0.0, 0.0); dy = vec3(0.0, 0.3, 0.0); }        // sul bordo dell'ombra un pixel vicino guarda da tutt'altra parte, o è caduto dentro: lì niente stelle
-    vec3 sf = cielo(uGal * o, uGal * dx, uGal * dy, fine);
+    float w = max(length(dx), length(dy)); if (w > 0.3){ dx = vec3(0.3, 0.0, 0.0); dy = vec3(0.0, 0.3, 0.0); }        // sul bordo dell'ombra un pixel vicino guarda da tutt'altra parte, o è caduto dentro: lì niente stelle
+    vec3 sf = cielo(uGal * o, uGal * dx, uGal * dy, fine, uGal * uC, lato);
     if (!prima) sf = sf * (1.0 - pieno) + astro;
     col += T * sf * (1.0 - uFoto);
   }

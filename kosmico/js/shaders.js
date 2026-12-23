@@ -819,6 +819,7 @@ uniform mat3 uViewFromEq;    // equatoriale → vista
 uniform vec2 uProj;
 uniform float uDays;         // giorni dal J2000
 uniform float uPix, uMaxPoint;
+uniform float uPxR;          // pixel per radiante
 uniform float uMu;
 uniform float uWarp;         // 0..1 compressione delle distanze
 uniform float uGain;
@@ -852,8 +853,11 @@ void main(){
   float rr = length(pq);
   pq *= warpR(rr) / max(rr, 1.0);
   vec3 v = uViewFromEq * pq + uCamRel;
-  vCol = vec4(uColor * (0.5 + aEl1.w), uGain);
-  gl_PointSize = clamp(aEl1.z * uPix, 1.0, uMaxPoint);
+  // un puntino di un pixel si accende e si spegne secondo dove cade fra un pixel e l'altro. Sparsi non si nota; da lontano, raccolti a migliaia attorno al Sole, pulserebbero tutti insieme:
+  // lì diventano più larghi e sfumati, con la stessa luce in tutto
+  float s0 = clamp(aEl1.z * uPix, 1.0, uMaxPoint), s = mix(max(3.0, s0), s0, smoothstep(20.0, 90.0, length(pq) * uPxR / max(-v.z, 1.0)));
+  vCol = vec4(uColor * (0.5 + aEl1.w), uGain * s0 * s0 / (s * s));
+  gl_PointSize = s;
   if (v.z >= -1e-3){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
 }`;

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* Caccia agli sfarfallii: percorre l'app a 60 fotogrammi al secondo simulati, un fotogramma alla volta, e segnala quelli che non stanno fra il precedente
  * e il successivo (lampi, sparizioni) o i salti improvvisi. Serve Playwright.
- * Uso: node tools/kosmico/prova-sfarfallii.cjs [--solo nome,nome] [--foto cartella] [--soglia 9]
+ * Uso: node tools/kosmico/prova-sfarfallii.cjs [--solo nome,nome] [--foto cartella] [--da fotogramma da cui salvare le foto] [--soglia 9]
  */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
-const ROOT = path.resolve(__dirname, '../../kosmico'), SOLO = (arg('solo', '') || '').split(',').filter(Boolean), FOTO = arg('foto', ''), SOGLIA = +arg('soglia', 9);
+const ROOT = path.resolve(__dirname, '../../kosmico'), SOLO = (arg('solo', '') || '').split(',').filter(Boolean), FOTO = arg('foto', ''), DA = +arg('da', 0), SOGLIA = +arg('soglia', 9);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 // [nome, preparazione, fotogrammi, cosa succede a ogni fotogramma (i, n)]
 const giro = (id, d, da = 0.012, p = 0.3) => [`k.goto(${JSON.stringify(id)}, ${d}, 0.4, ${p})`, 90, `k.app.nav.yaw += ${da}`];
@@ -23,6 +23,8 @@ const PROVE = {
   'zoom-galassia-rete': zoom('milkyway', 2e18, 2e22, 460), 'zoom-rete-universo': zoom('milkyway', 2e22, 3e24, 360), 'zoom-universo-ipotesi': zoom('milkyway', 3e24, 1.15e26, 220), 'ritorno-universo': zoom('milkyway', 1.1e26, 2e22, 520), 'ritorno-galassia': zoom('milkyway', 2e22, 2e18, 460),
   'giro-rete': giro('milkyway', 3e22), 'giro-universo': giro('milkyway', 2e24), 'dentro-universo': giro('milkyway', 3e23), 'giro-multiverso': giro('milkyway', 1e26),
   'volo-galassia-universo': volo('milkyway', 3e20, 'universe', 560),
+  // i buchi neri: le stelle viste attraverso la lente, il disco che gira, l'arrivo da lontano (js/buconero.js)
+  'giro-sgra': giro('sgra', VD('sgra')), 'giro-m87bh': giro('m87bh', VD('m87bh'), 0.012, 0.42), 'giro-cygx1': giro('cygx1', VD('cygx1')), 'giro-gaiabh3': giro('gaiabh3', VD('gaiabh3')), 'zoom-sgra': zoom('sgra', VD('sgra') + '*6000', VD('sgra') + '*0.3', 260), 'zoom-cygx1': zoom('cygx1', VD('cygx1') + '*2e6', VD('cygx1') + '*0.8', 360), 'vicino-cygx1': zoom('cygx1', VD('cygx1'), VD('cygx1') + '*0.4', 120), 'volo-terra-sgra': volo('earth', 25000, 'sgra', 620), 'fermo-sgra': [`k.goto('sgra', ${VD('sgra')}, 0.55, 0.17)`, 90, ''],
   'fermo-orione': [`k.goto('m42', ${VD('m42')}, 0.6, 0.3)`, 40, ''], 'fermo-saturno': [`k.goto('saturn', 400000, 0.6, 0.3)`, 40, ''],
 };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
@@ -50,7 +52,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   for (const [nome, [prep, n, passo]] of Object.entries(PROVE)) {
     if (SOLO.length && !SOLO.includes(nome)) continue;
     const t0 = Date.now();
-    const { out: res, sbalzi, salti } = await page.evaluate(async ({ prep, n, passo, foto, soglia }) => {
+    const { out: res, sbalzi, salti } = await page.evaluate(async ({ prep, n, passo, foto, da, soglia }) => {
       const k = window.__k, app = k.app, W = 60, H = 120, GX = 5, GY = 10, src = document.getElementById('c'), lab = document.getElementById('labels');
       k.pause(true); k.setSpeed(1); app.nav.cancelFlight();
       const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
@@ -77,15 +79,15 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
             if (l > lampo) { lampo = l; if (l > salto) tile = j; } if (s > salto) { salto = s; if (s > lampo) tile = j; }
           }
           const m = Math.max(lampo, salto);
-          if (m > soglia) out.push({ f: i - 1, lampo: +lampo.toFixed(1), salto: +salto.toFixed(1), dove: [tile % GX, Math.floor(tile / GX)], dist: app.nav.dist.toExponential(2), img: foto && out.length < 6 ? (() => { const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 600 }), x2 = c.getContext('2d'); hi.forEach(([, h], u) => x2.drawImage(h, u * 300, 0)); return c.toDataURL('image/jpeg', 0.8); })() : undefined });
+          if (m > soglia) out.push({ f: i - 1, lampo: +lampo.toFixed(1), salto: +salto.toFixed(1), dove: [tile % GX, Math.floor(tile / GX)], dist: app.nav.dist.toExponential(2), img: foto && i >= da && out.filter((x) => x.img).length < 6 ? (() => { const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 600 }), x2 = c.getContext('2d'); hi.forEach(([, h], u) => x2.drawImage(h, u * 300, 0)); return c.toDataURL('image/jpeg', 0.8); })() : undefined });
         }
         if (i % 15 === 14) await new Promise((y) => setTimeout(y, 0));
       }
       return { out, sbalzi, salti };
-    }, { prep, n, passo, foto: !!FOTO, soglia: SOGLIA });
+    }, { prep, n, passo, foto: !!FOTO, da: DA, soglia: SOGLIA });
     tot += res.length + sbalzi;
     console.log(`${res.length || sbalzi ? 'FAIL' : 'ok  '} ${nome}  ${n} fotogrammi, ${((Date.now() - t0) / 1000).toFixed(0)} s, nomi che saltano: ${sbalzi} ${salti.slice(0, 6).join(' ')}`);
-    for (const r of res.slice(0, 12)) { if (r.img && FOTO) { fs.mkdirSync(FOTO, { recursive: true }); fs.writeFileSync(path.join(FOTO, `${nome}-${r.f}.jpg`), Buffer.from(r.img.split(',')[1], 'base64')); } delete r.img; console.log('     ', JSON.stringify(r)); }
+    for (const r of res.filter((x, i) => i < 12 || x.img)) { if (r.img && FOTO) { fs.mkdirSync(FOTO, { recursive: true }); fs.writeFileSync(path.join(FOTO, `${nome}-${r.f}.jpg`), Buffer.from(r.img.split(',')[1], 'base64')); } delete r.img; console.log('     ', JSON.stringify(r)); }
     if (res.length > 12) console.log(`      … altri ${res.length - 12}`);
   }
   await b.close(); srv.close(); console.log(tot ? tot + ' fotogrammi sospetti' : 'nessuno sfarfallio'); process.exit(tot ? 1 : 0);
