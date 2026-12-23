@@ -137,6 +137,8 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2
 .grab i { width: 44px; height: 4px; border-radius: 4px; background: var(--ink3); opacity: .7; display: block; }
 #sheet-x { position: absolute; right: 8px; top: 4px; z-index: 2; }
 #sheet-min { position: absolute; right: 52px; top: 4px; z-index: 2; }
+/* il testo che scorre sotto i due tasti si spegne attorno a loro invece di accavallarsi */
+#sheet-x, #sheet-min { background: var(--panel-solid); box-shadow: 0 0 9px 7px var(--panel-solid); }
 /* scheda abbassata: resta solo una barra, la scena si vede tutta e la voce continua */
 #sheet[data-state="mini"] { transform: translateY(calc(100% - 64px - var(--safe-b))); }
 #sheet[data-state="mini"] #sheet-min { display: none; }
