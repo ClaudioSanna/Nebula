@@ -267,7 +267,12 @@ export class Tours {
     const t = s && s.cap ? tx(s.cap) : '';
     clearTimeout(this._capT);
     if (!t) { b.textContent = ''; return; }
-    this._capT = setTimeout(() => { b.textContent = t; b.classList.add('on'); }, 500);
+    this._capT = setTimeout(() => this.scritta(s), 500);
+  }
+  // una riga sola: se è lunga si rimpicciolisce quanto basta
+  scritta(s) {
+    const b = this.big, t = s && s.cap ? tx(s.cap) : ''; b.textContent = t; b.style.fontSize = ''; b.classList.toggle('on', !!t);
+    if (t && b.scrollWidth > b.clientWidth) b.style.fontSize = Math.floor(parseFloat(getComputedStyle(b).fontSize) * b.clientWidth / b.scrollWidth * 0.98) + 'px';
   }
   // la voce racconta la tappa (se l'hai accesa); `_said` dice quando ha finito, così il viaggio non va avanti a metà frase
   _speak(s, i) {

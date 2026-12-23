@@ -1,4 +1,5 @@
 // Interfaccia di Kosmico: nomi sul cielo, tocco per scegliere, cartiglio, scheda, percorso, riga della scala, barra del tempo, ricerca, impostazioni.
+import { Lati } from './lati.js';
 import { PC, LY, AU, DEG, J2000, jdFromMs, msFromJd, vlen, vsub, clamp, smoothstep, fmtDist, fmtDate, setNumLang, el } from './util.js';
 import { t, tr, getLang, setLang, onLang, conName, DICT } from './i18n.js';
 import { ICONS, LOGO_SVG } from './icons.js';
@@ -64,7 +65,7 @@ export class UI {
     this._resizeLabels();
     window.addEventListener('keydown', (e) => this._key(e));
     this.hud.hidden = false;
-    this.updateFabs();
+    this.updateFabs(); this.lati = new Lati(this);
   }
 
   _load() {
@@ -163,18 +164,19 @@ export class UI {
     this.rlMin = -1.7; this.rlMax = 26.08;
     this._buildRulerTicks();
     const track = this.ruler.querySelector('.rl-track');
-    const setFrom = (e) => {
-      const r = track.getBoundingClientRect();
-      const f = clamp((e.clientY - r.top) / r.height, 0, 1);
-      const v = this.rlMax - f * (this.rlMax - this.rlMin);
+    // un tocco porta lì con dolcezza (su un nome, proprio a quella scala); trascinando si va insieme al dito
+    const setFrom = (e, tocco) => {
+      const r = track.getBoundingClientRect(), passo = r.height / (this.rlMax - this.rlMin);
+      let v = this.rlMax - clamp((e.clientY - r.top) / r.height, 0, 1) * (this.rlMax - this.rlMin);
+      if (tocco) { const m = this.rlMarks.filter((x) => !x.el.classList.contains('muta')).reduce((a, b) => (Math.abs(b.v - v) < Math.abs(a.v - v) ? b : a)); if (Math.abs(m.v - v) * passo < 9) v = m.v; }
       this.nav.cancelFlight && this.nav.cancelFlight();
-      this.nav.logDistT = v * LN10; this.nav.logDist = this.nav.logDistT;
+      this.nav.logDistT = v * LN10; if (!tocco) this.nav.logDist = this.nav.logDistT;
       this.ruler.classList.add('open');
     };
-    let drag = false;
-    this.ruler.addEventListener('pointerdown', (e) => { drag = true; this.ruler.setPointerCapture(e.pointerId); setFrom(e); e.preventDefault(); });
-    this.ruler.addEventListener('pointermove', (e) => { if (drag) setFrom(e); });
-    const up = () => { drag = false; clearTimeout(this._rt); this._rt = setTimeout(() => this.ruler.classList.remove('open'), 1400); };
+    let drag = null;
+    this.ruler.addEventListener('pointerdown', (e) => { drag = { y: e.clientY, via: false }; this.ruler.setPointerCapture(e.pointerId); setFrom(e, true); e.preventDefault(); });
+    this.ruler.addEventListener('pointermove', (e) => { if (!drag) return; if (!drag.via && Math.abs(e.clientY - drag.y) < 5) return; drag.via = true; setFrom(e); });
+    const up = () => { drag = null; clearTimeout(this._rt); this._rt = setTimeout(() => this.ruler.classList.remove('open'), 1400); };
     this.ruler.addEventListener('pointerup', up); this.ruler.addEventListener('pointercancel', up);
     this.ruler.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp') this.nav.logDistT += 0.5; else if (e.key === 'ArrowDown') this.nav.logDistT -= 0.5; });
   }
@@ -182,20 +184,26 @@ export class UI {
     const box = $('#rl-ticks'); if (!box) return;
     box.innerHTML = '';
     const stops = DICT[getLang()].scaleStops;
-    const marks = [[-1, stops.surface], [3.8, stops.planet], [9.7, stops.system], [13.3, stops.oort], [14.6, stops.stars], [16.6, stops.arm], [18.0, stops.galaxy], [19.6, stops.group], [21.3, stops.cluster], [22.6, stops.web], [24.0, stops.universe], [25.7, stops.theory]];
+    // [log10 della distanza in km, nome, importanza: se la scala è corta restano i primi]
+    const marks = [[-1, stops.surface, 5], [3.8, stops.planet, 3], [9.7, stops.system, 1], [13.3, stops.oort, 10], [14.6, stops.stars, 6], [16.6, stops.arm, 9], [18.0, stops.galaxy, 0], [19.6, stops.group, 7], [21.3, stops.cluster, 11], [22.6, stops.web, 8], [24.0, stops.universe, 2], [25.7, stops.theory, 4]];
+    this.rlMarks = []; this.rlQui = null;
     const pos = (v) => (1 - (v - this.rlMin) / (this.rlMax - this.rlMin)) * 100;
     for (let d = Math.ceil(this.rlMin); d <= Math.floor(this.rlMax); d++) {
       const tk = el('div', { class: 'rl-tk' }); tk.style.top = pos(d) + '%'; box.append(tk);
     }
-    for (const [v, label] of marks) {
+    for (const [v, label, p] of marks) {
       if (!label) continue;
-      const tk = el('div', { class: 'rl-tk major' }, el('span', {}, label)); tk.style.top = pos(v) + '%'; box.append(tk);
+      const tk = el('div', { class: 'rl-tk major' }, el('span', {}, label)); tk.style.top = pos(v) + '%'; box.append(tk); this.rlMarks.push({ v, p, el: tk });
     }
   }
   _updateRuler() {
     const v = this.nav.logDist / LN10;
     const f = 1 - (clamp(v, this.rlMin, this.rlMax) - this.rlMin) / (this.rlMax - this.rlMin);
-    $('#rl-thumb').style.top = (f * 100) + '%';
+    if (!this.lati.via('scala')) {
+      $('#rl-thumb').style.top = (f * 100) + '%';
+      const qui = this.rlMarks.reduce((a, b) => (Math.abs(b.v - v) < Math.abs(a.v - v) ? b : a));       // il nome della scala in cui sei
+      if (qui !== this.rlQui) { if (this.rlQui) this.rlQui.el.classList.remove('qui'); qui.el.classList.add('qui'); this.rlQui = qui; }
+    }
     // oltre l'orizzonte un numero di anni luce non misura più niente
     $('#rl-read').textContent = this.nav.logDist > Math.log(8e24) ? (getLang() === 'it' ? 'oltre l’orizzonte' : 'beyond the horizon') : fmtDist(Math.exp(this.nav.logDist));
   }
@@ -296,7 +304,7 @@ export class UI {
     const app = this.app;
     this.view = view;
     const intro = app.intro && app.intro.active;
-    this._updateRuler(); if (!intro) this._crumbs(); this.updateTime();
+    this._updateRuler(); if (!intro) this._crumbs(); this.updateTime(); this.lati.misura();
     this._updateSheetShift();
     const cx = this.cx;
     cx.clearRect(0, 0, this.W, this.H);
@@ -683,7 +691,7 @@ export class UI {
         sy = Math.max(0, 0.5 - top / (2 * H));
       }
     }
-    this.nav.shiftT = [sx, sy];
+    this.nav.shiftT = [sx, sy]; if (this.lati) this.lati.misura(true);
   }
   async openSheet() {
     if (!this.selEnt) return;
@@ -877,7 +885,7 @@ export class UI {
     const lays = [['orbits', 'lOrbits'], ['labels', 'lLabels'], ['constellations', 'lConst'], ['belts', 'lBelts'], ['markers', 'lMarkers'], ['smallOrbits', 'lSmall'], ['gravity', 'lGravity']];
     box.append(grp(t('layers'), ...lays.map(([k, lab]) => toggle(t(lab), !!app.layers[k], (v) => { app.layers[k] = v; s.layers[k] = v; this._save(); this._buildSettings(); }))));
     // identità
-    box.append(grp(t('identity'), seg([['A', t('idA')], ['B', t('idB')], ['C', t('idC')]], s.identity, (k) => { s.identity = k; document.documentElement.dataset.identity = k; this._save(); this._buildSettings(); })));
+    box.append(grp(t('identity'), seg([['A', t('idA')], ['B', t('idB')], ['C', t('idC')]], s.identity, (k) => { s.identity = k; document.documentElement.dataset.identity = k; this._save(); this._buildSettings(); this.lati.larghezza(); })));
     // schermo intero e installazione
     const act = el('div', { class: 'seg' });
     act.append(el('button', { onclick: () => this._fullscreen() }, t('fullscreen')));
