@@ -230,8 +230,8 @@ export class Kosmico {
     this.dt = dt;
     const intro = this.intro && this.intro.active;
     if (intro) this.intro.update(dt);
-    else { const st = this.bodies.stazione; if (st && st.volte > 1) st.volte = Math.max(1, st.volte * Math.exp(-6 * dt)); }      // l'apertura la mostrava ingrandita: chi prende i comandi la vede tornare alla sua misura
     this.nav.update(dt, this.R.cssW / this.R.cssH);
+    if (!intro) { const st = this.bodies.stazione; if (st && st.volte > 1) this._misuraVera(st, dt); }
     const view = this.R.makeView(this.nav.cam, this.jd);
     this.view = view;
     // finché la mappa dell'apertura copre tutto lo schermo, il cielo 3D sotto non si disegna
@@ -333,19 +333,28 @@ export class Kosmico {
     this.nav.flyTo(t, opts);
     return true;
   }
+  // L'apertura mostrava la Stazione ingrandita. Chi prende i comandi la vede tornare in un attimo alla sua misura (un puntino); chi ci vola incontro invece non la perde mai di vista:
+  // resta grande uguale sullo schermo, e si rimpicciolisce via via che ci si avvicina, finché basta la sua misura vera
+  _misuraVera(st, dt) {
+    const f = this.nav.flight, b = this.world.get('iss'), v = this.view;
+    if (!f || f.target !== b || !v) { st.volte = Math.max(1, st.volte * Math.exp(-6 * dt)); return; }
+    const d = vlen(vsub(this.nav.cam.pos, b.dpos)), vera = b.drad / d * v.proj[1] * v.height / 2;              // raggio sullo schermo senza ingrandimento
+    f.rpx0 ??= vera * st.volte; const fine = Math.min(f.rpx0, 0.9 * vera * d / f.d1);
+    st.volte = Math.max(1, (f.rpx0 + (fine - f.rpx0) * smoothstep(0, 0.7, f.t)) / vera);
+  }
   // come si arriva alla Stazione Spaziale: dalla parte del Sole, di tre quarti e un poco dall'alto, con l'orizzonte della Terra dietro.
   // La sua posizione lungo l'orbita è indicativa (l'orbita no: quota, inclinazione e periodo sono veri): se sta per finire nell'ombra della Terra si comincia dal lato in luce
   _versoStazione(t) {
     const w = this.world, el = t.spec.el, sole = () => vnorm(vsub(w.sun.tpos, t.parent.tpos)), luce = () => vdot(vnorm(t.rel), sole()), passi = (n) => { let m = 1; for (let i = 0; i < n; i++) { const jd = this.jd + i * 4 / 1440; w.updateTrue(jd); m = Math.min(m, luce()); } w.updateTrue(this.jd); return m; };
     if (Math.abs(this.speed) > 60) this.speed = 1;                                                                    // a un giorno al secondo le girerebbe la Terra sotto come una trottola
-    for (let k = 0; k < 24 && passi(5) < 0.12; k++) el.M0 = (el.M0 + 15) % 360;
+    if (!(t.screen && t.screen.onscreen && t.screen.rpx > 8)) for (let k = 0; k < 24 && passi(5) < 0.12; k++) el.M0 = (el.M0 + 15) % 360;      // se la si sta già guardando non si sposta
     w.update(this.jd, this.mix);
     const S = sole(), up = t.north, az = Math.atan2(vdot(S, vcross(up, t.ahead)), vdot(S, t.ahead)), pitch = 0.3; let yaw = 0, best = -9;
     for (let y = -Math.PI; y < Math.PI; y += 0.05) {                                                           // il Sole di lato (circa 50°) e la Stazione né di fronte né di taglio
       const d = Math.abs(Math.atan2(Math.sin(y - az), Math.cos(y - az))), v = 1 - Math.abs(d - 0.85) + 0.7 * Math.abs(Math.sin(2 * y)); if (v > best) { best = v; yaw = y; }
     }
     const th = Math.tan(this.nav.fovBase / 2);
-    return { yaw, pitch, dist: t.drad * 1.22 / Math.min(th * this.nav.aspect, th * 1.3) };
+    return { yaw, pitch, dist: t.drad * 1.48 / Math.min(th * this.nav.aspect, th * 1.3), ease: (x) => 0.5 - 0.5 * Math.cos(Math.PI * x), ...(this.nav.target && (this.nav.target === t.parent || this.nav.target.parent === t.parent) ? { duration: 7 } : {}) };
   }
   // camera sul lato illuminato dal Sole (prove e inquadrature iniziali); off = angolo laterale in radianti, elev = elevazione
   sunSide(id, dist, off = 0.5, elev = 0.25) {

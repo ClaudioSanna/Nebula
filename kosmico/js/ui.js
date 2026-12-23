@@ -506,9 +506,9 @@ export class UI {
       if (p && p.x > -50 && p.x < W + 50) {
         const r = Math.max(14, Math.min(p.r + 10, Math.max(W, H)));
         const acc = css.getPropertyValue('--accent').trim() || '#e8c46a';
-        cx.strokeStyle = acc; cx.lineWidth = 1.4; cx.globalAlpha = 0.9;
+        cx.strokeStyle = acc; cx.lineWidth = 1.4; cx.globalAlpha = 0.9 * (this.sel.ahead ? 1 - smoothstep(26, 60, p.r) : 1);      // la Stazione Spaziale da vicino si vede da sé: il cerchio la coprirebbe
         cx.beginPath(); cx.arc(p.x, p.y, r, 0, Math.PI * 2); cx.stroke();
-        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; cx.beginPath(); cx.moveTo(p.x + Math.cos(a) * (r + 3), p.y + Math.sin(a) * (r + 3)); cx.lineTo(p.x + Math.cos(a) * (r + 9), p.y + Math.sin(a) * (r + 9)); cx.stroke(); }
+        if (cx.globalAlpha > 0) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; cx.beginPath(); cx.moveTo(p.x + Math.cos(a) * (r + 3), p.y + Math.sin(a) * (r + 3)); cx.lineTo(p.x + Math.cos(a) * (r + 9), p.y + Math.sin(a) * (r + 9)); cx.stroke(); }
         cx.globalAlpha = 1;
       }
     }
@@ -516,11 +516,13 @@ export class UI {
 
   // ------------------------------------------------------------------------------------- tocco
   onTap(x, y) {
+    const st = this.app.intro && this.app.intro.tocca(x, y); if (st) { this.select(st); this.go(st); return; }
     if (!this.view || (this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
     const hit = this._pick(x, y);
     if (hit) this.pick(hit); else if (this.sel) this.clearSel();
   }
   onDouble(x, y) {
+    const st = this.app.intro && this.app.intro.tocca(x, y); if (st) { this.select(st); this.go(st); return; }
     if ((this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
     const hit = this._pick(x, y);
     if (hit) { this.pick(hit); if (this.sel) this.go(this.sel); }

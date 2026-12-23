@@ -25,6 +25,10 @@ export class Nav {
     this.fov = this.fovBase; this.fovScale = 1;
     this.aspect = 1;
     this.flight = null;
+    this.glide = null;                     // il centro sta scivolando su un nuovo bersaglio (vedi slideTo): { t, v, s, T }
+    this.roll = null;                      // il rollio che resta da smaltire dopo un cambio di riferimento: { a, s, T }
+    this.segui = null;                     // mentre la scala cambia, la distanza cresce col bersaglio: { t, R, w }
+    this.ldOff = 0;                        // di quanto la distanza (in log) è stata spostata da un cambio di bersaglio: il pizzico in corso ne tiene conto
     this.shift = [0, 0];                   // spostamento del centro di vista (frazione dello schermo), con animazione
     this.shiftT = [0, 0];
     this.cam = { pos: [0, 0, 1e9], right: [1, 0, 0], up: [0, 1, 0], back: [0, 0, 1], fov: this.fov };
@@ -48,16 +52,18 @@ export class Nav {
   get dist() { return Math.exp(this.logDist); }
   set dist(d) { this.logDist = this.logDistT = Math.log(clamp(d, DIST_MIN_ABS, DIST_MAX)); }
 
-  setTarget(t, keepCamera = true) {
-    // cambia il centro di rotazione senza spostare la camera nello spazio
-    if (keepCamera && this.target && t && t !== this.target) {
-      const p = this.cam.pos;
-      const nd = vlen(vsub(p, t.dpos));
-      // direzione dalla nuova meta alla camera, nel riferimento corrente
-      this._setFromWorldDir(vnorm(vsub(p, t.dpos)), t);
-      this.logDist = this.logDistT = Math.log(clamp(nd, DIST_MIN_ABS, DIST_MAX));
-    }
-    this.target = t;
+  // Si cambia centro (un volo interrotto a metà, i comandi presi durante l'apertura) senza che la vista salti: posizione, direzione e rollio restano quelli,
+  // poi in un attimo il nuovo bersaglio scivola al centro, mentre il dito già comanda. Prima ci si saltava sopra: a volte la camera si girava di 120° in un fotogramma.
+  // v: di quanto il centro di adesso dista da t; k: quante volte, nel frattempo, t è stato ingrandito (la distanza cresce con lui)
+  slideTo(t, v = vsub(this.center, t.dpos), k = 1) {
+    const dir = vnorm(vsub(this.cam.pos, this.center)), fwd = vscale(dir, -1), rgt = (o, d) => vnorm(vcross(fwd, this._frame(o, d).up)), d0 = this.dist, a = rgt(this.target || t, d0);
+    let al = vdot(v, dir), d = d0 + al; if (!(d > 0.35 * d0)) { al = 0; d = d0; }           // ciò che sta lungo lo sguardo diventa distanza, il resto scivola
+    v = vscale(vsub(v, vscale(dir, al)), k); d *= k;
+    this.flight = null; this.target = t; this.dist = d; this.ldOff += Math.log(d / d0); this.center = vadd(t.dpos, v);
+    this._setFromWorldDir(dir, t);
+    const b = rgt(t, d), q = vlen(v) / d, w = Math.atan2(vdot(a, vcross(b, fwd)), vdot(a, b)) + (this.roll ? this.roll.a * (1 - ease(this.roll.s)) : 0);
+    this.roll = Math.abs(w) > 1e-3 ? { a: w, s: 0, T: 0.7 + 0.6 * Math.abs(w) } : null;
+    this.glide = q > 1e-3 ? { t, v, s: 0, T: clamp(0.5 + 0.6 * Math.log(1 + q), 0.5, 1.8) } : null;
   }
 
   // gli angoli (yaw, pitch) per mettere la camera nella direzione mondiale data, vista dal bersaglio t
@@ -131,16 +137,28 @@ export class Nav {
     // A metà strada la camera si allontana almeno fino a circa 0,6 volte la lunghezza del salto: così il tragitto intero sta in vista e
     // il centro scorre di poco più di una distanza di vista in tutto il volo, invece di decine per fotogramma (viaggi interstellari)
     // L'arco è in scala logaritmica (lo zoom si distribuisce su tutto il volo) con la cima piatta (radice del seno).
-    const l0 = Math.log(d0), l1 = Math.log(d1), arc = opts.arc ?? 1;
-    const bump = Math.max(Math.log(1 + L / Math.max(Math.max(d0, d1), 1)) * 0.55 * arc, L > 0 ? Math.log(0.6 * arc * L) - lerp(l0, l1, 0.5) : 0, 0);
-    const ldAt = (s) => lerp(l0, l1, s) + bump * Math.sqrt(Math.max(0, Math.sin(Math.PI * clamp(s, 0, 1))));
-    const N = 256, cum = new Float64Array(N + 1);
-    let lref = Math.max(l0, l1); for (let i = 0; i <= 8; i++) lref = Math.max(lref, ldAt(i / 8));   // si sottrae in esponente per non uscire dal campo dei numeri
-    for (let i = 1; i <= N; i++) { const a = (i - 1) / N, b = i / N; cum[i] = cum[i - 1] + 0.5 * (Math.exp(ldAt(a) - lref) + Math.exp(ldAt(b) - lref)) / N; }
-    const tot = cum[N] > 0 ? cum[N] : 1;
-    const prog = (s) => { const x = clamp(s, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)), f = x - i; return (cum[i] + (cum[i + 1] - cum[i]) * f) / tot; };
+    const l0 = Math.log(d0), l1 = Math.log(d1), arc = opts.arc ?? 1, lm = Math.max(l0, l1), first = 0.55 * arc * Math.log(1 + L / Math.max(d0, d1, 1)), top = L > 0 && arc > 0 ? Math.log(0.6 * arc * L) : -1e9;
+    const bump = Math.max(first, top - lerp(l0, l1, 0.5), 0);
+    let ldAt = (s) => lerp(l0, l1, s) + bump * Math.sqrt(Math.max(0, Math.sin(Math.PI * clamp(s, 0, 1))));
+    let lref = lm; for (let i = 1; i < 40; i++) lref = Math.max(lref, ldAt(i / 40));               // il punto più lontano del volo
+    // Se una delle due distanze è immensamente più grande dell'altra, quell'arco porta la camera molto più in là del necessario: dalla Galassia alla Terra si allontanava
+    // 46 volte, e poi tornava indietro. Allora si sale solo fin dove il tragitto si vede intero (se non lo si vede già), lassù si scivola, e poi si scende
+    if (lref - Math.max(top, lm + first) > 0.6) {
+      const cima = Math.max(top + 0.9, lm + first), a = cima - l0, b = cima - l1, m = (a + 3) / (a + b + 6), g = (x) => Math.pow(Math.sin(Math.PI / 2 * clamp(x, 0, 1)), 0.75);
+      ldAt = (s) => (s < m ? cima - a * (1 - g(s / m)) : cima - b * (1 - g((1 - s) / (1 - m)))); lref = cima;
+    }
+    // quanta strada ha fatto il centro (prog) e quanta gliene resta (rest): somme esatte tratto per tratto, e il resto contato dalla fine, perché negli ultimi chilometri
+    // di un viaggio di trentamila anni luce «uno meno quasi uno» non ha più cifre abbastanza, e la Stazione Spaziale tremava
+    const N = 256, E = new Float64Array(N + 1), fw = new Float64Array(N + 1), bw = new Float64Array(N + 1);
+    for (let i = 0; i <= N; i++) E[i] = ldAt(i / N) - lref;                                        // si sottrae in esponente per non uscire dal campo dei numeri
+    const seg = (i, x) => { const D = E[i + 1] - E[i]; return Math.exp(E[i]) * (Math.abs(D) < 1e-6 ? x : Math.expm1(D * x) / D); };
+    for (let i = 0; i < N; i++) fw[i + 1] = fw[i] + seg(i, 1);
+    for (let i = N - 1; i >= 0; i--) bw[i] = bw[i + 1] + seg(i, 1);
+    const at = (s) => { const x = clamp(s, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)); return [i, x - i]; }, tot = fw[N] > 0 ? fw[N] : 1;
+    const prog = (s) => { const [i, x] = at(s); return (fw[i] + seg(i, x)) / tot; }, rest = (s) => { const [i, x] = at(s); return x >= 1 ? 0 : (bw[i + 1] + seg(i, 1) - seg(i, x)) / tot; };
+    this.glide = this.segui = null;
     this.flight = {
-      t: 0, duration, p0, d0, d1, L, arc, ldAt, prog, target, from: this.target,
+      t: 0, duration, p0, d0, d1, L, arc, ldAt, prog, rest, target, from: this.target,
       yaw0: this.yaw, pitch0: this.pitch, yaw1, pitch1: clamp(pitch1, -1.5, 1.5), onDone: opts.onDone, easeFn: opts.ease || (long ? easeLong : ease),
       fov0: this.fovScale, fov1: opts.fovScale ?? 1,
     };
@@ -148,10 +166,15 @@ export class Nav {
     this.emit('flightstart', target);
     return this.flight;
   }
-  cancelFlight() { if (this.flight) { this.flight = null; } }
+  // un tocco interrompe il volo: ci si ferma dov'è la camera e il più vicino dei due capi scivola al centro (se è immenso e non ci si sta ancora, si resta sulla partenza)
+  cancelFlight() {
+    const f = this.flight; if (!f) return;
+    const q = (o) => vlen(vsub(this.center, o.dpos)), A = f.from, B = f.target;
+    this.slideTo(!A || !A.dpos || (q(B) < q(A) && this.dist > this.minDistOf(B)) ? B : A);
+  }
   // salto immediato
   jumpTo(target, dist, yaw, pitch) {
-    this.target = target; this.flight = null;
+    this.target = target; this.flight = this.glide = this.roll = this.segui = null;
     if (dist) this.dist = dist;
     if (yaw !== undefined) this.yaw = yaw;
     if (pitch !== undefined) this.pitch = clamp(pitch, -1.5, 1.5);
@@ -176,7 +199,12 @@ export class Nav {
       // zoom fluido
       const kz = 1 - Math.exp(-dt * 14);
       this.logDist += (this.logDistT - this.logDist) * kz;
+      const g = this.glide, q = this.segui;
+      if (g && (g.t !== this.target || (g.s += dt / g.T) >= 1)) this.glide = null;
+      if (q && q.t !== this.target) this.segui = null;
+      else if (q && q.t.drad !== q.R) { const k = q.w * Math.log(q.t.drad / q.R); q.R = q.t.drad; this.logDist += k; this.logDistT += k; this.ldOff += k; if (g) g.v = vscale(g.v, Math.exp(k)); }
     }
+    if (this.roll && (this.roll.s += dt / this.roll.T) >= 1) this.roll = null;
     if (this.sky) this.skyZoom += (this.skyZoomT - this.skyZoom) * (1 - Math.exp(-dt * 10)); else this.skyZoom = this.skyZoomT = 1;
     // limiti sulla distanza. In volo no: a metà strada la meta diventa il bersaglio e, se è immensa (l'universo), la sua distanza minima spingeva la camera di colpo fuori
     if (this.target && !this.flight) {
@@ -201,7 +229,7 @@ export class Nav {
     const targetNow = f.target.dpos;
     // centro: dal punto di partenza alla posizione corrente della meta, al passo della distanza (vedi flyTo)
     const pc = f.prog(s);
-    this.center = vadd(vscale(f.p0, 1 - pc), vscale(targetNow, pc));
+    this.center = pc < 0.5 ? vadd(f.p0, vscale(vsub(targetNow, f.p0), pc)) : vadd(targetNow, vscale(vsub(f.p0, targetNow), f.rest(s)));
     // distanza: log con arco (si allontana per vedere il contesto)
     const ld = f.ldAt(s);
     this.logDist = this.logDistT = clamp(ld, Math.log(DIST_MIN_ABS), Math.log(DIST_MAX));
@@ -236,7 +264,7 @@ export class Nav {
   _compute(fovOverride) {
     const t = this.target;
     if (this.sky && t && t.rotM) { this._computeSky(t, fovOverride); return; }
-    if (!this.flight && t) this.center = t.dpos.slice();
+    if (!this.flight && t) this.center = this.glide && this.glide.t === t ? vadd(t.dpos, vscale(this.glide.v, 1 - ease(this.glide.s))) : t.dpos.slice();
     const dist = this.dist;
     const fr = this._frame(t, dist);
     const side = vcross(fr.up, fr.ref);
@@ -259,6 +287,7 @@ export class Nav {
       fwd = vrot(fwd, up, -ax);
       right = vnorm(vcross(fwd, fr.up)); up = vcross(right, fwd);
     }
+    if (this.roll) { const a = this.roll.a * (1 - ease(this.roll.s)), c = Math.cos(a), s = Math.sin(a); right = vadd(vscale(right, c), vscale(up, s)); up = vcross(right, fwd); }
     this.fov = fovOverride || this.fovBase * this.fovScale;
     this.cam = { pos, right, up, back: vscale(fwd, -1), fov: this.fov, dist };
   }
@@ -275,7 +304,7 @@ export class Nav {
       c.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 1) { moved = 0; downT = performance.now(); downXY = [e.clientX, e.clientY]; this.userActive = true; this.yawV = this.pitchV = 0; this.cancelFlight(); }
-      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = { span: Math.hypot(a.x - b.x, a.y - b.y), ld: this.logDistT, sz: this.skyZoomT }; moved = 99; }
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = { span: Math.hypot(a.x - b.x, a.y - b.y), ld: this.logDistT - this.ldOff, sz: this.skyZoomT }; moved = 99; }
       this.emit('interact');
     });
     c.addEventListener('pointermove', (e) => {
@@ -299,7 +328,7 @@ export class Nav {
         const [a, b] = [...pts.values()];
         const span = Math.hypot(a.x - b.x, a.y - b.y);
         if (this.sky) { this.skyZoomT = this.skyZoom = clamp(pinch0.sz * pinch0.span / Math.max(span, 1), 0.08, 1.6); this.emit('zoom'); return; }
-        this.logDistT = this.logDist = clamp(pinch0.ld + Math.log(pinch0.span / Math.max(span, 1)) * 1.15, Math.log(DIST_MIN_ABS), Math.log(DIST_MAX));
+        this.logDistT = this.logDist = clamp(pinch0.ld + this.ldOff + Math.log(pinch0.span / Math.max(span, 1)) * 1.15, Math.log(DIST_MIN_ABS), Math.log(DIST_MAX));
         this.emit('zoom');
       }
     });

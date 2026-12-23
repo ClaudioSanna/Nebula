@@ -129,6 +129,12 @@ export class Intro {
   }
   // il tocco che ha interrotto il volo non deve anche selezionare ciò che c'è sotto il dito
   swallow() { return this.active || (this._endBy === 'user' && performance.now() - this._endT < 500); }
+  // … a meno che sotto il dito non ci sia la Stazione Spaziale che passa: allora il viaggio finisce lì, e si vola da lei (lo fa ui.js)
+  tocca(x, y) {
+    const b = this.app.world.get('iss'), s = b && b.screen;
+    if (!s || !(this.iss || (this._conIss && performance.now() - this._endT < 500)) || Math.hypot(x - s.sx, y - s.sy) > Math.max(s.rpx, 26)) return null;
+    this.finish('user'); return b;
+  }
 
   // ----------------------------------------------------------------------------------------- dati
   async load(url = './data/map-coste.json') {
@@ -226,6 +232,7 @@ export class Intro {
     document.body.classList.add('intro');
     this.ui.hidden = false;
     app.mix = app.mixTarget = 1;                 // l'apertura usa le dimensioni e le distanze vere
+    this.map.style.transition = '';
     if (app.ui) { app.ui.closeSettings(); app.ui.closeSearch(); app.ui.closeSheet(); app.ui.clearSel(); }
     // il tempo scorre in tempo reale per tutta l'apertura (la Terra gira, ma piano); poi si rimette com'era
     if (!this._timeSave) this._timeSave = { speed: app.speed, playing: app.playing };
@@ -427,22 +434,26 @@ export class Intro {
     const app = this.app, nav = app.nav;
     this.active = false; this.mode = 'idle';
     this._narTok++; this._stopVoice(); this._nar = null; this._ciaoOff(); this.$('#is-gate').hidden = true;
-    this.iss = null; if (how !== 'user' && app.bodies.stazione) app.bodies.stazione.volte = 1;
+    this._conIss = !!this.iss; this.iss = null; if (how !== 'user' && app.bodies.stazione) app.bodies.stazione.volte = 1;
     this._endT = performance.now(); this._endBy = how;
     document.body.classList.remove('intro', 'map-on');
-    this.ui.hidden = true; this.map.style.opacity = 0; this.mapAlpha = 0;
+    this.map.style.transition = how === 'user' ? 'opacity .35s' : ''; this.ui.hidden = true; this.map.style.opacity = 0; this.mapAlpha = 0;
     app.mixTarget = app.ui ? (app.ui.s.scaleTrue ? 1 : 0) : 0;
     if (this._timeSave) { app.speed = this._timeSave.speed; app.playing = this._timeSave.playing; this._timeSave = null; app.ui && app.ui.updateTime(true); }
     const mw = this.mw || app.find('milkyway');
     if (how === 'skip' || how === 'end') {
       nav.jumpTo(mw, this._dist(E_END), FINAL.yaw, FINAL.pitch);
     } else {
-      const e = this.e;
-      const real = e < 9.8 ? app.find('earth') : e < 17.2 ? app.find('sun') : mw;
-      nav.setTarget(real, true);
+      // Chi tocca prende i comandi da lì, senza salti: al centro va il corpo che si stava guardando. Nella scala leggibile il sistema della Terra è ingrandito in blocco:
+      // da vicino lo si ingrandisce subito e ci si allontana altrettanto (l'immagine resta identica), da più lontano a poco a poco
+      const e = this.e, real = e < 12.2 ? app.find('earth') : e < 19.3 ? app.find('sun') : mw, v = vsub(nav.center, real.dpos), R0 = real.drad;
+      if (e < 9.6) { app.mix = app.mixTarget; app.world.update(app.jd, app.mix); }
+      if (vlen(v) > 2.5 * nav.dist) nav.flyTo(real, { dist: real === mw ? Math.max(nav.dist, 2e17) : nav.dist, duration: 2.6 });      // tra le stelle e il cuore della galassia al centro c'è il vuoto: si torna al Sole, o si prosegue
+      else nav.slideTo(real, v, real.drad > 0 ? real.drad / R0 : 1);
+      if (e >= 9.6 && e < 12.2) nav.segui = { t: real, R: real.drad, w: 1 - smoothstep(9.6, 11.6, e) };
     }
     nav.yawV = nav.pitchV = 0;
-    if (this._tavolaSave !== undefined) { nav.tavola = this._tavolaSave; nav.tavolaMix = this._tavolaSave ? 1 : 0; }
+    if (this._tavolaSave !== undefined) { nav.tavola = this._tavolaSave; nav.tavolaMix = this._tavolaSave && how !== 'user' ? 1 : 0; }
     try { localStorage.setItem(STORE_SEEN, '1'); } catch (err) { /* niente */ }
     app.emit('introend', how);
     app.saveState && app.saveState();
@@ -529,7 +540,7 @@ export class Intro {
     }
     el.epoch = app.jd; el.M0 = this.iss.u0 - el.peri + (e - ISS_E) * 52;
     st.volte = ISS_VOLTE;
-    this.iss.sub = b.screen && b.screen.rpx > 7 ? (getLang() === 'it' ? 'ingrandita ' : 'enlarged ') + ISS_VOLTE.toLocaleString(getLang() === 'it' ? 'it-IT' : 'en-US') + (getLang() === 'it' ? ' volte' : ' times') : '';
+    this.iss.sub = b.screen && b.screen.rpx > 7 ? (getLang() === 'it' ? 'ingrandita ' : 'enlarged ') + ISS_VOLTE.toLocaleString(getLang() === 'it' ? 'it-IT' : 'en-US') + (getLang() === 'it' ? ' volte · toccala' : ' times · tap it') : '';
   }
 
   _caption(force) {
