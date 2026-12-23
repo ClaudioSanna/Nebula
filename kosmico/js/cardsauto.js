@@ -280,13 +280,17 @@ function starCard(app, ent, b) {
 }
 
 // ------------------------------------------------------------------------------------------ sistemi con pianeti e esopianeti
+// la distanza di un sistema in anni luce, pronta da scrivere («≈» se la misura è grossolana); null se nessuno l'ha misurata: mai «0 anni luce»
+const distHost = (h) => (h.dist > 0 ? both((l) => `${h.distCirca ? '≈ ' : ''}${num(h.dist * PC / LY, h.distCirca ? 2 : 3, l)}`) : null);
+const aParole = (t) => t.replace('≈', 'circa'), inWords = (t) => t.replace('≈', 'about');       // dentro una frase
+const fonteDist = (h) => (h.distFonte ? [{ t: L(`Distanza: ${h.distFonte}`, `Distance: ${h.distFonte}`) }] : []);
 function systemCard(app, ent) {
   const h = ent.host;
-  const dLy = (h.dist || 0) * PC / LY;
+  const dT = distHost(h);
   const card = { kind: 'system', title: ent.name, facts: [], numbers: [], data: [], sources: [] };
   card.subtitle = both((l) => `${l === 'it' ? 'Sistema con' : 'System with'} ${h.planets.length} ${l === 'it' ? (h.planets.length === 1 ? 'pianeta noto' : 'pianeti noti') : (h.planets.length === 1 ? 'known planet' : 'known planets')}`);
   card.crumb = both((l) => `${l === 'it' ? 'Via Lattea' : 'Milky Way'}`);
-  card.facts.push({ v: both((l) => `${num(dLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza dal Sole', 'Distance from the Sun'), c: both((l) => `${num(h.dist, 3, l)} pc`) });
+  if (dT) card.facts.push({ v: both((l) => `${dT[l]} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza dal Sole', 'Distance from the Sun'), c: both((l) => `${h.distCirca ? '≈ ' : ''}${num(h.dist, h.distCirca ? 2 : 3, l)} pc`) });
   const s = h.star;
   if (s.teff) card.facts.push({ v: both((l) => `${num(s.teff, 3, l)} K`), l: L('Temperatura della stella', 'Star temperature'), c: times(s.teff / 5772, 'il Sole', 'the Sun', 2) });
   if (s.rad) card.facts.push({ v: both((l) => `${num(s.rad, 3, l)} R☉`), l: L('Raggio della stella', 'Star radius'), c: null });
@@ -294,10 +298,10 @@ function systemCard(app, ent) {
   if (s.age) card.facts.push({ v: both((l) => `${num(s.age, 3, l)} ${l === 'it' ? 'mld di anni' : 'Gyr'}`), l: L('Età', 'Age'), c: null });
   if (s.spect) card.data.push({ l: L('Tipo spettrale', 'Spectral type'), v: L(s.spect, s.spect) });
   card.lead = both((l) => l === 'it'
-    ? `Una stella a ${num(dLy, 3, 'it')} anni luce, con ${h.planets.length} ${h.planets.length === 1 ? 'pianeta noto' : 'pianeti noti'}.`
-    : `A star ${num(dLy, 3, 'en')} light-years away, with ${h.planets.length} known ${h.planets.length === 1 ? 'planet' : 'planets'}.`);
+    ? `Una stella ${dT ? `a ${aParole(dT.it)} anni luce` : 'di cui non è ancora misurata la distanza'}, con ${h.planets.length} ${h.planets.length === 1 ? 'pianeta noto' : 'pianeti noti'}.`
+    : `A star ${dT ? `${inWords(dT.en)} light-years away` : 'whose distance has not been measured yet'}, with ${h.planets.length} known ${h.planets.length === 1 ? 'planet' : 'planets'}.`);
   card.data.push({ l: L('Pianeti', 'Planets'), v: L(h.planets.map((p) => p.pl_name).join(', '), h.planets.map((p) => p.pl_name).join(', ')) });
-  card.sources.push({ t: L('NASA Exoplanet Archive', 'NASA Exoplanet Archive'), url: 'https://exoplanetarchive.ipac.caltech.edu' });
+  card.sources.push({ t: L('NASA Exoplanet Archive', 'NASA Exoplanet Archive'), url: 'https://exoplanetarchive.ipac.caltech.edu' }, ...fonteDist(h));
   return card;
 }
 
@@ -327,7 +331,7 @@ function classify(rE, period) {
 function exoplanetCard(app, ent) {
   const p = ent.planet, h = ent.host;
   const ex = app.catalog.exo;
-  const dLy = (h.dist || 0) * PC / LY;
+  const dT = distHost(h);
   const idx = h.planets.indexOf(p);
   const { a, P, est } = ex.orbitParams(p, h, idx);
   let rE = p.pl_rade, rEst = false;
@@ -345,8 +349,8 @@ function exoplanetCard(app, ent) {
   card.facts.push({ v: both((l) => `${num(a, 3, l)} ${l === 'it' ? 'UA' : 'AU'}`), l: L(`Distanza dalla stella${p.pl_orbsmax ? '' : ' (stimata)'}`, `Distance from the star${p.pl_orbsmax ? '' : ' (estimated)'}`), c: times(a, 'la Terra', 'Earth', 2) });
   if (p.pl_eqt) card.facts.push({ v: both((l) => `${num(p.pl_eqt, 3, l)} K`), l: L('Temperatura di equilibrio', 'Equilibrium temperature'), c: both((l) => `${num(p.pl_eqt - 273.15, 3, l)} °C`) });
   if (p.pl_insol) card.facts.push({ v: both((l) => `${num(p.pl_insol, 3, l)} S⊕`), l: L('Luce ricevuta dalla stella', 'Starlight received'), c: L('1 = come la Terra dal Sole', '1 = as Earth from the Sun') });
-  card.facts.push({ v: both((l) => `${num(dLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza da noi', 'Distance from us'), c: null });
-  card.lead = both((l) => l === 'it' ? `${cls.it[0].toUpperCase() + cls.it.slice(1)} attorno a ${hn[l]}, a ${num(dLy, 3, 'it')} anni luce.` : `${cls.en[0].toUpperCase() + cls.en.slice(1)} around ${hn[l]}, ${num(dLy, 3, 'en')} light-years away.`);
+  if (dT) card.facts.push({ v: both((l) => `${dT[l]} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza da noi', 'Distance from us'), c: null });
+  card.lead = both((l) => l === 'it' ? `${cls.it[0].toUpperCase() + cls.it.slice(1)} attorno a ${hn[l]}, ${dT ? `a ${aParole(dT.it)} anni luce` : 'a una distanza non ancora misurata'}.` : `${cls.en[0].toUpperCase() + cls.en.slice(1)} around ${hn[l]}, ${dT ? `${inWords(dT.en)} light-years away` : 'at a distance not measured yet'}.`);
   const m = METHOD[p.discoverymethod];
   if (m) card.principle = both((l) => (l === 'it' ? 'Scoperto con il metodo del ' : 'Found with the method of ') + m[l] + '.');
   card.story = both((l) => l === 'it'
@@ -357,7 +361,7 @@ function exoplanetCard(app, ent) {
   }
   if (est || rEst) card.data.push({ l: L('Nota', 'Note'), v: L('Alcuni valori orbitali o di raggio sono stimati (terza legge di Keplero, relazione massa–raggio) e nella scena l’orientamento dell’orbita è convenzionale.', 'Some orbital or radius values are estimated (Kepler’s third law, mass–radius relation), and the orbit orientation in the scene is conventional.') });
   if (p.pl_controv_flag) card.data.push({ l: L('Attenzione', 'Caution'), v: L('Esistenza controversa.', 'Existence disputed.') });
-  card.sources.push({ t: L('NASA Exoplanet Archive', 'NASA Exoplanet Archive'), url: 'https://exoplanetarchive.ipac.caltech.edu' });
+  card.sources.push({ t: L('NASA Exoplanet Archive', 'NASA Exoplanet Archive'), url: 'https://exoplanetarchive.ipac.caltech.edu' }, ...fonteDist(h));
   return card;
 }
 function require_radius(m) { if (m < 2) return Math.pow(m, 0.28); if (m < 130) return 0.93 * Math.pow(m, 0.59); return 11; }
