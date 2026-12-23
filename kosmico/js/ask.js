@@ -5,7 +5,8 @@ import { tr, getLang } from './i18n.js';
 import { pill } from './kit.js';
 import { rigelAvatar } from './hub.js';
 import { norm, ngrams, keywords, intentOf, pick, CONCETTI } from './askcore.js';
-import { blocchi } from './voci.js';
+import { blocchi, speakable } from './voci.js';
+import { quantita, risposta, daiDati, paragrafo, breve } from './asknum.js';
 
 // ------------------------------------------------------------------------------------- l'interfaccia
 const ESEMPI = ['Perché il Sole brilla?', 'Cos’è un buco nero?', 'Come si è formata la Luna?', 'Che cosa significa Betelgeuse?', 'Chi scoprì Nettuno?', 'Quanto è grande Giove?'];
@@ -18,7 +19,7 @@ export class Ask {
     const app = this.app;
     this.panel = app.panels.open({
       id: 'ask', title: { it: 'Chiedi a Rigel', en: 'Ask Rigel' }, sub: { it: 'Una domanda, scritta o a voce: ti rispondo con ciò che c’è nelle schede.', en: 'A question, typed or spoken: I answer from what the cards say.' }, icon: 'sparkle', hue: 205, cls: 'ask',
-      onClose: () => { this._stopMic(); if (this._aiAudio) { this._aiAudio.pause(); this._aiAudio = null; } if (this.app.rigel && this.app.rigel._cur && this.app.rigel._cur.id === 'ask') this.app.rigel.stop(); this.panel = null; },
+      onClose: () => { this._stopMic(); this._detto = 0; if (this._aiAudio) { this._aiAudio.pause(); this._aiAudio = null; } if (this.app.rigel && this.app.rigel._cur && this.app.rigel._cur.id === 'ask') this.app.rigel.stop(); this.panel = null; },
       build: (box) => this._build(box, q, listen),
     });
   }
@@ -35,7 +36,7 @@ export class Ask {
     this.out = el('div', { class: 'ask-out', 'aria-live': 'polite' });
     const chips = el('div', { class: 'ask-ex' }, ...ESEMPI.map((s) => el('button', { class: 'pill', type: 'button', onclick: () => { inp.value = s; this.ask(s); } }, s)));
     box.append(form, this.status, chips, this.out,
-      el('p', { class: 'kp-note' }, it ? 'Rigel risponde solo con ciò che è scritto nelle schede: se la domanda va oltre, te lo dice. Dove la sua voce è registrata, ti legge la risposta.' : 'Rigel answers only with what the cards say: if a question goes beyond them, he says so. Where his voice is recorded, he reads the answer.'));
+      el('p', { class: 'kp-note' }, it ? 'Rigel risponde con i testi e i numeri delle schede: se la domanda va oltre, te lo dice. Dove la sua voce è registrata, ti legge la risposta.' : 'Rigel answers only with what the cards say: if a question goes beyond them, he says so. Where his voice is recorded, he reads the answer.'));
     if (this.lang !== 'it') this.out.append(el('p', { class: 'kp-note' }, 'Ask Rigel understands Italian only, for now.'));
     if (q0) { inp.value = q0; this.ask(q0); } else if (listen && SR) this._startMic(SR, inp);
     else setTimeout(() => inp.focus({ preventScroll: true }), 60);
@@ -66,7 +67,7 @@ export class Ask {
     const app = this.app, cat = app.catalog || app.cat;
     for (const g of ngrams(q)) {
       for (const probe of [g, g.charAt(0).toUpperCase() + g.slice(1)]) {
-        const hit = cat.search(probe, 6).find((e) => (e.keys || []).includes(g) && e.kind !== 'constellation');
+        const hit = cat.search(probe, 6).find((e) => ((e.keys || []).includes(g) || norm(breve(tr(e.name))) === g) && e.kind !== 'constellation');
         if (hit) return { ent: hit, name: g, via: 'name' };
       }
     }
@@ -81,6 +82,7 @@ export class Ask {
     const q = String(raw || '').trim(); if (!q) return;
     const app = this.app, it = this.lang === 'it', out = this.out;
     if (app.rigel) app.rigel.stop();
+    this._detto = 0;                                                         // una voce ancora in arrivo per la domanda di prima non deve partire
     if (this._aiAudio) { this._aiAudio.pause(); this._aiAudio = null; }
     out.innerHTML = ''; this.last = q;
     const wrap = el('div', { class: 'ask-a' });
@@ -91,23 +93,27 @@ export class Ask {
     const sub = await this.subjectOf(q);
     if (!sub) { if (!(await this._ai(q, [], wrap, null, say))) say(this._uncovered(q)); return; }
     const intent = intentOf(q);
-    let card, nodes;
+    let card, nodes, m = null;
     try {
-      const { composeCard, renderCard } = await import('./cards.js');
+      const [{ composeCard, renderCard }, { misure }] = await Promise.all([import('./cards.js'), import('./cardsauto.js')]);
+      if (intent === 'numbers') m = misure(app, sub.ent, app.world.get(sub.ent.id));
       card = await composeCard(app, sub.ent, null);
-      if (card.auto) {
+      if (card.auto && intent !== 'numbers') {
         if (!(await this._ai(q, [tr(card.lead)].filter(Boolean), wrap, sub.ent, say))) say([el('p', {}, `Di ${tr(sub.ent.name)} non ho ancora un testo scritto a mano, quindi non so risponderti bene. Posso però portarti lì.`)], [this._buttons(sub.ent)]);
         return;
       }
       const root = renderCard(card), rg = app.rigel;
       nodes = (rg ? rg.cardNodes(root) : []).map((x) => ({ sec: x.sec, text: x.n.textContent.replace(/\s+/g, ' ').trim() }));
     } catch (e) { say([el('p', {}, 'Non riesco ad aprire la scheda adesso. Riprova.')]); return; }
-    const name = tr(sub.ent.name), r = pick(nodes, q, sub.name || name, intent);
+    const name = tr(sub.ent.name); let r = pick(nodes, q, sub.name || name, intent);
     const lead = sub.via === 'concept' ? [el('p', { class: 'ask-note' }, `${sub.label.charAt(0).toUpperCase() + sub.label.slice(1)}? Te lo racconto con ${name}.`)] : [];
     if (r.kind === 'numbers') {
-      const nums = [...(card.facts || []), ...(card.numbers || [])].slice(0, 4);
-      if (!nums.length) { say([...lead, el('p', {}, `Su ${name} non ho numeri scritti per questa domanda.`)], [this._buttons(sub.ent)]); return; }
-      say([...lead, el('p', { class: 'ask-note' }, `${name}, in numeri:`), ...nums.map((n) => el('p', {}, el('b', {}, tr(n.v)), ' ', tr(n.l)))], [this._buttons(sub.ent)]); return;
+      // la grandezza chiesta, in una frase: prima dalle misure del corpo, poi dai dati chiave della scheda; se il numero non c'è, il paragrafo che ne parla
+      const che = quantita(q), IT = (l) => (l || []).map((x) => ({ v: tr(x.v), l: tr(x.l) }));
+      const frasi = che && ((m && risposta(che, m, breve(name), IT(card.numbers))) || daiDati(che, sub.ent.id === 'sun' ? [] : IT(card.facts), IT(card.numbers), breve(name)));
+      if (frasi) { this._dico(q, frasi, lead, nodes, wrap, sub.ent, say); return; }
+      const par = che ? paragrafo(che, nodes) : null;
+      r = par ? { kind: 'answer', paras: [par] } : che ? { kind: 'none', paras: [] } : pick(nodes, q, sub.name || name, null);
     }
     if (r.kind === 'none') {
       if (await this._ai(q, nodes.filter((x) => x.sec !== 'title').map((x) => x.text), wrap, sub.ent, say)) return;
@@ -120,10 +126,20 @@ export class Ask {
     const hl = (i) => { body.forEach((p) => p.classList.remove('rg-read')); };
     const play = () => { if (rg._speaking && rg._cur && rg._cur.id === 'ask') rg.stop(); else rg.say(list, { id: 'ask', hl }); };
     const listen = can ? el('button', { class: 'btn rg-listen', 'data-rg-listen': 'ask', onclick: play, html: ICONS.volume + '<span>Ascolta</span>' }) : '';
-    const more = pill({ it: 'Spiegami meglio', en: 'Explain more' }, 'sparkle', () => { more.remove(); this._ai(q, nodes.filter((x) => x.sec !== 'title').map((x) => x.text), wrap, sub.ent, say); });
+    const more = pill({ it: 'Spiegami meglio', en: 'Explain more' }, 'sparkle', () => { more.remove(); this._meglio(q, nodes.filter((x) => x.sec !== 'title').map((x) => x.text), wrap, sub.ent, say); });
     say([...lead, ...body], [el('div', { class: 'kp-row' }, listen, more, ...this._buttons(sub.ent).children)]);
     if (rg && rg._syncButtons) rg._syncButtons();
     if (can) rg.say(list, { id: 'ask', hl });
+  }
+
+  // «Spiegami meglio»: se la risposta non arriva lo si dice, invece di lasciare il tasto senza effetto
+  async _meglio(q, ctx, wrap, ent, say) { if (!(await this._ai(q, ctx, wrap, ent, say))) say([el('p', {}, 'Adesso non riesco a spiegarlo meglio: la connessione con la mia memoria più grande non risponde. Riprova tra un po’, o apri la scheda.')]); }
+  // una risposta breve composta ora (un numero e un paragone): la dice la voce di Rigel, fatta al momento
+  _dico(q, frasi, lead, nodes, wrap, ent, say) {
+    const text = frasi.join(' '), listen = el('button', { class: 'btn rg-listen', type: 'button', html: ICONS.volume + '<span>Ascolta</span>', onclick: () => this._speak(speakable(text), listen) });
+    const more = pill({ it: 'Spiegami meglio', en: 'Explain more' }, 'sparkle', () => { more.remove(); this._meglio(q, [text, ...nodes.filter((x) => x.sec !== 'title').map((x) => x.text)], wrap, ent, say); });
+    say([...lead, ...frasi.map((t) => el('p', {}, t))], [el('div', { class: 'kp-row' }, listen, more, ...this._buttons(ent).children)]);
+    this._speak(speakable(text), listen);
   }
 
   // ------------------------------------------------------------------------------------- risposte libere (IA)
@@ -156,16 +172,22 @@ export class Ask {
     const lab = (t) => { btn.innerHTML = ICONS.volume + `<span>${t}</span>`; };
     if (this._aiAudio) { const a = this._aiAudio; this._aiAudio = null; a.pause(); if (btn.dataset.on) { btn.dataset.on = ''; lab('Ascolta'); return; } }
     if (this.app.rigel) this.app.rigel.stop();
+    const mio = this._detto = (this._giro = (this._giro || 0) + 1);           // se intanto si chiude il pannello o si fa un'altra domanda, questa voce non parte
     btn.dataset.on = '1'; lab('Preparo la voce…'); btn.disabled = true;
     try {
-      const r = await fetch(this._api + '/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(60000) });
-      if (!r.ok) throw new Error(String(r.status));
-      const url = URL.createObjectURL(await r.blob()), a = new Audio(url);
+      let blob = this._voci && this._voci.get(text);                           // già sentita in questa visita: non si chiede due volte
+      if (!blob) {
+        const r = await fetch(this._api + '/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(60000) });
+        if (!r.ok) throw new Error(String(r.status));
+        blob = await r.blob(); this._voci = this._voci || new Map(); this._voci.set(text, blob); if (this._voci.size > 12) this._voci.delete(this._voci.keys().next().value);
+      }
+      if (this._detto !== mio) { btn.disabled = false; btn.dataset.on = ''; lab('Ascolta'); return; }
+      const url = URL.createObjectURL(blob), a = new Audio(url);
       try { a.preservesPitch = true; a.playbackRate = (this.app.rigel && this.app.rigel.cfg && this.app.rigel.cfg.rate) || 0.88; } catch (e) { /* niente */ }
       const end = () => { btn.dataset.on = ''; lab('Ascolta'); URL.revokeObjectURL(url); if (this._aiAudio === a) this._aiAudio = null; };
       a.onended = end; a.onerror = end; this._aiAudio = a; btn.disabled = false; lab('Ferma');
       await a.play();
-    } catch (e) { btn.disabled = false; btn.dataset.on = ''; lab('Ascolta'); this._say && this.status && this.status.isConnected && this._say('La voce non è disponibile adesso.'); }
+    } catch (e) { btn.disabled = false; btn.dataset.on = ''; lab('Ascolta'); if (this._detto === mio && this.status && this.status.isConnected) this._say('La voce non è disponibile adesso.'); }
   }
   _buttons(ent) {
     const ui = this.app.ui;

@@ -3,7 +3,11 @@
 Le schede rispondono da sole (gratis, offline). Quando non bastano, o si tocca «Spiegami meglio», l'app chiama due funzioni online nella cartella `api/`:
 
 - `api/ask.js`: testo, Gemini `gemini-3.8-flash`, con i paragrafi della scheda come appunti. 120-200 parole, italiano semplice, dichiara l'incertezza invece di inventare. Se il modello è sovraccarico, ritirato o non risponde, passa da solo a uno di riserva (`gemini-3.7-flash`, poi `gemini-3.5-flash`; si cambiano con la variabile `ASK_RISERVE`), entro 27 secondi. Se il credito è finito si ferma subito. Prova gratuita, con un Google finto: `node tools/kosmico/prova-ia.mjs`.
-- `api/speak.js`: la voce della risposta, Gemini TTS `gemini-3.8-flash-tts` con la voce Iapetus, **solo quando si tocca «Ascolta»**.
+- `api/speak.js`: la voce della risposta, Gemini TTS `gemini-3.8-flash-tts` con la voce Iapetus, quando si tocca «Ascolta». Parte da sola soltanto per le risposte brevi con un numero (vedi sotto): circa 10 secondi di voce, un quarto di centesimo l'una; una frase già sentita nella stessa visita non si richiede.
+
+**Le domande con un numero** («quanto è grande la Luna?», «quanto è lontano Marte?», «quanto peserei su Giove?») non passano dall'IA: `kosmico/js/asknum.js` capisce quale grandezza si chiede (grandezza, distanza, peso, gravità, temperatura, età, luce, velocità) e risponde in una o due frasi, dalle misure del corpo (`misure()` in `cardsauto.js`) o dai dati chiave della scheda. Se il numero non c'è, legge il paragrafo che ne parla. Prova: `node tools/kosmico/prova-domande.mjs`.
+
+**Guasto aperto (23 dicembre 2026):** in produzione `/api/ask` non risponde. Google dà 503 (o non risponde) a tutti e tre i modelli di testo con la chiave che sta su Vercel, mentre la voce funziona con la stessa chiave, e i tre modelli funzionano con la chiave di sviluppo. Da controllare: il livello (gratuito o a pagamento) del progetto Google a cui appartiene la chiave di Vercel, e il messaggio nei registri di Vercel («ask: … ha risposto …»).
 
 La chiave di Google sta solo nelle variabili d'ambiente di Vercel; nel sito e nel repository non c'è. Se le funzioni non sono attive l'app torna al «su questo non ho una risposta scritta».
 

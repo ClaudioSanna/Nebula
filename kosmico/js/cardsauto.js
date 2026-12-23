@@ -66,12 +66,32 @@ const MEARTH = 5.9722e24, REARTH = 6371.0, G = 6.6743e-11, MSUN = 1.98847e30;
 export function autoCard(app, ent, obj) {
   if (!ent) return null;
   if (ent.deep) return deepCard(app, ent);
+  if (ent.id === 'sun') return sunCard(app, ent, (obj && obj.spec ? obj : app.world.get('sun')));
   if (ent.kind === 'star') return starCard(app, ent, obj);
   if (ent.kind === 'system') return systemCard(app, ent);
   if (ent.kind === 'exoplanet') return exoplanetCard(app, ent);
   if (ent.kind === 'constellation') return { kind: 'constellation', title: ent.name, subtitle: L('Costellazione', 'Constellation') };
   if (obj && obj.spec) return bodyCard(app, ent, obj);
   return { kind: ent.kind, title: ent.name };
+}
+
+// il Sole è una stella, ma non sta nel catalogo delle stelle (lì la distanza è dal Sole): i suoi numeri sono quelli di un corpo, più temperatura e distanza da noi
+function sunCard(app, ent, b) {
+  const card = bodyCard(app, ent, b), t = app.world.get('earth'), d = t ? Math.hypot(...b.tpos.map((x, i) => x - t.tpos[i])) : 0;
+  card.facts.push({ v: both((l) => `${num(5772, 4, l)} K`), l: L('Temperatura superficiale', 'Surface temperature'), c: both((l) => `${num(5500, 2, l)} °C`) });
+  if (d > 0) card.facts.push({ v: both((l) => `${num(d / 1e6, 3, l)} ${l === 'it' ? 'milioni di km' : 'million km'}`), l: L('Distanza dalla Terra, adesso', 'Distance from Earth, now'), c: both((l) => `${l === 'it' ? 'luce:' : 'light:'} ${fmtSeconds(d / C_KMS, l)}`) });
+  return card;
+}
+
+// I numeri nudi di un corpo del Sistema Solare, per le risposte di «Chiedi a Rigel» (asknum.js): raggio, massa, gravità, orbita, distanze all'istante mostrato
+export function misure(app, ent, b) {
+  if (!b || !b.spec || !/^(planet|dwarf|moon|asteroid|comet|interstellar|probe)$/.test(b.kind) && ent.id !== 'sun') return null;
+  const w = app.world, s = b.spec, R = b.kind === 'probe' ? 0 : s.Rm || b.R, t = w.get('earth'), par = b.parent && b.parent.kind !== 'star' ? b.parent : null;
+  const m = { id: ent.id, kind: b.kind, R, m: b.gm > 0 ? b.gm * 1e9 / G : 0, g: b.gm > 0 && R > 0 ? b.gm * 1e3 / (R * R) : 0, a: 0, per: 0, par: par ? par.name.it : '', gas: /^(jupiter|saturn|uranus|neptune)$/.test(ent.id) };
+  m.dSole = Math.hypot(...b.tpos); m.dTerra = t && t !== b ? Math.hypot(...b.tpos.map((x, i) => x - t.tpos[i])) : 0;
+  m.ora = Math.abs(app.jd - (Date.now() / 86400000 + 2440587.5)) < 1;
+  if (b.parent && ent.id !== 'sun') { const o = w.orbitOf(b, app.jd); if (o && isFinite(o.a) && o.e < 1) { m.a = o.a; m.per = o.period / 86400; } }
+  return m;
 }
 
 // ------------------------------------------------------------------------------------------ corpi del Sistema Solare
@@ -91,7 +111,7 @@ function bodyCard(app, ent, b) {
   // distanza dal Sole in questo istante
   const rSun = Math.hypot(...b.tpos);
   // una sonda non ha un «raggio medio»: al suo posto la velocità rispetto al Sole in questo istante
-  if (R > 0 && b.kind !== 'probe') card.facts.push({ v: both((l) => `${num(R, R >= 1000 ? 4 : 3, l)} km`), l: L('Raggio medio', 'Mean radius'), c: times(R / REARTH, 'la Terra', 'Earth') });
+  if (R > 0 && b.kind !== 'probe') card.facts.push({ v: both((l) => `${num(R, R >= 1000 ? 4 : 3, l)} km`), l: L('Raggio medio', 'Mean radius'), c: times(R / REARTH, 'la Terra', 'Earth', R / REARTH > 100 ? 3 : 2) });
   if (b.kind === 'probe' && b.active !== false) {
     const vSun = Math.hypot(...b.tvel);
     if (vSun > 0) card.facts.push({ v: both((l) => `${num(vSun, 3, l)} km/s`), l: L('Velocità rispetto al Sole, adesso', 'Speed relative to the Sun, now'), c: both((l) => `${num(vSun * 3600, 3, l)} km/h`) });

@@ -12,7 +12,7 @@ const stem = (w) => (w.length > 5 ? w.slice(0, 5) : w);
 
 // che cosa chiede: la sezione della scheda che di solito risponde
 const INTENTS = [
-  ['numbers', /\b(quanto (e |sono )?(grand|lontan|distan|pesa|pesant|massicc|cald|fredd|vecchi|antic|giovan|alt|lung|largh|luminos|veloc)\w*|quanti anni|quanti km|quanti chilometri|quante volte|che dimension|di che dimension|diametro|la massa|la distanza|la temperatura|la gravita|a che distanza|quanto dista|quanto e distante)/],
+  ['numbers', /\b(quanto (e |sono |fa |va )?(grand|piccol|gross|lontan|vicin|distan|pes[aoe]|massicc|cald|fredd|vecchi|antic|giovan|alt|lung|larg|estes|luminos|veloc|misura)\w*|quanti anni|quanti gradi|che temperatura|che eta|l eta|quanta gravita|che gravita|che massa|che raggio|il raggio|la velocita|a che velocita|quanti km|quanti chilometri|quante volte|che dimension|di che dimension|diametro|la massa|la distanza|la temperatura|la gravita|a che distanza|quanto dista|quanto e distante)/],
   ['etym', /\b(come si chiama|perche si chiama|perche e chiamat\w*|da dove viene il nome|da dove deriva|che nome|il nome|etimolog\w*|significa|significato|vuol dire|cosa vuol dire|origine del nome|deriva da|derivazione)\b/],
   ['rhythm', /\b(quanto (tempo )?(ci mette|impiega|dura|ci vuole)|ogni quanto|periodo|quanto gira|come gira|ruota|rotazione|rivoluzione|orbita|quanto dura|un giorno su|un anno su|ciclo|cicli)\b/],
   ['story', /\b(chi (l |lo |la )?(ha )?(scopr\w*|inventat\w*|visto|vide|osserv\w*)|scopert\w*|scopri\w*|quando fu (scopert|vist|osserv)\w*|storia|e stato visitat\w*|missione|missioni|chi ci e andat\w*|chi l ha)\b/],
@@ -51,7 +51,7 @@ export function ngrams(q, max = 4) {
 // le parole che contano nella domanda (senza le parole vuote e senza quelle del soggetto)
 export function keywords(q, subject = '') {
   const sub = new Set(norm(subject).split(' '));
-  return norm(q).replace(/'/g, ' ').split(' ').filter((x) => x.length > 2 && !STOP.has(x) && !sub.has(x));
+  return norm(q).replace(/'/g, ' ').replace(/\bsatellit[ei]\b/g, 'lune').split(' ').filter((x) => x.length > 2 && !STOP.has(x) && !sub.has(x));       // le schede chiamano «lune» i satelliti dei pianeti
 }
 
 // frasi dei paragrafi: si dà il paragrafo intero (le registrazioni sono fatte così) ma si sceglie guardando le parole
