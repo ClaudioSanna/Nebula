@@ -2,11 +2,12 @@
 import { AU, PC, DEG, TAU, clamp, lerp, smoothstep, vadd, vsub, vscale, vdot, vcross, vnorm, vlen, vrot } from './util.js';
 import { ECL_NORTH, GAL_NORTH, GAL_CENTER_DIR } from './astro.js';
 
+const easeLong = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);          // cubica
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const wrapAngle = (a) => { a = ((a + Math.PI) % TAU + TAU) % TAU - Math.PI; return a; };
 
-export const DIST_MAX = 4e20;       // km (circa 13 Mpc) — oltre il Gruppo Locale
+export const DIST_MAX = 1.2e26;     // km — oltre l'universo osservabile (raggio 4,3 × 10²³ km), fino alle bolle-universo ipotizzate
 export const DIST_MIN_ABS = 2e-3;   // km
 
 export class Nav {
@@ -108,7 +109,10 @@ export class Nav {
     const pTarget = target.dpos;
     const L = vlen(vsub(pTarget, p0));
     const span = Math.abs(Math.log(d1 / d0)) + Math.log(1 + L / Math.max(Math.min(d0, d1), 1)) * 0.6;
-    const duration = opts.duration ?? clamp(1.4 + span * 0.55, 1.6, 9);
+    // verso l'universo (e ritorno) si attraversano fino a venti ordini di grandezza: più tempo e un passo più uguale, o le stelle passano a scatti
+    const far = [target, this.target].some((o) => o && o.deep && o.deep.far);
+    const long = opts.duration === undefined && (far || span > 20);
+    const duration = opts.duration ?? clamp(1.4 + span * (far ? 0.75 : 0.55), 1.6, far ? 16 : long ? 12 : 9);
     const fr = this._frame(target, d1);
     // angoli finali
     let yaw1 = opts.yaw ?? this.yaw, pitch1 = opts.pitch ?? this.pitch;
@@ -129,7 +133,7 @@ export class Nav {
     const prog = (s) => { const x = clamp(s, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)), f = x - i; return (cum[i] + (cum[i + 1] - cum[i]) * f) / tot; };
     this.flight = {
       t: 0, duration, p0, d0, d1, L, arc, ldAt, prog, target, from: this.target,
-      yaw0: this.yaw, pitch0: this.pitch, yaw1, pitch1: clamp(pitch1, -1.5, 1.5), onDone: opts.onDone, easeFn: opts.ease || ease,
+      yaw0: this.yaw, pitch0: this.pitch, yaw1, pitch1: clamp(pitch1, -1.5, 1.5), onDone: opts.onDone, easeFn: opts.ease || (long ? easeLong : ease),
       fov0: this.fovScale, fov1: opts.fovScale ?? 1,
     };
     this.yawV = this.pitchV = 0;
@@ -166,8 +170,8 @@ export class Nav {
       this.logDist += (this.logDistT - this.logDist) * kz;
     }
     if (this.sky) this.skyZoom += (this.skyZoomT - this.skyZoom) * (1 - Math.exp(-dt * 10)); else this.skyZoom = this.skyZoomT = 1;
-    // limiti sulla distanza
-    if (this.target) {
+    // limiti sulla distanza. In volo no: a metà strada la meta diventa il bersaglio e, se è immensa (l'universo), la sua distanza minima spingeva la camera di colpo fuori
+    if (this.target && !this.flight) {
       const mn = Math.max(this.minDistOf(this.target), DIST_MIN_ABS);
       const lmn = Math.log(mn), lmx = Math.log(DIST_MAX);
       if (this.logDist < lmn) { this.logDist = lmn; if (this.logDistT < lmn) this.logDistT = lmn; }

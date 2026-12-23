@@ -104,7 +104,10 @@ export function fmtDist(km, lang = _lang) {
   if (a < 1.5e8 * 1e4) return `${fmtSig(km / AU, 3)} ${it ? 'UA' : 'AU'}`;
   if (a < LY * 1e4) return `${fmtSig(km / LY, 3)} ${it ? 'anni luce' : 'light-years'}`;
   if (a < PC * 1e5) return `${fmtSig(km / PC, 3)} pc`;
-  return `${fmtSig(km / LY / 1e3, 3)} ${it ? 'migliaia di anni luce' : 'thousand ly'}`;
+  const ly = a / LY, s = Math.sign(km) || 1;
+  if (ly < 9.995e5) return `${fmtSig(km / LY / 1e3, 3)} ${it ? 'migliaia di anni luce' : 'thousand ly'}`;
+  if (ly < 9.995e8) return `${fmtSig(s * ly / 1e6, 3)} ${it ? 'milioni di anni luce' : 'million ly'}`;
+  return `${fmtSig(s * ly / 1e9, 3)} ${it ? 'miliardi di anni luce' : 'billion ly'}`;
 }
 // ordine di grandezza della scala, per la riga "Potenze di dieci"
 export function powerOfTen(km) {
@@ -142,4 +145,4 @@ export function el(tag, attrs = {}, ...kids) {
 export const starHDR = (T) => 5.5 * Math.min(4, Math.max(0.15, Math.pow(T / 5772, 2)));
 
 // la versione del codice: è la stessa del service worker (sw.js, VERSION); la diagnostica la mostra, così si sa quale versione gira sul telefono
-export const BUILD = 'kosmico-20';
+export const BUILD = 'kosmico-21';

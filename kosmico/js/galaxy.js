@@ -88,7 +88,7 @@ export class Galaxy {
     const dSun = st.dSun;
     // dissolvenze: il cielo cotto vale vicino al Sole, la galassia a punti da lontano
     const domeFade = 1 - smoothstep(Math.log(150), Math.log(2500), Math.log(Math.max(dSun, 1e-3)));
-    const galFade = smoothstep(Math.log(250), Math.log(4000), Math.log(Math.max(dSun, 1e-3)));
+    const galFade = smoothstep(Math.log(250), Math.log(4000), Math.log(Math.max(dSun, 1e-3))) * (st.gone ?? 1);
     const hideR = 1800 * (1 - galFade) + 1e-3;
     this.sky.visible = domeFade > 0.004 && this.skyReady;
     this.skyU.uFade.value = domeFade;

@@ -369,18 +369,21 @@ export class Rigel {
       return out;
     }
     const nav = app.nav, tg = nav.target; if (!tg) return [it ? 'Siamo nello spazio, da qualche parte.' : 'We are somewhere in space.'];
-    const name = tr(tg.name), dist = nav.dist, nodes = app.ui ? app.ui._lineage(tg) : [];
+    const name = tr(tg.name), dist = nav.dist, nodes = app.ui ? app.ui._lineage(tg, true) : [];
     out.push(it ? `Siamo a ${fmtDist(dist, 'it')} ${da(name)}.` : `We are ${fmtDist(dist, 'en')} from ${name}.`);
     if (nodes.length > 1) { const addr = nodes.slice().reverse().map((n) => tr(n.name)); out.push(it ? `Il suo indirizzo: ${addr.join(', ')}.` : `Its address: ${addr.join(', ')}.`); }
     const dSunKm = (app.fades && app.fades.dSun != null ? app.fades.dSun : 0) * PC;
     if (dSunKm > 1e6 && dSunKm < 1e17) out.push(it ? `La luce del Sole ci mette ${timeWords(dSunKm / C_KMS)} ad arrivare fin qui.` : `Sunlight takes ${timeWords(dSunKm / C_KMS)} to reach this spot.`);
-    const tier = dSunKm < 5e9 ? 0 : dSunKm < 1e13 ? 1 : dSunKm < 1e17 ? 2 : dSunKm < 1e20 ? 3 : 4;
+    const tier = dSunKm < 5e9 ? 0 : dSunKm < 1e13 ? 1 : dSunKm < 1e17 ? 2 : dSunKm < 1e20 ? 3 : dSunKm < 1.5e21 ? 4 : dSunKm < 2.5e23 ? 5 : dSunKm < 7e24 ? 6 : 7;
     const L = [
       [S2('Da qui i mondi sembrano vicini. Non lo sono: tra l’uno e l’altro c’è quasi solo vuoto.', 'From here the worlds look close. They are not: between one and the next there is almost nothing.'), S2('Tutto ciò che conosci ci sta in questo pezzetto di spazio. Ed è già grandissimo.', 'Everything you know fits in this little patch of space. And it is already huge.')],
       [S2('Il Sole, da qui, è solo la stella più brillante. Tutto il resto del Sistema Solare è un granello.', 'From here the Sun is just the brightest star. The rest of the Solar System is a speck.'), S2('Ogni pianeta qui è un puntino. Eppure ognuno è un mondo intero.', 'Every planet here is a dot. Yet each one is a whole world.')],
       [S2('Qui le stelle non sono più sfondo: sono i vicini di casa. Ognuna ha la sua storia e la sua età.', 'Here the stars are no longer a backdrop: they are the neighbours. Each has its own story and age.'), S2('Tra una stella e l’altra, in media, ci sono anni luce di niente. Eppure la galassia è piena.', 'Between one star and the next there are light-years of nothing. Yet the galaxy is full.')],
       [S2('Siamo nella Via Lattea, in mezzo a centinaia di miliardi di stelle.', 'We are in the Milky Way, among hundreds of billions of stars.'), S2('Da qui si capisce che la galassia ha una forma. Una spirale, e noi ci abitiamo.', 'From here you can tell the galaxy has a shape. A spiral, and we live in it.')],
       [S2('Ogni puntino è una galassia, non una stella. Quello che vedi è il passato: la luce qui è partita milioni di anni fa.', 'Every dot is a galaxy, not a star. What you see is the past: this light left millions of years ago.'), S2('Siamo così lontani che il tempo stesso si legge nella luce. Tutto ciò che è qui, è già successo.', 'We are so far that time itself can be read in the light. Everything here has already happened.')],
+      [S2('Le galassie non sono sparse a caso: si tengono per mano in fili lunghissimi, e in mezzo c’è il vuoto. Qui la parola «cosmo» torna al suo primo significato: ordine.', 'Galaxies are not scattered at random: they hold hands in very long threads, with emptiness in between. Here the word “cosmos” returns to its first meaning: order.'), S2('Ognuno di questi punti è una galassia con miliardi di soli. Più è rossa, più la sua luce viene da lontano nel tempo.', 'Each of these dots is a galaxy with billions of suns. The redder it is, the further back in time its light comes from.')],
+      [S2('Questo è tutto ciò che possiamo vedere. Il bordo non è un muro: è il momento in cui la luce ha cominciato a viaggiare.', 'This is everything we can see. The edge is not a wall: it is the moment when light began to travel.'), S2('Noi stiamo al centro, ma non è un privilegio: chiunque, da qualunque galassia, è al centro del proprio orizzonte.', 'We are at the centre, but it is no privilege: anyone, in any galaxy, is at the centre of their own horizon.')],
+      [S2('Qui finisce ciò che sappiamo e comincia ciò che immaginiamo con la matematica. Per questo i contorni sono tratteggiati.', 'Here what we know ends, and what we imagine with mathematics begins. That is why the outlines are dashed.'), S2('Forse ogni bolla è un universo con le sue leggi. Forse no: per ora nessuno sa come controllare.', 'Perhaps each bubble is a universe with laws of its own. Perhaps not: for now nobody knows how to check.')],
     ][tier];
     out.push(tr(L[Math.floor(Math.random() * L.length)]));
     return out;

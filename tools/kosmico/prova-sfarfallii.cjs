@@ -19,6 +19,10 @@ const PROVE = {
   'volo-terra-orione': volo('earth', 25000, 'm42', 560), 'volo-orione-pilastri': volo('m42', VD('m42'), 'pillars', 480), 'volo-orione-cavallo': volo('m42', VD('m42'), 'b33', 400), 'volo-terra-saturno': volo('earth', 25000, 'saturn', 420),
   'volo-saturno-sole': volo('saturn', 400000, 'sun', 420), 'volo-sole-galassia': volo('sun', 4e6, 'galcenter', 560),
   'tempo-giove': [`k.goto('jupiter', 2.5e6, 0.6, 0.3); k.setSpeed(86400 / 4)`, 120, ''], 'tempo-sistema': [`k.goto('sun', 1.5e9, 0.6, 0.7); k.setSpeed(86400 * 10)`, 150, ''], 'tempo-terra': [`k.goto('earth', 25000, 0.6, 0.3); k.setSpeed(7200)`, 120, ''],
+  // fuori dalla Via Lattea: galassie, rete cosmica, orizzonte, ipotesi (js/cosmos.js)
+  'zoom-galassia-rete': zoom('milkyway', 2e18, 2e22, 460), 'zoom-rete-universo': zoom('milkyway', 2e22, 3e24, 360), 'zoom-universo-ipotesi': zoom('milkyway', 3e24, 1.15e26, 220), 'ritorno-universo': zoom('milkyway', 1.1e26, 2e22, 520), 'ritorno-galassia': zoom('milkyway', 2e22, 2e18, 460),
+  'giro-rete': giro('milkyway', 3e22), 'giro-universo': giro('milkyway', 2e24), 'dentro-universo': giro('milkyway', 3e23), 'giro-multiverso': giro('milkyway', 1e26),
+  'volo-galassia-universo': volo('milkyway', 3e20, 'universe', 560),
   'fermo-orione': [`k.goto('m42', ${VD('m42')}, 0.6, 0.3)`, 40, ''], 'fermo-saturno': [`k.goto('saturn', 400000, 0.6, 0.3)`, 40, ''],
 };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
@@ -29,10 +33,24 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   page.on('pageerror', (e) => console.log('ERRORE', e.message));
   await page.goto(`http://127.0.0.1:${srv.address().port}/?nointro&nocoach&nosw`); await page.waitForFunction('window.__k && window.__k.ready', null, { timeout: 90000 });
   let tot = 0;
+  // rotte: solo numeri, senza disegnare. In nessun fotogramma la camera può cambiare distanza di oltre un settimo: più di così è uno scatto (a metà volo la meta
+  // diventa il bersaglio, e la distanza minima di un oggetto immenso spingeva fuori la camera di colpo)
+  if (!SOLO.length || SOLO.includes('rotte')) {
+    const R = await page.evaluate(() => {
+      const k = window.__k, app = k.app, nav = app.nav, out = []; k.pause(true);
+      for (const [da, a] of [['earth', 'universe'], ['universe', 'earth'], ['m87', 'multiverso'], ['multiverso', 'moon'], ['earth', 'laniakea'], ['oltre', 'm42'], ['cosmicweb', 'momz14'], ['earth', 'm31'], ['galcenter', 'earth'], ['earth', 'saturn'], ['m42', 'pillars']]) {
+        const A = app.find(da), B = app.find(a), C = app.ui.cat; k.goto(da, C.viewDistFor(A), 0.6, 0.3); nav.update(1 / 60, 0.5); app.fly(B, { dist: C.viewDistFor(B) });
+        let l = nav.logDist, max = 0, dove = 0, n = 0; while (nav.flight && n < 3000) { nav.update(1 / 60, 0.5); const d = Math.abs(nav.logDist - l); if (d > max) { max = d; dove = nav.dist; } l = nav.logDist; n++; }
+        out.push({ da, a, s: +(n / 60).toFixed(1), max: +max.toFixed(3), dove: dove.toExponential(1), ok: max < 0.15 && isFinite(nav.dist) && Math.abs(nav.dist / C.viewDistFor(B) - 1) < 0.01 });
+      }
+      return out;
+    });
+    for (const r of R) { if (!r.ok) tot++; console.log(`${r.ok ? 'ok  ' : 'FAIL'} rotta ${r.da} → ${r.a}  ${r.s} s, passo massimo ${r.max} a ${r.dove} km`); }
+  }
   for (const [nome, [prep, n, passo]] of Object.entries(PROVE)) {
     if (SOLO.length && !SOLO.includes(nome)) continue;
     const t0 = Date.now();
-    const { out: res, sbalzi } = await page.evaluate(async ({ prep, n, passo, foto, soglia }) => {
+    const { out: res, sbalzi, salti } = await page.evaluate(async ({ prep, n, passo, foto, soglia }) => {
       const k = window.__k, app = k.app, W = 60, H = 120, GX = 5, GY = 10, src = document.getElementById('c'), lab = document.getElementById('labels');
       k.pause(true); k.setSpeed(1); app.nav.cancelFlight();
       const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
@@ -41,14 +59,15 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
       const F = new Function('k', 'i', 'n', passo), P = new Function('k', prep); P(k); app.updatePlaces();
       for (let i = 0; i < 6; i++) { app.step(1 / 60); await new Promise((y) => setTimeout(y, 120)); }        // si lasciano arrivare i file
       for (let i = 0; i < 70 && app.volumes && app.volumes.items.some((x) => x.state === 'loading'); i++) { app.step(1 / 60); await new Promise((y) => setTimeout(y, 60)); }
+      if (app.cosmos && app.nav.dist > 1e18 || /universe/.test(passo)) { if (app.cosmos.state === 'none') app.cosmos._load(); for (let i = 0; i < 100 && app.cosmos.state !== 'ready'; i++) await new Promise((y) => setTimeout(y, 60)); }
       for (let i = 0; i < 12; i++) { app.step(1 / 60); await new Promise((y) => setTimeout(y, 80)); }
       P(k); app.updatePlaces();
-      const q = [], out = [], nomi = new Map(); let sbalzi = 0;
+      const q = [], out = [], nomi = new Map(), salti = []; let sbalzi = 0;
       for (let i = 0; i < n; i++) {
         F(k, i, n); app.step(1 / 60); const a = grid(); if (foto) keep(i); q.push(a);
         const ora = new Map();                                       // un nome che appare o sparisce di colpo (la copia che si spegne dopo un cambio di lato ha la chiave con ~)
-        for (const [id, m] of app.ui._lb || []) { const c = String(id).replace(/~$/, ''); ora.set(c, Math.max(ora.get(c) || 0, m.a * m.a)); }
-        if (i > 3) for (const id of new Set([...ora.keys(), ...nomi.keys()])) if (Math.abs((ora.get(id) || 0) - (nomi.get(id) || 0)) > 0.35) sbalzi++;
+        for (const [id, m] of app.ui._lb || []) { const c = String(id).replace(/~\d*$/, ''); ora.set(c, Math.max(ora.get(c) || 0, m.a * m.a)); }
+        if (i > 3) for (const id of new Set([...ora.keys(), ...nomi.keys()])) if (Math.abs((ora.get(id) || 0) - (nomi.get(id) || 0)) > 0.35) { sbalzi++; salti.push(id + '@' + app.nav.dist.toExponential(1)); }
         nomi.clear(); for (const [id, v] of ora) nomi.set(id, v);
         if (q.length > 4) q.shift();
         if (q.length === 4) { // lampo: il fotogramma non sta fra i vicini · salto: il cambio è molto più grande di quello prima e di quello dopo
@@ -62,10 +81,10 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
         }
         if (i % 15 === 14) await new Promise((y) => setTimeout(y, 0));
       }
-      return { out, sbalzi };
+      return { out, sbalzi, salti };
     }, { prep, n, passo, foto: !!FOTO, soglia: SOGLIA });
     tot += res.length + sbalzi;
-    console.log(`${res.length || sbalzi ? 'FAIL' : 'ok  '} ${nome}  ${n} fotogrammi, ${((Date.now() - t0) / 1000).toFixed(0)} s, nomi che saltano: ${sbalzi}`);
+    console.log(`${res.length || sbalzi ? 'FAIL' : 'ok  '} ${nome}  ${n} fotogrammi, ${((Date.now() - t0) / 1000).toFixed(0)} s, nomi che saltano: ${sbalzi} ${salti.slice(0, 6).join(' ')}`);
     for (const r of res.slice(0, 12)) { if (r.img && FOTO) { fs.mkdirSync(FOTO, { recursive: true }); fs.writeFileSync(path.join(FOTO, `${nome}-${r.f}.jpg`), Buffer.from(r.img.split(',')[1], 'base64')); } delete r.img; console.log('     ', JSON.stringify(r)); }
     if (res.length > 12) console.log(`      … altri ${res.length - 12}`);
   }
