@@ -477,9 +477,12 @@ export class UI {
       const opts = [[c.x + off, c.y - h / 2], [c.x - off - w, c.y - h / 2], [c.x - w / 2, c.y - off - h], [c.x - w / 2, c.y + off]];
       const key = keyOf(c), was = mem.get(key), base = c.sopra ? [2, 3, 0, 1] : [0, 1, 2, 3], order = was ? [was.side, ...base.filter((k) => k !== was.side)] : base;
       let spot = null, side = 0;
-      for (const k of order) { const [tx, ty] = opts[k], r = { x: tx - 2, y: ty, w: w + 4, h }; if (safe(r) && !hit(r)) { spot = r; side = k; break; } }
+      // il nome scelto si vede sempre: vicino alla barra in alto e ai comandi in basso si scosta di poco e resta dal suo lato, invece di saltare dall'altra parte o di finirci sopra
+      const dentro = (k) => ({ x: clamp(opts[k][0] - 2, 7, Math.max(7, W - 11 - w)), y: clamp(opts[k][1], top + 1, H - 151 - h), w: w + 4, h });
+      if (isSel && was) { const k = was.side, r = dentro(k); if (Math.hypot(r.x + 2 - opts[k][0], r.y - opts[k][1]) < 30 && !hit(r)) { spot = r; side = k; } }
+      if (!spot) for (const k of order) { const [tx, ty] = opts[k], r = { x: tx - 2, y: ty, w: w + 4, h }; if (safe(r) && !hit(r)) { spot = r; side = k; break; } }
       if (!spot && !isSel) continue;
-      if (!spot) spot = { x: c.x + off, y: c.y - h / 2, w: w + 4, h };
+      if (!spot) { side = was ? was.side : 0; spot = c.x > 0 && c.x < W && c.y > 0 && c.y < H ? dentro(side) : { x: opts[side][0] - 2, y: opts[side][1], w: w + 4, h }; }
       placed.push(spot);
       const tn = c._tint, jump = was && was.side !== side && !isSel, m = was && !jump ? was : { a: 0 };
       if (jump) mem.set(key + '~' + (this._lbN = ((this._lbN || 0) + 1) % 9), was);                              // cambia lato: il vecchio si spegne dov'era, il nuovo compare in dissolvenza

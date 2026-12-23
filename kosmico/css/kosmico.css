@@ -587,6 +587,7 @@ body.studio-on #labels { display: none; } body.studio-on #app { background: #000
 .rg-live .rg-s { opacity: .6; transition: opacity .25s, color .25s, text-shadow .25s; } .rg-live .rg-s.now { opacity: 1; }
 .rg-read { background: linear-gradient(90deg, rgba(120, 170, 255, .16), rgba(120, 170, 255, 0)); box-shadow: inset 3px 0 0 var(--accent2); border-radius: 4px; transition: background .3s; }
 body.rg-talk .rigel-av { animation-duration: .85s; }
+.card-head > .btn { vertical-align: top; }      /* tasti con e senza icona sulla stessa riga: stessa altezza */
 .rg-listen { display: inline-flex; align-items: center; gap: 7px; } .rg-listen svg { width: 18px; height: 18px; }
 .rg-listen.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 /* l'altoparlante accanto al titolo di una sezione della scheda: ascolta solo quella (c'è dove la voce di Rigel l'ha registrata) */
