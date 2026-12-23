@@ -99,7 +99,7 @@ export class Catalog {
   _addBody(b) {
     if (this.ents.has(b.id)) return;
     const nm = b.name;
-    this._push({ id: b.id, kind: b.kind, name: nm, keys: [norm(nm.it), norm(nm.en), norm(b.id)], imp: b.importance ?? 5, body: true, ...(b.spec && b.spec.tipo ? { sub: b.spec.tipo } : {}) });
+    this._push({ id: b.id, kind: b.kind, name: nm, keys: [norm(nm.it), norm(nm.en), norm(b.id), ...((b.spec && b.spec.aliases) || []).map(norm)], imp: b.importance ?? 5, body: true, ...(b.spec && b.spec.tipo ? { sub: b.spec.tipo } : {}) });
   }
 
   _addStar(r) {

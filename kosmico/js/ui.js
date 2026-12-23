@@ -355,14 +355,14 @@ export class UI {
     for (const b of app.world.bodies) if (b.kind === 'star' && b.hyg !== undefined) starBodyIds.add('s:' + b.hyg);
     // una stella che è anche un corpo nel mondo si etichetta una volta sola (con il corpo)
     for (let i = cands.length - 1; i >= 0; i--) if (cands[i].kind === 'star' && starBodyIds.has('s:' + cands[i].starIndex)) cands.splice(i, 1);
-    // ciò che sta dietro il disco di un corpo più vicino non si etichetta
-    const discs = [];
-    for (const it of app.bodies.items) if (it.front && it.rpx > 4 && it.body.visible && it.body.active !== false) discs.push({ x: it.sx, y: it.sy, r: it.rpx * 1.02, d: it.d, b: it.body });
-    for (const c of cands) {
-      for (const q of discs) {
-        if (q.b === c.obj || q.d >= c.d) continue;
-        if ((c.x - q.x) * (c.x - q.x) + (c.y - q.y) * (c.y - q.y) < q.r * q.r) { if (c.obj !== this.sel) c.show = false; break; }
-      }
+    // ciò che sta dietro una sfera più vicina non si etichetta. Si confrontano gli angoli, non i cerchi sullo schermo: da vicino (la Terra vista dalla Stazione)
+    // una sfera non si proietta più in un cerchio, e il suo centro può stare anche alle nostre spalle
+    const k = view.proj[1] * H / 2, discs = [];
+    for (const it of app.bodies.items) if (it.rpx > 4 && it.body.visible && it.body.active !== false) discs.push({ c: it.c, d: it.d, b: it.body, cos: Math.cos(Math.min(Math.PI / 2, Math.asin(Math.min(1, it.rpx / k)) + 1.5 / k)) });
+    if (discs.length) for (const c of cands) {
+      if (c.obj === this.sel) continue;
+      const vx = ((c.x / W) * 2 - 1) / view.proj[0], vy = (1 - (c.y / H) * 2) / view.proj[1], v = Math.hypot(vx, vy, 1);
+      for (const q of discs) if (q.b !== c.obj && q.d < c.d && (vx * q.c[0] + vy * q.c[1] - q.c[2]) > q.cos * v * q.d) { c.show = false; break; }
     }
     // dalla Terra, ciò che sta sotto l'orizzonte è nascosto dal suolo: niente nomi lì (la direzione di ogni nome si ricava dalla sua posizione sullo schermo)
     if (skyEarth) {

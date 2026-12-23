@@ -413,12 +413,12 @@ export class BodyRenderer {
     // i marcatori non hanno test di profondità: quelli dei corpi che stanno dietro a una sfera (la Terra davanti a Saturno e alle sue lune)
     // non devono comparire sopra il disco; vicino al bordo si spengono con gradualità
     if (markers.length) {
-      const occ = items.filter((it) => it.front && it.rpx > 2 && it.body.kind !== 'probe' && it.body.visible && it.body.active !== false);
+      const occ = items.filter((it) => it.rpx > 2 && it.body.kind !== 'probe' && it.body.visible && it.body.active !== false);
       if (occ.length) for (const m of markers) {
-        for (const o of occ) {
+        for (const o of occ) {                                       // quanto dista dal bordo della sfera, in angolo (da vicino una sfera non è più un cerchio sullo schermo)
           if (o.body === m.b || o.d >= m.d) continue;
-          const dist = Math.hypot(m.sx - o.sx, m.sy - o.sy);
-          if (dist < o.rpx + 2) m.a *= smoothstep(o.rpx * 0.92, o.rpx + 2, dist);
+          const cos = (m.c[0] * o.c[0] + m.c[1] * o.c[1] + m.c[2] * o.c[2]) / (m.d * o.d), dist = (Math.acos(clamp(cos, -1, 1)) - Math.asin(Math.min(1, o.rpx / pxPerRad))) * pxPerRad;
+          if (dist < 2) m.a *= smoothstep(-0.08 * o.rpx, 2, dist);
         }
       }
     }

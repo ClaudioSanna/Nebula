@@ -258,7 +258,7 @@ export class Intro {
     app.world.update(app.jd, app.mix);
     this.ciao = { s, dir: vnorm(vscale(s.dpos, -1)), d0: vlen(s.dpos) - 0.02 * PC, i: 0, k: 0, u: 0, on: false, fine: 0, lock: app.nav.lockUp };
   }
-  _ciaoOff() { if (this.ciao) this.app.nav.lockUp = this.ciao.lock; this.ciao = null; this.orione = null; }
+  _ciaoOff() { if (this.ciao) { const nav = this.app.nav; nav.lockUp = this.ciao.lock; nav.shift[0] = nav.shift[1] = nav.shiftT[0] = nav.shiftT[1] = 0; } this.ciao = null; this.orione = null; }
   // comincia (o ricomincia, se si riaccende la voce) dalla frase in corso
   _ciaoGo() {
     const c = this.ciao, rg = this.app.rigel, L = getLang(), list = saluto(L), from = c.i;

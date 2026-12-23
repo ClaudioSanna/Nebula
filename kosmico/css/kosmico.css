@@ -251,7 +251,8 @@ body.map-on #labels { visibility: hidden; }
 #is-gate .btn { min-width: 220px; justify-content: center; }
 #is-gate .btn.primary { background: var(--accent); }
 #is-gate .btn.quiet { background: transparent; border-color: transparent; color: var(--ink3); min-width: 0; }
-#is-voice { padding: 0 12px; } #is-voice svg { width: 20px; height: 20px; } #is-voice.off svg { opacity: .45; } #is-voice.off::after { content: ''; position: absolute; width: 22px; height: 2px; background: currentColor; transform: rotate(-45deg); border-radius: 1px; }
+#is-voice { padding: 0 12px; } #is-voice:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; } #is-voice svg { width: 20px; height: 20px; display: block; } #is-voice.off svg { opacity: .45; }
+#is-voice.off::after { content: ''; position: absolute; inset: 0; margin: auto; width: 24px; height: 2px; background: currentColor; transform: rotate(-45deg); border-radius: 1px; }
 #is-btns .btn { position: relative; }
 #is-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line2); }
 #is-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
