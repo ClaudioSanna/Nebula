@@ -181,7 +181,7 @@ void main(){
 }`;
 
 // un disegno di filamenti che si ripete senza giunte: R = filamenti lunghi, G = grana più fine, B = nuvole
-function rumore(W = 512, H = 256) {
+function* rumore(W = 512, H = 256) {                   // si può calcolare tutto insieme o a pezzetti (a ogni yield ci si può fermare)
   let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, G = Array.from({ length: 65536 }, rnd), at = (x, y, px, py, o) => G[(((x % px + px) % px) * 73 + ((y % py + py) % py) * 9176 + o * 7919) & 65535];
   const val = (x, y, px, py, o) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = f * f * f * (f * (f * 6 - 15) + 10), b = g * g * g * (g * (g * 6 - 15) + 10), p = at(i, j, px, py, o), q = at(i + 1, j, px, py, o), r = at(i, j + 1, px, py, o), t = at(i + 1, j + 1, px, py, o); return p + (q - p) * a + (r - p) * b + (p - q - r + t) * a * b; };
   const out = new Uint8Array(W * H * 4), F = [0, 1, 2].map(() => new Float32Array(W * H));
@@ -189,9 +189,9 @@ function rumore(W = 512, H = 256) {
     const X = x / W, Y = y / H; let a = 0, b = 0, n = 0, k = 0.5;
     const w = 0.035 * (val(X * 4, Y * 6, 4, 6, 9) - 0.5);
     for (let o = 0; o < 5; o++) { const f = 1 << o; a += k * (1 - Math.abs(2 * val(X * 3 * f, (Y + w) * 11 * f, 3 * f, 11 * f, o) - 1)); b += k * val(X * 7 * f, Y * 13 * f, 7 * f, 13 * f, o + 20); n += k * val(X * 8 * f, Y * 4 * f, 8 * f, 4 * f, o + 40); k *= 0.55; }
-    F[0][i] = a; F[1][i] = b; F[2][i] = n;
+    F[0][i] = a; F[1][i] = b; F[2][i] = n; if (x === W - 1) yield;
   }
-  F.forEach((f, c) => { const v = Float32Array.from(f).sort(), lo = v[Math.floor(v.length * 0.01)], hi = v[Math.floor(v.length * 0.99)]; for (let i = 0; i < f.length; i++) out[4 * i + c] = 255 * clamp((f[i] - lo) / (hi - lo), 0, 1); });
+  for (let c = 0; c < 3; c++) { const f = F[c], v = Float32Array.from(f).sort(), lo = v[Math.floor(v.length * 0.01)], hi = v[Math.floor(v.length * 0.99)]; for (let i = 0; i < f.length; i++) out[4 * i + c] = 255 * clamp((f[i] - lo) / (hi - lo), 0, 1); yield; }
   const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
@@ -218,7 +218,7 @@ export function immagine(u0, r, psi) { let a = 1e-6, b = Math.PI - 1e-6; for (le
 
 export class BuchiNeri {
   constructor(scene, skyTex) {
-    this.scene = scene; this.skyTex = skyTex; this.items = []; this.mix = 0; this.attivo = null; this.t = 0; this.doppler = 1; this.foto = 0; this.v = [1, 0, 0]; this.stella = null; this.quality = 'equilibrata'; this.mesh = null; this.bagliore = 0.5;
+    this.scene = scene; this.skyTex = skyTex; this.items = []; this.mix = 0; this.attivo = null; this.t = 0; this.doppler = 1; this.foto = 0; this.v = [1, 0, 0]; this.stella = null; this.quality = 'equilibrata'; this.mesh = this.prep = null; this.entra = 1; this.ora = 0; this.bagliore = 0.5;
   }
   // chiamato dal catalogo quando un buco nero diventa un luogo dello spazio
   aggiungi(place) {
@@ -239,11 +239,24 @@ export class BuchiNeri {
     const c = vscale(this.v, -1 / Math.hypot(...this.v)), q = clamp(vdot(p, c), -1, 1), e = vnorm(vsub(p, vscale(c, q))), f = Math.acos(q), x = immagine(1 / this.D, r, giro ? TAU - f : f), s = giro ? -Math.sin(x) : Math.sin(x);
     return [0, 1, 2].map((i) => e[i] * s - c[i] * Math.cos(x));
   }
-  _crea() {
+  // Il disegno del gas e la traduzione della formula per la scheda grafica prendono quasi un secondo: fatti all'arrivo sarebbero uno scatto in mezzo al volo.
+  // Si fanno quindi appena si parte, a pezzetti e in parallelo; se all'arrivo non fossero ancora pronti, il buco nero compare in dissolvenza un attimo dopo
+  async prepara(R) {
+    if (this.mesh || this.prep) return; const q = this.prep = { t: performance.now() }, g = rumore(); let r;
+    try {
+      for (;;) { const t = performance.now(); do r = g.next(); while (!r.done && performance.now() - t < 5); if (r.done) break; await new Promise((y) => setTimeout(y, 0)); if (this.prep !== q) return; }
+      this._crea(r.value); await R.gl.compileAsync(this.mesh, R.camera, this.scene);
+      // molte schede grafiche finiscono il lavoro solo al primo disegno: lo si fa subito, su un quadratino che nessuno vede
+      const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), s = new THREE.Scene(), m = this.mesh.clone(), prima = R.gl.getRenderTarget(); m.visible = true; s.add(m); R.gl.setRenderTarget(t); R.gl.render(s, R.camera); R.gl.setRenderTarget(prima); t.dispose();
+    } catch (e) { /* si farà all'arrivo */ }
+    if (this.prep === q) this.prep = null;
+  }
+  _crea(rum) {
+    if (this.mesh) return; if (!rum) { const g = rumore(); let r; do r = g.next(); while (!r.done); rum = r.value; }
     const g = new THREE.BufferGeometry(); g.setAttribute('aCorner', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setAttribute('position', g.getAttribute('aCorner')); g.setIndex([0, 1, 2, 0, 2, 3]); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     const V3 = () => ({ value: new THREE.Vector3() }), V4 = () => ({ value: new THREE.Vector4() });
     this.u = { uLogFc: { value: 0 }, uProj: { value: new THREE.Vector2() }, uC: V3(), uN: V3(), uX: V3(), uY: V3(), uGal: { value: new THREE.Matrix3() }, uU0: { value: 0 }, uMix: { value: 0 }, uDop: { value: 1 }, uPxA: { value: 0.001 }, uFoto: { value: 0 }, uFotoK: { value: 1 }, uDisco: V4(), uLuce: V4(), uEta: V4(),
-      uMacchie: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uStella: V4(), uStellaC: V4(), uStellaP: V4(), uScala: { value: new THREE.Vector2(1, 0) }, uPunto: V4(), uCielo: V4(), uFogli: { value: 3 }, uRum: { value: rumore() }, uSky: { value: this._liscio() } };
+      uMacchie: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uStella: V4(), uStellaC: V4(), uStellaP: V4(), uScala: { value: new THREE.Vector2(1, 0) }, uPunto: V4(), uCielo: V4(), uFogli: { value: 3 }, uRum: { value: rum }, uSky: { value: this._liscio() } };
     const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SKY_VERT, fragmentShader: FRAG, uniforms: this.u, transparent: true, depthTest: false, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 50; this.mesh.visible = false; this.scene.add(this.mesh);
@@ -261,9 +274,12 @@ export class BuchiNeri {
       const vicino = smoothstep(ln(0.3), ln(1.6), ln(px)), mix = Math.max(vicino, it.sistema ? smoothstep(ln(8), ln(24), ln(it.sistema / D * kpx)) : 0);
       if (!best || mix > best.mix || (mix === best.mix && px > best.px)) best = { it, v, D, px, mix, vicino };
     }
+    const ora = performance.now(), passo = Math.min(0.1, (ora - this.ora) / 1000) || 0; this.ora = ora; if (this.prep && ora - this.prep.t > 6000) this.prep = null;
+    if (best && best.mix > 0 && this.prep) { best = null; this.entra = 0; } else if (this.entra < 1) this.entra = Math.min(1, this.entra + passo / 0.6);
+    if (best) best.mix *= this.entra * this.entra * (3 - 2 * this.entra);
     this.mix = best ? best.mix : 0; this.px = best ? best.px : 0; this.attivo = this.mix > 0 ? best.it : null;
     if (!this.attivo) { if (this.mesh) this.mesh.visible = false; return 0; }
-    if (!this.mesh) this._crea();
+    this._crea();
     this.t += dt;
     const { it, v, D } = best, u = this.u, d = it.d, R = view.right, U = view.up, B = view.back, vis = (a) => [vdot(a, R), vdot(a, U), vdot(a, B)], set = (n, a) => u[n].value.set(...vis(a));
     set('uC', vscale(v, 1 / D)); set('uN', it.ax.n); set('uX', it.ax.x); set('uY', it.ax.y); this.D = D / it.rs; this.v = v;

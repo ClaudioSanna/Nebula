@@ -65,7 +65,7 @@ export class Anatomia {
       this.k = k; this.box.hidden = !it; $('#chip').classList.toggle('bh', !!it);
       if (it) { this.nota.textContent = tr(this.foto ? FOTO[it.id] : this.senza ? SENZA : NOTA[it.id]); for (const [n, v] of [['nomi', this.on], ['senza', this.senza], ['foto', this.foto]]) { this.b[n].classList.toggle('on', v); this.b[n].setAttribute('aria-pressed', String(v)); } }
     }
-    if (it && this.a > 0) this._disegna(view, it);
+    this.dt = dt; if (it && this.a > 0) this._disegna(view, it); else this.y = null;
   }
 
   // dove si vede ciascuna parte: [nome, direzione vista dalla camera]
@@ -87,24 +87,32 @@ export class Anatomia {
     const ui = this.ui, cx = ui.cx, W = ui.W, H = ui.H, bn = this.app.buchi, css = getComputedStyle(document.documentElement), fUi = css.getPropertyValue('--f-ui').trim() || 'sans-serif', acc = css.getPropertyValue('--accent').trim() || '#e8c46a', maiu = css.getPropertyValue('--cap').trim() === 'uppercase', targa = css.getPropertyValue('--panel').trim() || 'rgba(10,12,24,.7)', orloT = css.getPropertyValue('--line2').trim() || 'rgba(255,255,255,.12)', raggio = parseFloat(css.getPropertyValue('--r-sm')) || 0;
     const pr = (d) => { const z = vdot(d, view.back); return z >= -0.02 ? null : [(vdot(d, view.right) * view.proj[0] / -z * 0.5 + 0.5) * W, (0.5 - vdot(d, view.up) * view.proj[1] / -z * 0.5) * H]; };
     const P = new Map(this._parti(it, bn.D).map(([k, d]) => [k, pr(d)])), o = P.get('ombra'); if (!o) return;
-    const px = bn.px, chip = $('#chip'), cr = $('#crumbs'), top = (cr && cr.offsetHeight ? cr.offsetTop + cr.offsetHeight : 60) + 14, base = chip.offsetHeight ? chip.offsetTop : H - 80, bot = Math.min(base, ui.lati.tab.scala.offsetTop || H) - 12, su = o[1] - top, giu = bot - o[1], corto = su < 150;
-    const xs = Math.max(14, o[0] - 3.4 * px - 170), xd = Math.min(W - 14, o[0] + 3.4 * px + 170), capo = Math.sign((P.get('dietro') || [0, o[1] - 1])[1] - o[1]) || -1, alt = (a, b) => (b * capo < 0 ? o[1] - Math.min(a, su * 0.96) : o[1] + Math.min(a, giu * 0.9));      // capo: da che parte si vede piegato il retro del disco (sopra, o sotto se si guarda da sotto)
+    const px = bn.px, chip = $('#chip'), cr = $('#crumbs'), top = (cr && cr.offsetHeight ? cr.offsetTop + cr.offsetHeight : 60) + 14, base = chip.offsetHeight ? chip.offsetTop : H - 80, su = o[1] - top, corto = su < 150;
+    const fine = (x0, l) => Math.min(base, ...Object.values(ui.lati.tab).filter((e) => e.offsetHeight && x0 < e.offsetLeft + e.offsetWidth + 4 && x0 + l > e.offsetLeft - 4).map((e) => e.offsetTop)) - 12;      // fin dove può scendere una targhetta: il cartiglio, o la freccetta se le sta proprio sotto
+    const xs = Math.max(14, o[0] - 3.4 * px - 170), xd = Math.min(W - 14, o[0] + 3.4 * px + 170), capo = Math.sign((P.get('dietro') || [0, o[1] - 1])[1] - o[1]) || -1, giu = [fine(xs - 8, 90), fine(xd - 90, 90)].map((y) => y - o[1]), alt = (a, b, destra) => (b * capo < 0 ? o[1] - Math.min(a, su * 0.96) : o[1] + Math.min(a, giu[destra ? 1 : 0] * 0.9));      // capo: da che parte si vede piegato il retro del disco (sopra, o sotto se si guarda da sotto)
     const dx = (k) => (P.get(k) ? P.get(k)[0] > o[0] : false), posti = [];
-    const metti = (k, destra, y) => { const p = P.get(k); if (p && p[0] > 4 && p[0] < W - 4 && p[1] > top - 10 && p[1] < base - 4) posti.push({ k, p, destra, y }); };
-    metti('dietro', !dx('anello'), alt(Math.max(178, 2.5 * px), 1)); metti('anello', dx('anello'), alt(Math.max(124, 1.75 * px), 1));
-    for (const k of ['viene', 'va']) metti(k, dx(k), alt(Math.max(70, 0.95 * px), 1));
-    metti('davanti', !dx('anello'), alt(Math.max(104, 1.5 * px), -1)); metti('sotto', dx('anello'), alt(Math.max(150, 2.2 * px), -1));
-    for (const [k, a] of [['stella', 1], ['stella2', -1]]) { const p = P.get(k); if (p) metti(k, p[0] > o[0], it.d.disco ? alt(a > 0 ? Math.max(196, 2.7 * px) : Math.max(160, 2.3 * px), a) : clamp(p[1] + (p[1] < o[1] ? -46 : 46), top + 8, bot - 24)); }
+    const metti = (k, destra, y) => { if (typeof y === 'function') y = y(destra); const p = P.get(k); if (p && p[0] > 4 && p[0] < W - 4 && p[1] > top - 10 && p[1] < base - 4) posti.push({ k, p, destra, y }); };
+    // in ordine di importanza: se in una colonna non c'è posto per tutti, rinunciano gli ultimi
+    for (const k of ['viene', 'va']) metti(k, dx(k), (d) => alt(Math.max(70, 0.95 * px), 1, d));
+    metti('anello', dx('anello'), (d) => alt(Math.max(124, 1.75 * px), 1, d)); metti('dietro', !dx('anello'), (d) => alt(Math.max(178, 2.5 * px), 1, d));
+    for (const [k, a] of [['stella', 1], ['stella2', -1]]) { const p = P.get(k); if (p) metti(k, p[0] > o[0], (d) => (it.d.disco ? alt(a > 0 ? Math.max(196, 2.7 * px) : Math.max(160, 2.3 * px), a, d) : p[1] + (p[1] < o[1] ? -46 : 46))); }
+    metti('davanti', posti.some((q) => q.k === 'stella2') ? !dx('stella2') : !dx('anello'), (d) => alt(Math.max(104, 1.5 * px), -1, d)); metti('sotto', dx('anello'), (d) => alt(Math.max(150, 2.2 * px), -1, d));
     cx.textBaseline = 'middle'; cx.lineJoin = 'round'; const al = this.a * this.a * (3 - 2 * this.a), testo = (t, x, y, f, col, k) => { cx.font = f; cx.globalAlpha = al * k; cx.strokeStyle = 'rgba(3,5,12,.82)'; cx.lineWidth = 3.4; cx.strokeText(t, x, y); cx.fillStyle = col; cx.fillText(t, x, y); }, T = [];
-    for (const q of posti.sort((a, b) => (corto ? a.p[1] - b.p[1] : a.y - b.y))) {
+    posti.forEach((q, i) => { q.i = i; }); for (const q of posti.sort((a, b) => (corto ? a.p[1] - b.p[1] : a.y - b.y))) {
       let [t, s] = PARTI[q.k].map((x) => (x ? tr(x) : '')); if (this.senza && (q.k === 'viene' || q.k === 'va')) s = ''; if (q.k === 'stella') t = it.d.stella.nome || t; if (q.k === 'anello' && !it.d.disco) s = tr(S('luce di stelle che gli ha girato attorno', 'starlight that circled around it')); if (maiu) t = t.toUpperCase(); if (corto) s = '';
       // il nome sta in una targhetta (x0, y0, l, h), come tutto il resto dell'interfaccia: sul cielo pieno di luce le sole lettere si confonderebbero
       cx.font = `600 12.5px ${fUi}`; const w1 = cx.measureText(t).width; cx.font = `400 11px ${fUi}`; const w = Math.max(w1, s ? cx.measureText(s).width : 0), l = w + 16, h = s ? 37 : 23, x0 = q.destra ? xd - w - 8 : xs - 8, dentro = q.p[0] > x0 - 6 && q.p[0] < x0 + l + 6;
-      let y0 = clamp(q.y - 12, top - 4, bot - h); if (dentro && q.p[1] > y0 - 9 && q.p[1] < y0 + h + 9) y0 = q.p[1] - h - 12 > top - 4 ? q.p[1] - h - 12 : q.p[1] + 12;      // mai sopra il punto che indica
-      for (const r of T) if (x0 < r.x0 + r.l && x0 + l > r.x0 && y0 < r.y0 + r.h + 4 && y0 + h + 4 > r.y0) y0 = r.y0 + r.h + 5; T.push({ q, t, s, w1, w, l, h, x0, y0, dentro });
+      const bot = fine(x0, l); let y0 = clamp(q.y - 12, top - 4, bot - h); if (dentro && q.p[1] > y0 - 9 && q.p[1] < y0 + h + 9) y0 = q.p[1] - h - 12 > top - 4 ? q.p[1] - h - 12 : q.p[1] + 12;      // mai sopra il punto che indica
+      for (const r of T) if (x0 < r.x0 + r.l && x0 + l > r.x0 && y0 < r.y0 + r.h + 4 && y0 + h + 4 > r.y0) y0 = r.y0 + r.h + 5; T.push({ q, t, s, w1, w, l, h, x0, y0, dentro, bot });
     }
     // le targhette non si accavallano: si scende (sopra), e se in fondo il posto finisce si risale
-    for (let i = T.length - 1; i >= 0; i--) { const a = T[i]; let fondo = bot; for (const b of T.slice(i + 1)) if (a.x0 < b.x0 + b.l && a.x0 + a.l > b.x0) fondo = Math.min(fondo, b.y0 - 5); if (a.y0 + a.h > fondo) a.y0 = fondo - a.h; }
+    const incolonna = (a, b) => a !== b && a.x0 < b.x0 + b.l && a.x0 + a.l > b.x0, risali = () => { for (let i = T.length - 1; i >= 0; i--) { const a = T[i]; let fondo = a.bot; for (const b of T.slice(i + 1)) if (incolonna(a, b)) fondo = Math.min(fondo, b.y0 - 5); if (a.y0 + a.h > fondo) a.y0 = fondo - a.h; } };
+    for (risali(); T.length;) { const a = T.find((x) => x.y0 < top - 5); if (!a) break; T.splice(T.indexOf(T.filter((b) => b === a || incolonna(a, b)).sort((x, y) => y.q.i - x.q.i)[0]), 1); for (const b of T) b.y0 = Math.max(b.y0, clamp(b.q.y - 12, top - 4, b.bot - b.h)); for (const b of T) for (const c of T) if (T.indexOf(c) < T.indexOf(b) && incolonna(b, c) && b.y0 < c.y0 + c.h + 4) b.y0 = c.y0 + c.h + 5; risali(); }
+    // e non coprono nessuno dei punti indicati: se succede, si cerca il posto libero più vicino
+    const libera = (a, y) => y >= top - 5 && y + a.h <= a.bot && T.every((b) => !incolonna(a, b) || y >= b.y0 + b.h + 4 || y + a.h <= b.y0 - 4) && posti.every(({ p }) => p[0] < a.x0 - 5 || p[0] > a.x0 + a.l + 5 || p[1] < y - 7 || p[1] > y + a.h + 7);
+    for (const a of T) if (!libera(a, a.y0)) for (let d = 1; d < 160; d++) { const y = [a.y0 + d, a.y0 - d].find((v) => libera(a, v)); if (y !== undefined) { a.y0 = y; break; } }
+    // girando la vista scivolano al loro posto, invece di saltarci
+    const prima = this.y || {}, k = 1 - Math.exp(-14 * (this.dt || 0.016)); this.y = {}; for (const a of T) { const n = a.q.k + a.q.destra, y = prima[n]; if (y !== undefined && Math.abs(y - a.y0) > 0.3) a.y0 = y + (a.y0 - y) * k; this.y[n] = a.y0; }
     for (const { q, t, s, w1, l, h, x0, y0, dentro } of T) {
       const y = y0 + 12;
       // la linea parte dalla targhetta e arriva al punto; il punto ha un cerchietto
@@ -127,6 +135,7 @@ const QUATTRO = [
   { id: 'm87bh', hue: 12, t: S('M87* (Pōwehi)', 'M87* (Pōwehi)'), b: S('6,5 miliardi di Soli: il primo di cui abbiamo visto l’ombra. Il Sistema Solare fino a Nettuno ci entrerebbe undici volte in fila.', '6.5 billion Suns: the first whose shadow we saw. The Solar System out to Neptune would fit across it eleven times.') },
 ];
 export function scegliBuco(app) {
+  app.buchi.prepara(app.R);
   app.panels.open({
     id: 'buchi', title: S('Buchi neri', 'Black holes'), sub: S('Come apparirebbero da vicino, calcolati raggio di luce per raggio di luce.', 'What they would look like up close, computed one light ray at a time.'), icon: 'buco', hue: 26, cls: 'buchi',
     build: (box, p) => {
