@@ -85,10 +85,19 @@ export function clipKeys(list, lang, index) {
   return { keys, ok };
 }
 export const clipPath = (key, lang = 'it') => `voce/${lang}/${key}.mp3`;                // relativo alla cartella di kosmico/
+// Un istante di silenzio (WAV, un canale), per sbloccare il lettore prima che Rigel parli. La frequenza conta: su Android Chrome apre l'uscita audio con la frequenza
+// del primo suono e, finché quel lettore resta aperto, ci fa passare anche tutti gli altri. Fino alla versione 23 qui c'era un silenzio a 8.000 campioni al secondo:
+// l'inizio dell'apertura usciva tagliato a 4.000 Hz, «come da una telefonata», con registrazioni perfette. Mai sotto la frequenza delle registrazioni (24.000).
+export function silenzio(hz = 48000, sec = 0.04) {
+  const n = Math.round(hz * sec) * 2, le = (v, b) => { let o = ''; for (let i = 0; i < b; i++) o += String.fromCharCode((v >> (8 * i)) & 255); return o; };
+  return 'data:audio/wav;base64,' + btoa('RIFF' + le(36 + n, 4) + 'WAVEfmt ' + le(16, 4) + le(1, 2) + le(1, 2) + le(hz, 4) + le(hz * 2, 4) + le(2, 2) + le(16, 2) + 'data' + le(n, 4) + '\0'.repeat(n));
+}
 
 // ------------------------------------------------------------------------------------- le scelte salvate
 // Calda e pacata: un filo più lenta del normale (0,88 = la velocità a cui sono registrate, 1 sarebbe più svelta).
 export const VOICE_DEFAULTS = { auto: false, rate: 0.88, v: 3, introVoice: true };       // auto: i viaggi guidati a voce. introVoice: l'apertura è raccontata a voce
+// di quanto accelerare o rallentare una registrazione. Vicino alla velocità naturale vale 1: così il browser la suona com'è, senza rielaborarla (allungare o accorciare una voce le lascia un'ombra metallica)
+export const passo = (rate, k = 1) => { const f = Math.max(0.75, Math.min(1.3, rate * k / VOICE_DEFAULTS.rate)); return Math.abs(f - 1) < 0.04 ? 1 : f; };
 export function migrateVoiceCfg(saved) {
   const c = Object.assign({}, VOICE_DEFAULTS, saved || {});
   for (const k of ['name', 'pitch', 'rec']) delete c[k];           // scelte di quando c'era anche la voce del telefono: non servono più
