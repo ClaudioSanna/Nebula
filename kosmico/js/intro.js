@@ -469,7 +469,10 @@ export class Intro {
   _focusPos(e) {
     const app = this.app, w = app.world;
     const eth = w.get('earth');
-    const w1 = smoothstep(7.1, 8.3, e), w2 = smoothstep(11.0, 13.4, e), w3 = smoothstep(17.6, 21.0, e);   // il fuoco resta sulla Terra finché si vede la Luna, poi scivola al Sole
+    const w1 = smoothstep(7.1, 8.3, e), w2 = smoothstep(11.0, 13.4, e);   // il fuoco resta sulla Terra finché si vede la Luna, poi scivola al Sole
+    // e dal Sole al centro della Galassia solo quando la Galassia entra nello schermo: fino a lì il Sole non si allontana più di un quarto di schermo. Prima il fuoco partiva
+    // troppo presto, la camera finiva in un punto senza stelle in catalogo e per una decina di secondi restava il nero
+    const w3 = lerp(Math.min(1, 0.25 * smoothstep(19.2, 20.2, e) * Math.pow(10, e - 3) / vlen(vsub(this.mw.dpos, w.sun.dpos))), 1, smoothstep(20.1, 21.0, e));
     let F = vadd(vscale(this._surfacePoint(), 1 - w1), vscale(eth.dpos, w1));
     if (w2 > 0) F = vadd(vscale(F, 1 - w2), vscale(w.sun.dpos, w2));
     if (w3 > 0) { const mw = this.mw; F = vadd(vscale(F, 1 - w3), vscale(mw.dpos, w3)); }

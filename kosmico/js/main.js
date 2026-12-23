@@ -284,11 +284,14 @@ export class Kosmico {
     const camGal = [sg[0] + eg[0], sg[1] + eg[1], sg[2] + eg[2]];
     const dist = this.nav.dist;
     // quanto è vicina la camera al Sistema Solare
-    const starFade = 1 - smoothstep(Math.log(500), Math.log(9000), Math.log(Math.max(dSun, 1e-9)));
+    // Fra i duemila e i ventimila anni luce dal Sole lo schermo si faceva quasi nero: le stelle del catalogo da lì sono fioche e i punti della Galassia, da così vicino, pochi e tenui.
+    // Le prime restano accese un po' di più (magnitudini in più con la distanza), i secondi si accendono prima
+    const starFade = 1 - smoothstep(Math.log(600), Math.log(12000), Math.log(Math.max(dSun, 1e-9))), starPiu = 1.1 * Math.log2(Math.max(1, dSun / 600));
+    const alba = 1 + 2 * smoothstep(700, 2500, dSun) * (1 - smoothstep(4000, 11000, dSun));
     const day = (this.sky && this.sky.day) || 0;                  // di giorno, visto dalla Terra, stelle e Via Lattea si spengono
     // da milioni di parsec la Via Lattea è un puntino: i suoi 400.000 punti, tutti nello stesso pixel, farebbero un faro. Si spegne e resta una galassia fra le altre
     const gone = 1 - smoothstep(Math.log(4e6), Math.log(2.2e7), Math.log(Math.max(dSun, 1)));
-    const g = this.galaxy.update(view, { camGal, dSun, tMyr, gone, domeGain: 0.75 * (1 - day), galGain: 0.055 * (1 - day), dustGain: 1.0 });
+    const g = this.galaxy.update(view, { camGal, dSun, tMyr, gone, domeGain: 0.75 * (1 - day), galGain: 0.055 * alba * (1 - day), dustGain: 1.0 });
     this.constellations.update(view, this.layers.constellations, 1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9))), this.intro && this.intro.active ? this.intro.orione : null);
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
     const dSunKm = dSun * PC;
@@ -302,7 +305,7 @@ export class Kosmico {
     const discs = this.bodies.items.filter((i) => i.rpx > 12 && i.body.visible && i.body.active !== false && i.body.kind !== 'star' && i.body.kind !== 'probe').sort((a, b) => b.rpx - a.rpx).slice(0, 2)
       .map((i) => { const v = vsub(i.body.dpos, view.cam), d = vlen(v); return { dir: vscale(v, 1 / d), ang: Math.asin(Math.min(1, i.body.drad / d)) }; });
     { const t = this.nav.flight ? this.nav.flight.target : this.nav.target; this.stars.uniforms.uHero.value = t && t.hyg >= 0 ? t.hyg : -1; }
-    this.stars.update(view, this.exposure, starFade * (1 - day), this.bodies.starSkips, discs);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
+    this.stars.update(view, this.exposure + starPiu, starFade * (1 - day), this.bodies.starSkips, discs);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
     const tgt = this.nav.flight ? this.nav.flight.target : this.nav.target;
     this.volumes.update(view, tgt && tgt.id);
     this.deepfield.update(view, 1);
