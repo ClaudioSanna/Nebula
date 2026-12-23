@@ -184,6 +184,8 @@ export class World {
   }
 
   // ------------------------------------------------------------------------------------- stato di visualizzazione
+  // il raggio con cui un corpo si vede nella scala data (0 leggibile, 1 vera)
+  raggio(o, mix) { return (o && (o.k0 ? o.R * Math.pow(o.k0, 1 - mix) : o.drad)) || 0; }
   updateDisplay(mix) {
     this.mix = mix;
     for (const b of this.bodies) {
@@ -192,7 +194,7 @@ export class World {
       let k0 = 1;
       if (sys.kind === 'star') k0 = sys === this.sun ? 3.0 : Math.min(3.0, Math.max(1.2, 3.0 * Math.pow(sys.R / 695700, -0.15)));
       else if (sys.kind === 'planet' || sys.kind === 'dwarf' || sys.kind === 'asteroid' || sys.kind === 'comet' || sys.kind === 'interstellar') k0 = readableK(sys.R);
-      b.k = Math.pow(k0, 1 - mix);
+      b.k0 = k0; b.k = Math.pow(k0, 1 - mix);
       b.drad = b.R * b.k;
       if (b.kind === 'star' && !b.parent) { b.dposFlat = b === this.sun ? [0, 0, 0] : b.tpos.slice(); continue; }
       if (b.sat) {

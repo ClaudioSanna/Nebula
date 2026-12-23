@@ -49,7 +49,7 @@ export class Kosmico {
     this.gravity = new Gravity(); this.world.gravity = this.gravity;     // telo di gravità (livello opzionale)
     this.bodies = new BodyRenderer(this.R.gl, this.R.sceneB, this.world);
     this.R.main.prima = (gl) => { if (this.bodies.stazione) this.bodies.stazione.disegna(gl); };
-    this.nav = new Nav(canvas);
+    this.nav = new Nav(canvas); this.nav.rFin = (o) => this.world.raggio(o, this.mixTarget);
     this.jd = jdFromMs(Date.now());
     this.speed = 1;                  // secondi simulati per secondo reale
     this.playing = true;

@@ -512,6 +512,7 @@ export class Intro {
     this.focus.dpos = this._focusPos(e);
     nav.target = this.focus; nav.flight = null; nav.shift[0] = nav.shift[1] = nav.shiftT[0] = nav.shiftT[1] = 0;
     nav.logDist = nav.logDistT = Math.log(Math.max(this._dist(e), 0.02));
+    nav.frT = null;                                                           // qui la vista gira già piano, per regia: il freno alla rotazione dello zoom a mano non serve
     nav.tavolaMix = 0;
     if (e < 8) this._align();                       // finché guarda il sito, la camera ne segue la rotazione con la Terra
     const a = this._angles(e);

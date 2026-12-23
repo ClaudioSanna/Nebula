@@ -77,7 +77,7 @@ export class Sky {
   // opts: {place, az, alt (radianti), note}
   enter(obj, opts = {}) {
     const app = this.app, nav = app.nav; if (!canSky(obj)) return false;
-    if (this.obj) this.exit(true);
+    if (this.obj) this.exit(true, true);
     if (app.ui) { app.ui.closeSheet(); app.ui.clearSel(); }
     if (obj.id === 'earth') { if (opts.place) this._storePlace(opts.place, !!opts.temp); else if (this.place !== this.home) this.place = this.home; }
     let s;
@@ -85,7 +85,7 @@ export class Sky {
     else s = SITES[obj.id] || [0, 0, 'Sull’equatore', 'On the equator'];
     this.obj = obj; this.site = s; this.note = opts.note || null;
     this.saved = { mix: app.mixTarget, cons: app.layers.constellations, orbits: app.layers.orbits, belts: app.layers.belts, smallOrbits: app.layers.smallOrbits };
-    app.mixTarget = 1; app.layers.constellations = true;
+    app.mix = app.mixTarget = 1; app.world.update(app.jd, 1); app.layers.constellations = true;      // si atterra di colpo: anche la scala vera c'è subito, o per un secondo i pianeti scivolano nel cielo
     if (obj.id === 'earth') { app.layers.orbits = false; app.layers.belts = false; app.layers.smallOrbits = false; }     // dalla Terra le orbite e le fasce sono solo righe sul cielo
     const az = opts.az ?? (obj.id === 'earth' && s[0] < 0 ? 0 : (obj.id === 'earth' ? Math.PI : 0));
     nav.flight = null; nav.target = obj; nav.sky = { lat: s[0], lon: s[1] }; nav.skyZoom = nav.skyZoomT = 1;
@@ -95,11 +95,12 @@ export class Sky {
     for (const f of this.hooks.enter) f(obj);
     return true;
   }
-  exit(quiet) {
+  exit(quiet, resta) {
     const app = this.app, nav = app.nav, o = this.obj; if (!o) return;
     for (const f of this.hooks.exit) f(o, quiet);
     nav.sky = null; this.obj = null; this.note = null; nav.skyZoom = nav.skyZoomT = 1; this.place = this.home;      // una meta di passaggio non resta
-    app.mixTarget = this.saved.mix; app.layers.constellations = this.saved.cons; app.layers.orbits = this.saved.orbits; app.layers.belts = this.saved.belts; app.layers.smallOrbits = this.saved.smallOrbits;
+    app.mixTarget = this.saved.mix; if (!resta) { app.mix = app.mixTarget; app.world.update(app.jd, app.mix); }      // la scala torna subito quella di prima: se no il pianeta, crescendo, arrivava addosso alla camera
+    app.layers.constellations = this.saved.cons; app.layers.orbits = this.saved.orbits; app.layers.belts = this.saved.belts; app.layers.smallOrbits = this.saved.smallOrbits;
     if (app.constellations) app.constellations.highlight(null);
     app.R.setBackdrop(0, 0, 0); this.day = 0; this.sunAlt = -90; this.glow.hidden = true; this._gs = '';
     document.getElementById('hud').classList.remove('sky'); this.bar.hidden = true;

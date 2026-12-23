@@ -325,7 +325,7 @@ export class Catalog {
   // distanza di visualizzazione ragionevole per "Vai"
   viewDistFor(o) {
     if (o.viewDist) return o.viewDist;
-    const r = o.drad || 1;
+    const r = this.app.nav.rFin(o) || 1;                       // nella scala d'arrivo, anche se sta ancora cambiando
     if (o.kind === 'star') return Math.max(r * 20, 6e6);       // a 7 raggi, sul telefono in verticale (campo stretto) il disco riempiva lo schermo di bianco
     if (o.kind === 'moon' || o.kind === 'planet' || o.kind === 'dwarf') return r * 4.6;
     if (o.ahead) return r * 3.9;                               // la Stazione Spaziale: le ali da un bordo all'altro del telefono
