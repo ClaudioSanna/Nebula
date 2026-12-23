@@ -143,6 +143,15 @@ export function el(tag, attrs = {}, ...kids) {
 
 // luminosità superficiale HDR (il Sole = 5,5): cresce con la temperatura ma resta tra 0,8 e 22 per non bruciare lo schermo
 export const starHDR = (T) => 5.5 * Math.min(4, Math.max(0.15, Math.pow(T / 5772, 2)));
+// tinta di una stella dalla temperatura (corpo nero approssimato, sRGB)
+export function starTint(T) {
+  const t = T / 100;
+  let r, g, b;
+  if (t <= 66) { r = 255; g = 99.47 * Math.log(t) - 161.12; } else { r = 329.7 * Math.pow(t - 60, -0.1332); g = 288.12 * Math.pow(t - 60, -0.0755); }
+  if (t >= 66) b = 255; else if (t <= 19) b = 0; else b = 138.52 * Math.log(t - 10) - 305.04;
+  const c = (x) => Math.pow(Math.max(0, Math.min(255, x)) / 255, 2.2);
+  return [c(r), c(g), c(b)];
+}
 
 // la versione del codice: è la stessa del service worker (sw.js, VERSION); la diagnostica la mostra, così si sa quale versione gira sul telefono
 export const BUILD = 'kosmico-23';

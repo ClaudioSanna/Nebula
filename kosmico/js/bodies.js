@@ -1,9 +1,11 @@
 // Disegno dei corpi del Sistema Solare (passaggio B): sfere ray-traced, aloni, orbite, fasce, marcatori.
 import * as THREE from 'three';
 import * as S from './shaders.js';
-import { AU, DEG, TAU, mulberry32, clamp, smoothstep, vsub, vlen } from './util.js';
+import { AU, DEG, TAU, mulberry32, clamp, lerp, smoothstep, vsub, vlen, starTint } from './util.js';
 import { GM_SUN, warpVec, warpR } from './world.js';
 import * as A from './astro.js';
+// quanto l'occhio si è abituato a una stella che si avvicina (dal suo raggio angolare): 0 = un punto che abbaglia, 1 = se ne vede la superficie
+const adattata = (ang) => smoothstep(0.006, 0.07, ang);
 
 const ONE = THREE.OneFactor, ONEMINUS = THREE.OneMinusSrcAlphaFactor;
 
@@ -271,7 +273,7 @@ export class BodyRenderer {
   }
 
   _makeGlow() {
-    const uniforms = { uLogFc: { value: 0 }, uC: { value: new THREE.Vector3() }, uSize: { value: 1 }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Color(1, 0.8, 0.5) }, uIntensity: { value: 1 }, uCore: { value: 0.1 } };
+    const uniforms = { uLogFc: { value: 0 }, uC: { value: new THREE.Vector3() }, uSize: { value: 1 }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Color(1, 0.8, 0.5) }, uIntensity: { value: 1 }, uCore: { value: 0.1 }, uAdapt: { value: 0 } };
     const mesh = new THREE.Mesh(quadGeo, matRaw(S.GLOW_VERT, S.GLOW_FRAG, uniforms, 'add'));
     mesh.frustumCulled = false; mesh.visible = false;
     return { mesh, uniforms };
@@ -286,7 +288,7 @@ export class BodyRenderer {
       uC: { value: new THREE.Vector3() }, uR: { value: 1 }, uFlat: { value: 1 }, uRot: { value: new THREE.Matrix3() }, uExtR: { value: 1 },
       uSunC: { value: new THREE.Vector3() }, uSunR: { value: 1 }, uKind: { value: a.kind }, uTex: { value: this.tex.gray }, uTex2: { value: this.tex.gray }, uHasTex: { value: 0 },
       uColA: { value: new THREE.Color(...(a.colA || [0.5, 0.5, 0.5])) }, uColB: { value: new THREE.Color(...(a.colB || [0.7, 0.7, 0.7])) }, uColC: { value: new THREE.Color(...(a.colC || [0.4, 0.4, 0.4])) },
-      uParam: { value: new THREE.Vector4(1, a.crat ?? 1, a.seed ?? 1, 0) },
+      uParam: { value: new THREE.Vector4(1, a.crat ?? 1, a.seed ?? (b.hyg > 0 ? 1 + (b.hyg % 89) * 0.37 : 1), 0) },
       uAtmCol: { value: new THREE.Color(...(a.atm ? a.atm.slice(0, 3) : [0, 0, 0])) },
       uAtmH: { value: new THREE.Vector3(a.atm ? a.atm[3] : 0, a.atm ? a.atm[4] : 0, 0) },
       uRingIn: { value: a.ring ? a.ring.in : 0 }, uRingOut: { value: a.ring ? a.ring.out : 0 }, uRingTex: { value: this.ringTex }, uPxA: { value: 1e-3 },
@@ -364,6 +366,8 @@ export class BodyRenderer {
         const c0 = col(0), c1 = col(1), c2 = col(2);
         m3.set(c0[0], c1[0], c2[0], c0[1], c1[1], c2[1], c0[2], c1[2], c2[2]);
         u.uPxA.value = 1 / (pxPerRad * this.pix);
+        // una stella lontana abbaglia; avvicinandosi l'occhio si abitua e se ne vede la superficie, invece di un disco bianco
+        if (b.app.kind === 3) u.uStarL.value = lerp(b.app.L || 1, b.app.T > 7000 ? 1.75 : 1.5, adattata(Rd / d));
         if (b.app.ring) { u.uRingIn.value = b.app.ring.in * b.k; u.uRingOut.value = b.app.ring.out * b.k; }
         const lamp = b.root && b.root.kind === 'star' ? b.root : sun;       // la stella che illumina il corpo
         const lampV = G ? toViewFrom(lamp, b) : (lamp === sun ? sunV : toView(lamp.dpos));
@@ -446,7 +450,8 @@ export class BodyRenderer {
       const g = this._glowFor(s.id);
       const size = Math.max(s.drad * 3.0, d * (G ? 0.03 : 0.012));
       const closeFade = smoothstep(1.03, 3.0, d / s.drad);     // da vicino l'alone lascia vedere la superficie
-      const col = s.color || [1, 0.85, 0.6];
+      const col = s.color || (s._tint ||= (s.spec && s.spec.color) || starTint((s.app && s.app.T) || 5772));
+      g.uniforms.uCore.value = s.drad / size; g.uniforms.uAdapt.value = adattata(ang);
       g.uniforms.uLogFc.value = this.logFc; g.uniforms.uProj.value.set(view.proj[0], view.proj[1]);
       g.uniforms.uC.value.set(c[0], c[1], c[2]); g.uniforms.uSize.value = size;
       g.uniforms.uColor.value.setRGB(col[0], col[1], col[2]);

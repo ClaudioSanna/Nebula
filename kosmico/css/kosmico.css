@@ -224,7 +224,7 @@ body.intro #hud > * { pointer-events: none; }
 body.map-on #labels { visibility: hidden; }
 #intro-ui { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 #intro-ui button { pointer-events: auto; }
-#intro-ui::before, #intro-ui::after { content: ''; position: absolute; left: 0; right: 0; pointer-events: none; }
+#intro-ui::before, #intro-ui::after { content: ''; position: absolute; left: 0; right: 0; pointer-events: none; z-index: -1; }      /* dietro le scritte: sopra, le ingrigiva */
 #intro-ui::before { top: 0; height: calc(var(--safe-t) + 130px); background: linear-gradient(180deg, rgba(3, 4, 8, .62), rgba(3, 4, 8, .26) 60%, rgba(3, 4, 8, 0)); }
 #intro-ui::after { bottom: 0; height: calc(var(--safe-b) + 250px); background: linear-gradient(0deg, rgba(3, 4, 8, .72), rgba(3, 4, 8, .4) 55%, rgba(3, 4, 8, 0)); }
 #is-top { position: absolute; top: calc(var(--safe-t) + 16px); left: calc(var(--gut) + var(--safe-l)); text-shadow: 0 1px 14px #000, 0 0 3px rgba(0, 0, 0, .8); }

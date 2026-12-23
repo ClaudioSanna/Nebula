@@ -8,12 +8,13 @@
 // Il volo è raccontato dalla voce di Rigel (registrata, in italiano): ogni didascalia ha la sua voce, e il volo dura quanto la voce che racconta il tratto
 // (introtesti.js: i tratti e i testi). Il browser lascia parlare solo dopo un tocco: se non c'è ancora stato, l'apertura aspetta un «Tocca per cominciare».
 // Senza registrazione (inglese, voce spenta, file che non arriva) il volo è quello di sempre, muto.
-import { clamp, lerp, smoothstep, vscale, vsub, vadd, vnorm, vdot, vcross, DEG } from './util.js';
+// Prima del volo Rigel si presenta (il saluto): nello schermo c'è Orione visto dal Sole, si raggiunge la sua stella e da lì si scende sulla Sardegna, fino all'altare.
+import { clamp, lerp, smoothstep, vscale, vsub, vadd, vnorm, vdot, vcross, vlen, vrot, DEG, PC } from './util.js';
 import { tr, getLang, t, onLang } from './i18n.js';
 import { parts } from './voci.js';
 import { ICONS } from './icons.js';
 import { Place } from './place.js';
-import { CAP, SEGS, segAt, narrazione, E0, E_END } from './introtesti.js';
+import { CAP, SEGS, SALUTO, segAt, narrazione, saluto, E0, E_END } from './introtesti.js';
 
 export const SITE = { lat: 40.7911, lon: 8.4489 };          // Monte d'Accoddi, 40°47′28″ N 8°26′56″ E
 const RE = 6371008.8;                                          // raggio medio della Terra (m)
@@ -22,6 +23,8 @@ const E_MIN = 1.5;                                             // log10 dell'alt
 const E_OUT0 = 6.5, E_OUT1 = 7.1;                              // dissolvenza dalla mappa al globo
 const FINAL = { yaw: 0.9, pitch: 0.62 };                        // inquadratura finale (nel riferimento galattico)
 export const STORE_SEEN = 'kosmico.introSeen';
+const STELLA = 's:22576';                                      // Rigel, il piede di Orione: 860 anni luce
+const E_SARD = 5.75;                                           // la Sardegna intera nello schermo: da qui si scende sull'altare
 
 // velocità del volo (decadi al secondo): piano sull'altare, spedita dove la mappa è vuota, di nuovo piano in vista della galassia
 const rate = (e) => {
@@ -107,6 +110,7 @@ export class Intro {
     this._loaded = false;
     this._endT = 0; this._endBy = '';
     this._timeSave = null;
+    this.ciao = null; this.orione = null;        // il saluto di Rigel, finché dura; e la figura di Orione che si disegna nel cielo (la legge main.js)
     this._nar = null; this._narTok = 0;          // la voce: null = volo muto; altrimenti { i: tratto in corso, busy: sta parlando, free: da quando si può passare oltre, D: secondi del tratto, tok }
     this._buildDom();
     this._bindNav();
@@ -116,7 +120,7 @@ export class Intro {
   // i gesti: sulla mappa un tocco ferma il volo (poi pizzico e rotellina girano la scala); dal globo in poi si riprende il comando
   _bindNav() {
     this.app.nav.on('interact', () => {
-      if (!this.active) return;
+      if (!this.active || this.ciao) return;               // durante il saluto un tocco non cambia niente: si può sempre saltare
       if (this.e > E_OUT1 + 0.05) this.finish('user');
       else if (this.mode === 'play') this.hold();
     });
@@ -180,8 +184,8 @@ export class Intro {
   _texts() {
     this.$('#is-skip').textContent = t('skipIntro') + ' ›';
     this.$('#is-resume').textContent = t('introResume') + ' ▶';
-    this.$('#is-hint').textContent = this.mode === 'hold' || this.mode === 'wait' ? '' : t('introHint');
-    this.$('#is-gate .gate-t').textContent = 'Monte d’Accoddi'; this.$('#is-gate .gate-s').textContent = t('introGoSub');
+    this.$('#is-hint').textContent = this.mode === 'hold' || this.mode === 'wait' || this.ciao ? '' : t('introHint');
+    this.$('#is-gate .gate-t').textContent = 'Kosmico'; this.$('#is-gate .gate-s').textContent = t('introGoSub');
     this.$('#is-go').textContent = t('introGo') + ' ▶'; this.$('#is-nogo').textContent = t('introNoVoice');
     this._voiceBtn();
   }
@@ -220,12 +224,69 @@ export class Intro {
     app.speed = 1; app.playing = true;
     this._pickDaylight();
     this._setupHandoff();
+    this._ciaoSetup();
     this._lastLogT = null;
     this._texts();
     this._caption(true);
     this.update(0);
     this._hintT = 6;
     if (this.mode === 'wait') this._narSetup();
+  }
+
+  // ----------------------------------------------------------------------------------------- il saluto
+  // Rigel si presenta con la sua stella nello schermo: è il cielo vero di Orione visto dal Sole, e la figura si disegna fino al piede; poi la si raggiunge,
+  // e dalla stella si passa alla Sardegna intera e giù fino all'altare, dove comincia il volo. La vista segue la voce: u = numero della frase + quanto ne è passato.
+  _ciaoSetup() {
+    const app = this.app, s = app.find(STELLA);
+    this._ciaoOff();
+    if (!s) return;                                                           // senza catalogo si parte subito dall'altare, come prima
+    app.world.update(app.jd, app.mix);
+    this.ciao = { s, dir: vnorm(vscale(s.dpos, -1)), d0: vlen(s.dpos) - 0.02 * PC, i: 0, k: 0, u: 0, on: false, fine: 0, lock: app.nav.lockUp };
+  }
+  _ciaoOff() { if (this.ciao) this.app.nav.lockUp = this.ciao.lock; this.ciao = null; this.orione = null; }
+  // comincia (o ricomincia, se si riaccende la voce) dalla frase in corso
+  _ciaoGo() {
+    const c = this.ciao, rg = this.app.rigel, L = getLang(), list = saluto(L), from = c.i;
+    c.on = true; c.D = list.map((x) => 0.8 + x.length / 20); c.t0 = 0; this._caption(true);
+    if (!this._nar) return;                                                   // in silenzio: le frasi restano il tempo di leggerle
+    if (!rg.planMs(list, L)) { this.$('#is-voice').hidden = true; return; }
+    c.D = list.map((x) => rg.planMs([x], L) / 1000 + 0.4); c.t0 = performance.now();
+    rg.say(list.slice(from), { id: 'intro', onPart: (j) => { if (this.ciao !== c) return; c.i = from + j; c.k = 0; c.t0 = performance.now(); this._caption(true); } })
+      .then((ok) => { if (this.ciao === c && ok !== false) { c.i = list.length - 1; c.k = 1; c.fine = performance.now() + 450; } });
+  }
+  _ciaoStep(dt) {
+    const app = this.app, nav = app.nav, c = this.ciao, last = SALUTO.length - 1;
+    if (this.mode === 'wait') c.on = false; else if (!c.on) this._ciaoGo();
+    if (c.on && !c.fine) {
+      if (this._nar && c.t0) c.k = clamp((performance.now() - c.t0) / 1000 / c.D[c.i], 0, 1);
+      else {
+        c.k += dt / c.D[c.i];
+        if (c.k >= 1) { if (c.i < last) { c.i++; c.k = 0; this._caption(true); } else { c.k = 1; c.fine = performance.now() + 450; } }
+      }
+    }
+    // la vista insegue la voce senza scatti e non torna mai indietro, anche se una frase non parte
+    c.u += clamp((c.i + c.k - c.u) * (1 - Math.exp(-dt * 5)), 0, dt / 3.2);
+    const u = c.u;
+    if (c.fine && performance.now() > c.fine && u > 2.97) { this._ciaoOff(); this._k = null; this._texts(); this.update(0); this._caption(true); return; }
+    // la camera: dal Sole verso la stella, prima appena, poi di corsa (le stelle vicine scorrono ai lati), e un quarto di giro piano attorno a lei
+    const th = Math.tan(nav.fovBase * (nav.fovScale || 1) / 2), d1 = c.s.drad / (0.5 * Math.min(th, th * nav.aspect));
+    const w = clamp((u - 0.74) / 1.31, 0, 1), go = 1 - Math.pow(1 - w * w, 1.6), near = smoothstep(0.35, 0.95, go);
+    const L0 = Math.log(c.d0) + Math.log(1 - 0.05 * clamp(u, 0, 0.9)), ld = lerp(L0, Math.log(d1), go) - 0.06 * smoothstep(1.9, 3, u);
+    nav.lockUp = [0, 0, 1];                                                   // il nord in alto: Orione in piedi, come si vede dalla Sardegna
+    nav.target = c.s; nav.flight = null; nav.tavolaMix = 0; nav.logDist = nav.logDistT = ld;
+    const a = nav.anglesFor(vrot(c.dir, [0, 0, 1], 0.5 * near + 0.12 * Math.max(0, u - 1.8)), c.s, Math.exp(ld));
+    nav.yaw = a.yaw; nav.pitch = a.pitch; nav.yawV = nav.pitchV = 0;
+    const land = nav.aspect > 1, back = smoothstep(0.05, 0.6, go);
+    nav.shift[0] = nav.shiftT[0] = lerp(land ? -0.1 : -0.2, 0, back); nav.shift[1] = nav.shiftT[1] = lerp(land ? -0.2 : -0.07, land ? 0 : 0.06, back);
+    // la figura di Orione: le righe corrono verso il piede mentre Rigel dice il suo nome, e si spengono partendo
+    this.orione = { abbr: 'Ori', dir: vscale(c.dir, -1), k: 0.62 * smoothstep(0.16, 0.3, u) * (1 - smoothstep(0.02, 0.2, go)), r: lerp(0.62, -0.06, smoothstep(0.16, 0.62, u)) };
+    // la mappa: la Sardegna intera, poi giù fino all'altare
+    const e = lerp(E_SARD, E0, smoothstep(2.32, 2.95, u));
+    this.mapAlpha = smoothstep(2.04, 2.3, u);
+    document.body.classList.toggle('map-on', this.mapAlpha > 0.35);
+    this.map.style.opacity = this.mapAlpha > 0.003 ? String(this.mapAlpha) : '0';
+    if (this.mapAlpha > 0.003) this._drawMap(e, 0);
+    this._caption(false);
   }
 
   // ----------------------------------------------------------------------------------------- la voce
@@ -241,6 +302,7 @@ export class Intro {
     if (tok !== this._narTok || !this.active) return;
     if (!ok) { this._nar = null; this.mode = 'play'; this._texts(); return; }                  // senza la registrazione si vola in silenzio, come prima
     this._nar = { i: -1, busy: false, free: 0, D: 0, tok: 0 };
+    if (this.ciao) rg.prefetch(saluto('it'), 'it');
     for (const sg of SEGS) rg.prefetch(parts(narrazione(sg.id, 'it')), 'it');                  // tutte le registrazioni dell'apertura (circa un megabyte), prima che servano
     let go = false; try { go = await rg.probe(); } catch (err) { /* niente */ }
     if (tok !== this._narTok || !this.active) return;
@@ -356,7 +418,7 @@ export class Intro {
     if (!this.active) return;
     const app = this.app, nav = app.nav;
     this.active = false; this.mode = 'idle';
-    this._narTok++; this._stopVoice(); this._nar = null; this.$('#is-gate').hidden = true;
+    this._narTok++; this._stopVoice(); this._nar = null; this._ciaoOff(); this.$('#is-gate').hidden = true;
     this._endT = performance.now(); this._endBy = how;
     document.body.classList.remove('intro', 'map-on');
     this.ui.hidden = true; this.map.style.opacity = 0; this.mapAlpha = 0;
@@ -413,6 +475,7 @@ export class Intro {
     const app = this.app, nav = app.nav;
     if (this._loaded === false) return;
     this._resize();
+    if (this.ciao) { this._ciaoStep(dt); return; }
     // avanzamento della scala
     if (this.mode === 'play') this.e += this._nar ? this._pace(rate(this.e) * dt, dt) : rate(this.e) * dt;
     else if (this.mode === 'hold' && this._lastLogT !== null) {
@@ -445,6 +508,13 @@ export class Intro {
 
   _caption(force) {
     const e = this.e, lang = getLang();
+    if (this.ciao) {                                                    // il saluto: niente potenze di dieci, solo ciò che Rigel sta dicendo
+      const c = this.ciao, key = 'ciao' + (c.on ? c.i : '') + lang; if (!force && key === this._k) return; this._k = key;
+      const x = c.on ? SALUTO[c.i][lang] || SALUTO[c.i].it : '', two = Array.isArray(x);
+      this.ui.classList.remove('swap'); void this.ui.offsetWidth; this.ui.classList.add('swap');
+      this.$('#is-exp').textContent = this.$('#is-unit').textContent = ''; this.$('#is-title').textContent = two ? x[0] : ''; this.$('#is-text').textContent = two ? x[1] : x;
+      this._measure(); return;
+    }
     const k = clamp(Math.round(e), 2, 21);                              // l'ordine di grandezza che si legge in alto
     const mode = e < 2.7 ? 'start' : e > E_END - 0.55 ? 'end' : 'mid';
     const key = k + mode + lang;
@@ -707,5 +777,5 @@ export class Intro {
   }
 
   // ----------------------------------------------------------------------------------------- comandi di prova
-  debugSet(e, mode = 'hold') { this.e = e; this.mode = mode; this.$('#is-resume').hidden = mode !== 'hold'; this._lastLogT = null; this._caption(true); }
+  debugSet(e, mode = 'hold') { this._ciaoOff(); this.e = e; this.mode = mode; this.$('#is-resume').hidden = mode !== 'hold'; this._lastLogT = null; this._caption(true); }
 }

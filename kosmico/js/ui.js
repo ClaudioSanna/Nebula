@@ -313,6 +313,7 @@ export class UI {
       if (it.sx < -40 || it.sx > W + 40 || it.sy < -20 || it.sy > H + 20) continue;
       if (skyEarth && !(b.id === 'sun' || b.id === 'moon' || b.kind === 'planet' || b.kind === 'star')) continue;      // dalla Terra, a occhio nudo: niente sonde, comete, lune di altri pianeti
       if (skyEarth && b.kind === 'star' && b.id !== 'sun' && app.sky.day > 0.5) continue;      // di giorno le stelle non si vedono: niente nomi
+      if (intro && app.intro.ciao && (b !== app.intro.ciao.s || it.rpx > 6)) continue;
       let show = b.importance <= mk;
       if (app.fades && app.fades.dSun * PC > 5e19) continue;          // fuori dal Gruppo Locale il Sole e i pianeti sono tutti nello stesso punto: basta il nome della Via Lattea
       if (intro) {                                    // in apertura: niente nomi che si accavallano sul genitore
@@ -324,7 +325,8 @@ export class UI {
       cands.push({ obj: b, d: it.d, x: it.sx, y: it.sy, r: it.rpx, pri: (b === this.sel ? 1000 : 0) + 100 - b.importance * 9, show: show || b === this.sel, kind: 'body' });
     }
     // luoghi del cielo profondo
-    if (app.layers.labels) {
+    const ciao = intro && app.intro.ciao;                // il saluto di Rigel: nel cielo c'è un nome solo, il suo
+    if (app.layers.labels && !ciao) {
       for (const p of app.places.values()) {
         const home = p.id === 'milkyway';
         if (!p.deep && !home) continue;

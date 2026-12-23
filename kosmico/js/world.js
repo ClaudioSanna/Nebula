@@ -271,7 +271,7 @@ export function trajState(tr, jd) {
 // Colori in lineare, raggi in km.
 const S = (it, en) => ({ it, en });
 export const BASE_SPECS = [
-  { id: 'sun', kind: 'star', name: S('Sole', 'Sun'), R: 695700, gm: GM_SUN, eph: 'sun', rot: { iau: 'Sun' }, importance: 1, color: [1.0, 0.85, 0.55],
+  { id: 'sun', kind: 'star', name: S('Sole', 'Sun'), R: 695700, gm: GM_SUN, eph: 'sun', rot: { iau: 'Sun' }, importance: 1, color: [1.0, 0.8, 0.52],
     app: { kind: 3, T: 5772, L: 5.5 } },
   { id: 'mercury', kind: 'planet', Rm: 2439.4, name: S('Mercurio', 'Mercury'), R: 2439.4, gm: 22031.868, eph: 'planet', ephName: 'Mercury', rot: { iau: 'Mercury' }, parent: 'sun', importance: 2, color: [0.75, 0.72, 0.68],
     app: { kind: 1, colA: [0.045, 0.043, 0.040], colB: [0.20, 0.185, 0.17], colC: [0.30, 0.28, 0.26], crat: 1.3, seed: 3 } },
