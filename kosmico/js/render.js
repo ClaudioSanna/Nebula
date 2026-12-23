@@ -114,7 +114,7 @@ export class Renderer {
     const th = Math.tan(cam.fov / 2);
     const R = cam.right, U = cam.up, B = cam.back;
     return {
-      cam: cam.pos, right: R, up: U, back: B, fov: cam.fov,
+      cam: cam.pos, da: cam.da, right: R, up: U, back: B, fov: cam.fov,
       proj: [1 / (aspect * th), 1 / th], width: w, height: h, pix: this.pix,
       near: 1e-3, far: 1e21, jd,
       viewFromEq: new THREE.Matrix3().set(R[0], R[1], R[2], U[0], U[1], U[2], B[0], B[1], B[2]),

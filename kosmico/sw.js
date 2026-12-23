@@ -41,7 +41,7 @@ const CORE = [
   'js/cards/solar-minor.js', 'js/cards/solar-moons.js', 'js/cards/solar-outer.js', 'js/cards/solar-probes.js', 'js/cards/solar-saturn-minor.js',
   'js/cards/solar-small.js', 'js/cards/solar-uranus-moons.js', 'js/cards/solar.js', 'js/cards/stars.js', 'js/cardsauto.js', 'js/catalog.js', 'js/compare.js',
   'js/cosmos.js', 'js/deepfield.js', 'js/deepsky.js', 'js/diag.js', 'js/editor.js', 'js/exo.js', 'js/galaxy.js', 'js/galmodel.js', 'js/gravity.js', 'js/harmony.js', 'js/here.js',
-  'js/hub.js', 'js/i18n.js', 'js/icons.js', 'js/intro.js', 'js/introtesti.js', 'js/kit.js', 'js/lab.js', 'js/labdata.js', 'js/main.js', 'js/mieiviaggi.js', 'js/lati.js', 'js/names.js', 'js/nav.js',
+  'js/hub.js', 'js/i18n.js', 'js/icons.js', 'js/intro.js', 'js/introtesti.js', 'js/kit.js', 'js/lab.js', 'js/labdata.js', 'js/main.js', 'js/mieiviaggi.js', 'js/lati.js', 'js/buconero.js', 'js/anatomia.js', 'js/names.js', 'js/nav.js',
   'js/nebulae.js', 'js/orbit.js', 'js/origin.js', 'js/place.js', 'js/render.js', 'js/rigel.js', 'js/shaders.js', 'js/share.js', 'js/sky.js', 'js/skyevents.js',
   'js/solarspecs.js', 'js/sound.js', 'js/stars.js', 'js/stazione.js', 'js/studio.js', 'js/studioaudio.js', 'js/sundata.js', 'js/sunlife.js', 'js/synth.js', 'js/tours.js', 'js/ui.js',
   'js/util.js', 'js/voci.js', 'js/volumes.js', 'js/world.js', 'vendor/astronomy-engine/astronomy.js', 'vendor/mp4-muxer/mp4-muxer.mjs',

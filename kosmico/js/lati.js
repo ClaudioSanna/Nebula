@@ -23,9 +23,10 @@ export class Lati {
     const b = el('button', { class: 'lato ' + lato, id: 'lato-' + k, 'aria-controls': id, onclick: () => this.gira(k) }, el('i'));
     this.hud.append(b); return b;
   }
-  via(k) { return !this.guida && !!this.ui.s['via_' + k]; }
+  via(k) { return !this.guida && (!!this.fuori || !!this.ui.s['via_' + k]); }
+  libera(si) { if (!!this.fuori === !!si) return; this.fuori = !!si; this._scrivi(); this.misura(true); }      // fa posto per un po' (i nomi delle parti di un buco nero), senza toccare la scelta di chi usa l'app
   mostra(si) { if (!!this.guida === !!si) return; this.guida = !!si; this._scrivi(); this.misura(true); }      // la guida del primo avvio li vuole tutti e due in vista
-  gira(k, via = !this.via(k)) { this.ui.s['via_' + k] = via; this.ui._save(); this._scrivi(); this.misura(true); }
+  gira(k, via = !this.via(k)) { this.fuori = false; this.ui.s['via_' + k] = via; this.ui._save(); this._scrivi(); this.misura(true); }
   _scrivi() {
     for (const [k, b] of Object.entries(this.tab)) {
       const via = this.via(k), t = NOMI[k][getLang()][via ? 1 : 0]; this.hud.classList.toggle('via-' + k, via);

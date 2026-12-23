@@ -3,6 +3,7 @@ import { el } from './util.js';
 import { ICONS } from './icons.js';
 import { tr, getLang, onLang } from './i18n.js';
 import { pill } from './kit.js';
+import { scegliBuco } from './anatomia.js';
 
 const S = (it, en) => ({ it, en });
 // gruppi e voci: `needs` è il modulo che deve esistere (app[needs]) perché la voce compaia
@@ -15,6 +16,7 @@ const ITEMS = [
   { id: 'tours', g: 'esplora', icon: 'route', hue: 215, needs: 'tours', title: S('Viaggi guidati', 'Guided journeys'), blurb: S('Percorsi dal Sistema Solare alla galassia, raccontati da Rigel.', 'Journeys from the Solar System to the galaxy, told by Rigel.'), run: (a) => a.tours.openList() },
   { id: 'here', g: 'esplora', icon: 'pin', hue: 160, needs: 'here', isNew: true, title: S('Cielo da qui', 'Sky from here'), blurb: S('Il cielo sopra di te, adesso o in un’altra data. Con la bussola del telefono.', 'The sky above you, now or on another date. With your phone’s compass.'), run: (a) => a.here.open() },
   { id: 'calendar', g: 'esplora', icon: 'calendar', hue: 35, needs: 'calendar', isNew: true, title: S('Calendario del cielo', 'Sky calendar'), blurb: S('Eclissi, fasi lunari, opposizioni, stagioni: toccane una e ci voli.', 'Eclipses, moon phases, oppositions, seasons: tap one and fly there.'), run: (a) => a.calendar.open() },
+  { id: 'buchi', g: 'esplora', icon: 'buco', hue: 26, needs: 'buchi', isNew: true, title: S('Buchi neri', 'Black holes'), blurb: S('L’ombra, il disco di luce che gira, il cielo che si piega: guardali da vicino.', 'The shadow, the spinning disc of light, the bending sky: see them up close.'), run: (a) => scegliBuco(a) },
   { id: 'names', g: 'esplora', icon: 'book', hue: 285, needs: 'names', isNew: true, title: S('Atlante dei nomi', 'Atlas of names'), blurb: S('Da quale lingua vengono i nomi delle stelle? Arabo, greco, latino…', 'Which language do star names come from? Arabic, Greek, Latin…'), run: (a) => a.names.open() },
   { id: 'sunlife', g: 'esplora', icon: 'sun', hue: 45, needs: 'sunlife', isNew: true, title: S('Il Sole nel tempo', 'The Sun through time'), blurb: S('Com’era, com’è, cosa diventerà: dodici miliardi di anni con un dito.', 'How it was, how it is, what it will become: twelve billion years with a finger.'), run: (a) => a.sunlife.open('sun') },
   { id: 'origin', g: 'esplora', icon: 'seed', hue: 18, needs: 'sunlife', isNew: true, title: S('Origine', 'Origin'), blurb: S('Dalla nube che collassa alla Luna nata da un impatto.', 'From the collapsing cloud to the Moon born from an impact.'), run: (a) => a.sunlife.open('origin') },

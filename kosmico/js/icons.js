@@ -33,6 +33,7 @@ export const ICONS = {
   chip: P('<circle cx="12" cy="12" r="1.4" fill="currentColor"/><path d="M5 12a7 7 0 0 1 7-7M19 12a7 7 0 0 1-7 7"/>'),
   download: P('<path d="M12 4v11M7.5 10.8 12 15.3l4.5-4.5M5 19.5h14"/>'),
   swap: P('<path d="M5 9h13l-3-3M19 15H6l3 3"/>'),
+  buco: P('<circle cx="12" cy="12.4" r="3.5" fill="currentColor" fill-opacity=".22"/><path d="M2.6 13.4c3.6 2.9 15.2 2.9 18.8 0M5.2 12.2C5.6 4.4 18.4 4.4 18.8 12.2"/>'),
   sparkle: P('<path d="M11 3.8l1.9 5.3 5.3 1.9-5.3 1.9L11 18.2l-1.9-5.3L3.8 11l5.3-1.9z"/><path d="M18.6 3.4v3.2M17 5h3.2M18.2 15.4v3M16.7 16.9h3"/>'),
   star: P('<path d="M12 4.2l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>'),
   calendar: P('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),

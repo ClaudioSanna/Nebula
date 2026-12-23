@@ -9,6 +9,7 @@ import { DeepField } from './deepfield.js';
 import { Cosmos } from './cosmos.js';
 import { tr } from './i18n.js';
 import { Volumes } from './volumes.js';
+import { BuchiNeri } from './buconero.js';
 import { neb3d } from './nebulae.js';
 import { Nav } from './nav.js';
 import { PC, AU, J2000, DEG, jdFromMs, vlen, vadd, vsub, vscale, vdot, vcross, vnorm, smoothstep, clamp } from './util.js';
@@ -96,6 +97,7 @@ export class Kosmico {
     this.cosmos = new Cosmos(this.R.sceneA);
     this.cosmos.onFail = () => { if (this.panels) this.panels.toast(tr({ it: 'Le galassie si scaricano la prima volta che arrivi qui: serve la rete. Riprovo da solo.', en: 'Galaxies are downloaded the first time you get here: a connection is needed. I will keep trying.' }), 5000); };
     this.volumes = new Volumes(this.R.sceneA, this.deepfield); this.volumes.quality = this.R.quality;
+    this.buchi = new BuchiNeri(this.R.sceneA, this.galaxy.skyTex); this.buchi.quality = this.R.quality;
     this.bodies.pix = this.R.pix;
 
     // luoghi speciali
@@ -175,6 +177,7 @@ export class Kosmico {
     this.R.setQuality(id);
     this.galaxy && this.galaxy.rebuild(this.R.q.galaxyN);
     if (this.volumes) this.volumes.quality = this.R.quality;
+    if (this.buchi) this.buchi.quality = this.R.quality;
     this.bodies.pix = this.R.pix;
     for (const [k, b] of Object.entries(this.bodies.belts)) {
       const n = b.mesh.geometry.getAttribute('position').count;
@@ -310,7 +313,13 @@ export class Kosmico {
     this.volumes.update(view, tgt && tgt.id);
     this.deepfield.update(view, 1);
     this.cosmos.update(view, this.dt || 0.016, this.R.quality, !!(tgt && tgt.deep && tgt.deep.far), this.nav.dist);
-    this.R.render(Math.max(this.bodies.glare || 0, this.galaxy.glare || 0, 0.9 * this.cosmos.glow));
+    // vicino a un buco nero il cielo lo disegna lui, deformato dalla gravità: quando lo copre tutto, il resto non si disegna
+    const bn = this.buchi, copre = bn.update(view, this.playing ? this.dt || 0 : 0, view.jd, this.galaxy.viewInv), via = [];
+    if (bn.attivo !== this._bn) { if (this._bn) this.deepfield.setGlow(this._bn.id, 1); this._bn = bn.attivo; }
+    if (bn.attivo) this.deepfield.setGlow(bn.attivo.id, 1 - copre);
+    if (copre > 0.999) for (const s of [this.R.sceneA, this.R.sceneB]) for (const o of s.children) if (o.visible && o !== bn.mesh) { o.visible = false; via.push(o); }
+    this.R.render(Math.max(this.bodies.glare || 0, this.galaxy.glare || 0, 0.9 * this.cosmos.glow, bn.bagliore * copre));
+    for (const o of via) o.visible = true;
     this.fades = { dSun, starFade, ...g };
   }
 
@@ -331,7 +340,9 @@ export class Kosmico {
       const an = this.nav.anglesFor(vnorm(vscale(t.dpos, -1)), t, (opts && opts.dist) || t.viewDist);
       opts = { ...opts, yaw: an.yaw + 0.09, pitch: (opts && opts.pitch) ?? an.pitch + 0.06 };
     }
-    if (t.deep && t.deep.far && !(opts && opts.dist)) opts = { ...opts, dist: t.viewDist };
+    if (t.bh) t.bh.foto = !!(opts && opts.foto);
+    if (t.bh && (!opts || opts.yaw === undefined)) { const v = t.bh.foto ? this.nav.anglesFor(vnorm(vscale(t.dpos, -1)), t, opts.dist) : this.buchi.vista(t, this.jd); opts = { ...opts, yaw: v.yaw, pitch: (opts && opts.pitch) ?? v.pitch }; }
+    if ((t.bh || (t.deep && t.deep.far)) && !(opts && opts.dist)) opts = { ...opts, dist: t.viewDist };
     if (t.ahead && (!opts || opts.yaw === undefined)) opts = { ...opts, ...this._versoStazione(t) };
     this.nav.flyTo(t, opts);
     return true;

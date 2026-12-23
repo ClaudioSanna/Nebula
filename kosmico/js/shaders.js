@@ -177,13 +177,14 @@ uniform vec3 uCam;
 uniform mat3 uView;
 uniform vec2 uProj;
 uniform float uHalfH, uPix, uMaxPoint, uFade;
+uniform vec4 uVicino;   // l'oggetto a cui si sta girando attorno: posizione rispetto a chi guarda (pc) e numero; a migliaia di parsec la differenza fra due posizioni grandi sbaglierebbe di miliardi di km
 out vec4 vCol;
 out vec4 vGeo;     // asse maggiore sullo schermo (xy), rapporto degli assi, seme
 out vec2 vInt;     // intensità, diametro dello sprite in pixel
 out mat2 vMi;      // schermo → piano del disco (per i bracci)
 out vec2 vC;       // coordinate dentro lo sprite, −1…1
 void main(){
-  vec3 p = aPos.xyz - uCam;
+  vec3 p = gl_VertexID / 4 == int(uVicino.w) ? uVicino.xyz : aPos.xyz - uCam;
   float r = max(length(p), 1e-9);
   vec3 v = uView * p;
   float phys = 2.0 * aPos.w / r * uProj.y * uHalfH;           // diametro reale in pixel dispositivo

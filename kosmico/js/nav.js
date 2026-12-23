@@ -46,6 +46,7 @@ export class Nav {
     this.shiftT = [0, 0];
     this.cam = { pos: [0, 0, 1e9], right: [1, 0, 0], up: [0, 1, 0], back: [0, 0, 1], fov: this.fov };
     this.center = [0, 0, 0];
+    this.scarto = null;                    // di quanto il centro dista dal bersaglio: a migliaia di anni luce la differenza fra due posizioni grandi perde i chilometri, e un buco nero largo 60 km tremava
     this.listeners = {};
     this.userActive = false;
     this.lockUp = null;                    // vettore "alto" imposto (modalità tavola/sorgente), oppure null
@@ -57,7 +58,7 @@ export class Nav {
     // un pianeta o una luna con la mappa fotografica non si avvicina sotto 1,2 raggi: più vicino la mappa è così ingrandita che
     // un solo colore (una nuvola, un prato) riempie lo schermo, e sul telefono sembrava un lampo bianco o verde
     this.rFin = (t) => (t && t.drad) || 0;      // il raggio che un corpo avrà quando la scala avrà finito di cambiare (main.js lo sa calcolare)
-    this.minDistOf = (t, r = t && t.drad) => (r ? r * (t.ahead ? 1.35 : t.app && t.app.tex && t.kind !== 'star' ? 1.2 : 1.004) + (t.ahead ? 0 : 0.02) : 1);   // attorno alla Stazione Spaziale si gira appena fuori dalle ali
+    this.minDistOf = (t, r = t && t.drad) => (r ? r * (t.ahead ? 1.35 : t.bh ? 2 : t.app && t.app.tex && t.kind !== 'star' ? 1.2 : 1.004) + (t.ahead ? 0 : 0.02) : 1);   // attorno alla Stazione Spaziale si gira appena fuori dalle ali; più vicino a un buco nero la sua ombra riempirebbe tutto lo schermo
   }
 
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); }
@@ -103,6 +104,12 @@ export class Nav {
       if (w <= 0) return f;
       const up = vnorm(vadd(vscale(t.north, w), vscale(f.up, 1 - w)));
       let ref = vadd(vscale(t.ahead, w), vscale(f.ref, 1 - w)); ref = vsub(ref, vscale(up, vdot(ref, up)));
+      return { up, ref: vnorm(vlen(ref) < 1e-6 ? vcross(up, [0, 0, 1]) : ref) };
+    }
+    // un buco nero: da vicino l'alto è l'asse del suo disco, da lontano quello della Galassia
+    if (t && t.bh && !this.lockUp) {
+      const w = 1 - smoothstep(Math.log(t.bh.lontano), Math.log(t.bh.lontano * 100), ld), up = vnorm(vadd(vscale(t.bh.foto ? [0, 0, 1] : t.north, w), vscale(GAL_NORTH, 1 - w)));           // in «Come nella foto» l'alto è il nord del cielo, come nelle immagini pubblicate
+      let ref = vadd(vscale(t.bh.ax.x, w), vscale(GAL_CENTER_DIR, 1 - w)); ref = vsub(ref, vscale(up, vdot(ref, up)));
       return { up, ref: vnorm(vlen(ref) < 1e-6 ? vcross(up, [0, 0, 1]) : ref) };
     }
     // pesi
@@ -271,7 +278,8 @@ export class Nav {
     const targetNow = f.target.dpos;
     // centro: dal punto di partenza alla posizione corrente della meta, al passo della distanza (vedi flyTo)
     const pc = f.prog(s);
-    this.center = pc < 0.5 ? vadd(f.p0, vscale(vsub(targetNow, f.p0), pc)) : vadd(targetNow, vscale(vsub(f.p0, targetNow), f.rest(s)));
+    this.scarto = pc < 0.5 ? null : vscale(vsub(f.p0, targetNow), f.rest(s));
+    this.center = this.scarto ? vadd(targetNow, this.scarto) : vadd(f.p0, vscale(vsub(targetNow, f.p0), pc));
     // distanza: log con arco (si allontana per vedere il contesto)
     // (se nel frattempo cambia la scala, la distanza dai due corpi cambia con loro)
     const ld = f.ldAt(s) + (f.R0 ? (1 - s) * Math.log(f.from.drad / f.R0) : 0) + (f.R1 ? s * Math.log(f.target.drad / f.R1) : 0);
@@ -310,7 +318,7 @@ export class Nav {
   _compute(fovOverride, dt = 0) {
     const t = this.target;
     if (this.sky && t && t.rotM) { this._computeSky(t, fovOverride); return; }
-    if (!this.flight && t) this.center = this.glide && this.glide.t === t ? vadd(t.dpos, vscale(this.glide.v, 1 - ease(this.glide.s))) : t.dpos.slice();
+    if (!this.flight && t) { this.scarto = this.glide && this.glide.t === t ? vscale(this.glide.v, 1 - ease(this.glide.s)) : [0, 0, 0]; this.center = vadd(t.dpos, this.scarto); }
     const dist = this.dist;
     const fr = this.fr = this._fr(t, dist, dt);
     const side = vcross(fr.up, fr.ref);
@@ -335,7 +343,7 @@ export class Nav {
     }
     if (this.roll) { const a = this.roll.a * (1 - easeLong(this.roll.s)), c = Math.cos(a), s = Math.sin(a); right = vadd(vscale(right, c), vscale(up, s)); up = vcross(right, fwd); }
     this.fov = fovOverride || this.fovBase * this.fovScale;
-    this.cam = { pos, right, up, back: vscale(fwd, -1), fov: this.fov, dist };
+    this.cam = { pos, right, up, back: vscale(fwd, -1), fov: this.fov, dist, da: this.scarto && { t: this.flight ? this.flight.target : t, v: vadd(this.scarto, vscale(dir, dist)) } };      // da: la posizione rispetto al bersaglio, senza arrotondamenti
   }
 
   // ------------------------------------------------------------------------------------- input
