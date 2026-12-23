@@ -9,7 +9,8 @@ export const PASSI = { adagio: 1.6, andante: 1, allegro: 0.6 };
 const TINTE = [330, 212, 160, 40, 275, 14, 190, 100, 240, 300];
 const PREDEF = new Set(['Il mio viaggio', 'My journey']);                 // il nome che fino alla versione 24 avevano tutti: non l'ha scelto nessuno
 
-export const uid = () => 'my-' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+let ultimo = 0;                                                         // l'ora dell'ultimo codice dato: due viaggi nati nello stesso millesimo di secondo non possono averlo uguale
+export const uid = () => 'my-' + (ultimo = Math.max(Date.now(), ultimo + 1)).toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0');
 const num = (x) => typeof x === 'number' && isFinite(x);
 const testo = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
 const riga = (x, n) => testo(x, n * 2).replace(/\s+/g, ' ').trim().slice(0, n);
