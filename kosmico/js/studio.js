@@ -292,11 +292,14 @@ export class Studio {
       text = s[getLang()] ?? s.it;
       if (T.big && T.big.classList.contains('on') && T.big.textContent) this._bigText(ctx, cv, T.big.textContent);     // le scritte grandi (data, distanza) finiscono nel video
     }
-    const W = cv.width, H = cv.height, fs = Math.round(W * 0.042), pad = Math.round(W * 0.06);
-    ctx.font = `500 ${fs}px system-ui, sans-serif`; ctx.textBaseline = 'top';
-    const words = text.split(' '), lines = []; let cur = '';
-    for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (ctx.measureText(tt).width > W - 2 * pad && cur) { lines.push(cur); cur = w; } else cur = tt; }
-    lines.push(cur);
+    if (!text || !text.trim()) return;                                        // una tappa senza parole: niente fascia scura vuota
+    const W = cv.width, H = cv.height, pad = Math.round(W * 0.06), words = text.trim().split(/\s+/); let fs = Math.round(W * 0.042), lines;
+    ctx.textBaseline = 'top';
+    for (;;) {                                                                // un testo lungo in un formato basso si rimpicciolisce finché ci sta: le prime righe non escono dal video
+      ctx.font = `500 ${fs}px system-ui, sans-serif`; lines = []; let cur = '';
+      for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (ctx.measureText(tt).width > W - 2 * pad && cur) { lines.push(cur); cur = w; } else cur = tt; }
+      lines.push(cur); if (lines.length * fs * 1.35 < H * 0.5 || fs < W * 0.02) break; fs = Math.floor(fs * 0.93);
+    }
     const lh = fs * 1.35, bh = lines.length * lh + pad, y0 = H * (SAFE[this.st.ratio] ? 1 - SAFE[this.st.ratio].b : 0.95) - bh;
     const g = ctx.createLinearGradient(0, y0 - pad, 0, y0 + bh); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.22, 'rgba(0,0,0,.58)'); g.addColorStop(0.78, 'rgba(0,0,0,.58)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.fillRect(0, y0 - pad, W, bh + pad);

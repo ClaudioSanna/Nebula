@@ -370,6 +370,13 @@ export class Kosmico {
     this.nav.yaw += off; this.nav.pitch = elev;
     return true;
   }
+  // gli angoli per guardare un corpo dalla parte illuminata dalla sua stella; niente per stelle, nebulose e Stazione Spaziale: là l'inquadratura la sceglie `fly`
+  inLuce(t, dist, off = 0.5, elev = 0.25) {
+    if (!t || t.kind === 'star' || t.ahead || this.world.get(t.id) !== t) return {};
+    this.world.update(this.jd, this.mix);
+    const s = t.root || this.world.sun, a = s && s.dposFlat, b = t.dposFlat || t.dpos; if (!a || !b || s === t) return {};
+    return { yaw: this.nav.anglesFor(vnorm(vsub(a, b)), t, dist).yaw + off, pitch: elev };
+  }
   // un solo fotogramma di prova, con il tempo dato
   renderNow(dt = 0.016) { this.step(dt); }
 

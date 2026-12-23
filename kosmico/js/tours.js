@@ -129,8 +129,8 @@ export const TOURS = [
 ];
 
 const UI = {
-  it: { title: 'Viaggi guidati', next: 'Avanti', prev: 'Indietro', exit: 'Esci', card: 'Scheda', pause: 'Pausa', play: 'Continua', step: 'Tappa', of: 'di', sound: 'Con il suono acceso', start: 'Parti' },
-  en: { title: 'Guided journeys', next: 'Next', prev: 'Back', exit: 'Exit', card: 'Card', pause: 'Pause', play: 'Resume', step: 'Stop', of: 'of', sound: 'With sound on', start: 'Start' },
+  it: { title: 'Viaggi', guided: 'Viaggi guidati', next: 'Avanti', prev: 'Indietro', exit: 'Esci', card: 'Scheda', pause: 'Pausa', play: 'Continua', step: 'Tappa', of: 'di', sound: 'Con il suono acceso', start: 'Parti' },
+  en: { title: 'Journeys', guided: 'Guided journeys', next: 'Next', prev: 'Back', exit: 'Exit', card: 'Card', pause: 'Pause', play: 'Resume', step: 'Stop', of: 'of', sound: 'With sound on', start: 'Start' },
 };
 const u = (k) => UI[getLang()][k];
 const tx = (o) => o[getLang()] ?? o.it;
@@ -172,13 +172,20 @@ export class Tours {
     }
     ret.style.opacity = a;
   }
-  _buildList() { if (this.pn) { this.pn.body.innerHTML = ''; this._fill(this.pn.body); this.pn.setTitle(u('title')); } }
+  _buildList() { if (this.pn) { const b = this.pn.body, y = b.scrollTop; b.innerHTML = ''; b.classList.add('fermo'); this._fill(b); b.scrollTop = y; this.pn.setTitle(u('title')); } }
   _fill(box) {
     const L = getLang();
     box.append(el('p', { class: 'kp-note' }, L === 'it' ? 'Percorsi con tappe, testo e musica. Tocca per partire; puoi fermarti o andare avanti quando vuoi.' : 'Journeys with stops, text and music. Tap to start; pause or skip whenever you like.'));
     const HUE = [215, 160, 35, 285, 45, 18, 190, 330, 6, 150, 238, 205];
     const card = (i, icon, name, blurb, meta, run) => el('button', { class: 'tour-card', style: `--hue:${HUE[i % HUE.length]};--i:${i}`, onclick: run },
       el('span', { class: 'hc-i', html: ICONS[icon] }), el('span', { class: 'tc-n' }, name), el('span', { class: 'tc-b' }, blurb), el('span', { class: 'tc-m' }, ...meta.map((m) => el('span', {}, m))));
+    // i viaggi costruiti da te, e il modo per costruirne uno: in cima se ne hai, se no in fondo
+    const ed = this.app.editor, mine = !!ed && ed.list.length > 0;
+    const miei = () => {
+      box.append(el('h3', {}, L === 'it' ? 'I miei viaggi' : 'My journeys')); ed.cards(box);
+      box.append(card(7, 'plus', L === 'it' ? 'Costruisci un viaggio' : 'Build a journey', L === 'it' ? 'Scegli le tappe nel cielo, scrivi le parole, mandalo a un amico.' : 'Pick the stops in the sky, write the words, send it to a friend.', [L === 'it' ? 'tuo' : 'yours'], () => { this.closeList(); ed.open(); }));
+    };
+    if (mine) { miei(); box.append(el('h3', {}, u('guided'))); }
     box.append(card(0, 'swap', L === 'it' ? 'Confronti in scala' : 'Scale comparisons', L === 'it' ? 'Metti i corpi in fila alle dimensioni vere e scopri quanto peseresti.' : 'Line bodies up at true size and see what you would weigh.', [L === 'it' ? 'interattivo' : 'interactive'], () => { this.closeList(); this.app.compare.open(); }));
     TOURS.forEach((T, i) => {
       const n = T.steps.length, secs = T.steps.reduce((a, s) => a + Math.max(4.5, tx({ it: s.it, en: s.en }).split(/\s+/).length * 0.33), 0);
@@ -186,16 +193,7 @@ export class Tours {
       if (T.sound) meta.push(u('sound'));
       box.append(card(i + 1, T.intro ? 'eye' : 'route', tx(T.name), tx(T.blurb), meta, () => this.start(T.id)));
     });
-    // i viaggi costruiti da te, e il modo per costruirne uno
-    const ed = this.app.editor;
-    if (ed) {
-      box.append(el('h3', {}, L === 'it' ? 'I miei viaggi' : 'My journeys'));
-      ed.tours().forEach((M, j) => {
-        const secs = M.steps.reduce((a, s) => a + Math.max(4.5, tx({ it: s.it, en: s.en }).split(/\s+/).length * 0.33), 0);
-        box.append(card(TOURS.length + 1 + j, 'edit', tx(M.name), tx(M.blurb), [`${M.steps.length} ${L === 'it' ? 'tappe' : 'stops'}`, `${Math.max(1, Math.round(secs / 60))} min`], () => this.start(M)));
-      });
-      box.append(card(TOURS.length + 1 + ed.list.length, 'plus', L === 'it' ? 'Costruisci un viaggio' : 'Build a journey', L === 'it' ? 'Scegli le tappe nel cielo, scrivi le parole, mandalo a un amico.' : 'Pick the stops in the sky, write the words, send it to a friend.', [L === 'it' ? 'tuo' : 'yours'], () => { this.closeList(); ed.open(); }));
-    }
+    if (ed && !mine) miei();
   }
   openList() { this.pn = this.app.panels.open({ id: 'tours', title: u('title'), icon: 'route', hue: 215, build: (b) => this._fill(b), onClose: () => { this.pn = null; } }); }
   closeList() { if (this.pn) this.pn.close(); }
@@ -203,6 +201,7 @@ export class Tours {
   start(id) {
     const ed = this.app.editor, mine = typeof id === 'string' && ed ? ed.get(id) : null;
     const T = (id && typeof id === 'object') ? id : (TOURS.find((x) => x.id === id) || (mine && ed.asTour(mine))); if (!T) return;
+    if (T.steps && !T.steps.length) { if (mine) ed.edit(mine); return; }          // un viaggio tuo ancora senza tappe: si apre per aggiungerle
     this.closeList();
     const app = this.app;
     if (T.intro) { if (this.tour) this.stop(); app.intro.start(); return; }
@@ -229,7 +228,7 @@ export class Tours {
       if (app.ui) { app.ui.updateTime(true); app.ui.updateFabs(); }
     }
     if (T.sound && app.sound && !this._sndWas) app.sound.enable(false);
-    app.emit('tourend', T);
+    app.emit('tourend', T, !!silent);
   }
   _go(i) {
     const T = this.tour; if (!T) return;
@@ -248,15 +247,19 @@ export class Tours {
     const ent = app.find(s.to);
     if (!ent) { console.warn('tappa senza corpo', s.to); this._after(0); return; }
     if (app.ui) { app.ui.updateTime(true); app.ui.select(ent); }
-    const dist = s.dist ?? (app.ui ? app.ui.cat.viewDistFor(ent) * (s.k ?? 1) : undefined);
-    let fo = { dist, yaw: s.yaw, pitch: s.pitch };
-    // una costellazione: la camera si mette dalla parte opposta e guarda verso di lei, da lontano, così le linee fanno da sfondo
-    if (s.dist === undefined && s.to.startsWith('con:')) { const c = app.constellations.centers.find((x) => x.abbr === s.to.slice(4)); if (c) { const a = app.nav.anglesFor(c.dir.map((x) => -x), ent, 4e8); fo = { dist: 4e8 * (s.k ?? 1), yaw: a.yaw, pitch: a.pitch }; } }
+    const fo = this.viewOf(s, ent, T.custom);
     this._ent = ent; this._arrived = 0;
     this._cap(s);
     app.fly(ent, { ...fo, onDone: () => this._after() });
     this._refreshBar();
     this._speak(s, i);
+  }
+  // da dove si guarda una tappa: la vista salvata o, se non c'è, quella che sceglie Kosmico
+  viewOf(s, ent, custom) {
+    const app = this.app, dist = s.dist ?? (app.ui ? app.ui.cat.viewDistFor(ent) * (s.k ?? 1) : undefined);
+    // una costellazione: la camera si mette dalla parte opposta e guarda verso di lei, da lontano, così le linee fanno da sfondo
+    if (s.dist === undefined && s.to.startsWith('con:')) { const c = app.constellations.centers.find((x) => x.abbr === s.to.slice(4)); if (c) { const a = app.nav.anglesFor(c.dir.map((x) => -x), ent, 4e8); return { dist: 4e8 * (s.k ?? 1), yaw: a.yaw, pitch: a.pitch }; } }
+    return { dist, yaw: s.yaw, pitch: s.pitch, ...(custom && s.yaw === undefined ? app.inLuce(ent, dist) : {}) };      // una tappa aggiunta per nome si guarda dalla parte del Sole
   }
   _cap(s) {
     const b = this.big; if (!b) return;
@@ -280,7 +283,7 @@ export class Tours {
     clearTimeout(this.timer);
     if (!this.auto) return;
     const go = () => { if (this.tour === T && this.auto) { if (this.i < T.steps.length - 1) this._go(this.i + 1); else this._finish(); } };
-    const minMs = Math.max(4500, words * 330);
+    const minMs = Math.max(4500, words * 330) * (T.pace || 1);              // «adagio», «andante», «allegro»: lo sceglie chi costruisce il viaggio
     if (this._said) {
       const i0 = this.i, t0 = this._saidAt || Date.now();
       this._said.then((ok) => {
@@ -311,7 +314,9 @@ export class Tours {
       el('button', { class: 'ib', html: this.auto ? ICONS.pause : ICONS.play, 'aria-label': this.auto ? u('pause') : u('play'), onclick: () => { this.auto = !this.auto; if (this.auto) { this._speak(s, this.i); this._after(); } else { clearTimeout(this.timer); if (this.app.rigel) this.app.rigel.stop(); } this._refreshBar(); } }),
       el('button', { class: 'ib', html: ICONS.right, 'aria-label': u('next'), onclick: () => { if (this.i < n - 1) this._go(this.i + 1); else this.stop(); } }),
       el('button', { class: 'btn', onclick: () => { const e = this.app.find(s.to); if (e && this.app.ui) { this.auto = false; clearTimeout(this.timer); this.app.ui.select(e); this.app.ui.openSheet(); this._refreshBar(); } } }, u('card')),
-      el('button', { class: 'ib', html: ICONS.camera, 'aria-label': getLang() === 'it' ? 'Fai un video di questo viaggio' : 'Make a video of this journey', onclick: () => { if (T.id && this.app.features.studio) { const id = T.id; this.stop(true); this.app.studio.start({ move: 'tour:' + id }); } } }),
+      this.app.editor && this.app.editor.get(T.id)                     // un viaggio tuo si ritocca da qui, alla tappa che stai guardando (il video si fa dalla sua scheda)
+        ? el('button', { class: 'ib', html: ICONS.edit, 'aria-label': getLang() === 'it' ? 'Personalizza questo viaggio' : 'Customise this journey', onclick: () => this.app.editor.fromTour(T.id, this.i) })
+        : el('button', { class: 'ib', html: ICONS.camera, 'aria-label': getLang() === 'it' ? 'Fai un video di questo viaggio' : 'Make a video of this journey', onclick: () => { if (T.id && this.app.features.studio) { const id = T.id; this.stop(true); this.app.studio.start({ move: 'tour:' + id }); } } }),
       el('button', { class: 'ib', html: ICONS.close, 'aria-label': u('exit'), onclick: () => this.stop() }));
     if (rg && rg.supported) {
       const on = rg.auto, vb = el('button', { class: 'ib' + (on ? ' rg-on' : ''), html: on ? ICONS.volume : ICONS.soundOff, 'aria-label': getLang() === 'it' ? (on ? 'Spegni la voce' : 'Accendi la voce') : (on ? 'Turn the voice off' : 'Turn the voice on'), title: getLang() === 'it' ? 'Voce' : 'Voice',

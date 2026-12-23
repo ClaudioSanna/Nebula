@@ -643,13 +643,13 @@ export class UI {
       if (!drag) return;
       const dy = e.clientY - drag.y0;
       const now = performance.now(); drag.v = (e.clientY - drag.last) / Math.max(1, now - drag.lt); drag.last = e.clientY; drag.lt = now;
-      sheet.style.transform = `translateY(${clamp(drag.base + dy, 0, H())}px)`;
+      sheet.style.setProperty('--giu', clamp(drag.base + dy, 0, H()) + 'px');
     });
     const end = (e) => {
       if (!drag) return;
       sheet.classList.remove('dragging');
       const cur = clamp(drag.base + (e.clientY - drag.y0), 0, H());
-      sheet.style.transform = '';
+      sheet.style.removeProperty('--giu');
       const h = H();
       const pts = [['full', 0], ['half', h * 0.46], ['peek', h - 210], ['mini', h - 64], ['closed', h + 6]];
       let target = pts.reduce((a, b) => (Math.abs(b[1] - (cur + drag.v * 140)) < Math.abs(a[1] - (cur + drag.v * 140)) ? b : a))[0];
