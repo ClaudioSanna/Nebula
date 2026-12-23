@@ -41,7 +41,7 @@ export async function raccogli(lang = 'it', pacchetto = 1, { sezioni = null } = 
     if (g === 'viaggi') { const { TOURS } = await carica('tours.js'); for (const t of TOURS) t.steps.forEach((s, i) => add(g, `${t.id}#${i + 1}`, s[lang] ?? s.it)); add(g, 'viaggio#fine', FRASI.fineViaggio[lang]); }
     if (g === 'sole') { const { INFO } = await carica('sundata.js'); for (const [id, x] of Object.entries(INFO)) { add(g, id + ':nome', x.name[lang] ?? x.name.it); add(g, id + ':testo', x.blurb[lang] ?? x.blurb.it); } }
     if (g === 'origine') { const { STAGES } = await carica('origin.js'); for (const s of STAGES) { add(g, s.id + ':nome', s.name[lang] ?? s.name.it); add(g, s.id + ':testo', s.text[lang] ?? s.text.it); } }
-    if (g === 'apertura') { const { SEGS, narrazione } = await carica('introtesti.js'); for (const sg of SEGS) add(g, `apertura#${sg.id}`, narrazione(sg.id, lang)); }
+    if (g === 'apertura') { const { SEGS, narrazione, saluto } = await carica('introtesti.js'); saluto(lang).forEach((x, i) => add(g, `apertura#saluto${i + 1}`, x)); for (const sg of SEGS) add(g, `apertura#${sg.id}`, narrazione(sg.id, lang)); }
     if (g === 'schede') for (const x of await schede(lang, sezioni)) add(g, x.fonte, x.testo, { spezza: blocchi, fase: FASI[x.sezione] || 3 });
     if (g === 'nomi') for (const x of await nomi(lang)) add(g, x.fonte, x.testo, { spezza: blocchi, fase: 3 });
   }

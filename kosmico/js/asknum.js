@@ -17,7 +17,7 @@ export function quantita(q) { const n = norm(q).replace(/'/g, ' '); for (const [
 
 // ------------------------------------------------------------------------------------- le parole
 const LA = /^(Luna|Terra|Via Lattea|Nebulosa|Galassia|Cometa|Grande Nube|Piccola Nube|Nube|Stella|Stazione|Fascia|Supernova|Pulsar|Cintura|Ruota|Testa)\b/, IL = /^(Sole|Gruppo|Quintetto|Telescopio|Vuoto|Superammasso|Buco|Sistema|Centro)\b/, ELLE = /^(Ammasso|Universo|Orizzonte|Occhio)\b/;
-const PREP = { '': ['', 'il ', 'la ', 'l’'], di: ['di ', 'del ', 'della ', 'dell’'], a: ['a ', 'al ', 'alla ', 'all’'], su: ['su ', 'sul ', 'sulla ', 'sull’'], da: ['da ', 'dal ', 'dalla ', 'dall’'] };
+const PREP = { '': ['', 'il ', 'la ', 'l’'], di: ['di ', 'del ', 'della ', 'dell’'], a: ['a ', 'al ', 'alla ', 'all’'], su: ['su ', 'sul ', 'sulla ', 'sull’'], da: ['da ', 'dal ', 'dalla ', 'dall’'], con: ['con ', 'con il ', 'con la ', 'con l’'] };
 export const breve = (nome) => String(nome).replace(/\s*\([^)]*\)\s*$/, '');           // «Nebulosa di Orione (M42)» → «Nebulosa di Orione»
 export const con = (p, nome) => PREP[p][IL.test(nome) ? 1 : LA.test(nome) ? 2 : ELLE.test(nome) ? 3 : 0] + nome;
 const Maiu = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -52,6 +52,14 @@ function tempo(s) {                                                             
 const RT = 6371, MT = 5.9722e24, GT = 9.80665, UA = 149597870.7, C = 299792.458;
 export function risposta(che, m, nome, numeri) {
   const Nome = Maiu(con('', nome)), quando = m.ora ? 'In questo momento' : 'Alla data che stai guardando';
+  if (m.id === 'iss' && che !== 'speed') {                                                  // una casa, non un mondo: le sue misure sono quelle della scheda (fonti NASA)
+    if (che === 'size') return [`${Nome} è larga 109 metri da un’ala all’altra: un poco più di un campo di calcio.`, 'Dentro c’è più spazio che in una casa con sei camere da letto.'];
+    if (che === 'mass') return [`${Nome} ha una massa di circa 420 tonnellate: più o meno trecento automobili.`];
+    if (che === 'dist') return [`${Nome} è a circa ${numero(m.dTerra > 200 && m.dTerra < 700 ? m.dTerra : 420, 2, 'km')} sopra la Terra: più vicina di quanto si creda.`, 'Se una strada salisse dritta fin lassù, in automobile ci vorrebbero poco più di tre ore.'];
+    if (che === 'grav') return ['Lassù una bilancia segnerebbe zero: la Stazione cade insieme a chi ci vive.', 'Eppure la gravità c’è ancora: è l’88% di quella che sentiamo a terra.'];
+    if (che === 'age') return ['Il primo pezzo, Zarja, è partito il 20 novembre 1998.', 'A bordo c’è sempre qualcuno dal 2 novembre 2000.'];
+    return null;
+  }
   if (che === 'size' && m.R > 0) {
     const r = m.R / RT, D = numero(m.R * 2, m.R > 1000 && m.R < 5e5 ? 4 : 3, 'km'), chi = m.kind === 'comet' ? 'Il nucleo misura circa ' + D : `Il diametro ${con('di', nome)} è di circa ${D}`;
     if (m.id === 'earth') return [chi + '.', `Per farne il giro all’equatore ci vogliono circa ${numero(40075, 2, 'km')}.`];
@@ -85,7 +93,7 @@ export function risposta(che, m, nome, numeri) {
   if (che === 'temp' && m.id === 'sun') return ['La superficie del Sole è a circa 5500 °C.', 'Al centro, dove si accende la fusione, si arriva a 15 milioni di gradi.'];
   if (che === 'speed' && m.a > 0 && m.per > 0 && m.kind !== 'comet') {
     const v = 2 * Math.PI * m.a / (m.per * 86400);
-    return [`${Nome} corre attorno ${m.par ? con('a', m.par) : 'al Sole'} a circa ${numero(v, 3)}${NB}km al secondo: ${numero(v * 3600, 3)}${NB}km all’ora.`];
+    return [`${Nome} corre attorno ${m.par ? con('a', m.par) : 'al Sole'} a circa ${numero(v, 3)}${NB}km al secondo: ${numero(v * 3600, 3)}${NB}km all’ora.`, ...(m.id === 'iss' ? ['Dalla Sardegna a New York le basta un quarto d’ora.'] : [])];
   }
   return null;
 }
@@ -119,7 +127,8 @@ export function daiDati(che, fatti, numeri, nome) {
   return out;
 }
 // se il numero non c'è, il paragrafo della scheda che ne parla (di solito ha anche la voce registrata). `nodes` = [{sec, text}]
-const PARLA = { size: /\b(diametro|raggio|largh?[oa]|grande (come|quanto)|volte più (grande|piccol))/gi, dist: /\b(distanza|lontan|anni luce|chilometri da)/gi, temp: /°C|\bgradi\b|temperatur|\b\d+ K\b/gi, age: /(miliard|milion)\w* di anni/gi, mass: /\bmassa\b|\bpesa\b|massicci/gi, lum: /luminos|magnitudine/gi, speed: /velocità|\bkm\/s|chilometri (al secondo|all’ora)/gi, grav: /gravità|\bpeso\b/gi };
+// (nelle schede «gradi» è quasi sempre una latitudine o un'altezza sull'orizzonte: quelli non sono una temperatura)
+const PARLA = { size: /\b(diametro|raggio|largh?[oa]|grande (come|quanto)|volte più (grande|piccol))/gi, dist: /\b(distanza|lontan|anni luce|chilometri da)/gi, temp: /°C|\bgradi\b(?!,?\s*(?:a\s)?(?:nord|sud|est|ovest)\b|\s(?:sull.|sopra l.orizzont|dal|dalla|dall.|da\s|d.altezza|di (?:altezza|latitudine|inclinazione)|rispetto|al solstizio|su orbite))|temperatur|\b\d+ K\b/gi, age: /(miliard|milion)\w* di anni/gi, mass: /\bmassa\b|\bpesa\b|massicci/gi, lum: /luminos|magnitudine/gi, speed: /velocità|\bkm\/s|chilometri (al secondo|all’ora)/gi, grav: /gravità|\bpeso\b/gi };
 export function paragrafo(che, nodes) {
   const re = PARLA[che]; if (!re) return null;
   const l = nodes.filter((x) => !/^(title|etym|thought)$/.test(x.sec)).map((x, i) => ({ x, s: !(/\d/.test(x.text) && x.text.match(re)) ? -9 : che === 'age' && x.sec === 'origin' ? 99 : x.text.match(re).length - i * 0.01 })).filter((y) => y.s >= 0.9).sort((a, b) => b.s - a.s);

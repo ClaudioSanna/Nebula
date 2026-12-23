@@ -15,7 +15,7 @@ const INTENTS = [
   ['numbers', /\b(quanto (e |sono |fa |va )?(grand|piccol|gross|lontan|vicin|distan|pes[aoe]|massicc|cald|fredd|vecchi|antic|giovan|alt|lung|larg|estes|luminos|veloc|misura)\w*|quanti anni|quanti gradi|che temperatura|che eta|l eta|quanta gravita|che gravita|che massa|che raggio|il raggio|la velocita|a che velocita|quanti km|quanti chilometri|quante volte|che dimension|di che dimension|diametro|la massa|la distanza|la temperatura|la gravita|a che distanza|quanto dista|quanto e distante)/],
   ['etym', /\b(come si chiama|perche si chiama|perche e chiamat\w*|da dove viene il nome|da dove deriva|che nome|il nome|etimolog\w*|significa|significato|vuol dire|cosa vuol dire|origine del nome|deriva da|derivazione)\b/],
   ['rhythm', /\b(quanto (tempo )?(ci mette|impiega|dura|ci vuole)|ogni quanto|periodo|quanto gira|come gira|ruota|rotazione|rivoluzione|orbita|quanto dura|un giorno su|un anno su|ciclo|cicli)\b/],
-  ['story', /\b(chi (l |lo |la )?(ha )?(scopr\w*|inventat\w*|visto|vide|osserv\w*)|scopert\w*|scopri\w*|quando fu (scopert|vist|osserv)\w*|storia|e stato visitat\w*|missione|missioni|chi ci e andat\w*|chi l ha)\b/],
+  ['story', /\b(chi (l |lo |la )?(ha )?(scopr\w*|inventat\w*|visto|vide|osserv\w*)|scopert\w*|scopri\w*|quando fu (scopert|vist|osserv)\w*|(chi|quando|come) .*costruit\w*|storia|e stato visitat\w*|missione|missioni|chi ci e andat\w*|chi l ha)\b/],
   ['origin', /\b(come (si e |e )?(formato|formata|nato|nata|nasce|si forma|si e formato|si e formata|ha avuto origine)|come si sono formati|come sono nat\w*|origine|nascita|da dove (viene|vengono|arriva)|quando (e )?nat\w*|come e nat\w*|come ha avuto)\b/],
   ['analogy', /\b(somiglia|paragone|analogia|come se|per capire|facendo un esempio|un esempio|fammi un esempio|esempio)\b/],
   ['thought', /\b(filosof\w*|pensier\w*|che senso|cosa ci insegna|che significato ha per)\b/],
@@ -33,6 +33,7 @@ export const CONCETTI = [
   [/\bbuc[oh]i? ner[oi]\b/, ['cygx1', 'sgra'], 'un buco nero'], [/\bpulsar\b/, ['psr1919', 'crab-pulsar'], 'una pulsar'], [/\bmagnetar\b/, ['sgr1806'], 'un magnetar'],
   [/\bsupernov\w*\b/, ['sn1604', 'sn1572'], 'una supernova'], [/\bcomet\w*\b/, ['halley', '67p'], 'una cometa'], [/\bnebulos\w*\b/, ['m42', 'm57'], 'una nebulosa'],
   [/\bammass\w* globular\w*\b/, ['m13'], 'un ammasso globulare'], [/\bmateria oscura\b/, ['darkhalo'], 'la materia oscura'], [/\bgalassi\w*\b/, ['milkyway', 'm31'], 'una galassia'],
+  [/\b(astronaut\w*|cosmonaut\w*|galleggia\w*|microgravita|assenza di (gravita|peso)|passeggiat\w* spazial\w*)\b/, ['iss'], 'la vita nello spazio'],
   [/\b(esopianet\w*|pianet\w* extrasolar\w*)\b/, ['exop:Proxima Cen b', 'exop:TRAPPIST-1 e'], 'un esopianeta'], [/\bvia lattea\b/, ['milkyway'], 'la Via Lattea'],
   [/\bsistema solare\b/, ['sun'], 'il Sistema Solare'], [/\bluce\b.*\b(sole|impiega)\b/, ['sun'], 'la luce del Sole'], [/\bcentro (della )?galassia\b/, ['galcenter', 'sgra'], 'il centro della galassia'],
 ];
@@ -70,7 +71,9 @@ export function pick(nodes, question, subject, intent) {
   }
   if (intent && intent !== 'numbers' && inSec(intent).length) {
     // dentro la sezione giusta, il paragrafo con più parole in comune (di solito il primo)
-    const ps = inSec(intent).map((x, i) => ({ x, s: VOTE(x.text, kws) * 2 - i * 0.1 })).sort((a, b) => b.s - a.s);
+    // (di un'etimologia conta anche la parola che spiega: «che cosa significa Zarja?»)
+    const nq = ` ${norm(question).replace(/'/g, ' ')} `, sua = (x) => !!x.word && norm(x.word).split(' ').some((w) => w.length > 3 && nq.includes(` ${w} `));
+    const ps = inSec(intent).map((x, i) => ({ x, s: VOTE(x.text, kws) * 2 - i * 0.1 + (sua(x) ? 9 : 0) })).sort((a, b) => b.s - a.s);
     const first = ps[0].x, paras = [first];
     const nxt = inSec(intent).find((x) => x !== first && VOTE(x.text, kws) > 0); if (nxt && VOTE(first.text, kws) === 0) paras.push(nxt);
     return { kind: 'answer', paras, why: intent };

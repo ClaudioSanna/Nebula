@@ -88,7 +88,7 @@ export function misure(app, ent, b) {
   if (!b || !b.spec || !/^(planet|dwarf|moon|asteroid|comet|interstellar|probe)$/.test(b.kind) && ent.id !== 'sun') return null;
   const w = app.world, s = b.spec, R = b.kind === 'probe' ? 0 : s.Rm || b.R, t = w.get('earth'), par = b.parent && b.parent.kind !== 'star' ? b.parent : null;
   const m = { id: ent.id, kind: b.kind, R, m: b.gm > 0 ? b.gm * 1e9 / G : 0, g: b.gm > 0 && R > 0 ? b.gm * 1e3 / (R * R) : 0, a: 0, per: 0, par: par ? par.name.it : '', gas: /^(jupiter|saturn|uranus|neptune)$/.test(ent.id) };
-  m.dSole = Math.hypot(...b.tpos); m.dTerra = t && t !== b ? Math.hypot(...b.tpos.map((x, i) => x - t.tpos[i])) : 0;
+  m.dSole = Math.hypot(...b.tpos); m.dTerra = t && t !== b ? Math.hypot(...b.tpos.map((x, i) => x - t.tpos[i])) - (b.ahead ? 6378 : 0) : 0;      // della Stazione Spaziale conta la quota
   m.ora = Math.abs(app.jd - (Date.now() / 86400000 + 2440587.5)) < 1;
   if (b.parent && ent.id !== 'sun') { const o = w.orbitOf(b, app.jd); if (o && isFinite(o.a) && o.e < 1) { m.a = o.a; m.per = o.period / 86400; } }
   return m;
@@ -112,7 +112,10 @@ function bodyCard(app, ent, b) {
   const rSun = Math.hypot(...b.tpos);
   // una sonda non ha un «raggio medio»: al suo posto la velocità rispetto al Sole in questo istante
   if (R > 0 && b.kind !== 'probe') card.facts.push({ v: both((l) => `${num(R, R >= 1000 ? 4 : 3, l)} km`), l: L('Raggio medio', 'Mean radius'), c: times(R / REARTH, 'la Terra', 'Earth', R / REARTH > 100 ? 3 : 2) });
-  if (b.kind === 'probe' && b.active !== false) {
+  if (b.ahead && b.active !== false) {                                          // la Stazione Spaziale: contano la quota e la velocità attorno alla Terra
+    const v = Math.hypot(...b.relVel), q = Math.hypot(...b.rel) - 6378;
+    card.facts.push({ v: both((l) => `${num(q, 2, l)} km`), l: L('Quota', 'Altitude'), c: L('sopra le nostre teste', 'above our heads') }, { v: both((l) => `${num(v, 3, l)} km/s`), l: L('Velocità attorno alla Terra', 'Speed around the Earth'), c: both((l) => `${num(v * 3600, 3, l)} km/h`) });
+  } else if (b.kind === 'probe' && b.active !== false) {
     const vSun = Math.hypot(...b.tvel);
     if (vSun > 0) card.facts.push({ v: both((l) => `${num(vSun, 3, l)} km/s`), l: L('Velocità rispetto al Sole, adesso', 'Speed relative to the Sun, now'), c: both((l) => `${num(vSun * 3600, 3, l)} km/h`) });
   }
@@ -131,8 +134,8 @@ function bodyCard(app, ent, b) {
         const lr = fit.n + ((fit.periRate || 0) + (fit.nodeRate || 0)) / 365.25;   // gradi al giorno
         if (Math.abs(lr) > 1e-6) per = 360 / Math.abs(lr);
       }
-      card.facts.push({ v: both((l) => fmtDuration(per, l)), l: L('Periodo orbitale', 'Orbital period'), c: par ? both((l) => `${l === 'it' ? 'attorno a' : 'around'} ${par.name[l]}`) : null });
-      card.numbers.push({ v: both((l) => distText(orb.a, l)), l: par ? L(`semiasse maggiore attorno a ${par.name.it}`, `semi-major axis around ${par.name.en}`) : L('semiasse maggiore dell’orbita', 'semi-major axis of the orbit'), c: L(`eccentricità ${num(orb.e, 2, 'it')}`, `eccentricity ${num(orb.e, 2, 'en')}`) });
+      card.facts.push({ v: both((l) => (b.ahead ? `${num(per * 1440, 2, l)} ${l === 'it' ? 'minuti' : 'minutes'}` : fmtDuration(per, l))), l: L('Periodo orbitale', 'Orbital period'), c: par ? both((l) => (par.id === 'earth' ? (l === 'it' ? 'attorno alla Terra' : 'around the Earth') : `${l === 'it' ? 'attorno a' : 'around'} ${par.name[l]}`)) : null });
+      if (!b.ahead) card.numbers.push({ v: both((l) => distText(orb.a, l)), l: par ? L(`semiasse maggiore attorno a ${par.name.it}`, `semi-major axis around ${par.name.en}`) : L('semiasse maggiore dell’orbita', 'semi-major axis of the orbit'), c: L(`eccentricità ${num(orb.e, 2, 'it')}`, `eccentricity ${num(orb.e, 2, 'en')}`) });
       if (!par) {
         const inc = Math.acos(Math.max(-1, Math.min(1, orb.h[0] * A.ECL_NORTH[0] + orb.h[1] * A.ECL_NORTH[1] + orb.h[2] * A.ECL_NORTH[2]))) / DEG;
         card.numbers.push({ v: both((l) => `${num(inc, 3, l)}°`), l: L('inclinazione sull’eclittica', 'inclination to the ecliptic'), c: null });
@@ -165,7 +168,7 @@ function bodyCard(app, ent, b) {
     if (sb.object && sb.object.fullname) card.data.push({ l: L('Designazione', 'Designation'), v: L(sb.object.fullname, sb.object.fullname) });
     card.sources.push({ t: L('NASA/JPL Small-Body Database', 'NASA/JPL Small-Body Database'), url: 'https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html' });
   }
-  card.sources.push({ t: L('NASA/JPL Solar System Dynamics', 'NASA/JPL Solar System Dynamics'), url: 'https://ssd.jpl.nasa.gov/' });
+  if (!b.ahead) card.sources.push({ t: L('NASA/JPL Solar System Dynamics', 'NASA/JPL Solar System Dynamics'), url: 'https://ssd.jpl.nasa.gov/' });
   // lead e testi di contesto per tipo
   const rEarth = R / REARTH;
   card.lead = both((l) => {
@@ -280,13 +283,17 @@ function starCard(app, ent, b) {
 }
 
 // ------------------------------------------------------------------------------------------ sistemi con pianeti e esopianeti
+// la distanza di un sistema in anni luce, pronta da scrivere («≈» se la misura è grossolana); null se nessuno l'ha misurata: mai «0 anni luce»
+const distHost = (h) => (h.dist > 0 ? both((l) => `${h.distCirca ? '≈ ' : ''}${num(h.dist * PC / LY, h.distCirca ? 2 : 3, l)}`) : null);
+const aParole = (t) => t.replace('≈', 'circa'), inWords = (t) => t.replace('≈', 'about');       // dentro una frase
+const fonteDist = (h) => (h.distFonte ? [{ t: L(`Distanza: ${h.distFonte}`, `Distance: ${h.distFonte}`) }] : []);
 function systemCard(app, ent) {
   const h = ent.host;
-  const dLy = (h.dist || 0) * PC / LY;
+  const dT = distHost(h);
   const card = { kind: 'system', title: ent.name, facts: [], numbers: [], data: [], sources: [] };
   card.subtitle = both((l) => `${l === 'it' ? 'Sistema con' : 'System with'} ${h.planets.length} ${l === 'it' ? (h.planets.length === 1 ? 'pianeta noto' : 'pianeti noti') : (h.planets.length === 1 ? 'known planet' : 'known planets')}`);
   card.crumb = both((l) => `${l === 'it' ? 'Via Lattea' : 'Milky Way'}`);
-  card.facts.push({ v: both((l) => `${num(dLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza dal Sole', 'Distance from the Sun'), c: both((l) => `${num(h.dist, 3, l)} pc`) });
+  if (dT) card.facts.push({ v: both((l) => `${dT[l]} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza dal Sole', 'Distance from the Sun'), c: both((l) => `${h.distCirca ? '≈ ' : ''}${num(h.dist, h.distCirca ? 2 : 3, l)} pc`) });
   const s = h.star;
   if (s.teff) card.facts.push({ v: both((l) => `${num(s.teff, 3, l)} K`), l: L('Temperatura della stella', 'Star temperature'), c: times(s.teff / 5772, 'il Sole', 'the Sun', 2) });
   if (s.rad) card.facts.push({ v: both((l) => `${num(s.rad, 3, l)} R☉`), l: L('Raggio della stella', 'Star radius'), c: null });
@@ -294,10 +301,10 @@ function systemCard(app, ent) {
   if (s.age) card.facts.push({ v: both((l) => `${num(s.age, 3, l)} ${l === 'it' ? 'mld di anni' : 'Gyr'}`), l: L('Età', 'Age'), c: null });
   if (s.spect) card.data.push({ l: L('Tipo spettrale', 'Spectral type'), v: L(s.spect, s.spect) });
   card.lead = both((l) => l === 'it'
-    ? `Una stella a ${num(dLy, 3, 'it')} anni luce, con ${h.planets.length} ${h.planets.length === 1 ? 'pianeta noto' : 'pianeti noti'}.`
-    : `A star ${num(dLy, 3, 'en')} light-years away, with ${h.planets.length} known ${h.planets.length === 1 ? 'planet' : 'planets'}.`);
+    ? `Una stella ${dT ? `a ${aParole(dT.it)} anni luce` : 'di cui non è ancora misurata la distanza'}, con ${h.planets.length} ${h.planets.length === 1 ? 'pianeta noto' : 'pianeti noti'}.`
+    : `A star ${dT ? `${inWords(dT.en)} light-years away` : 'whose distance has not been measured yet'}, with ${h.planets.length} known ${h.planets.length === 1 ? 'planet' : 'planets'}.`);
   card.data.push({ l: L('Pianeti', 'Planets'), v: L(h.planets.map((p) => p.pl_name).join(', '), h.planets.map((p) => p.pl_name).join(', ')) });
-  card.sources.push({ t: L('NASA Exoplanet Archive', 'NASA Exoplanet Archive'), url: 'https://exoplanetarchive.ipac.caltech.edu' });
+  card.sources.push({ t: L('NASA Exoplanet Archive', 'NASA Exoplanet Archive'), url: 'https://exoplanetarchive.ipac.caltech.edu' }, ...fonteDist(h));
   return card;
 }
 
@@ -327,7 +334,7 @@ function classify(rE, period) {
 function exoplanetCard(app, ent) {
   const p = ent.planet, h = ent.host;
   const ex = app.catalog.exo;
-  const dLy = (h.dist || 0) * PC / LY;
+  const dT = distHost(h);
   const idx = h.planets.indexOf(p);
   const { a, P, est } = ex.orbitParams(p, h, idx);
   let rE = p.pl_rade, rEst = false;
@@ -345,8 +352,8 @@ function exoplanetCard(app, ent) {
   card.facts.push({ v: both((l) => `${num(a, 3, l)} ${l === 'it' ? 'UA' : 'AU'}`), l: L(`Distanza dalla stella${p.pl_orbsmax ? '' : ' (stimata)'}`, `Distance from the star${p.pl_orbsmax ? '' : ' (estimated)'}`), c: times(a, 'la Terra', 'Earth', 2) });
   if (p.pl_eqt) card.facts.push({ v: both((l) => `${num(p.pl_eqt, 3, l)} K`), l: L('Temperatura di equilibrio', 'Equilibrium temperature'), c: both((l) => `${num(p.pl_eqt - 273.15, 3, l)} °C`) });
   if (p.pl_insol) card.facts.push({ v: both((l) => `${num(p.pl_insol, 3, l)} S⊕`), l: L('Luce ricevuta dalla stella', 'Starlight received'), c: L('1 = come la Terra dal Sole', '1 = as Earth from the Sun') });
-  card.facts.push({ v: both((l) => `${num(dLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza da noi', 'Distance from us'), c: null });
-  card.lead = both((l) => l === 'it' ? `${cls.it[0].toUpperCase() + cls.it.slice(1)} attorno a ${hn[l]}, a ${num(dLy, 3, 'it')} anni luce.` : `${cls.en[0].toUpperCase() + cls.en.slice(1)} around ${hn[l]}, ${num(dLy, 3, 'en')} light-years away.`);
+  if (dT) card.facts.push({ v: both((l) => `${dT[l]} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza da noi', 'Distance from us'), c: null });
+  card.lead = both((l) => l === 'it' ? `${cls.it[0].toUpperCase() + cls.it.slice(1)} attorno a ${hn[l]}, ${dT ? `a ${aParole(dT.it)} anni luce` : 'a una distanza non ancora misurata'}.` : `${cls.en[0].toUpperCase() + cls.en.slice(1)} around ${hn[l]}, ${dT ? `${inWords(dT.en)} light-years away` : 'at a distance not measured yet'}.`);
   const m = METHOD[p.discoverymethod];
   if (m) card.principle = both((l) => (l === 'it' ? 'Scoperto con il metodo del ' : 'Found with the method of ') + m[l] + '.');
   card.story = both((l) => l === 'it'
@@ -357,7 +364,7 @@ function exoplanetCard(app, ent) {
   }
   if (est || rEst) card.data.push({ l: L('Nota', 'Note'), v: L('Alcuni valori orbitali o di raggio sono stimati (terza legge di Keplero, relazione massa–raggio) e nella scena l’orientamento dell’orbita è convenzionale.', 'Some orbital or radius values are estimated (Kepler’s third law, mass–radius relation), and the orbit orientation in the scene is conventional.') });
   if (p.pl_controv_flag) card.data.push({ l: L('Attenzione', 'Caution'), v: L('Esistenza controversa.', 'Existence disputed.') });
-  card.sources.push({ t: L('NASA Exoplanet Archive', 'NASA Exoplanet Archive'), url: 'https://exoplanetarchive.ipac.caltech.edu' });
+  card.sources.push({ t: L('NASA Exoplanet Archive', 'NASA Exoplanet Archive'), url: 'https://exoplanetarchive.ipac.caltech.edu' }, ...fonteDist(h));
   return card;
 }
 function require_radius(m) { if (m < 2) return Math.pow(m, 0.28); if (m < 130) return 0.93 * Math.pow(m, 0.59); return 11; }

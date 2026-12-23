@@ -6,7 +6,8 @@ import { pill } from './kit.js';
 import { rigelAvatar } from './hub.js';
 import { norm, ngrams, keywords, intentOf, pick, CONCETTI } from './askcore.js';
 import { blocchi, speakable } from './voci.js';
-import { quantita, risposta, daiDati, paragrafo, breve } from './asknum.js';
+import { quantita, risposta, daiDati, paragrafo, breve, con } from './asknum.js';
+const Maiu = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ------------------------------------------------------------------------------------- l'interfaccia
 const ESEMPI = ['Perché il Sole brilla?', 'Cos’è un buco nero?', 'Come si è formata la Luna?', 'Che cosa significa Betelgeuse?', 'Chi scoprì Nettuno?', 'Quanto è grande Giove?'];
@@ -99,14 +100,14 @@ export class Ask {
       if (intent === 'numbers') m = misure(app, sub.ent, app.world.get(sub.ent.id));
       card = await composeCard(app, sub.ent, null);
       if (card.auto && intent !== 'numbers') {
-        if (!(await this._ai(q, [tr(card.lead)].filter(Boolean), wrap, sub.ent, say))) say([el('p', {}, `Di ${tr(sub.ent.name)} non ho ancora un testo scritto a mano, quindi non so risponderti bene. Posso però portarti lì.`)], [this._buttons(sub.ent)]);
+        if (!(await this._ai(q, [tr(card.lead)].filter(Boolean), wrap, sub.ent, say))) say([el('p', {}, `${Maiu(con('di', tr(sub.ent.name)))} non ho ancora un testo scritto a mano, quindi non so risponderti bene. Posso però portarti lì.`)], [this._buttons(sub.ent)]);
         return;
       }
       const root = renderCard(card), rg = app.rigel;
-      nodes = (rg ? rg.cardNodes(root) : []).map((x) => ({ sec: x.sec, text: x.n.textContent.replace(/\s+/g, ' ').trim() }));
+      nodes = (rg ? rg.cardNodes(root) : []).map((x) => { const w = x.sec === 'etym' && x.n.closest('.etym'), b = w && w.querySelector('.etym-word b'); return { sec: x.sec, text: x.n.textContent.replace(/\s+/g, ' ').trim(), ...(b ? { word: b.textContent.trim() } : {}) }; });
     } catch (e) { say([el('p', {}, 'Non riesco ad aprire la scheda adesso. Riprova.')]); return; }
     const name = tr(sub.ent.name); let r = pick(nodes, q, sub.name || name, intent);
-    const lead = sub.via === 'concept' ? [el('p', { class: 'ask-note' }, `${sub.label.charAt(0).toUpperCase() + sub.label.slice(1)}? Te lo racconto con ${name}.`)] : [];
+    const lead = sub.via === 'concept' ? [el('p', { class: 'ask-note' }, `${Maiu(sub.label)}? Te lo racconto ${con('con', name)}.`)] : [];
     if (r.kind === 'numbers') {
       // la grandezza chiesta, in una frase: prima dalle misure del corpo, poi dai dati chiave della scheda; se il numero non c'è, il paragrafo che ne parla
       const che = quantita(q), IT = (l) => (l || []).map((x) => ({ v: tr(x.v), l: tr(x.l) }));
@@ -117,9 +118,9 @@ export class Ask {
     }
     if (r.kind === 'none') {
       if (await this._ai(q, nodes.filter((x) => x.sec !== 'title').map((x) => x.text), wrap, sub.ent, say)) return;
-      say([...lead, el('p', {}, `Non ho una risposta scritta a questa domanda. Nella scheda di ${name} non trovo niente che la riguardi.`), ...(r.paras[0] ? [el('p', { class: 'ask-note' }, 'Ti racconto invece com’è fatto:'), el('p', {}, r.paras[0].text)] : [])], [this._buttons(sub.ent)]); return;
+      say([...lead, el('p', {}, `Non ho una risposta scritta a questa domanda. Nella scheda ${con('di', name)} non trovo niente che la riguardi.`), ...(r.paras[0] ? [el('p', { class: 'ask-note' }, 'Ti racconto invece com’è fatto:'), el('p', {}, r.paras[0].text)] : [])], [this._buttons(sub.ent)]); return;
     }
-    const texts = r.paras.map((x) => x.text), body = texts.map((t) => el('p', {}, t));
+    const texts = r.paras.map((x) => x.text), body = r.paras.map((x) => el('p', {}, x.word ? el('b', {}, x.word + ' · ') : '', x.text));
     const list = texts.flatMap((t) => blocchi(t));
     const rg = app.rigel; if (rg) await rg.cardsReady();
     const can = rg && rg.audio && rg.hasRecording(list);

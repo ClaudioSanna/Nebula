@@ -101,7 +101,7 @@ export class UI {
     $('#btn-tours').onclick = () => app.tours.openList();
     $('#btn-studio').onclick = () => app.studio.start();
     $('#btn-tavola').onclick = () => { this.nav.tavola = !this.nav.tavola; this.updateFabs(); };
-    $('#btn-scale').onclick = () => { this.s.scaleTrue = !this.s.scaleTrue; app.mixTarget = this.s.scaleTrue ? 1 : 0; this._save(); this.updateFabs(); this._buildSettings(); };
+    $('#btn-scale').onclick = () => { this.s.scaleTrue = !this.s.scaleTrue; app.mixTarget = this.s.scaleTrue ? 1 : 0; this.nav.scala(); this._save(); this.updateFabs(); this._buildSettings(); };
     $('#chip-go').onclick = () => { if (this.sel) this.go(this.sel); };
     $('#chip-card').onclick = () => { if (this.selEnt) this.openSheet(); };
     const cv = el('button', { id: 'chip-video', class: 'btn' }, 'Video'); $('#chip-go').before(cv); cv.onclick = () => { if (this.sel && app.features.studio) app.studio.start({ move: 'scheda' }); };
@@ -313,18 +313,21 @@ export class UI {
       if (it.sx < -40 || it.sx > W + 40 || it.sy < -20 || it.sy > H + 20) continue;
       if (skyEarth && !(b.id === 'sun' || b.id === 'moon' || b.kind === 'planet' || b.kind === 'star')) continue;      // dalla Terra, a occhio nudo: niente sonde, comete, lune di altri pianeti
       if (skyEarth && b.kind === 'star' && b.id !== 'sun' && app.sky.day > 0.5) continue;      // di giorno le stelle non si vedono: niente nomi
-      let show = b.importance <= mk;
+      if (intro && app.intro.ciao && (b !== app.intro.ciao.s || it.rpx > 6)) continue;
+      const iss = b.ahead && it.rpx > 7, pass = iss && intro && app.intro.iss ? app.intro.iss.sub : '';       // la Stazione Spaziale quando se ne vede la forma: il nome le sta sopra, non addosso
+      let show = b.importance <= mk || !!pass;
       if (app.fades && app.fades.dSun * PC > 5e19) continue;          // fuori dal Gruppo Locale il Sole e i pianeti sono tutti nello stesso punto: basta il nome della Via Lattea
       if (intro) {                                    // in apertura: niente nomi che si accavallano sul genitore
         const pi = b.parent && itemOf.get(b.parent);
-        if (pi && Math.hypot(it.sx - pi.sx, it.sy - pi.sy) < 46) show = false;
+        if (pi && !pass && Math.hypot(it.sx - pi.sx, it.sy - pi.sy) < 46) show = false;
       } else if (b.sat && b.parent && b.parent.screen && b.parent.screen.rpx < 9 && b !== this.sel) show = false;
       if (b.kind === 'star' && b.id !== 'sun') show = true;
       if (it.rpx > Math.min(W, H) * 0.9 && b !== this.sel) show = false;     // già immenso sullo schermo
-      cands.push({ obj: b, d: it.d, x: it.sx, y: it.sy, r: it.rpx, pri: (b === this.sel ? 1000 : 0) + 100 - b.importance * 9, show: show || b === this.sel, kind: 'body' });
+      cands.push({ obj: b, d: it.d, x: it.sx, y: it.sy, r: it.rpx, pri: (b === this.sel ? 1000 : 0) + 100 - b.importance * 9, show: show || b === this.sel, kind: 'body', sopra: iss, sub: pass });
     }
     // luoghi del cielo profondo
-    if (app.layers.labels) {
+    const ciao = intro && app.intro.ciao;                // il saluto di Rigel: nel cielo c'è un nome solo, il suo
+    if (app.layers.labels && !ciao) {
       for (const p of app.places.values()) {
         const home = p.id === 'milkyway';
         if (!p.deep && !home) continue;
@@ -352,14 +355,14 @@ export class UI {
     for (const b of app.world.bodies) if (b.kind === 'star' && b.hyg !== undefined) starBodyIds.add('s:' + b.hyg);
     // una stella che è anche un corpo nel mondo si etichetta una volta sola (con il corpo)
     for (let i = cands.length - 1; i >= 0; i--) if (cands[i].kind === 'star' && starBodyIds.has('s:' + cands[i].starIndex)) cands.splice(i, 1);
-    // ciò che sta dietro il disco di un corpo più vicino non si etichetta
-    const discs = [];
-    for (const it of app.bodies.items) if (it.front && it.rpx > 4 && it.body.visible && it.body.active !== false) discs.push({ x: it.sx, y: it.sy, r: it.rpx * 1.02, d: it.d, b: it.body });
-    for (const c of cands) {
-      for (const q of discs) {
-        if (q.b === c.obj || q.d >= c.d) continue;
-        if ((c.x - q.x) * (c.x - q.x) + (c.y - q.y) * (c.y - q.y) < q.r * q.r) { if (c.obj !== this.sel) c.show = false; break; }
-      }
+    // ciò che sta dietro una sfera più vicina non si etichetta. Si confrontano gli angoli, non i cerchi sullo schermo: da vicino (la Terra vista dalla Stazione)
+    // una sfera non si proietta più in un cerchio, e il suo centro può stare anche alle nostre spalle
+    const k = view.proj[1] * H / 2, discs = [];
+    for (const it of app.bodies.items) if (it.rpx > 4 && it.body.visible && it.body.active !== false) discs.push({ c: it.c, d: it.d, b: it.body, cos: Math.cos(Math.min(Math.PI / 2, Math.asin(Math.min(1, it.rpx / k)) + 1.5 / k)) });
+    if (discs.length) for (const c of cands) {
+      if (c.obj === this.sel) continue;
+      const vx = ((c.x / W) * 2 - 1) / view.proj[0], vy = (1 - (c.y / H) * 2) / view.proj[1], v = Math.hypot(vx, vy, 1);
+      for (const q of discs) if (q.b !== c.obj && q.d < c.d && (vx * q.c[0] + vy * q.c[1] - q.c[2]) > q.cos * v * q.d) { c.show = false; break; }
     }
     // dalla Terra, ciò che sta sotto l'orizzonte è nascosto dal suolo: niente nomi lì (la direzione di ogni nome si ricava dalla sua posizione sullo schermo)
     if (skyEarth) {
@@ -467,10 +470,12 @@ export class UI {
       const text = capUpper ? name.toUpperCase() : name;
       const size = c.small ? 12 : (c.kind === 'place' ? 12.5 : 13.5);
       cx.font = `${isSel ? 600 : 500} ${size}px ${fUi}`;
-      const w = cx.measureText(text).width, h = size + 6;
-      const off = Math.max(8, Math.min(40, c.r + 8));
+      const tw = cx.measureText(text).width, h1 = size + 6, sf = `400 11.5px ${fUi}`; let sw = 0;
+      if (c.sub) { const f0 = cx.font; cx.font = sf; sw = cx.measureText(c.sub).width; cx.font = f0; }
+      const w = Math.max(tw, sw), h = h1 + (c.sub ? 15 : 0);
+      const off = c.sopra ? Math.min(c.r * 0.72 + 8, H * 0.3) : Math.max(8, Math.min(40, c.r + 8));
       const opts = [[c.x + off, c.y - h / 2], [c.x - off - w, c.y - h / 2], [c.x - w / 2, c.y - off - h], [c.x - w / 2, c.y + off]];
-      const key = keyOf(c), was = mem.get(key), order = was ? [was.side, ...[0, 1, 2, 3].filter((k) => k !== was.side)] : [0, 1, 2, 3];
+      const key = keyOf(c), was = mem.get(key), base = c.sopra ? [2, 3, 0, 1] : [0, 1, 2, 3], order = was ? [was.side, ...base.filter((k) => k !== was.side)] : base;
       let spot = null, side = 0;
       for (const k of order) { const [tx, ty] = opts[k], r = { x: tx - 2, y: ty, w: w + 4, h }; if (safe(r) && !hit(r)) { spot = r; side = k; break; } }
       if (!spot && !isSel) continue;
@@ -478,7 +483,7 @@ export class UI {
       placed.push(spot);
       const tn = c._tint, jump = was && was.side !== side && !isSel, m = was && !jump ? was : { a: 0 };
       if (jump) mem.set(key + '~' + (this._lbN = ((this._lbN || 0) + 1) % 9), was);                              // cambia lato: il vecchio si spegne dov'era, il nuovo compare in dissolvenza
-      Object.assign(m, { on: true, side, text, font: cx.font, vx: m.text ? spot.x - m.x : 0, vy: m.text ? spot.y - m.y : 0, x: spot.x, y: spot.y, h, k: tn && tn.dim && !isSel ? 0.4 : 1,
+      Object.assign(m, { on: true, side, text, sub: c.sub || '', sf, dt: side > 1 ? (w - tw) / 2 : 0, ds: side > 1 ? (w - sw) / 2 : 0, h1, font: cx.font, vx: m.text ? spot.x - m.x : 0, vy: m.text ? spot.y - m.y : 0, x: spot.x, y: spot.y, h, k: tn && tn.dim && !isSel ? 0.4 : 1,
         col: isSel ? '#fff' : tn ? tn.color : (c.kind === 'star' ? 'rgba(220,230,255,.9)' : 'rgba(240,242,250,.92)') });
       if (isSel) m.a = 1;
       mem.set(key, m);
@@ -489,7 +494,8 @@ export class UI {
       if (m.on) m.a = Math.min(1, m.a + dt / 0.35);
       else { m.a -= dt / 0.2; m.x += m.vx; m.y += m.vy; if (m.a <= 0 || !labelsOn) { mem.delete(key); continue; } }     // chi esce si spegne continuando il suo moto
       cx.globalAlpha = m.a * m.a * m.k; cx.font = m.font; cx.fillStyle = m.col;
-      cx.strokeText(m.text, m.x + 2, m.y + m.h / 2); cx.fillText(m.text, m.x + 2, m.y + m.h / 2);
+      cx.strokeText(m.text, m.x + 2 + m.dt, m.y + m.h1 / 2); cx.fillText(m.text, m.x + 2 + m.dt, m.y + m.h1 / 2);
+      if (m.sub) { cx.font = m.sf; cx.globalAlpha *= 0.82; cx.strokeText(m.sub, m.x + 2 + m.ds, m.y + m.h1 + 7); cx.fillText(m.sub, m.x + 2 + m.ds, m.y + m.h1 + 7); }
     }
     cx.globalAlpha = 1;
     // anello di selezione
@@ -500,9 +506,9 @@ export class UI {
       if (p && p.x > -50 && p.x < W + 50) {
         const r = Math.max(14, Math.min(p.r + 10, Math.max(W, H)));
         const acc = css.getPropertyValue('--accent').trim() || '#e8c46a';
-        cx.strokeStyle = acc; cx.lineWidth = 1.4; cx.globalAlpha = 0.9;
+        cx.strokeStyle = acc; cx.lineWidth = 1.4; cx.globalAlpha = 0.9 * (this.sel.ahead ? 1 - smoothstep(26, 60, p.r) : 1);      // la Stazione Spaziale da vicino si vede da sé: il cerchio la coprirebbe
         cx.beginPath(); cx.arc(p.x, p.y, r, 0, Math.PI * 2); cx.stroke();
-        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; cx.beginPath(); cx.moveTo(p.x + Math.cos(a) * (r + 3), p.y + Math.sin(a) * (r + 3)); cx.lineTo(p.x + Math.cos(a) * (r + 9), p.y + Math.sin(a) * (r + 9)); cx.stroke(); }
+        if (cx.globalAlpha > 0) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; cx.beginPath(); cx.moveTo(p.x + Math.cos(a) * (r + 3), p.y + Math.sin(a) * (r + 3)); cx.lineTo(p.x + Math.cos(a) * (r + 9), p.y + Math.sin(a) * (r + 9)); cx.stroke(); }
         cx.globalAlpha = 1;
       }
     }
@@ -510,11 +516,13 @@ export class UI {
 
   // ------------------------------------------------------------------------------------- tocco
   onTap(x, y) {
+    const st = this.app.intro && this.app.intro.tocca(x, y); if (st) { this.select(st); this.go(st); return; }
     if (!this.view || (this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
     const hit = this._pick(x, y);
     if (hit) this.pick(hit); else if (this.sel) this.clearSel();
   }
   onDouble(x, y) {
+    const st = this.app.intro && this.app.intro.tocca(x, y); if (st) { this.select(st); this.go(st); return; }
     if ((this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
     const hit = this._pick(x, y);
     if (hit) { this.pick(hit); if (this.sel) this.go(this.sel); }
@@ -858,7 +866,7 @@ export class UI {
     // lingua
     box.append(grp(t('language'), seg([['it', 'Italiano'], ['en', 'English']], getLang(), (l) => setLang(l))));
     // scala
-    box.append(grp(t('scale'), seg([['r', t('scaleReadable')], ['t', t('scaleTrue')]], s.scaleTrue ? 't' : 'r', (k) => { s.scaleTrue = k === 't'; app.mixTarget = s.scaleTrue ? 1 : 0; this._save(); this.updateFabs(); this._buildSettings(); }), el('p', { class: 'set-note' }, s.scaleTrue ? t('scaleHelpTrue') : t('scaleHelpReadable'))));
+    box.append(grp(t('scale'), seg([['r', t('scaleReadable')], ['t', t('scaleTrue')]], s.scaleTrue ? 't' : 'r', (k) => { s.scaleTrue = k === 't'; app.mixTarget = s.scaleTrue ? 1 : 0; this.nav.scala(); this._save(); this.updateFabs(); this._buildSettings(); }), el('p', { class: 'set-note' }, s.scaleTrue ? t('scaleHelpTrue') : t('scaleHelpReadable'))));
     // vista
     box.append(grp(t('view'), seg([['3d', t('view3d')], ['tav', t('viewTavola')]], this.nav.tavola ? 'tav' : '3d', (k) => { this.nav.tavola = k === 'tav'; this.updateFabs(); this._buildSettings(); }),
       toggle(t('dragInvert'), s.invertX !== false, (v) => { s.invertX = v; this.nav.invertX = v; this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('dragInvertNote'))));

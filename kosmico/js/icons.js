@@ -16,7 +16,9 @@ export const ICONS = {
   ruler: P('<path d="M4 8h16v8H4z"/><path d="M8 8v3M12 8v4.5M16 8v3"/>'),
   layers: P('<path d="M12 4 3 9l9 5 9-5z"/><path d="M3 14l9 5 9-5"/>'),
   sound: P('<path d="M4 10v4h3.2L12 18V6L7.2 10z"/><path d="M15.5 9.3a4 4 0 0 1 0 5.4M18.2 6.8a7.6 7.6 0 0 1 0 10.4"/>'),
-  soundOff: P('<path d="M4 10v4h3.2L12 18V6L7.2 10z"/><path d="M16 9.5l4.5 5M20.5 9.5l-4.5 5"/>'),
+  // spenti: la barra fa parte del disegno (e il disegno si interrompe attorno a lei), così sta sempre al suo posto
+  soundOff: P('<path d="M4.6 4.6l14.8 14.8M6.5 10H4v4h3.2L12 18v-2.5M12 8.5V6l-1.4 1.15M15.5 9.3a4 4 0 0 1 .95 3.6"/>'),
+  noteOff: P('<path d="M4.6 4.6l14.8 14.8M9.2 17.6v-5.1M9.9 6L18.2 4.2v10.3"/><ellipse cx="6.6" cy="18.1" rx="3.4" ry="2.6" transform="rotate(-22 6.6 18.1)" fill="currentColor" stroke="none"/><path d="M16.58 18.71A3.4 2.6 -22 0 1 12.97 15.09z" fill="currentColor" stroke="none"/>'),
   camera: P('<path d="M4 8.2h3.4L9 5.8h6l1.6 2.4H20v10.6H4z"/><circle cx="12" cy="13.2" r="3.4"/>'),
   share: P('<circle cx="6.5" cy="12" r="2.3"/><circle cx="17.5" cy="6.5" r="2.3"/><circle cx="17.5" cy="17.5" r="2.3"/><path d="M8.6 10.9l6.8-3.3M8.6 13.1l6.8 3.3"/>'),
   info: P('<circle cx="12" cy="12" r="8.4"/><path d="M12 11v5.2M12 7.9v.2"/>'),
@@ -26,7 +28,8 @@ export const ICONS = {
   eye: P('<path d="M2.8 12S6 6.2 12 6.2 21.2 12 21.2 12 18 17.8 12 17.8 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/>'),
   route: P('<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H16"/>'),
   clock: P('<circle cx="12" cy="12" r="8.4"/><path d="M12 7v5.4l-3 1.8"/>'),
-  note: P('<path d="M9 17.5V6l9-2v11.5"/><circle cx="6.8" cy="17.8" r="2.4"/><circle cx="15.8" cy="15.8" r="2.4"/>'),
+  // due crome unite dalla travatura: la testa è piena (vuota sarebbe una minima, che non si lega)
+  note: P('<path d="M9.2 17.6V6.2l9-2v11.6"/><ellipse cx="6.6" cy="18.1" rx="3.4" ry="2.6" transform="rotate(-22 6.6 18.1)" fill="currentColor" stroke="none"/><ellipse cx="15.6" cy="16.3" rx="3.4" ry="2.6" transform="rotate(-22 15.6 16.3)" fill="currentColor" stroke="none"/>'),
   chip: P('<circle cx="12" cy="12" r="1.4" fill="currentColor"/><path d="M5 12a7 7 0 0 1 7-7M19 12a7 7 0 0 1-7 7"/>'),
   download: P('<path d="M12 4v11M7.5 10.8 12 15.3l4.5-4.5M5 19.5h14"/>'),
   swap: P('<path d="M5 9h13l-3-3M19 15H6l3 3"/>'),

@@ -11,7 +11,7 @@ import { tr } from './i18n.js';
 import { Volumes } from './volumes.js';
 import { neb3d } from './nebulae.js';
 import { Nav } from './nav.js';
-import { PC, AU, J2000, DEG, jdFromMs, vlen, vadd, vsub, vscale, vnorm, smoothstep, clamp } from './util.js';
+import { PC, AU, J2000, DEG, jdFromMs, vlen, vadd, vsub, vscale, vdot, vcross, vnorm, smoothstep, clamp } from './util.js';
 import * as A from './astro.js';
 import { sunGalPos } from './galmodel.js';
 import { Place } from './place.js';
@@ -48,7 +48,8 @@ export class Kosmico {
     this.world = buildWorld();
     this.gravity = new Gravity(); this.world.gravity = this.gravity;     // telo di gravità (livello opzionale)
     this.bodies = new BodyRenderer(this.R.gl, this.R.sceneB, this.world);
-    this.nav = new Nav(canvas);
+    this.R.main.prima = (gl) => { if (this.bodies.stazione) this.bodies.stazione.disegna(gl); };
+    this.nav = new Nav(canvas); this.nav.rFin = (o) => this.world.raggio(o, this.mixTarget);
     this.jd = jdFromMs(Date.now());
     this.speed = 1;                  // secondi simulati per secondo reale
     this.playing = true;
@@ -230,6 +231,7 @@ export class Kosmico {
     const intro = this.intro && this.intro.active;
     if (intro) this.intro.update(dt);
     this.nav.update(dt, this.R.cssW / this.R.cssH);
+    if (!intro) { const st = this.bodies.stazione; if (st && st.volte > 1) this._misuraVera(st, dt); }
     const view = this.R.makeView(this.nav.cam, this.jd);
     this.view = view;
     // finché la mappa dell'apertura copre tutto lo schermo, il cielo 3D sotto non si disegna
@@ -282,12 +284,15 @@ export class Kosmico {
     const camGal = [sg[0] + eg[0], sg[1] + eg[1], sg[2] + eg[2]];
     const dist = this.nav.dist;
     // quanto è vicina la camera al Sistema Solare
-    const starFade = 1 - smoothstep(Math.log(500), Math.log(9000), Math.log(Math.max(dSun, 1e-9)));
+    // Fra i duemila e i ventimila anni luce dal Sole lo schermo si faceva quasi nero: le stelle del catalogo da lì sono fioche e i punti della Galassia, da così vicino, pochi e tenui.
+    // Le prime restano accese un po' di più (magnitudini in più con la distanza), i secondi si accendono prima
+    const starFade = 1 - smoothstep(Math.log(600), Math.log(12000), Math.log(Math.max(dSun, 1e-9))), starPiu = 1.1 * Math.log2(Math.max(1, dSun / 600));
+    const alba = 1 + 2 * smoothstep(700, 2500, dSun) * (1 - smoothstep(4000, 11000, dSun));
     const day = (this.sky && this.sky.day) || 0;                  // di giorno, visto dalla Terra, stelle e Via Lattea si spengono
     // da milioni di parsec la Via Lattea è un puntino: i suoi 400.000 punti, tutti nello stesso pixel, farebbero un faro. Si spegne e resta una galassia fra le altre
     const gone = 1 - smoothstep(Math.log(4e6), Math.log(2.2e7), Math.log(Math.max(dSun, 1)));
-    const g = this.galaxy.update(view, { camGal, dSun, tMyr, gone, domeGain: 0.75 * (1 - day), galGain: 0.055 * (1 - day), dustGain: 1.0 });
-    this.constellations.update(view, this.layers.constellations, 1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9))));
+    const g = this.galaxy.update(view, { camGal, dSun, tMyr, gone, domeGain: 0.75 * (1 - day), galGain: 0.055 * alba * (1 - day), dustGain: 1.0 });
+    this.constellations.update(view, this.layers.constellations, 1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9))), this.intro && this.intro.active ? this.intro.orione : null);
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
     const dSunKm = dSun * PC;
     // fasce e marcatori si accendono e si spengono con la distanza per gradi: con una soglia netta sparivano in un fotogramma
@@ -299,7 +304,8 @@ export class Kosmico {
     this.bodies.update(view, { dayDim: day, markFade, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, gravity: this.gravity, gravTarget: this.nav.target, gravDist: this.nav.dist, belts: { main: far(28, 60), trojan: far(28, 60), kuiper: near(2, 5) * far(1.5e4, 5e4), oort: near(2e3, 6e3) * far(2e6, 5e6) } });
     const discs = this.bodies.items.filter((i) => i.rpx > 12 && i.body.visible && i.body.active !== false && i.body.kind !== 'star' && i.body.kind !== 'probe').sort((a, b) => b.rpx - a.rpx).slice(0, 2)
       .map((i) => { const v = vsub(i.body.dpos, view.cam), d = vlen(v); return { dir: vscale(v, 1 / d), ang: Math.asin(Math.min(1, i.body.drad / d)) }; });
-    this.stars.update(view, this.exposure, starFade * (1 - day), this.bodies.starSkips, discs);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
+    { const t = this.nav.flight ? this.nav.flight.target : this.nav.target; this.stars.uniforms.uHero.value = t && t.hyg >= 0 ? t.hyg : -1; }
+    this.stars.update(view, this.exposure + starPiu, starFade * (1 - day), this.bodies.starSkips, discs);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
     const tgt = this.nav.flight ? this.nav.flight.target : this.nav.target;
     this.volumes.update(view, tgt && tgt.id);
     this.deepfield.update(view, 1);
@@ -326,8 +332,32 @@ export class Kosmico {
       opts = { ...opts, yaw: an.yaw + 0.09, pitch: (opts && opts.pitch) ?? an.pitch + 0.06 };
     }
     if (t.deep && t.deep.far && !(opts && opts.dist)) opts = { ...opts, dist: t.viewDist };
+    if (t.ahead && (!opts || opts.yaw === undefined)) opts = { ...opts, ...this._versoStazione(t) };
     this.nav.flyTo(t, opts);
     return true;
+  }
+  // L'apertura mostrava la Stazione ingrandita. Chi prende i comandi la vede tornare in un attimo alla sua misura (un puntino); chi ci vola incontro invece non la perde mai di vista:
+  // resta grande uguale sullo schermo, e si rimpicciolisce via via che ci si avvicina, finché basta la sua misura vera
+  _misuraVera(st, dt) {
+    const f = this.nav.flight, b = this.world.get('iss'), v = this.view;
+    if (!f || f.target !== b || !v) { st.volte = Math.max(1, st.volte * Math.exp(-6 * dt)); return; }
+    const d = vlen(vsub(this.nav.cam.pos, b.dpos)), vera = b.drad / d * v.proj[1] * v.height / 2;              // raggio sullo schermo senza ingrandimento
+    f.rpx0 ??= vera * st.volte; const fine = Math.min(f.rpx0, 0.9 * vera * d / f.d1);
+    st.volte = Math.max(1, (f.rpx0 + (fine - f.rpx0) * smoothstep(0, 0.7, f.t)) / vera);
+  }
+  // come si arriva alla Stazione Spaziale: dalla parte del Sole, di tre quarti e un poco dall'alto, con l'orizzonte della Terra dietro.
+  // La sua posizione lungo l'orbita è indicativa (l'orbita no: quota, inclinazione e periodo sono veri): se sta per finire nell'ombra della Terra si comincia dal lato in luce
+  _versoStazione(t) {
+    const w = this.world, el = t.spec.el, sole = () => vnorm(vsub(w.sun.tpos, t.parent.tpos)), luce = () => vdot(vnorm(t.rel), sole()), passi = (n) => { let m = 1; for (let i = 0; i < n; i++) { const jd = this.jd + i * 4 / 1440; w.updateTrue(jd); m = Math.min(m, luce()); } w.updateTrue(this.jd); return m; };
+    if (Math.abs(this.speed) > 60) this.speed = 1;                                                                    // a un giorno al secondo le girerebbe la Terra sotto come una trottola
+    if (!(t.screen && t.screen.onscreen && t.screen.rpx > 8)) for (let k = 0; k < 24 && passi(5) < 0.12; k++) el.M0 = (el.M0 + 15) % 360;      // se la si sta già guardando non si sposta
+    w.update(this.jd, this.mix);
+    const S = sole(), up = t.north, az = Math.atan2(vdot(S, vcross(up, t.ahead)), vdot(S, t.ahead)), pitch = 0.3; let yaw = 0, best = -9;
+    for (let y = -Math.PI; y < Math.PI; y += 0.05) {                                                           // il Sole di lato (circa 50°) e la Stazione né di fronte né di taglio
+      const d = Math.abs(Math.atan2(Math.sin(y - az), Math.cos(y - az))), v = 1 - Math.abs(d - 0.85) + 0.7 * Math.abs(Math.sin(2 * y)); if (v > best) { best = v; yaw = y; }
+    }
+    const th = Math.tan(this.nav.fovBase / 2);
+    return { yaw, pitch, dist: t.drad * 1.48 / Math.min(th * this.nav.aspect, th * 1.3), ease: (x) => 0.5 - 0.5 * Math.cos(Math.PI * x), ...(this.nav.target && (this.nav.target === t.parent || this.nav.target.parent === t.parent) ? { duration: 7 } : {}) };
   }
   // camera sul lato illuminato dal Sole (prove e inquadrature iniziali); off = angolo laterale in radianti, elev = elevazione
   sunSide(id, dist, off = 0.5, elev = 0.25) {

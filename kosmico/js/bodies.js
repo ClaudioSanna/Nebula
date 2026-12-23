@@ -1,9 +1,12 @@
 // Disegno dei corpi del Sistema Solare (passaggio B): sfere ray-traced, aloni, orbite, fasce, marcatori.
 import * as THREE from 'three';
 import * as S from './shaders.js';
-import { AU, DEG, TAU, mulberry32, clamp, smoothstep, vsub, vlen } from './util.js';
+import { AU, DEG, TAU, mulberry32, clamp, lerp, smoothstep, vsub, vlen, vnorm, starTint } from './util.js';
 import { GM_SUN, warpVec, warpR } from './world.js';
 import * as A from './astro.js';
+import { Stazione } from './stazione.js';
+// quanto l'occhio si è abituato a una stella che si avvicina (dal suo raggio angolare): 0 = un punto che abbaglia, 1 = se ne vede la superficie
+const adattata = (ang) => smoothstep(0.006, 0.07, ang);
 
 const ONE = THREE.OneFactor, ONEMINUS = THREE.OneMinusSrcAlphaFactor;
 
@@ -271,7 +274,7 @@ export class BodyRenderer {
   }
 
   _makeGlow() {
-    const uniforms = { uLogFc: { value: 0 }, uC: { value: new THREE.Vector3() }, uSize: { value: 1 }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Color(1, 0.8, 0.5) }, uIntensity: { value: 1 }, uCore: { value: 0.1 } };
+    const uniforms = { uLogFc: { value: 0 }, uC: { value: new THREE.Vector3() }, uSize: { value: 1 }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Color(1, 0.8, 0.5) }, uIntensity: { value: 1 }, uCore: { value: 0.1 }, uAdapt: { value: 0 } };
     const mesh = new THREE.Mesh(quadGeo, matRaw(S.GLOW_VERT, S.GLOW_FRAG, uniforms, 'add'));
     mesh.frustumCulled = false; mesh.visible = false;
     return { mesh, uniforms };
@@ -286,7 +289,7 @@ export class BodyRenderer {
       uC: { value: new THREE.Vector3() }, uR: { value: 1 }, uFlat: { value: 1 }, uRot: { value: new THREE.Matrix3() }, uExtR: { value: 1 },
       uSunC: { value: new THREE.Vector3() }, uSunR: { value: 1 }, uKind: { value: a.kind }, uTex: { value: this.tex.gray }, uTex2: { value: this.tex.gray }, uHasTex: { value: 0 },
       uColA: { value: new THREE.Color(...(a.colA || [0.5, 0.5, 0.5])) }, uColB: { value: new THREE.Color(...(a.colB || [0.7, 0.7, 0.7])) }, uColC: { value: new THREE.Color(...(a.colC || [0.4, 0.4, 0.4])) },
-      uParam: { value: new THREE.Vector4(1, a.crat ?? 1, a.seed ?? 1, 0) },
+      uParam: { value: new THREE.Vector4(1, a.crat ?? 1, a.seed ?? (b.hyg > 0 ? 1 + (b.hyg % 89) * 0.37 : 1), 0) },
       uAtmCol: { value: new THREE.Color(...(a.atm ? a.atm.slice(0, 3) : [0, 0, 0])) },
       uAtmH: { value: new THREE.Vector3(a.atm ? a.atm[3] : 0, a.atm ? a.atm[4] : 0, 0) },
       uRingIn: { value: a.ring ? a.ring.in : 0 }, uRingOut: { value: a.ring ? a.ring.out : 0 }, uRingTex: { value: this.ringTex }, uPxA: { value: 1e-3 },
@@ -329,7 +332,6 @@ export class BodyRenderer {
     const sun = w.sun, sunV = toView(sun.dpos);
     const draw = [];
     const markers = [];
-    const mixT = w.mix;
 
     for (const b of w.bodies) {
       const c = toView(b.dpos);
@@ -338,7 +340,9 @@ export class BodyRenderer {
       const ringOut = b.app.ring ? b.app.ring.out / b.R : 1;
       const atmExt = b.app.atm ? 1 + Math.max(0.03, b.app.atm[3] * 8) : 1;
       const extR = Rd * Math.max(ringOut * 1.01, atmExt, 1.01);
-      const rpx = (Rd / Math.max(d, 1e-9)) * pxPerRad;   // raggio apparente in pixel (approssimato)
+      // la Stazione Spaziale ha una forma vera (stazione.js): si disegna a parte e si posa qui. L'apertura la mostra ingrandita
+      const st = b.id === 'iss' ? (this.stazione ||= new Stazione(this.scene, quadGeo)) : null;
+      const rpx = (Rd / Math.max(d, 1e-9)) * pxPerRad * (st ? st.volte : 1);   // raggio apparente in pixel (approssimato)
       // schermo
       const ndcX = c[2] < 0 ? c[0] * view.proj[0] / -c[2] : 9, ndcY = c[2] < 0 ? c[1] * view.proj[1] / -c[2] : 9;
       const inFront = c[2] < 0;
@@ -351,7 +355,8 @@ export class BodyRenderer {
       const big = b.kind !== 'probe' && (rpx > 0.7 || d < extR * 1.6);
       const rec = this._meshFor(b);
       const near = d < extR * 1.6;
-      const visible = big && (inFront ? (Math.abs(ndcX) < 1.0 + (extR / d) * view.proj[1] + 0.2 && Math.abs(ndcY) < 1.0 + (extR / d) * view.proj[1] + 0.2) : near);
+      // da molto vicino (la Terra vista dalla Stazione) il centro del corpo può stare quasi alle spalle mentre il suo orizzonte è in vista: si disegna sempre
+      const visible = big && (near || (inFront && Math.abs(ndcX) < 1.0 + (extR / d) * view.proj[1] + 0.2 && Math.abs(ndcY) < 1.0 + (extR / d) * view.proj[1] + 0.2));
       if (visible && b.visible && b.active !== false) {
         const u = rec.uniforms;
         u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]);
@@ -364,6 +369,10 @@ export class BodyRenderer {
         const c0 = col(0), c1 = col(1), c2 = col(2);
         m3.set(c0[0], c1[0], c2[0], c0[1], c1[1], c2[1], c0[2], c1[2], c2[2]);
         u.uPxA.value = 1 / (pxPerRad * this.pix);
+        // una stella lontana abbaglia; avvicinandosi l'occhio si abitua e se ne vede la superficie, invece di un disco bianco
+        if (b.app.kind === 3) u.uStarL.value = lerp(b.app.L || 1, b.app.T > 7000 ? 1.75 : 1.5, adattata(Rd / d));
+        // l'aria della Terra: da lontano si disegna più spessa del vero, perché si veda; da vicino torna sottile, una riga azzurra sull'orizzonte come dalla Stazione Spaziale
+        if (b.app.kind === 4) { const lon = smoothstep(1.08, 1.9, d / Rd); u.uAtmH.value.x = b.app.atm[3] * lerp(0.17, 1, lon); u.uAtmH.value.z = 1 - lon; }
         if (b.app.ring) { u.uRingIn.value = b.app.ring.in * b.k; u.uRingOut.value = b.app.ring.out * b.k; }
         const lamp = b.root && b.root.kind === 'star' ? b.root : sun;       // la stella che illumina il corpo
         const lampV = G ? toViewFrom(lamp, b) : (lamp === sun ? sunV : toView(lamp.dpos));
@@ -388,6 +397,7 @@ export class BodyRenderer {
         }
         draw.push({ b, rec, d });
       } else rec.mesh.visible = false;
+      if (st) { if (b.visible && b.active !== false && st.update(b, c, d, view, pxPerRad, this.logFc, vnorm(vsub(sun.tpos, b.tpos)), this.pix)) draw.push({ b, rec: st, d }); else st.mesh.visible = false; }
 
       // marcatore
       if (this.showMarkers && inFront && b.visible && b.active !== false && b.importance <= 9) {
@@ -403,12 +413,12 @@ export class BodyRenderer {
     // i marcatori non hanno test di profondità: quelli dei corpi che stanno dietro a una sfera (la Terra davanti a Saturno e alle sue lune)
     // non devono comparire sopra il disco; vicino al bordo si spengono con gradualità
     if (markers.length) {
-      const occ = items.filter((it) => it.front && it.rpx > 2 && it.body.kind !== 'probe' && it.body.visible && it.body.active !== false);
+      const occ = items.filter((it) => it.rpx > 2 && it.body.kind !== 'probe' && it.body.visible && it.body.active !== false);
       if (occ.length) for (const m of markers) {
-        for (const o of occ) {
+        for (const o of occ) {                                       // quanto dista dal bordo della sfera, in angolo (da vicino una sfera non è più un cerchio sullo schermo)
           if (o.body === m.b || o.d >= m.d) continue;
-          const dist = Math.hypot(m.sx - o.sx, m.sy - o.sy);
-          if (dist < o.rpx + 2) m.a *= smoothstep(o.rpx * 0.92, o.rpx + 2, dist);
+          const cos = (m.c[0] * o.c[0] + m.c[1] * o.c[1] + m.c[2] * o.c[2]) / (m.d * o.d), dist = (Math.acos(clamp(cos, -1, 1)) - Math.asin(Math.min(1, o.rpx / pxPerRad))) * pxPerRad;
+          if (dist < 2) m.a *= smoothstep(-0.08 * o.rpx, 2, dist);
         }
       }
     }
@@ -446,7 +456,8 @@ export class BodyRenderer {
       const g = this._glowFor(s.id);
       const size = Math.max(s.drad * 3.0, d * (G ? 0.03 : 0.012));
       const closeFade = smoothstep(1.03, 3.0, d / s.drad);     // da vicino l'alone lascia vedere la superficie
-      const col = s.color || [1, 0.85, 0.6];
+      const col = s.color || (s._tint ||= (s.spec && s.spec.color) || starTint((s.app && s.app.T) || 5772));
+      g.uniforms.uCore.value = s.drad / size; g.uniforms.uAdapt.value = adattata(ang);
       g.uniforms.uLogFc.value = this.logFc; g.uniforms.uProj.value.set(view.proj[0], view.proj[1]);
       g.uniforms.uC.value.set(c[0], c[1], c[2]); g.uniforms.uSize.value = size;
       g.uniforms.uColor.value.setRGB(col[0], col[1], col[2]);

@@ -32,6 +32,21 @@ export const EXO_PL_NAME = {
   '55 Cnc f': { it: '55 Cancri f (Harriot)', en: '55 Cancri f (Harriot)' },
   'eps Eri b': { it: 'Epsilon Eridani b (Ægir)', en: 'Epsilon Eridani b (Ægir)' },
 };
+// Sistemi di cui l'archivio non dà la distanza (dicembre 2026): [parsec, da dove viene, 1 = misura grossolana]. Senza, finirebbero tutti a 100 parsec e la scheda direbbe «0 anni luce».
+const KS = 'NASA Exoplanet Archive, Kepler DR25';
+export const DISTANZE = {
+  'Luhman 16 A': [1.996, 'Bedin et al. 2024 (Hubble, Gaia)'], 'G 268-110': [9.77, 'exoplanet.eu'], 'WISE J033605.05-014350.4': [10.0, 'Kirkpatrick et al. 2021; Calissendorff et al. 2023'], 'SPECULOOS-3': [16.75, 'Gillon et al. 2024 (Gaia)'],
+  'CD-35 2722 B': [22.39, 'NASA Exoplanet Archive, CD-35 2722'], 'CFHTWIR-Oph 98 A': [137, 'Open Exoplanet Catalogue'], 'mu2 Sco': [145.35, 'Hipparcos (HYG)'], '2MASS J11011926-7732383': [185, 'Gaia DR2'],
+  'TOI-3540 A': [282, 'exoplanet.eu; Yee et al. 2022'], 'V2376 Ori': [304, 'Vila et al. 2025 (Gaia)', 1], 'TOI-2977': [355.7, 'Yee et al. 2023'],
+  'Kepler-1855': [123.11, KS, 1], 'Kepler-1984': [203.05, KS, 1], 'Kepler-1945': [301.85, KS, 1], 'Kepler-1910': [389.48, KS, 1], 'Kepler-1795': [520.76, KS, 1], 'Kepler-1760': [588.95, KS, 1], 'Kepler-1964': [681.92, KS, 1],
+  'Kepler-1756': [756.88, KS, 1], 'Kepler-1737': [782.17, KS, 1], 'Kepler-1813': [809.32, KS, 1], 'Kepler-1676': [908.6, KS, 1], 'Kepler-1985': [1015.27, KS, 1],
+  'PSR B1620-26': [1840, 'M4', 1],                                             // la pulsar sta nell'ammasso M4: stessa distanza che ha M4 nell'app (deepsky.js)
+  'M62H': [6030, 'M62, Baumgardt & Vasiliev 2021', 1],
+  'OGLE-2017-BLG-1140L': [7100, 'Calchi Novati et al. 2018', 1],                // la stella-sorgente è a 8,1 kpc, la lente circa 1 kpc più vicina
+  'MXB 1658-298': [11000, 'Galloway et al. 2008', 1],                          // dai lampi X: 11 ± 4 kpc
+};
+// distanza che nessuno ha misurato: la scheda lo dice, e nella scena il sistema sta dove è probabile che sia (qui il rigonfiamento della Galassia)
+const INDICATIVA = { 'OGLE-2016-BLG-1227L': 7000 };
 const tp = (x) => String(x).replace(/'/g, '\u2019');
 // nome da mostrare per un sistema e per un pianeta dell'archivio
 export function hostDisp(name) { return EXO_HOST_NAME[name] || { it: tp(name), en: tp(name) }; }
@@ -82,6 +97,7 @@ export class ExoSystems {
     this.planets = new Map();    // nome del pianeta → riga
     this.loaded = [];            // ordine di caricamento
     const ix = {}; data.cols.forEach((c, i) => { ix[c] = i; });
+    // l'archivio non dà la distanza di 28 sistemi: vale quella di DISTANZE (e se un domani l'archivio la pubblica, vince lui)
     // lo stesso sistema sotto due nomi d'archivio: Kepler-90 i è registrato come "Kepler-90", gli altri sette come "KOI-351"
     const HOST_MERGE = { 'Kepler-90': 'KOI-351' };
     for (const r of data.rows) {
@@ -89,8 +105,9 @@ export class ExoSystems {
       if (HOST_MERGE[o.hostname]) o.hostname = HOST_MERGE[o.hostname];
       let h = this.hosts.get(o.hostname);
       if (!h) {
-        h = { name: o.hostname, ra: o.ra, dec: o.dec, dist: o.sy_dist, snum: o.sy_snum, hd: o.hd_name, hip: o.hip_name,
+        h = { name: o.hostname, ra: o.ra, dec: o.dec, dist: o.sy_dist > 0 ? o.sy_dist : null, snum: o.sy_snum, hd: o.hd_name, hip: o.hip_name,
           star: { spect: o.st_spectype, teff: o.st_teff, rad: o.st_rad, mass: o.st_mass, lum: o.st_lum, age: o.st_age, met: o.st_met, vmag: o.sy_vmag, kmag: o.sy_kmag }, planets: [] };
+        const D = h.dist ? null : DISTANZE[o.hostname]; if (D) { h.dist = D[0]; h.distFonte = D[1]; h.distCirca = !!D[2]; }
         this.hosts.set(o.hostname, h);
       }
       h.planets.push(o);
@@ -106,7 +123,7 @@ export class ExoSystems {
   // posizione del sistema (km, equatoriale J2000, eliocentrica)
   posOf(h) {
     const v = A.raDecToVec(h.ra, h.dec);
-    const d = (h.dist || 100) * PC;
+    const d = (h.dist || INDICATIVA[h.name] || 100) * PC;
     return [v[0] * d, v[1] * d, v[2] * d];
   }
 

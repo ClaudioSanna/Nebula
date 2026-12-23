@@ -1,6 +1,6 @@
 // Catalogo: ogni cosa che si può cercare, toccare e raggiungere. Corpi del Sistema Solare, stelle (HYG), sistemi con pianeti,
 // strutture della Via Lattea, nebulose, ammassi, oggetti estremi e galassie vicine.
-import { PC, LY, DEG, J2000, AU, starHDR } from './util.js';
+import { PC, LY, DEG, J2000, AU, starHDR, starTint } from './util.js';
 import * as A from './astro.js';
 import { DEEPSKY } from './deepsky.js';
 import { neb3d } from './nebulae.js';
@@ -99,7 +99,7 @@ export class Catalog {
   _addBody(b) {
     if (this.ents.has(b.id)) return;
     const nm = b.name;
-    this._push({ id: b.id, kind: b.kind, name: nm, keys: [norm(nm.it), norm(nm.en), norm(b.id)], imp: b.importance ?? 5, body: true });
+    this._push({ id: b.id, kind: b.kind, name: nm, keys: [norm(nm.it), norm(nm.en), norm(b.id), ...((b.spec && b.spec.aliases) || []).map(norm)], imp: b.importance ?? 5, body: true, ...(b.spec && b.spec.tipo ? { sub: b.spec.tipo } : {}) });
   }
 
   _addStar(r) {
@@ -325,19 +325,10 @@ export class Catalog {
   // distanza di visualizzazione ragionevole per "Vai"
   viewDistFor(o) {
     if (o.viewDist) return o.viewDist;
-    const r = o.drad || 1;
+    const r = this.app.nav.rFin(o) || 1;                       // nella scala d'arrivo, anche se sta ancora cambiando
     if (o.kind === 'star') return Math.max(r * 20, 6e6);       // a 7 raggi, sul telefono in verticale (campo stretto) il disco riempiva lo schermo di bianco
     if (o.kind === 'moon' || o.kind === 'planet' || o.kind === 'dwarf') return r * 4.6;
+    if (o.ahead) return r * 3.9;                               // la Stazione Spaziale: le ali da un bordo all'altro del telefono
     return r * 5;
   }
-}
-
-// tinta di una stella dalla temperatura (corpo nero approssimato, sRGB)
-export function starTint(T) {
-  const t = T / 100;
-  let r, g, b;
-  if (t <= 66) { r = 255; g = 99.47 * Math.log(t) - 161.12; } else { r = 329.7 * Math.pow(t - 60, -0.1332); g = 288.12 * Math.pow(t - 60, -0.0755); }
-  if (t >= 66) b = 255; else if (t <= 19) b = 0; else b = 138.52 * Math.log(t - 10) - 305.04;
-  const c = (x) => Math.pow(Math.max(0, Math.min(255, x)) / 255, 2.2);
-  return [c(r), c(g), c(b)];
 }

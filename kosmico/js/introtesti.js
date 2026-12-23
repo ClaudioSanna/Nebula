@@ -2,6 +2,14 @@
 // Senza dipendenze: li legge anche tools/kosmico/voce/ per registrare la voce.
 export const E0 = 2.1, E_END = 21.35;                    // log10 dell'altezza dello schermo (m): da qui a qui, in tutto il volo
 
+// Prima di partire Rigel si presenta, con la sua stella nello schermo (Rigel, dall'arabo «rijl», piede: è il piede di Orione), e dice perché si comincia da Monte d'Accoddi.
+// Ogni voce è una frase detta e la didascalia che le sta sotto: [titolo, testo] o solo testo.
+export const SALUTO = [
+  { it: ['Ciao, sono Rigel', 'Porto il nome di una stella, il piede di Orione, e sarò la tua guida.'], en: ['Hello, I’m Rigel', 'I am named after a star, the foot of Orion, and I will be your guide.'] },
+  { it: 'Ti accompagnerò in questo meraviglioso viaggio nell’universo conosciuto, e attraverso i misteri ancora da scoprire.', en: 'I will be with you on this wonderful journey through the known universe, and through the mysteries still waiting to be discovered.' },
+  { it: 'Partiamo dalla Sardegna, la terra di chi ha immaginato questo viaggio, e da uno dei luoghi più antichi che l’uomo vi ha lasciato.', en: 'We start from Sardinia, the homeland of the person who imagined this journey, and from one of the oldest places people have left there.' },
+];
+
 // ciò che si vede (o ciò che c'è) a quella scala
 export const CAP = {
   start: { it: ['Monte d’Accoddi', 'Sassari, Sardegna. Un altare preistorico di 37 × 30 metri con una rampa di 42, costruito tra seimila e quattromila anni fa.'], en: ['Monte d’Accoddi', 'Sassari, Sardinia. A prehistoric altar of 37 × 30 metres with a 42-metre ramp, built between six and four thousand years ago.'] },
@@ -38,7 +46,6 @@ export const SEGS = (() => {
 // il tratto in cui si trova la scala e
 export const segAt = (e) => { for (let i = 0; i < SEGS.length; i++) if (e < SEGS[i].to) return i; return SEGS.length - 1; };
 // il testo che la voce dice per un tratto: il titolo e la didascalia (o la sola didascalia)
-export function narrazione(id, lang = 'it') {
-  const c = CAP[id] && (CAP[id][lang] || CAP[id].it); if (!c) return '';
-  return Array.isArray(c) ? c[0] + '. ' + c[1] : c;
-}
+const detto = (c) => (Array.isArray(c) ? c[0] + '. ' + c[1] : c || '');
+export function narrazione(id, lang = 'it') { return detto(CAP[id] && (CAP[id][lang] || CAP[id].it)); }
+export const saluto = (lang = 'it') => SALUTO.map((c) => detto(c[lang] || c.it));

@@ -193,7 +193,7 @@ for (let giro = 1; daFare.length && giro <= 4; giro++) {
     if (prova.length === 3) {
       console.log('   prova con tre frasi…'); await lavora(prova, 'prova');
       const male = prova.filter((x) => !fatto(x.key)).length;
-      if (male >= 2) { console.log(`\n!! FERMO: ${male} frasi di prova su 3 sono sbagliate (vedi sopra): la voce non dice solo il testo. Va cambiato il modo di chiederla (prompt() in gemini.mjs) prima di registrare il resto.\n   Le registrazioni già pagate restano 48 ore sul server; per proseguire comunque: --senza-prova.`); svuota(); process.exit(4); }
+      if (male >= 2) { console.log(`\n!! FERMO: ${male} frasi di prova su 3 sono sbagliate (vedi sopra): la voce non dice solo il testo. Va cambiato il modo di chiederla (battuta() in gemini.mjs) prima di registrare il resto.\n   Le registrazioni già pagate restano 48 ore sul server; per proseguire comunque: --senza-prova.`); svuota(); process.exit(4); }
       for (const l of lotti) for (let i = l.length - 1; i >= 0; i--) if (fatto(l[i].key)) l.splice(i, 1);
       rifare.length = 0; rifare.push(...prova.filter((x) => !fatto(x.key))); for (const l of lotti) for (let i = l.length - 1; i >= 0; i--) if (rifare.includes(l[i])) l.splice(i, 1);
     }

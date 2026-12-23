@@ -9,7 +9,7 @@
 // Un "sistema" è un pianeta con le sue lune: la scala leggibile ingrandisce tutto il sistema in blocco (sfera, orbite delle
 // lune, anelli) dello stesso fattore, per non alterare le proporzioni interne.
 import * as A from './astro.js';
-import { AU, DEG, TAU, DAY_S, J2000, vadd, vsub, vscale, vlen, vnorm, clamp, lerp, smoothstep } from './util.js';
+import { AU, DEG, TAU, DAY_S, J2000, vadd, vsub, vscale, vcross, vlen, vnorm, clamp, lerp, smoothstep } from './util.js';
 
 export const GM_SUN = 132712440041.94;
 
@@ -176,10 +176,16 @@ export class World {
       const mul = (X, Y) => X.map((r) => [0, 1, 2].map((j) => r[0] * Y[0][j] + r[1] * Y[1][j] + r[2] * Y[2][j]));
       b.rotM = mul(mul(Rz1, Rx), Rz2);
       b.north = [Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)];
+    } else if (s.rot && s.rot.lvlh && b.parent) {
+      // l'assetto della Stazione Spaziale: il davanti lungo la velocità, il ventre sempre verso la Terra (gira su sé stessa una volta per orbita)
+      const Z = vnorm(vscale(b.rel, -1)), Y = vnorm(vcross(Z, b.relVel)), X = vcross(Y, Z);
+      b.rotM = [0, 1, 2].map((i) => [X[i], Y[i], Z[i]]); b.north = vscale(Z, -1); b.ahead = X;
     }
   }
 
   // ------------------------------------------------------------------------------------- stato di visualizzazione
+  // il raggio con cui un corpo si vede nella scala data (0 leggibile, 1 vera)
+  raggio(o, mix) { return (o && (o.k0 ? o.R * Math.pow(o.k0, 1 - mix) : o.drad)) || 0; }
   updateDisplay(mix) {
     this.mix = mix;
     for (const b of this.bodies) {
@@ -188,7 +194,7 @@ export class World {
       let k0 = 1;
       if (sys.kind === 'star') k0 = sys === this.sun ? 3.0 : Math.min(3.0, Math.max(1.2, 3.0 * Math.pow(sys.R / 695700, -0.15)));
       else if (sys.kind === 'planet' || sys.kind === 'dwarf' || sys.kind === 'asteroid' || sys.kind === 'comet' || sys.kind === 'interstellar') k0 = readableK(sys.R);
-      b.k = Math.pow(k0, 1 - mix);
+      b.k0 = k0; b.k = Math.pow(k0, 1 - mix);
       b.drad = b.R * b.k;
       if (b.kind === 'star' && !b.parent) { b.dposFlat = b === this.sun ? [0, 0, 0] : b.tpos.slice(); continue; }
       if (b.sat) {
@@ -271,7 +277,7 @@ export function trajState(tr, jd) {
 // Colori in lineare, raggi in km.
 const S = (it, en) => ({ it, en });
 export const BASE_SPECS = [
-  { id: 'sun', kind: 'star', name: S('Sole', 'Sun'), R: 695700, gm: GM_SUN, eph: 'sun', rot: { iau: 'Sun' }, importance: 1, color: [1.0, 0.85, 0.55],
+  { id: 'sun', kind: 'star', name: S('Sole', 'Sun'), R: 695700, gm: GM_SUN, eph: 'sun', rot: { iau: 'Sun' }, importance: 1, color: [1.0, 0.8, 0.52],
     app: { kind: 3, T: 5772, L: 5.5 } },
   { id: 'mercury', kind: 'planet', Rm: 2439.4, name: S('Mercurio', 'Mercury'), R: 2439.4, gm: 22031.868, eph: 'planet', ephName: 'Mercury', rot: { iau: 'Mercury' }, parent: 'sun', importance: 2, color: [0.75, 0.72, 0.68],
     app: { kind: 1, colA: [0.045, 0.043, 0.040], colB: [0.20, 0.185, 0.17], colC: [0.30, 0.28, 0.26], crat: 1.3, seed: 3 } },

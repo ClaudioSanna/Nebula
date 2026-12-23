@@ -8,12 +8,13 @@
 // Il volo è raccontato dalla voce di Rigel (registrata, in italiano): ogni didascalia ha la sua voce, e il volo dura quanto la voce che racconta il tratto
 // (introtesti.js: i tratti e i testi). Il browser lascia parlare solo dopo un tocco: se non c'è ancora stato, l'apertura aspetta un «Tocca per cominciare».
 // Senza registrazione (inglese, voce spenta, file che non arriva) il volo è quello di sempre, muto.
-import { clamp, lerp, smoothstep, vscale, vsub, vadd, vnorm, vdot, vcross, DEG } from './util.js';
+// Prima del volo Rigel si presenta (il saluto): nello schermo c'è Orione visto dal Sole, si raggiunge la sua stella e da lì si scende sulla Sardegna, fino all'altare.
+import { clamp, lerp, smoothstep, vscale, vsub, vadd, vnorm, vdot, vcross, vlen, vrot, DEG, PC } from './util.js';
 import { tr, getLang, t, onLang } from './i18n.js';
 import { parts } from './voci.js';
 import { ICONS } from './icons.js';
 import { Place } from './place.js';
-import { CAP, SEGS, segAt, narrazione, E0, E_END } from './introtesti.js';
+import { CAP, SEGS, SALUTO, segAt, narrazione, saluto, E0, E_END } from './introtesti.js';
 
 export const SITE = { lat: 40.7911, lon: 8.4489 };          // Monte d'Accoddi, 40°47′28″ N 8°26′56″ E
 const RE = 6371008.8;                                          // raggio medio della Terra (m)
@@ -22,6 +23,9 @@ const E_MIN = 1.5;                                             // log10 dell'alt
 const E_OUT0 = 6.5, E_OUT1 = 7.1;                              // dissolvenza dalla mappa al globo
 const FINAL = { yaw: 0.9, pitch: 0.62 };                        // inquadratura finale (nel riferimento galattico)
 export const STORE_SEEN = 'kosmico.introSeen';
+const STELLA = 's:22576';                                      // Rigel, il piede di Orione: 860 anni luce
+const E_SARD = 5.75;                                           // la Sardegna intera nello schermo: da qui si scende sull'altare
+const ISS_VOLTE = 25000, ISS_E0 = 6.4, ISS_E = 7.06, ISS_E1 = 8.9, ISS_PAUSA = 3;       // il passaggio della Stazione Spaziale: quanto è ingrandita, fra quali scale, a quale scala sta sopra il sito, e i secondi di silenzio per guardarla
 
 // velocità del volo (decadi al secondo): piano sull'altare, spedita dove la mappa è vuota, di nuovo piano in vista della galassia
 const rate = (e) => {
@@ -107,6 +111,8 @@ export class Intro {
     this._loaded = false;
     this._endT = 0; this._endBy = '';
     this._timeSave = null;
+    this.iss = null;                             // il passaggio della Stazione Spaziale sopra la Sardegna, finché dura (il nome lo scrive ui.js)
+    this.ciao = null; this.orione = null;        // il saluto di Rigel, finché dura; e la figura di Orione che si disegna nel cielo (la legge main.js)
     this._nar = null; this._narTok = 0;          // la voce: null = volo muto; altrimenti { i: tratto in corso, busy: sta parlando, free: da quando si può passare oltre, D: secondi del tratto, tok }
     this._buildDom();
     this._bindNav();
@@ -116,13 +122,19 @@ export class Intro {
   // i gesti: sulla mappa un tocco ferma il volo (poi pizzico e rotellina girano la scala); dal globo in poi si riprende il comando
   _bindNav() {
     this.app.nav.on('interact', () => {
-      if (!this.active) return;
+      if (!this.active || this.ciao) return;               // durante il saluto un tocco non cambia niente: si può sempre saltare
       if (this.e > E_OUT1 + 0.05) this.finish('user');
       else if (this.mode === 'play') this.hold();
     });
   }
   // il tocco che ha interrotto il volo non deve anche selezionare ciò che c'è sotto il dito
   swallow() { return this.active || (this._endBy === 'user' && performance.now() - this._endT < 500); }
+  // … a meno che sotto il dito non ci sia la Stazione Spaziale che passa: allora il viaggio finisce lì, e si vola da lei (lo fa ui.js)
+  tocca(x, y) {
+    const b = this.app.world.get('iss'), s = b && b.screen;
+    if (!s || !(this.iss || (this._conIss && performance.now() - this._endT < 500)) || Math.hypot(x - s.sx, y - s.sy) > Math.max(s.rpx, 26)) return null;
+    this.finish('user'); return b;
+  }
 
   // ----------------------------------------------------------------------------------------- dati
   async load(url = './data/map-coste.json') {
@@ -132,17 +144,23 @@ export class Intro {
       this.lods = j.lods.map((L) => {
         const rings = L.rings.map((flat) => {
           const n = flat.length / 2;
-          const xy = new Float32Array(flat.length);
+          const xy = new Float32Array(flat.length), ll = new Float64Array(flat.length);
           let x = 0, y = 0, minX = 1e12, maxX = -1e12, minY = 1e12, maxY = -1e12;
           for (let i = 0; i < n; i++) {
             if (i === 0) { x = flat[0]; y = flat[1]; } else { x += flat[2 * i]; y += flat[2 * i + 1]; }
             const p = ae(y / q, x / q);
-            xy[2 * i] = p[0]; xy[2 * i + 1] = p[1];
+            xy[2 * i] = p[0]; xy[2 * i + 1] = p[1]; ll[2 * i] = x / q; ll[2 * i + 1] = y / q;
             if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0]; if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+          }
+          // dove i dati finiscono (il bordo del ritaglio) la terra si chiude con lati dritti che non sono costa: si riempiono ma non si tracciano
+          let cut = null;
+          for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n, on = (k, v) => Math.abs(ll[2 * i + k] - v) < 1e-3 && Math.abs(ll[2 * j + k] - v) < 1e-3;
+            if (on(0, L.bbox[0]) || on(0, L.bbox[2]) || on(1, L.bbox[1]) || on(1, L.bbox[3])) (cut || (cut = new Uint8Array(n)))[i] = 1;
           }
           // distanza minima dall'origine al rettangolo dell'anello (per scartare quelli fuori vista)
           const dx = Math.max(minX, 0, -maxX) , dy = Math.max(minY, 0, -maxY);
-          return { xy, n, near: Math.hypot(minX > 0 ? minX : maxX < 0 ? -maxX : 0, minY > 0 ? minY : maxY < 0 ? -maxY : 0) };
+          return { xy, n, cut, near: Math.hypot(minX > 0 ? minX : maxX < 0 ? -maxX : 0, minY > 0 ? minY : maxY < 0 ? -maxY : 0) };
         });
         const [w, s, e, n] = L.bbox;
         const rcover = Math.min((n - SITE.lat) * 111195, (SITE.lat - s) * 111195, (e - SITE.lon) * 111195 * Math.cos(lat0), (SITE.lon - w) * 111195 * Math.cos(lat0));
@@ -180,8 +198,8 @@ export class Intro {
   _texts() {
     this.$('#is-skip').textContent = t('skipIntro') + ' ›';
     this.$('#is-resume').textContent = t('introResume') + ' ▶';
-    this.$('#is-hint').textContent = this.mode === 'hold' || this.mode === 'wait' ? '' : t('introHint');
-    this.$('#is-gate .gate-t').textContent = 'Monte d’Accoddi'; this.$('#is-gate .gate-s').textContent = t('introGoSub');
+    this.$('#is-hint').textContent = this.mode === 'hold' || this.mode === 'wait' || this.ciao ? '' : t('introHint');
+    this.$('#is-gate .gate-t').textContent = 'Kosmico'; this.$('#is-gate .gate-s').textContent = t('introGoSub');
     this.$('#is-go').textContent = t('introGo') + ' ▶'; this.$('#is-nogo').textContent = t('introNoVoice');
     this._voiceBtn();
   }
@@ -214,18 +232,76 @@ export class Intro {
     document.body.classList.add('intro');
     this.ui.hidden = false;
     app.mix = app.mixTarget = 1;                 // l'apertura usa le dimensioni e le distanze vere
+    this.map.style.transition = '';
     if (app.ui) { app.ui.closeSettings(); app.ui.closeSearch(); app.ui.closeSheet(); app.ui.clearSel(); }
     // il tempo scorre in tempo reale per tutta l'apertura (la Terra gira, ma piano); poi si rimette com'era
     if (!this._timeSave) this._timeSave = { speed: app.speed, playing: app.playing };
     app.speed = 1; app.playing = true;
     this._pickDaylight();
     this._setupHandoff();
+    this._ciaoSetup();
     this._lastLogT = null;
     this._texts();
     this._caption(true);
     this.update(0);
     this._hintT = 6;
     if (this.mode === 'wait') this._narSetup();
+  }
+
+  // ----------------------------------------------------------------------------------------- il saluto
+  // Rigel si presenta con la sua stella nello schermo: è il cielo vero di Orione visto dal Sole, e la figura si disegna fino al piede; poi la si raggiunge,
+  // e dalla stella si passa alla Sardegna intera e giù fino all'altare, dove comincia il volo. La vista segue la voce: u = numero della frase + quanto ne è passato.
+  _ciaoSetup() {
+    const app = this.app, s = app.find(STELLA);
+    this._ciaoOff();
+    if (!s) return;                                                           // senza catalogo si parte subito dall'altare, come prima
+    app.world.update(app.jd, app.mix);
+    this.ciao = { s, dir: vnorm(vscale(s.dpos, -1)), d0: vlen(s.dpos) - 0.02 * PC, i: 0, k: 0, u: 0, on: false, fine: 0, lock: app.nav.lockUp };
+  }
+  _ciaoOff() { if (this.ciao) { const nav = this.app.nav; nav.lockUp = this.ciao.lock; nav.shift[0] = nav.shift[1] = nav.shiftT[0] = nav.shiftT[1] = 0; } this.ciao = null; this.orione = null; }
+  // comincia (o ricomincia, se si riaccende la voce) dalla frase in corso
+  _ciaoGo() {
+    const c = this.ciao, rg = this.app.rigel, L = getLang(), list = saluto(L), from = c.i;
+    c.on = true; c.D = list.map((x) => 0.8 + x.length / 20); c.t0 = 0; this._caption(true);
+    if (!this._nar) return;                                                   // in silenzio: le frasi restano il tempo di leggerle
+    if (!rg.planMs(list, L)) { this.$('#is-voice').hidden = true; return; }
+    c.D = list.map((x) => rg.planMs([x], L) / 1000 + 0.4); c.t0 = performance.now();
+    rg.say(list.slice(from), { id: 'intro', onPart: (j) => { if (this.ciao !== c) return; c.i = from + j; c.k = 0; c.t0 = performance.now(); this._caption(true); } })
+      .then((ok) => { if (this.ciao === c && ok !== false) { c.i = list.length - 1; c.k = 1; c.fine = performance.now() + 450; } });
+  }
+  _ciaoStep(dt) {
+    const app = this.app, nav = app.nav, c = this.ciao, last = SALUTO.length - 1;
+    if (this.mode === 'wait') c.on = false; else if (!c.on) this._ciaoGo();
+    if (c.on && !c.fine) {
+      if (this._nar && c.t0) c.k = clamp((performance.now() - c.t0) / 1000 / c.D[c.i], 0, 1);
+      else {
+        c.k += dt / c.D[c.i];
+        if (c.k >= 1) { if (c.i < last) { c.i++; c.k = 0; this._caption(true); } else { c.k = 1; c.fine = performance.now() + 450; } }
+      }
+    }
+    // la vista insegue la voce senza scatti e non torna mai indietro, anche se una frase non parte
+    c.u += clamp((c.i + c.k - c.u) * (1 - Math.exp(-dt * 5)), 0, dt / 3.2);
+    const u = c.u;
+    if (c.fine && performance.now() > c.fine && u > 2.97) { this._ciaoOff(); this._k = null; this._texts(); this.update(0); this._caption(true); return; }
+    // la camera: dal Sole verso la stella, prima appena, poi di corsa (le stelle vicine scorrono ai lati), e un quarto di giro piano attorno a lei
+    const th = Math.tan(nav.fovBase * (nav.fovScale || 1) / 2), d1 = c.s.drad / (0.5 * Math.min(th, th * nav.aspect));
+    const w = clamp((u - 0.74) / 1.31, 0, 1), go = 1 - Math.pow(1 - w * w, 1.6), near = smoothstep(0.35, 0.95, go);
+    const L0 = Math.log(c.d0) + Math.log(1 - 0.05 * clamp(u, 0, 0.9)), ld = lerp(L0, Math.log(d1), go) - 0.06 * smoothstep(1.9, 3, u);
+    nav.lockUp = [0, 0, 1];                                                   // il nord in alto: Orione in piedi, come si vede dalla Sardegna
+    nav.target = c.s; nav.flight = null; nav.tavolaMix = 0; nav.logDist = nav.logDistT = ld;
+    const a = nav.anglesFor(vrot(c.dir, [0, 0, 1], 0.5 * near + 0.12 * Math.max(0, u - 1.8)), c.s, Math.exp(ld));
+    nav.yaw = a.yaw; nav.pitch = a.pitch; nav.yawV = nav.pitchV = 0;
+    const land = nav.aspect > 1, back = smoothstep(0.05, 0.6, go);
+    nav.shift[0] = nav.shiftT[0] = lerp(land ? -0.1 : -0.2, 0, back); nav.shift[1] = nav.shiftT[1] = lerp(land ? -0.2 : -0.07, land ? 0 : 0.06, back);
+    // la figura di Orione: le righe corrono verso il piede mentre Rigel dice il suo nome, e si spengono partendo
+    this.orione = { abbr: 'Ori', dir: vscale(c.dir, -1), k: 0.62 * smoothstep(0.16, 0.3, u) * (1 - smoothstep(0.02, 0.2, go)), r: lerp(0.62, -0.06, smoothstep(0.16, 0.62, u)) };
+    // la mappa: la Sardegna intera, poi giù fino all'altare
+    const e = lerp(E_SARD, E0, smoothstep(2.32, 2.95, u));
+    this.mapAlpha = smoothstep(2.04, 2.3, u);
+    document.body.classList.toggle('map-on', this.mapAlpha > 0.35);
+    this.map.style.opacity = this.mapAlpha > 0.003 ? String(this.mapAlpha) : '0';
+    if (this.mapAlpha > 0.003) this._drawMap(e, 0);
+    this._caption(false);
   }
 
   // ----------------------------------------------------------------------------------------- la voce
@@ -241,6 +317,7 @@ export class Intro {
     if (tok !== this._narTok || !this.active) return;
     if (!ok) { this._nar = null; this.mode = 'play'; this._texts(); return; }                  // senza la registrazione si vola in silenzio, come prima
     this._nar = { i: -1, busy: false, free: 0, D: 0, tok: 0 };
+    if (this.ciao) rg.prefetch(saluto('it'), 'it');
     for (const sg of SEGS) rg.prefetch(parts(narrazione(sg.id, 'it')), 'it');                  // tutte le registrazioni dell'apertura (circa un megabyte), prima che servano
     let go = false; try { go = await rg.probe(); } catch (err) { /* niente */ }
     if (tok !== this._narTok || !this.active) return;
@@ -269,7 +346,7 @@ export class Intro {
     const b = this.$('#is-voice'), rg = this.app.rigel, can = !!(rg && rg.audio && getLang() === 'it' && this._hasVoice('start'));
     b.hidden = !can; if (!can) return;
     const on = !!this._nar || (this.mode === 'wait' && rg.cfg.introVoice !== false);
-    b.classList.toggle('off', !on); b.innerHTML = ICONS.volume; b.setAttribute('aria-label', t(on ? 'introVoiceOn' : 'introVoiceOff')); b.title = t(on ? 'introVoiceOn' : 'introVoiceOff');
+    b.classList.toggle('off', !on); b.innerHTML = on ? ICONS.volume : ICONS.soundOff; b.setAttribute('aria-label', t(on ? 'introVoiceOn' : 'introVoiceOff')); b.title = t(on ? 'introVoiceOn' : 'introVoiceOff');
   }
   // niente voce (per questo volo): si tace e il volo riprende al passo di sempre
   _noNar() {
@@ -288,7 +365,7 @@ export class Intro {
       this._startVoice(i); i = segAt(this.e);
     }
     const sg = SEGS[nv.i];
-    if (nv.D > 0) step = Math.min(step, (sg.to - sg.from) / (nv.D + 0.5) * dt);       // il tratto dura quanto la voce (più mezzo secondo di respiro)
+    if (nv.D > 0) step = Math.min(step, (sg.to - sg.from) / (nv.D + 0.5 + (sg.id === 7 ? ISS_PAUSA : 0)) * dt);       // il tratto dura quanto la voce (più mezzo secondo di respiro, e una pausa quando passa la Stazione Spaziale)
     if (nv.busy) step = Math.min(step, Math.max(0, sg.to - 1e-4 - this.e));          // finché parla, da questo tratto non si esce
     return step;
   }
@@ -356,22 +433,27 @@ export class Intro {
     if (!this.active) return;
     const app = this.app, nav = app.nav;
     this.active = false; this.mode = 'idle';
-    this._narTok++; this._stopVoice(); this._nar = null; this.$('#is-gate').hidden = true;
+    this._narTok++; this._stopVoice(); this._nar = null; this._ciaoOff(); this.$('#is-gate').hidden = true;
+    this._conIss = !!this.iss; this.iss = null; if (how !== 'user' && app.bodies.stazione) app.bodies.stazione.volte = 1;
     this._endT = performance.now(); this._endBy = how;
     document.body.classList.remove('intro', 'map-on');
-    this.ui.hidden = true; this.map.style.opacity = 0; this.mapAlpha = 0;
+    this.map.style.transition = how === 'user' ? 'opacity .35s' : ''; this.ui.hidden = true; this.map.style.opacity = 0; this.mapAlpha = 0;
     app.mixTarget = app.ui ? (app.ui.s.scaleTrue ? 1 : 0) : 0;
     if (this._timeSave) { app.speed = this._timeSave.speed; app.playing = this._timeSave.playing; this._timeSave = null; app.ui && app.ui.updateTime(true); }
     const mw = this.mw || app.find('milkyway');
     if (how === 'skip' || how === 'end') {
       nav.jumpTo(mw, this._dist(E_END), FINAL.yaw, FINAL.pitch);
     } else {
-      const e = this.e;
-      const real = e < 9.8 ? app.find('earth') : e < 17.2 ? app.find('sun') : mw;
-      nav.setTarget(real, true);
+      // Chi tocca prende i comandi da lì, senza salti: al centro va il corpo che si stava guardando. Nella scala leggibile il sistema della Terra è ingrandito in blocco:
+      // da vicino lo si ingrandisce subito e ci si allontana altrettanto (l'immagine resta identica), da più lontano a poco a poco
+      const e = this.e, real = e < 12.2 ? app.find('earth') : e < 19.3 ? app.find('sun') : mw, v = vsub(nav.center, real.dpos), R0 = real.drad;
+      if (e < 9.6) { app.mix = app.mixTarget; app.world.update(app.jd, app.mix); }
+      if (vlen(v) > 2.5 * nav.dist) nav.flyTo(real, { dist: real === mw ? Math.max(nav.dist, 2e17) : nav.dist, duration: 2.6 });      // tra le stelle e il cuore della galassia al centro c'è il vuoto: si torna al Sole, o si prosegue
+      else nav.slideTo(real, v, real.drad > 0 ? real.drad / R0 : 1);
+      if (e >= 9.6 && e < 12.2) nav.segui = { t: real, R: real.drad, w: 1 - smoothstep(9.6, 11.6, e) };
     }
     nav.yawV = nav.pitchV = 0;
-    if (this._tavolaSave !== undefined) { nav.tavola = this._tavolaSave; nav.tavolaMix = this._tavolaSave ? 1 : 0; }
+    if (this._tavolaSave !== undefined) { nav.tavola = this._tavolaSave; nav.tavolaMix = this._tavolaSave && how !== 'user' ? 1 : 0; }
     try { localStorage.setItem(STORE_SEEN, '1'); } catch (err) { /* niente */ }
     app.emit('introend', how);
     app.saveState && app.saveState();
@@ -387,7 +469,10 @@ export class Intro {
   _focusPos(e) {
     const app = this.app, w = app.world;
     const eth = w.get('earth');
-    const w1 = smoothstep(7.1, 8.3, e), w2 = smoothstep(11.0, 13.4, e), w3 = smoothstep(17.6, 21.0, e);   // il fuoco resta sulla Terra finché si vede la Luna, poi scivola al Sole
+    const w1 = smoothstep(7.1, 8.3, e), w2 = smoothstep(11.0, 13.4, e);   // il fuoco resta sulla Terra finché si vede la Luna, poi scivola al Sole
+    // e dal Sole al centro della Galassia solo quando la Galassia entra nello schermo: fino a lì il Sole non si allontana più di un quarto di schermo. Prima il fuoco partiva
+    // troppo presto, la camera finiva in un punto senza stelle in catalogo e per una decina di secondi restava il nero
+    const w3 = lerp(Math.min(1, 0.25 * smoothstep(19.2, 20.2, e) * Math.pow(10, e - 3) / vlen(vsub(this.mw.dpos, w.sun.dpos))), 1, smoothstep(20.1, 21.0, e));
     let F = vadd(vscale(this._surfacePoint(), 1 - w1), vscale(eth.dpos, w1));
     if (w2 > 0) F = vadd(vscale(F, 1 - w2), vscale(w.sun.dpos, w2));
     if (w3 > 0) { const mw = this.mw; F = vadd(vscale(F, 1 - w3), vscale(mw.dpos, w3)); }
@@ -413,8 +498,9 @@ export class Intro {
     const app = this.app, nav = app.nav;
     if (this._loaded === false) return;
     this._resize();
+    if (this.ciao) { this._ciaoStep(dt); return; }
     // avanzamento della scala
-    if (this.mode === 'play') this.e += this._nar ? this._pace(rate(this.e) * dt, dt) : rate(this.e) * dt;
+    if (this.mode === 'play') this.e += this._nar ? this._pace(rate(this.e) * dt, dt) : rate(this.e) * (1 - 0.5 * smoothstep(6.6, 6.8, this.e) * (1 - smoothstep(7.4, 7.6, this.e))) * dt;       // in silenzio si rallenta mentre passa la Stazione
     else if (this.mode === 'hold' && this._lastLogT !== null) {
       const dl = nav.logDistT - this._lastLogT;
       if (Math.abs(dl) > 1e-7) this.e = clamp(this.e + dl / LN10, E_MIN, E_OUT1 + 0.3);
@@ -426,11 +512,13 @@ export class Intro {
     this.focus.dpos = this._focusPos(e);
     nav.target = this.focus; nav.flight = null; nav.shift[0] = nav.shift[1] = nav.shiftT[0] = nav.shiftT[1] = 0;
     nav.logDist = nav.logDistT = Math.log(Math.max(this._dist(e), 0.02));
+    nav.frT = null;                                                           // qui la vista gira già piano, per regia: il freno alla rotazione dello zoom a mano non serve
     nav.tavolaMix = 0;
     if (e < 8) this._align();                       // finché guarda il sito, la camera ne segue la rotazione con la Terra
     const a = this._angles(e);
     nav.yaw = a.yaw; nav.pitch = a.pitch; nav.yawV = nav.pitchV = 0;
     this._lastLogT = nav.logDistT;
+    this._passaggio(e);
     // mappa
     this.mapAlpha = 1 - smoothstep(E_OUT0, E_OUT1, e);
     const on = this.mapAlpha > 0.003;
@@ -443,8 +531,31 @@ export class Intro {
     if (this._hintT > 0) { this._hintT -= dt; if (this._hintT <= 0) this.$('#is-hint').classList.add('off'); }
   }
 
+  // Mentre la mappa diventa il globo, la Stazione Spaziale passa sopra la Sardegna, da sud-ovest a nord-est. La sua orbita è quella vera (quota, inclinazione, verso);
+  // il momento del passaggio lo sceglie il racconto, e la si mostra ingrandita (c'è scritto accanto al nome): poi rimpicciolisce con tutto il resto.
+  _passaggio(e) {
+    const app = this.app, b = app.world.get('iss'), st = app.bodies.stazione;
+    if (!b || !st) return;
+    if (e < ISS_E0 || e > ISS_E1) { if (this.iss) { this.iss = null; st.volte = 1; } return; }
+    const el = b.spec.el;
+    if (!this.iss) {
+      const n = this._normal(), ci = Math.cos(el.i * DEG), u0 = Math.asin(clamp(n[2] / Math.sin(el.i * DEG), -1, 1));      // l'angolo lungo l'orbita, dal nodo, a cui sta sopra il sito
+      el.node = (Math.atan2(n[1], n[0]) - Math.atan2(ci * Math.sin(u0), Math.cos(u0))) / DEG; this.iss = { u0: u0 / DEG };
+    }
+    el.epoch = app.jd; el.M0 = this.iss.u0 - el.peri + (e - ISS_E) * 52;
+    st.volte = ISS_VOLTE;
+    this.iss.sub = b.screen && b.screen.rpx > 7 ? (getLang() === 'it' ? 'ingrandita ' : 'enlarged ') + ISS_VOLTE.toLocaleString(getLang() === 'it' ? 'it-IT' : 'en-US') + (getLang() === 'it' ? ' volte · toccala' : ' times · tap it') : '';
+  }
+
   _caption(force) {
     const e = this.e, lang = getLang();
+    if (this.ciao) {                                                    // il saluto: niente potenze di dieci, solo ciò che Rigel sta dicendo
+      const c = this.ciao, key = 'ciao' + (c.on ? c.i : '') + lang; if (!force && key === this._k) return; this._k = key;
+      const x = c.on ? SALUTO[c.i][lang] || SALUTO[c.i].it : '', two = Array.isArray(x);
+      this.ui.classList.remove('swap'); void this.ui.offsetWidth; this.ui.classList.add('swap');
+      this.$('#is-exp').textContent = this.$('#is-unit').textContent = ''; this.$('#is-title').textContent = two ? x[0] : ''; this.$('#is-text').textContent = two ? x[1] : x;
+      this._measure(); return;
+    }
     const k = clamp(Math.round(e), 2, 21);                              // l'ordine di grandezza che si legge in alto
     const mode = e < 2.7 ? 'start' : e > E_END - 0.55 ? 'end' : 'mid';
     const key = k + mode + lang;
@@ -490,12 +601,14 @@ export class Intro {
   _drawMap(e, rot) {
     const g = this.mctx, W = this.W, H = this.H, C = this.colors;
     const h = Math.pow(10, e), mpp = h / H;
-    const cx = W / 2, cy = H * 0.46;
+    const cx = W / 2, cy = H * lerp(0.46, 0.5, smoothstep(3.2, 6.2, e));      // salendo, il sito va al centro esatto dello schermo: è lì che lo tiene il globo
     const cr = Math.cos(rot), sr = Math.sin(rot);
     // sui primi metri è l'insieme altare + rampa (che va da +15 a −57 m) a stare al centro dello schermo, non il suo punto zero
     const oy = -21 * (1 - smoothstep(2.6, 4.2, e));
-    const X = (mx, my) => { const sx = mx / mpp, sy = -(my - oy) / mpp; return cx + sx * cr + sy * sr; };
-    const Y = (mx, my) => { const sx = mx / mpp, sy = -(my - oy) / mpp; return cy - sx * sr + sy * cr; };
+    // da lontano la Terra è una sfera vista in prospettiva: le distanze dal sito si accorciano come sul globo, e in dissolvenza le coste combaciano (q: distanza al quadrato, in raggi terrestri)
+    const RD = 6371 / this._dist(e), K = e < 4.5 ? () => 1 : (m2) => { const q = m2 / 4.0589641e13; return (1 - q / 6 + q * q / 120) / (1 + RD * (q / 2 - q * q / 24 + q * q * q / 720)); };
+    const X = (mx, my) => { const k = K(mx * mx + my * my) / mpp, sx = mx * k, sy = -(my - oy) * k; return cx + sx * cr + sy * sr; };
+    const Y = (mx, my) => { const k = K(mx * mx + my * my) / mpp, sx = mx * k, sy = -(my - oy) * k; return cy - sx * sr + sy * cr; };
     const px0 = X(0, 0), py0 = Y(0, 0);                 // dov'è il sito sullo schermo
     // mare
     g.globalCompositeOperation = 'source-over';
@@ -509,39 +622,47 @@ export class Intro {
     if (lod) {
       const smooth = mpp < lod.tolM * 12;
       g.save();
-      g.beginPath();
+      const riga = new Path2D(), terra = new Path2D();                       // la riga di costa, e la terra da riempire
       let drawn = 0;
       for (const r of lod.rings) {
-        if (r.near > rv) continue;
-        const n = r.n, xy = r.xy;
-        if (n < 3) continue;
+        if (r.near > rv || r.n < 3) continue;
+        const n = r.n, xy = r.xy, need = n * 2;
         drawn++;
+        if (this._buf === undefined || this._buf.length < need) this._buf = new Float32Array(Math.max(need, 4096));
+        const b = this._buf, mx = (i, j) => (b[2 * i] + b[2 * j]) / 2, my = (i, j) => (b[2 * i + 1] + b[2 * j + 1]) / 2;
+        for (let i = 0; i < n; i++) { b[2 * i] = X(xy[2 * i], xy[2 * i + 1]); b[2 * i + 1] = Y(xy[2 * i], xy[2 * i + 1]); }
+        const chiuso = new Path2D();
         if (smooth) {
-          const sx = this._sx || (this._sx = new Float32Array(1)), need = n * 2;
-          if (this._buf === undefined || this._buf.length < need) this._buf = new Float32Array(Math.max(need, 4096));
-          const b = this._buf;
-          for (let i = 0; i < n; i++) { b[2 * i] = X(xy[2 * i], xy[2 * i + 1]); b[2 * i + 1] = Y(xy[2 * i], xy[2 * i + 1]); }
-          g.moveTo((b[0] + b[2 * n - 2]) / 2, (b[1] + b[2 * n - 1]) / 2);
-          for (let i = 0; i < n; i++) { const j = (i + 1) % n; g.quadraticCurveTo(b[2 * i], b[2 * i + 1], (b[2 * i] + b[2 * j]) / 2, (b[2 * i + 1] + b[2 * j + 1]) / 2); }
-          g.closePath();
+          chiuso.moveTo(mx(n - 1, 0), my(n - 1, 0));
+          for (let i = 0; i < n; i++) { const j = (i + 1) % n; chiuso.quadraticCurveTo(b[2 * i], b[2 * i + 1], mx(i, j), my(i, j)); }
         } else {
-          g.moveTo(X(xy[0], xy[1]), Y(xy[0], xy[1]));
-          for (let i = 1; i < n; i++) g.lineTo(X(xy[2 * i], xy[2 * i + 1]), Y(xy[2 * i], xy[2 * i + 1]));
-          g.closePath();
+          chiuso.moveTo(b[0], b[1]);
+          for (let i = 1; i < n; i++) chiuso.lineTo(b[2 * i], b[2 * i + 1]);
+        }
+        chiuso.closePath(); terra.addPath(chiuso);
+        if (!r.cut) { riga.addPath(chiuso); continue; }
+        // un anello tagliato dal bordo dei dati: la costa si interrompe lì
+        for (let i = 0, giu = false; i < n; i++) {
+          const p = (i + n - 1) % n, j = (i + 1) % n;
+          if (r.cut[p]) { riga.moveTo(b[2 * i], b[2 * i + 1]); giu = true; } else if (!giu) { riga.moveTo(mx(p, i), my(p, i)); giu = true; }
+          if (r.cut[i]) riga.lineTo(b[2 * i], b[2 * i + 1]);
+          else if (smooth) riga.quadraticCurveTo(b[2 * i], b[2 * i + 1], mx(i, j), my(i, j));
+          else { riga.lineTo(b[2 * i], b[2 * i + 1]); riga.lineTo(mx(i, j), my(i, j)); }
         }
       }
       if (drawn) {
-        g.fillStyle = rgba(C.ink, C.identity === 'B' ? 0.1 : 0.075); g.fill('evenodd');
+        const pieno = 1 - (W > H ? smoothstep(6.2, 6.5, e) : smoothstep(6.5, 6.75, e));      // il chiaro della terraferma si spegne prima che nello schermo entri il bordo dei dati
+        if (pieno > 0.01) { g.fillStyle = rgba(C.ink, (C.identity === 'B' ? 0.1 : 0.075) * pieno); g.fill(terra, 'evenodd'); }
         g.lineJoin = 'round';
-        g.strokeStyle = rgba(C.ink, 0.045); g.lineWidth = 9; g.stroke();
-        g.strokeStyle = rgba(C.ink, 0.07); g.lineWidth = 4.5; g.stroke();
-        g.strokeStyle = rgba(C.ink, 0.82); g.lineWidth = 1.15; g.stroke();
+        g.strokeStyle = rgba(C.ink, 0.045); g.lineWidth = 9; g.stroke(riga);
+        g.strokeStyle = rgba(C.ink, 0.07); g.lineWidth = 4.5; g.stroke(riga);
+        g.strokeStyle = rgba(C.ink, 0.82); g.lineWidth = 1.15; g.stroke(riga);
       }
       g.restore();
     }
     this._occ = [];                                     // ingombri già disegnati: i nomi non ci finiscono sopra
     // anelli di distanza
-    this._rings(g, px0, py0, mpp, W, H, C);
+    this._rings(g, px0, py0, mpp, W, H, C, K, 6.18e6 * Math.acos(RD / (1 + RD)));      // non oltre l'orizzonte
     // schema dell'altare
     this._altar(g, px0, py0, mpp, cr, sr, C);
     // il sito
@@ -552,7 +673,7 @@ export class Intro {
     this._north(g, W, H, rot, C);
   }
 
-  _rings(g, cx, cy, mpp, W, H, C) {
+  _rings(g, cx, cy, mpp, W, H, C, K, rmax) {
     const lang = getLang();
     const maxPx = Math.hypot(W, H) * 0.62;
     const ringA = 1 - smoothstep(2.5, 5, 1 / mpp);          // sull'altare bastano le quote: gli anelli si spengono
@@ -563,8 +684,8 @@ export class Intro {
     g.font = `500 10.5px ${C.fMono}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let j = j0; j <= j1; j++) {
       for (const m of [1, 2, 5]) {
-        const r = m * Math.pow(10, j), px = r / mpp;
-        if (px < 22 || px > maxPx) continue;
+        const r = m * Math.pow(10, j), px = r / mpp * K(r * r);
+        if (px < 22 || px > maxPx || r > rmax) continue;
         const major = m === 1;
         g.beginPath(); g.arc(cx, cy, px, 0, Math.PI * 2);
         g.setLineDash(major ? [] : [2, 5]);
@@ -707,5 +828,5 @@ export class Intro {
   }
 
   // ----------------------------------------------------------------------------------------- comandi di prova
-  debugSet(e, mode = 'hold') { this.e = e; this.mode = mode; this.$('#is-resume').hidden = mode !== 'hold'; this._lastLogT = null; this._caption(true); }
+  debugSet(e, mode = 'hold') { this._ciaoOff(); this.e = e; this.mode = mode; this.$('#is-resume').hidden = mode !== 'hold'; this._lastLogT = null; this._caption(true); }
 }

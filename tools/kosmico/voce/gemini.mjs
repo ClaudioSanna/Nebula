@@ -12,16 +12,17 @@ async function post(path, body, ms = 150000) {
     return { code: r.status, json: j, text: t };
   } catch (e) { return { code: 0, json: null, text: String((e.cause && (e.cause.code || e.cause.message)) || e.message) }; }
 }
-// Le istruzioni di stile: con questo modello un prefisso semplice («leggi con voce calma: …») viene LETTO ad alta voce, e `systemInstruction`
-// non è abilitato. Nel formato «note di regia» (profilo, note, trascrizione) le note non si sentono e il testo esce per intero.
+// Le istruzioni di stile vanno nel campo fatto apposta, `speechMetadata.style`, accanto al testo; nel testo ci sono solo le parole da dire. Qualunque indicazione messa nel testo
+// (un prefisso, le «note di regia» in capo alla trascrizione) prima o poi viene LETTA ad alta voce, e `systemInstruction` non è abilitato.
+// Ogni richiesta fa nascere una voce un po' diversa: le frasi che si ascoltano di seguito si mandano TUTTE in una richiesta sola, e poi si tagliano (vedi come-le-schede.py).
 export const NOTE = {
   normale: 'Style: calm, warm and unhurried, like a gentle storyteller of the night sky. Sincere and natural, never theatrical, no irony.\nPacing: slow and even, with natural pauses between sentences.\nAccent: standard Italian.',
   lenta: 'Style: calm, warm and deeply unhurried, like a gentle storyteller of the night sky. Sincere and natural, never theatrical, no irony.\nPacing: very slow, spacious and deliberate, with generous pauses between sentences.\nAccent: standard Italian.',
 };
 // L'okina hawaiana (ʻ) manda in confusione la voce: davanti a un nome corto («Hiʻiaka») inventa un discorso intero. Alla voce si manda l'apostrofo; la chiave del frammento resta quella del testo originale.
-export const prompt = (testo, note = NOTE.normale) => `# AUDIO PROFILE: Narratore del cielo\n## "Una voce sola, nella notte"\n\n### DIRECTOR'S NOTES\n${note}\n\n#### TRANSCRIPT\n${String(testo).replace(/\u02bb/g, "'")}`;
+export const battuta = (testo, note = NOTE.normale) => ({ text: String(testo).replace(/\u02bb/g, "'"), speechMetadata: { style: note } });
 export async function parla(testo, { voce = VOCE, modello = MODELLO, note } = {}) {
-  const r = await post(`/models/${modello}:generateContent`, { contents: [{ parts: [{ text: prompt(testo, note) }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voce } } } } });
+  const r = await post(`/models/${modello}:generateContent`, { contents: [{ parts: [battuta(testo, note)] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voce } } } } });
   if (r.json && r.json.error) return { err: `${r.code} ${r.json.error.status}: ${String(r.json.error.message).slice(0, 200)}`, limite: r.code === 429 || r.json.error.status === 'RESOURCE_EXHAUSTED' };
   const c = r.json && r.json.candidates && r.json.candidates[0], p = c && c.content && c.content.parts && c.content.parts[0];
   if (!p || !p.inlineData) return { err: `nessun audio nella risposta (${r.code}${c && c.finishReason ? ', ' + c.finishReason : ''}${r.code === 0 ? ': ' + r.text : ''})`, limite: false };
@@ -40,7 +41,7 @@ export async function ascolta(wav, modello = MODELLO_ASCOLTO, istruzioni = 'Tras
 const get = async (path, ms = 60000) => { try { const r = await fetch(API + path, { headers: intest(), signal: AbortSignal.timeout(ms) }); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { /* non JSON */ } return { code: r.status, json: j, text: t }; } catch (e) { return { code: 0, json: null, text: String((e.cause && (e.cause.code || e.cause.message)) || e.message) }; } };
 // `lista` = [{ key, testo }]; ritorna il nome del lotto, o { err }
 export async function lancia(lista, { voce = VOCE, modello = MODELLO, note, nome = 'kosmico-voce' } = {}) {
-  const richieste = lista.map(({ key, testo }) => ({ request: { contents: [{ parts: [{ text: prompt(testo, note) }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voce } } } } }, metadata: { key } }));
+  const richieste = lista.map(({ key, testo }) => ({ request: { contents: [{ parts: [battuta(testo, note)] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voce } } } } }, metadata: { key } }));
   const r = await post(`/models/${modello}:batchGenerateContent`, { batch: { display_name: nome, input_config: { requests: { requests: richieste } } } }, 120000);
   if (r.json && r.json.name) return { name: r.json.name };
   return { err: `${r.code} ${(r.json && r.json.error && r.json.error.message) || r.text}`.slice(0, 300) };

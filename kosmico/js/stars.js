@@ -43,7 +43,7 @@ export class StarField {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.uniforms = {
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
-      uYears: { value: 0 }, uExposure: { value: 6.8 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uStep: { value: 0 }, uOcc: { value: [new THREE.Vector4(), new THREE.Vector4()] },
+      uYears: { value: 0 }, uExposure: { value: 6.8 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uStep: { value: 0 }, uHero: { value: -1 }, uOcc: { value: [new THREE.Vector4(), new THREE.Vector4()] },
       uSkipI: { value: new THREE.Vector4(-1, -1, -1, -1) }, uSkipF: { value: new THREE.Vector4(1, 1, 1, 1) },
     };
     const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.STARS_VERT, fragmentShader: S.STARS_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
@@ -113,7 +113,7 @@ export class Constellations {
     g.setAttribute('aA', at(da, 3)); g.setAttribute('aB', at(db, 3)); g.setAttribute('aId', at(ids, 1));
     g.instanceCount = ids.length;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
-    this.uniforms = { uLogFc: { value: 0 }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(1, 1) }, uWidth: { value: 1 }, uColor: { value: new THREE.Vector4(0.45, 0.62, 0.95, 0.22) }, uHi: { value: -1 } };
+    this.uniforms = { uLogFc: { value: 0 }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() }, uRes: { value: new THREE.Vector2(1, 1) }, uWidth: { value: 1 }, uColor: { value: new THREE.Vector4(0.45, 0.62, 0.95, 0.22) }, uHi: { value: -1 }, uSolo: { value: -1 }, uFoot: { value: new THREE.Vector4() } };
     const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.SKYLINE_VERT, fragmentShader: S.SKYLINE_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
     this.lines = new THREE.Mesh(g, m);
     this.lines.frustumCulled = false; this.lines.renderOrder = 4;
@@ -122,7 +122,11 @@ export class Constellations {
   }
   // evidenzia una costellazione (sigla IAU, per esempio 'Ori'); null = nessuna
   highlight(abbr) { this.uniforms.uHi.value = abbr && this.index.has(abbr) ? this.index.get(abbr) : -1; this.hi = abbr || null; }
-  update(view, on, alpha) {
+  // solo: nel saluto dell'apertura si disegna una sola figura, che cresce verso la sua stella: { abbr, k: forza, dir: la stella, r: fin dove è arrivata }
+  update(view, on, alpha, solo) {
+    const U = this.uniforms, was = U.uSolo.value >= 0;
+    if (solo) { U.uHi.value = this.index.get(solo.abbr) ?? -1; U.uSolo.value = solo.k; U.uFoot.value.set(solo.dir[0], solo.dir[1], solo.dir[2], solo.r); on = solo.k > 0.005; }
+    else if (was) { U.uSolo.value = -1; this.highlight(this.hi); }
     this.lines.visible = on && alpha > 0.01;
     this.uniforms.uView.value.copy(view.viewFromEq);
     this.uniforms.uProj.value.set(view.proj[0], view.proj[1]);

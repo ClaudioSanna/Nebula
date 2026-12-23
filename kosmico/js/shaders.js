@@ -32,6 +32,8 @@ vec3 blackbody(float T){
   if (t >= 66.0) b = 1.0; else if (t <= 19.0) b = 0.0; else b = clamp(0.54320678911 * log(t - 10.0) - 1.19625408914, 0.0, 1.0);
   return pow(vec3(r, g, b), vec3(2.2));
 }
+// quanto brilla nelle tre bande (610, 550, 465 nm) un gas a temperatura T rispetto a uno a temperatura Te: è la legge di Planck
+vec3 planckRatio(float T, float Te){ vec3 k = vec3(23587.0, 26160.0, 30942.0); return (exp(k / Te) - 1.0) / (exp(k / T) - 1.0); }
 // indice di colore B−V → colore lineare (rampa a tratti, da O blu a M rossa)
 vec3 bvColor(float bv){
   bv = clamp(bv, -0.4, 2.0);
@@ -62,6 +64,7 @@ uniform vec4  uSkipI;        // indici di stelle disegnate anche come corpi (-1 
 uniform vec4  uSkipF;        // quanto del punto resta per ciascuna (0 = nulla)
 uniform vec4  uOcc[2];        // i due dischi più grandi davanti alle stelle: direzione (vista) e raggio angolare
 uniform float uStep;         // quanto si è spostata la camera nell'ultimo fotogramma (pc)
+uniform float uHero;         // la stella verso cui si vola (indice, -1 nessuna)
 out vec3 vCol;
 out float vAlpha;
 out float vBright;
@@ -82,7 +85,7 @@ void main(){
   vec2 ed = abs(v.xy * uProj) / max(-v.z, 1e-9);
   float edge = 1.0 - smoothstep(1.0 - mix(0.03, 0.3, clamp(log2(1.0 + x) / 5.0, 0.0, 1.0)), 1.0, max(ed.x, ed.y));
   // in volo, una stella che si attraversa in due o tre fotogrammi è solo un lampo: non si disegna
-  float pass = uStep > 0.0 ? smoothstep(2.0, 9.0, r / uStep) : 1.0;
+  float pass = uStep > 0.0 && vid != uHero ? smoothstep(2.0, 9.0, r / uStep) : 1.0;      // (la meta del volo no: spariva a metà strada sui telefoni lenti)
   // dietro un pianeta: una stella brillante che spunta dal bordo si accende in un piccolo tratto, non in un colpo solo con tutto il suo bagliore
   float limb = 1.0;
   for (int i = 0; i < 2; i++) if (uOcc[i].w > 0.0) limb *= smoothstep(uOcc[i].w, uOcc[i].w * 1.08 + 0.03, acos(clamp(dot(v / r, uOcc[i].xyz), -1.0, 1.0)));
@@ -356,9 +359,11 @@ uniform vec2 uProj;
 uniform vec2 uRes;  // risoluzione in pixel
 uniform float uWidth;
 uniform float uHi;  // costellazione da evidenziare (-1 = nessuna)
-out float vHi; out float vSide;
+uniform vec4 uFoot; // nel saluto di Rigel la figura si disegna verso la sua stella: direzione della stella, e raggio entro cui non è ancora arrivata
+out float vHi; out float vSide; out float vRev;
 void main(){
   vHi = abs(aId - uHi) < 0.5 ? 1.0 : 0.0;
+  vRev = (distance(mix(aA, aB, aCorner.x), uFoot.xyz) - uFoot.w) / 0.05;
   vec3 a = uView * aA, b = uView * aB;
   // la parte dietro la telecamera si taglia: prima l'estremo nascosto finiva in un angolo dello schermo e tirava una riga attraverso il cielo
   float nz = -0.05;
@@ -375,10 +380,12 @@ void main(){
 export const SKYLINE_FRAG = /* glsl */ `${COMMON}
 uniform vec4 uColor;
 uniform float uWidth;
-in float vHi; in float vSide;
+uniform float uSolo;   // da 0 in su: si vede solo la costellazione evidenziata, con questa forza (-1 = tutte, come sempre)
+in float vHi; in float vSide; in float vRev;
 layout(location = 0) out vec4 outColor;
 void main(){
   vec4 c = mix(uColor, vec4(1.0, 0.86, 0.52, min(1.0, uColor.a * 4.0 + 0.25)), vHi);
+  if (uSolo >= 0.0) c.a = vHi * uSolo * clamp(vRev, 0.0, 1.0);
   outColor = vec4(c.rgb * c.a * clamp(uWidth * 0.5 + 0.5 - abs(vSide), 0.0, 1.0), 1.0);
 }`;
 
@@ -426,7 +433,7 @@ uniform float uHasTex;
 uniform vec3  uColA, uColB, uColC;
 uniform vec4  uParam;        // x: contrasto, y: densità crateri, z: seme, w: tempo (s)
 uniform vec3  uAtmCol;
-uniform vec3  uAtmH;         // x: altezza (frazione di R), y: intensità, z: diffusione
+uniform vec3  uAtmH;         // x: altezza (frazione di R), y: intensità, z: quanto si è vicini (0..1: di notte il velo d'aria si spegne)
 uniform float uRingIn, uRingOut;
 uniform sampler2D uRingTex;   // 2048×1 con mipmap
 uniform float uPxA;           // ampiezza di un pixel (rad)
@@ -491,6 +498,13 @@ vec3 texSample(sampler2D t, vec3 n){
   return textureGrad(t, uv, ddx, ddy).rgb;
 }
 
+// particolari che compaiono solo da vicino: ottave di rumore sempre più fini, finché restano più grandi di un pixel («foot»: quanto misura un pixel sulla sfera di raggio 1)
+float fini(vec3 p, float f, float foot){
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 6; i++){ float k = 1.0 - smoothstep(0.2, 0.6, f * foot); if (k <= 0.0) break; s += a * k * (vnoise(p * f + float(i) * 7.3) - 0.5); f *= 2.1; a *= 0.62; }
+  return s;
+}
+
 void main(){
   vec3 rd = normalize(vP);
   vec3 oc = -uC;                                     // camera rispetto al centro (vista)
@@ -513,6 +527,7 @@ void main(){
   vec3 Lv = normalize(uSunC);                         // direzione verso il Sole dal corpo (approssimata dal centro)
   vec3 lvp = normalize(uSunC - hitV);                 // dal punto
   float mu = max(dot(nV, -rd), 0.0);
+  float foot = uPxA * tHit / (uR * max(mu, 0.2));
 
   vec3 col = vec3(0.0);
   float alpha = 0.0;
@@ -583,17 +598,22 @@ void main(){
       }
       albedo = base;
     } else if (uKind == 3){
-      float g = fbm(nB * 14.0 + vec3(0.0, 0.0, uParam.w * 0.0004));
-      float g2 = fbm(nB * 40.0 + vec3(3.0, 1.0, uParam.w * 0.0009));
-      float limb = 1.0 - 0.62 * (1.0 - mu) - 0.2 * (1.0 - mu) * (1.0 - mu);
-      float spots = smoothstep(0.64, 0.72, fbm3(nB * 5.0 + 11.0)) * 0.5;
-      vec3 tc = blackbody(uStarT);
-      albedo = tc * (0.88 + 0.22 * g + 0.10 * g2) * limb * (1.0 - spots);
+      float g = fbm(nB * 14.0 + vec3(uParam.z - 1.0, 0.0, uParam.w * 0.0004));
+      float g2 = fbm(nB * 40.0 + vec3(2.0 + uParam.z, 1.0, uParam.w * 0.0009));
+      float hot = smoothstep(6500.0, 9000.0, uStarT);      // le stelle calde non ribollono in superficie: niente macchie, e granuli appena accennati
+      float spots = smoothstep(0.64, 0.72, fbm3(nB * 5.0 + 10.0 + uParam.z)) * (1.0 - hot);
+      // La superficie è gas a temperature diverse: al bordo lo sguardo si ferma negli strati alti, più freddi (Eddington), i granuli che salgono sono più caldi
+      // di quelli che scendono, le macchie più fredde. Da lì vengono da soli il bordo più scuro e più rosso, i granuli e le macchie, con il contrasto giusto per ogni stella.
+      float T = uStarT * pow(0.75 * (mu + 0.667), 0.25) * (1.0 + (0.34 * (g - 0.48) + 0.16 * (g2 - 0.48)) * (1.0 - 0.35 * hot)) * (1.0 - 0.16 * spots);
+      // il colore è quello vero, un poco più carico (come con un filtro davanti all'obiettivo): in piena luce ogni stella sembrerebbe bianca
+      float sat = uStarT < 5800.0 ? mix(1.3, 4.4, smoothstep(3900.0, 5700.0, uStarT)) : mix(4.4, 1.9, smoothstep(5800.0, 7600.0, uStarT));
+      albedo = pow(blackbody(uStarT), vec3(sat)) * planckRatio(T, uStarT);
       emissive = uStarL;
     } else if (uKind == 4){
       // mappa dati: R terraferma, G quota/aridità, B profondità del mare
       vec3 dm = texSample(uTex, nB);
-      float landM = smoothstep(0.30, 0.62, dm.r);
+      float dett = fini(nB, 520.0, foot);
+      float landM = smoothstep(0.30, 0.62, dm.r + dett * 0.30);
       float ar = dm.g;
       float lat = abs(nB.z);
       float v = fbm(nB * 70.0);
@@ -604,7 +624,7 @@ void main(){
       vec3 highC = mix(vec3(0.40, 0.31, 0.16), vec3(0.54, 0.44, 0.29), v);
       vec3 landC = mix(lowC, midC, smoothstep(0.18, 0.55, ar));
       landC = mix(landC, highC, smoothstep(0.55, 0.85, ar));
-      landC *= 0.85 + 0.3 * v2;
+      landC *= (0.85 + 0.3 * v2) * (1.0 + 0.9 * dett);
       float snow = smoothstep(0.80, 0.90, lat + (v - 0.5) * 0.10);
       snow = max(snow, smoothstep(0.72, 0.9, ar) * smoothstep(0.60, 0.78, lat));
       landC = mix(landC, vec3(0.80, 0.84, 0.90), snow);
@@ -646,12 +666,16 @@ void main(){
       vec3 cp = nB * 3.2;
       float cl = fbm(cp * 2.0 + vec3(uParam.w * 0.00002, 0.0, 0.0));
       float cl2 = fbm(cp * 5.0 + cl * 2.0);
-      float cloud = smoothstep(0.50, 0.70, cl * 0.75 + cl2 * 0.45 - abs(nB.z) * 0.10) * uClouds;
-      c = mix(c, vec3(1.0) * (diff * 1.5 + 0.004), cloud * 0.85);
+      vec3 lb = Rt * lvp;
+      float fc = fini(nB + cl * 0.02, 420.0, foot), ril = fc - fini(nB + cl * 0.02 + (lb - nB * dot(lb, nB)) * 0.0011, 420.0, foot);     // da vicino le nubi hanno grana e rilievo, con la luce che arriva di lato
+      float cd = cl * 0.75 + cl2 * 0.45 - abs(nB.z) * 0.10 + fc * 0.26, cloud = smoothstep(0.50, 0.74, cd) * uClouds;
+      // nubi bianche ma non bruciate: le più spesse riflettono quasi tutto, i veli meno, e sotto il Sole a picco si vede ancora la loro forma
+      c = mix(c, vec3(0.97, 0.985, 1.0) * (diff * mix(0.62, 0.98, smoothstep(0.52, 0.84, cd + (cl2 - 0.5) * 0.35)) * clamp(1.0 + 1.5 * ril, 0.35, 1.5) + 0.004), cloud * 0.88);
       // riflesso speculare sull'oceano
       vec3 h = normalize(lvp - rd);
-      float sp = pow(max(dot(nV, h), 0.0), 90.0) * (1.0 - cloud);
-      c += spec * sp * 1.2 * vis * step(0.0, ndl);
+      // il mare increspato rompe l'immagine del Sole in un chiarore largo e dorato, più vivo al centro: non una palla bianca
+      float nh = max(dot(nV, h), 0.0), sp = (pow(nh, 26.0) * 0.16 + pow(nh, 160.0) * 0.22) * (1.0 - cloud);
+      c += spec * vec3(1.0, 0.90, 0.74) * sp * vis * step(0.0, ndl);
       // luci notturne grezze (centri abitati) sulla terra ferma: solo un accenno
       float night = smoothstep(0.02, -0.12, ndl);
       c += vec3(1.0, 0.72, 0.35) * 0.0 * night;
@@ -659,7 +683,7 @@ void main(){
     if (uAtmH.y > 0.0){
       // schiarita al bordo e velo atmosferico
       float rim = pow(1.0 - mu, 3.0);
-      c += uAtmCol * rim * uAtmH.y * (0.15 + 1.6 * term * vis);
+      c += uAtmCol * rim * uAtmH.y * (mix(0.15, 0.02, uAtmH.z) + 1.6 * mix(term, smoothstep(-0.14, 0.52, ndl), 0.8) * vis);      // l'aria si spegne piano verso la notte: niente taglio netto sul bordo
       c = mix(c, c + uAtmCol * 0.12 * term, 0.5 * (1.0 - mu));
     }
     col = c;
@@ -680,6 +704,9 @@ void main(){
     g *= (h < 0.0) ? (1.0 - cov) : 1.0;
     glow = g * (1.0 - cov);
     glowCol = uAtmCol * glow;
+    // di notte, da vicino, resta la luminescenza dell'aria: un filo verde a un centinaio di chilometri d'altezza, come si vede dalla Stazione Spaziale
+    float ag = exp(-pow((h / uR - 0.0148) / 0.0030, 2.0)) * 0.045 * uAtmH.z * (1.0 - smoothstep(-0.25, 0.1, ndl)) * (1.0 - cov);
+    glow += ag; glowCol += vec3(0.30, 0.66, 0.26) * ag;
     depthW = max(depthW, tc);
   }
 
@@ -861,11 +888,13 @@ export const GLOW_FRAG = /* glsl */ `${COMMON}
 in vec2 vQ;
 uniform vec3 uColor;
 uniform float uIntensity;
-uniform float uCore;      // raggio del nucleo relativo
+uniform float uCore;      // raggio della stella rispetto all'alone
+uniform float uAdapt;     // 1 = la stella è vicina e se ne vede la superficie: l'alone le sta attorno, non davanti
 layout(location = 0) out vec4 outColor;
 void main(){
   float d = length(vQ);
   if (d > 1.0) discard;
   float g = exp(-d * d * 9.0) * 0.9 + pow(max(1.0 - d, 0.0), 6.0) * 0.5 + exp(-d * 28.0) * 1.8;
+  g = mix(g, smoothstep(uCore * 0.97, uCore, d) * (g + 0.25 * exp((uCore - d) / (uCore * 0.05)) + 0.32 * exp((uCore - d) / (uCore * 0.25))), uAdapt);      // un orlo di luce che sfuma: la corona
   outColor = vec4(uColor * g * uIntensity, 1.0);
 }`;
