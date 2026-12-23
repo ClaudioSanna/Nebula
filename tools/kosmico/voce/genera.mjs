@@ -8,7 +8,7 @@
 // Opzioni: --stile normale|lenta · --lotto N (frammenti per lotto, al massimo 40) · --secondi S (voce per lotto, 420) · --paralleli N (lotti insieme, 6)
 //          --recupera [--ore H] [--lotti RE] (prima riprende i lotti rimasti sul server senza processo: quelli ancora in corso e quelli finiti nelle ultime H ore, 3;
 //                      con --lotti solo quelli il cui nome corrisponde all'espressione, es. 'g1-(6[1-9]|7[0-2])/72': utile per non ricontrollare lotti già elaborati)
-//          --max N (si ferma dopo N registrazioni) · --kbps N (MP3: 64 per il pacchetto 1, 48 per le schede) · --senza-ascolto (salta la verifica) · --forza (rifà anche ciò che c'è)
+//          --max N (si ferma dopo N registrazioni) · --kbps N (MP3: 64 per il pacchetto 1, 48 per le schede) · --senza-ascolto (salta la verifica) · --senza-prova (salta le tre frasi di prova prima di un lavoro lungo) · --forza (rifà anche ciò che c'è)
 // La chiave: variabile GEMINI_API_KEY (vedi gemini.mjs); nell'ambiente di sviluppo del progetto la mette il proxy di rete. Serve ffmpeg (con libmp3lame).
 // Prezzo di Gemini Flash TTS: circa 1,35 centesimi per minuto di voce fino al 31/12/2026, poi il doppio: conviene registrare tutto prima.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
@@ -186,7 +186,19 @@ for (let giro = 1; daFare.length && giro <= 4; giro++) {
       await elabora(lotto, r, etichetta, t0, rifare);
     } catch (e) { console.log(`   ! lotto ${etichetta}: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); rifare.push(...lotto.filter((x) => !fatto(x.key))); }
   };
-  const coda = lotti.map((l, i) => [l, i + 1]);
+  // La prova: prima di un lavoro lungo si registrano tre frasi sole. Dal dicembre 2026 il modello legge ad alta voce anche le note di regia che precedono il testo:
+  // se le frasi di prova escono sbagliate ci si ferma qui, invece di pagare tutto per tre giri (è successo il 23 dicembre 2026: 1,46 $ per 25 minuti utili).
+  if (giro === 1 && daFare.length > 6 && !arg('senza-prova', false)) {
+    const prova = daFare.filter((x) => x.testo.length >= 30).slice(0, 3);
+    if (prova.length === 3) {
+      console.log('   prova con tre frasi…'); await lavora(prova, 'prova');
+      const male = prova.filter((x) => !fatto(x.key)).length;
+      if (male >= 2) { console.log(`\n!! FERMO: ${male} frasi di prova su 3 sono sbagliate (vedi sopra): la voce non dice solo il testo. Va cambiato il modo di chiederla (prompt() in gemini.mjs) prima di registrare il resto.\n   Le registrazioni già pagate restano 48 ore sul server; per proseguire comunque: --senza-prova.`); svuota(); process.exit(4); }
+      for (const l of lotti) for (let i = l.length - 1; i >= 0; i--) if (fatto(l[i].key)) l.splice(i, 1);
+      rifare.length = 0; rifare.push(...prova.filter((x) => !fatto(x.key))); for (const l of lotti) for (let i = l.length - 1; i >= 0; i--) if (rifare.includes(l[i])) l.splice(i, 1);
+    }
+  }
+  const coda = lotti.map((l, i) => [l, i + 1]).filter(([l]) => l.length);
   await Promise.all(Array.from({ length: Math.min(PAR, coda.length) }, async () => { while (coda.length) { const [l, i] = coda.shift(); await lavora(l, i); } }));
   daFare = rifare.filter((x, i, a) => !fatto(x.key) && a.findIndex((y) => y.key === x.key) === i);
 }
