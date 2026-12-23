@@ -9,7 +9,7 @@
 // Un "sistema" è un pianeta con le sue lune: la scala leggibile ingrandisce tutto il sistema in blocco (sfera, orbite delle
 // lune, anelli) dello stesso fattore, per non alterare le proporzioni interne.
 import * as A from './astro.js';
-import { AU, DEG, TAU, DAY_S, J2000, vadd, vsub, vscale, vlen, vnorm, clamp, lerp, smoothstep } from './util.js';
+import { AU, DEG, TAU, DAY_S, J2000, vadd, vsub, vscale, vcross, vlen, vnorm, clamp, lerp, smoothstep } from './util.js';
 
 export const GM_SUN = 132712440041.94;
 
@@ -176,6 +176,10 @@ export class World {
       const mul = (X, Y) => X.map((r) => [0, 1, 2].map((j) => r[0] * Y[0][j] + r[1] * Y[1][j] + r[2] * Y[2][j]));
       b.rotM = mul(mul(Rz1, Rx), Rz2);
       b.north = [Math.cos(de) * Math.cos(ra), Math.cos(de) * Math.sin(ra), Math.sin(de)];
+    } else if (s.rot && s.rot.lvlh && b.parent) {
+      // l'assetto della Stazione Spaziale: il davanti lungo la velocità, il ventre sempre verso la Terra (gira su sé stessa una volta per orbita)
+      const Z = vnorm(vscale(b.rel, -1)), Y = vnorm(vcross(Z, b.relVel)), X = vcross(Y, Z);
+      b.rotM = [0, 1, 2].map((i) => [X[i], Y[i], Z[i]]); b.north = vscale(Z, -1); b.ahead = X;
     }
   }
 

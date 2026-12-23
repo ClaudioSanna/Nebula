@@ -125,8 +125,8 @@ export function buildSolarSpecs(solar) {
   }
   // la Stazione Spaziale Internazionale: orbita attorno alla Terra, descritta con elementi kepleriani (periodo 92,9 min, 51,64°, quota ≈ 420 km)
   out.push({
-    id: 'iss', kind: 'probe', name: N('Stazione Spaziale Internazionale', 'International Space Station'), R: 0.055, parent: 'earth', importance: 4, color: [0.45, 1.0, 0.7], activeFrom: 2451137.5,
-    el: { a: 6378.137 + 420, e: 0.0005, i: 51.64, node: 120, peri: 60, M0: 0, epoch: 2461373.5, frame: 'eq' }, app: { kind: 1, colA: [0.5, 0.5, 0.5], colB: [0.8, 0.8, 0.8], colC: [0.6, 0.6, 0.6], crat: 0, seed: 1 },
+    id: 'iss', kind: 'probe', name: N('Stazione Spaziale Internazionale', 'International Space Station'), R: 0.055, tipo: N('Stazione spaziale', 'Space station'), parent: 'earth', importance: 4, color: [0.45, 1.0, 0.7], activeFrom: 2451137.5,
+    el: { a: 6378.137 + 420, e: 0.0005, i: 51.64, node: 120, peri: 60, M0: 0, epoch: 2461373.5, frame: 'eq' }, rot: { lvlh: true }, app: { kind: 1, colA: [0.5, 0.5, 0.5], colB: [0.8, 0.8, 0.8], colC: [0.6, 0.6, 0.6], crat: 0, seed: 1 },
   });
   return out;
 }

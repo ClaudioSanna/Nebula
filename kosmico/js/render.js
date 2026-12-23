@@ -25,6 +25,7 @@ class TwoScenePass extends Pass {
     this.back = new THREE.Color(0x000000);              // colore di fondo: nero nello spazio, azzurro di giorno visto dalla Terra
   }
   render(renderer, writeBuffer, readBuffer) {
+    if (this.prima) this.prima(renderer);               // ciò che si disegna a parte e poi si posa nella scena (la Stazione Spaziale)
     renderer.setRenderTarget(this.renderToScreen ? null : readBuffer);
     renderer.setClearColor(this.back, 1);
     renderer.clear(true, true, false);

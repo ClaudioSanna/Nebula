@@ -25,6 +25,7 @@ const FINAL = { yaw: 0.9, pitch: 0.62 };                        // inquadratura 
 export const STORE_SEEN = 'kosmico.introSeen';
 const STELLA = 's:22576';                                      // Rigel, il piede di Orione: 860 anni luce
 const E_SARD = 5.75;                                           // la Sardegna intera nello schermo: da qui si scende sull'altare
+const ISS_VOLTE = 25000, ISS_E0 = 6.4, ISS_E = 7.06, ISS_E1 = 8.9, ISS_PAUSA = 3;       // il passaggio della Stazione Spaziale: quanto è ingrandita, fra quali scale, a quale scala sta sopra il sito, e i secondi di silenzio per guardarla
 
 // velocità del volo (decadi al secondo): piano sull'altare, spedita dove la mappa è vuota, di nuovo piano in vista della galassia
 const rate = (e) => {
@@ -110,6 +111,7 @@ export class Intro {
     this._loaded = false;
     this._endT = 0; this._endBy = '';
     this._timeSave = null;
+    this.iss = null;                             // il passaggio della Stazione Spaziale sopra la Sardegna, finché dura (il nome lo scrive ui.js)
     this.ciao = null; this.orione = null;        // il saluto di Rigel, finché dura; e la figura di Orione che si disegna nel cielo (la legge main.js)
     this._nar = null; this._narTok = 0;          // la voce: null = volo muto; altrimenti { i: tratto in corso, busy: sta parlando, free: da quando si può passare oltre, D: secondi del tratto, tok }
     this._buildDom();
@@ -136,17 +138,23 @@ export class Intro {
       this.lods = j.lods.map((L) => {
         const rings = L.rings.map((flat) => {
           const n = flat.length / 2;
-          const xy = new Float32Array(flat.length);
+          const xy = new Float32Array(flat.length), ll = new Float64Array(flat.length);
           let x = 0, y = 0, minX = 1e12, maxX = -1e12, minY = 1e12, maxY = -1e12;
           for (let i = 0; i < n; i++) {
             if (i === 0) { x = flat[0]; y = flat[1]; } else { x += flat[2 * i]; y += flat[2 * i + 1]; }
             const p = ae(y / q, x / q);
-            xy[2 * i] = p[0]; xy[2 * i + 1] = p[1];
+            xy[2 * i] = p[0]; xy[2 * i + 1] = p[1]; ll[2 * i] = x / q; ll[2 * i + 1] = y / q;
             if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0]; if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+          }
+          // dove i dati finiscono (il bordo del ritaglio) la terra si chiude con lati dritti che non sono costa: si riempiono ma non si tracciano
+          let cut = null;
+          for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n, on = (k, v) => Math.abs(ll[2 * i + k] - v) < 1e-3 && Math.abs(ll[2 * j + k] - v) < 1e-3;
+            if (on(0, L.bbox[0]) || on(0, L.bbox[2]) || on(1, L.bbox[1]) || on(1, L.bbox[3])) (cut || (cut = new Uint8Array(n)))[i] = 1;
           }
           // distanza minima dall'origine al rettangolo dell'anello (per scartare quelli fuori vista)
           const dx = Math.max(minX, 0, -maxX) , dy = Math.max(minY, 0, -maxY);
-          return { xy, n, near: Math.hypot(minX > 0 ? minX : maxX < 0 ? -maxX : 0, minY > 0 ? minY : maxY < 0 ? -maxY : 0) };
+          return { xy, n, cut, near: Math.hypot(minX > 0 ? minX : maxX < 0 ? -maxX : 0, minY > 0 ? minY : maxY < 0 ? -maxY : 0) };
         });
         const [w, s, e, n] = L.bbox;
         const rcover = Math.min((n - SITE.lat) * 111195, (SITE.lat - s) * 111195, (e - SITE.lon) * 111195 * Math.cos(lat0), (SITE.lon - w) * 111195 * Math.cos(lat0));
@@ -350,7 +358,7 @@ export class Intro {
       this._startVoice(i); i = segAt(this.e);
     }
     const sg = SEGS[nv.i];
-    if (nv.D > 0) step = Math.min(step, (sg.to - sg.from) / (nv.D + 0.5) * dt);       // il tratto dura quanto la voce (più mezzo secondo di respiro)
+    if (nv.D > 0) step = Math.min(step, (sg.to - sg.from) / (nv.D + 0.5 + (sg.id === 7 ? ISS_PAUSA : 0)) * dt);       // il tratto dura quanto la voce (più mezzo secondo di respiro, e una pausa quando passa la Stazione Spaziale)
     if (nv.busy) step = Math.min(step, Math.max(0, sg.to - 1e-4 - this.e));          // finché parla, da questo tratto non si esce
     return step;
   }
@@ -419,6 +427,7 @@ export class Intro {
     const app = this.app, nav = app.nav;
     this.active = false; this.mode = 'idle';
     this._narTok++; this._stopVoice(); this._nar = null; this._ciaoOff(); this.$('#is-gate').hidden = true;
+    this.iss = null; if (how !== 'user' && app.bodies.stazione) app.bodies.stazione.volte = 1;
     this._endT = performance.now(); this._endBy = how;
     document.body.classList.remove('intro', 'map-on');
     this.ui.hidden = true; this.map.style.opacity = 0; this.mapAlpha = 0;
@@ -477,7 +486,7 @@ export class Intro {
     this._resize();
     if (this.ciao) { this._ciaoStep(dt); return; }
     // avanzamento della scala
-    if (this.mode === 'play') this.e += this._nar ? this._pace(rate(this.e) * dt, dt) : rate(this.e) * dt;
+    if (this.mode === 'play') this.e += this._nar ? this._pace(rate(this.e) * dt, dt) : rate(this.e) * (1 - 0.5 * smoothstep(6.6, 6.8, this.e) * (1 - smoothstep(7.4, 7.6, this.e))) * dt;       // in silenzio si rallenta mentre passa la Stazione
     else if (this.mode === 'hold' && this._lastLogT !== null) {
       const dl = nav.logDistT - this._lastLogT;
       if (Math.abs(dl) > 1e-7) this.e = clamp(this.e + dl / LN10, E_MIN, E_OUT1 + 0.3);
@@ -494,6 +503,7 @@ export class Intro {
     const a = this._angles(e);
     nav.yaw = a.yaw; nav.pitch = a.pitch; nav.yawV = nav.pitchV = 0;
     this._lastLogT = nav.logDistT;
+    this._passaggio(e);
     // mappa
     this.mapAlpha = 1 - smoothstep(E_OUT0, E_OUT1, e);
     const on = this.mapAlpha > 0.003;
@@ -504,6 +514,22 @@ export class Intro {
     this._caption(false);
     this.$('#is-bar').firstElementChild.style.width = (100 * (e - E0) / (E_END - E0)).toFixed(2) + '%';
     if (this._hintT > 0) { this._hintT -= dt; if (this._hintT <= 0) this.$('#is-hint').classList.add('off'); }
+  }
+
+  // Mentre la mappa diventa il globo, la Stazione Spaziale passa sopra la Sardegna, da sud-ovest a nord-est. La sua orbita è quella vera (quota, inclinazione, verso);
+  // il momento del passaggio lo sceglie il racconto, e la si mostra ingrandita (c'è scritto accanto al nome): poi rimpicciolisce con tutto il resto.
+  _passaggio(e) {
+    const app = this.app, b = app.world.get('iss'), st = app.bodies.stazione;
+    if (!b || !st) return;
+    if (e < ISS_E0 || e > ISS_E1) { if (this.iss) { this.iss = null; st.volte = 1; } return; }
+    const el = b.spec.el;
+    if (!this.iss) {
+      const n = this._normal(), ci = Math.cos(el.i * DEG), u0 = Math.asin(clamp(n[2] / Math.sin(el.i * DEG), -1, 1));      // l'angolo lungo l'orbita, dal nodo, a cui sta sopra il sito
+      el.node = (Math.atan2(n[1], n[0]) - Math.atan2(ci * Math.sin(u0), Math.cos(u0))) / DEG; this.iss = { u0: u0 / DEG };
+    }
+    el.epoch = app.jd; el.M0 = this.iss.u0 - el.peri + (e - ISS_E) * 52;
+    st.volte = ISS_VOLTE;
+    this.iss.sub = b.screen && b.screen.rpx > 7 ? (getLang() === 'it' ? 'ingrandita ' : 'enlarged ') + ISS_VOLTE.toLocaleString(getLang() === 'it' ? 'it-IT' : 'en-US') + (getLang() === 'it' ? ' volte' : ' times') : '';
   }
 
   _caption(force) {
@@ -560,12 +586,14 @@ export class Intro {
   _drawMap(e, rot) {
     const g = this.mctx, W = this.W, H = this.H, C = this.colors;
     const h = Math.pow(10, e), mpp = h / H;
-    const cx = W / 2, cy = H * 0.46;
+    const cx = W / 2, cy = H * lerp(0.46, 0.5, smoothstep(3.2, 6.2, e));      // salendo, il sito va al centro esatto dello schermo: è lì che lo tiene il globo
     const cr = Math.cos(rot), sr = Math.sin(rot);
     // sui primi metri è l'insieme altare + rampa (che va da +15 a −57 m) a stare al centro dello schermo, non il suo punto zero
     const oy = -21 * (1 - smoothstep(2.6, 4.2, e));
-    const X = (mx, my) => { const sx = mx / mpp, sy = -(my - oy) / mpp; return cx + sx * cr + sy * sr; };
-    const Y = (mx, my) => { const sx = mx / mpp, sy = -(my - oy) / mpp; return cy - sx * sr + sy * cr; };
+    // da lontano la Terra è una sfera vista in prospettiva: le distanze dal sito si accorciano come sul globo, e in dissolvenza le coste combaciano (q: distanza al quadrato, in raggi terrestri)
+    const RD = 6371 / this._dist(e), K = e < 4.5 ? () => 1 : (m2) => { const q = m2 / 4.0589641e13; return (1 - q / 6 + q * q / 120) / (1 + RD * (q / 2 - q * q / 24 + q * q * q / 720)); };
+    const X = (mx, my) => { const k = K(mx * mx + my * my) / mpp, sx = mx * k, sy = -(my - oy) * k; return cx + sx * cr + sy * sr; };
+    const Y = (mx, my) => { const k = K(mx * mx + my * my) / mpp, sx = mx * k, sy = -(my - oy) * k; return cy - sx * sr + sy * cr; };
     const px0 = X(0, 0), py0 = Y(0, 0);                 // dov'è il sito sullo schermo
     // mare
     g.globalCompositeOperation = 'source-over';
@@ -579,39 +607,47 @@ export class Intro {
     if (lod) {
       const smooth = mpp < lod.tolM * 12;
       g.save();
-      g.beginPath();
+      const riga = new Path2D(), terra = new Path2D();                       // la riga di costa, e la terra da riempire
       let drawn = 0;
       for (const r of lod.rings) {
-        if (r.near > rv) continue;
-        const n = r.n, xy = r.xy;
-        if (n < 3) continue;
+        if (r.near > rv || r.n < 3) continue;
+        const n = r.n, xy = r.xy, need = n * 2;
         drawn++;
+        if (this._buf === undefined || this._buf.length < need) this._buf = new Float32Array(Math.max(need, 4096));
+        const b = this._buf, mx = (i, j) => (b[2 * i] + b[2 * j]) / 2, my = (i, j) => (b[2 * i + 1] + b[2 * j + 1]) / 2;
+        for (let i = 0; i < n; i++) { b[2 * i] = X(xy[2 * i], xy[2 * i + 1]); b[2 * i + 1] = Y(xy[2 * i], xy[2 * i + 1]); }
+        const chiuso = new Path2D();
         if (smooth) {
-          const sx = this._sx || (this._sx = new Float32Array(1)), need = n * 2;
-          if (this._buf === undefined || this._buf.length < need) this._buf = new Float32Array(Math.max(need, 4096));
-          const b = this._buf;
-          for (let i = 0; i < n; i++) { b[2 * i] = X(xy[2 * i], xy[2 * i + 1]); b[2 * i + 1] = Y(xy[2 * i], xy[2 * i + 1]); }
-          g.moveTo((b[0] + b[2 * n - 2]) / 2, (b[1] + b[2 * n - 1]) / 2);
-          for (let i = 0; i < n; i++) { const j = (i + 1) % n; g.quadraticCurveTo(b[2 * i], b[2 * i + 1], (b[2 * i] + b[2 * j]) / 2, (b[2 * i + 1] + b[2 * j + 1]) / 2); }
-          g.closePath();
+          chiuso.moveTo(mx(n - 1, 0), my(n - 1, 0));
+          for (let i = 0; i < n; i++) { const j = (i + 1) % n; chiuso.quadraticCurveTo(b[2 * i], b[2 * i + 1], mx(i, j), my(i, j)); }
         } else {
-          g.moveTo(X(xy[0], xy[1]), Y(xy[0], xy[1]));
-          for (let i = 1; i < n; i++) g.lineTo(X(xy[2 * i], xy[2 * i + 1]), Y(xy[2 * i], xy[2 * i + 1]));
-          g.closePath();
+          chiuso.moveTo(b[0], b[1]);
+          for (let i = 1; i < n; i++) chiuso.lineTo(b[2 * i], b[2 * i + 1]);
+        }
+        chiuso.closePath(); terra.addPath(chiuso);
+        if (!r.cut) { riga.addPath(chiuso); continue; }
+        // un anello tagliato dal bordo dei dati: la costa si interrompe lì
+        for (let i = 0, giu = false; i < n; i++) {
+          const p = (i + n - 1) % n, j = (i + 1) % n;
+          if (r.cut[p]) { riga.moveTo(b[2 * i], b[2 * i + 1]); giu = true; } else if (!giu) { riga.moveTo(mx(p, i), my(p, i)); giu = true; }
+          if (r.cut[i]) riga.lineTo(b[2 * i], b[2 * i + 1]);
+          else if (smooth) riga.quadraticCurveTo(b[2 * i], b[2 * i + 1], mx(i, j), my(i, j));
+          else { riga.lineTo(b[2 * i], b[2 * i + 1]); riga.lineTo(mx(i, j), my(i, j)); }
         }
       }
       if (drawn) {
-        g.fillStyle = rgba(C.ink, C.identity === 'B' ? 0.1 : 0.075); g.fill('evenodd');
+        const pieno = 1 - (W > H ? smoothstep(6.2, 6.5, e) : smoothstep(6.5, 6.75, e));      // il chiaro della terraferma si spegne prima che nello schermo entri il bordo dei dati
+        if (pieno > 0.01) { g.fillStyle = rgba(C.ink, (C.identity === 'B' ? 0.1 : 0.075) * pieno); g.fill(terra, 'evenodd'); }
         g.lineJoin = 'round';
-        g.strokeStyle = rgba(C.ink, 0.045); g.lineWidth = 9; g.stroke();
-        g.strokeStyle = rgba(C.ink, 0.07); g.lineWidth = 4.5; g.stroke();
-        g.strokeStyle = rgba(C.ink, 0.82); g.lineWidth = 1.15; g.stroke();
+        g.strokeStyle = rgba(C.ink, 0.045); g.lineWidth = 9; g.stroke(riga);
+        g.strokeStyle = rgba(C.ink, 0.07); g.lineWidth = 4.5; g.stroke(riga);
+        g.strokeStyle = rgba(C.ink, 0.82); g.lineWidth = 1.15; g.stroke(riga);
       }
       g.restore();
     }
     this._occ = [];                                     // ingombri già disegnati: i nomi non ci finiscono sopra
     // anelli di distanza
-    this._rings(g, px0, py0, mpp, W, H, C);
+    this._rings(g, px0, py0, mpp, W, H, C, K, 6.18e6 * Math.acos(RD / (1 + RD)));      // non oltre l'orizzonte
     // schema dell'altare
     this._altar(g, px0, py0, mpp, cr, sr, C);
     // il sito
@@ -622,7 +658,7 @@ export class Intro {
     this._north(g, W, H, rot, C);
   }
 
-  _rings(g, cx, cy, mpp, W, H, C) {
+  _rings(g, cx, cy, mpp, W, H, C, K, rmax) {
     const lang = getLang();
     const maxPx = Math.hypot(W, H) * 0.62;
     const ringA = 1 - smoothstep(2.5, 5, 1 / mpp);          // sull'altare bastano le quote: gli anelli si spengono
@@ -633,8 +669,8 @@ export class Intro {
     g.font = `500 10.5px ${C.fMono}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let j = j0; j <= j1; j++) {
       for (const m of [1, 2, 5]) {
-        const r = m * Math.pow(10, j), px = r / mpp;
-        if (px < 22 || px > maxPx) continue;
+        const r = m * Math.pow(10, j), px = r / mpp * K(r * r);
+        if (px < 22 || px > maxPx || r > rmax) continue;
         const major = m === 1;
         g.beginPath(); g.arc(cx, cy, px, 0, Math.PI * 2);
         g.setLineDash(major ? [] : [2, 5]);

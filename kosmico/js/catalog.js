@@ -99,7 +99,7 @@ export class Catalog {
   _addBody(b) {
     if (this.ents.has(b.id)) return;
     const nm = b.name;
-    this._push({ id: b.id, kind: b.kind, name: nm, keys: [norm(nm.it), norm(nm.en), norm(b.id)], imp: b.importance ?? 5, body: true });
+    this._push({ id: b.id, kind: b.kind, name: nm, keys: [norm(nm.it), norm(nm.en), norm(b.id)], imp: b.importance ?? 5, body: true, ...(b.spec && b.spec.tipo ? { sub: b.spec.tipo } : {}) });
   }
 
   _addStar(r) {
@@ -328,6 +328,7 @@ export class Catalog {
     const r = o.drad || 1;
     if (o.kind === 'star') return Math.max(r * 20, 6e6);       // a 7 raggi, sul telefono in verticale (campo stretto) il disco riempiva lo schermo di bianco
     if (o.kind === 'moon' || o.kind === 'planet' || o.kind === 'dwarf') return r * 4.6;
+    if (o.ahead) return r * 3.9;                               // la Stazione Spaziale: le ali da un bordo all'altro del telefono
     return r * 5;
   }
 }

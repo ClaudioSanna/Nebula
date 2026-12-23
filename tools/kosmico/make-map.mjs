@@ -91,6 +91,12 @@ for (const f of land.features) {
   const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
   for (const poly of polys) for (const r of poly) rings.push(r);
 }
+// un anello che passa il 180° meridiano (l'Eurasia, con la Čukotka) si srotola e si prova nei tre giri: se no il taglio lo chiude con un lato finto che attraversa tutta l'Europa
+const srotola = (r) => { let k = 0; return r.map((p, i) => { if (i) { const d = p[0] - r[i - 1][0]; if (d > 180) k -= 360; else if (d < -180) k += 360; } return k ? [p[0] + k, p[1]] : p; }); };
+for (let i = 0, n = rings.length; i < n; i++) {
+  const r = srotola(rings[i]); if (r.every((p, j) => p === rings[i][j])) continue;
+  rings[i] = r; for (const g of [-360, 360]) rings.push(r.map((p) => [p[0] + g, p[1]]));
+}
 console.log('anelli totali:', rings.length, 'punti:', rings.reduce((s, r) => s + r.length, 0));
 
 const Q = 1e4;

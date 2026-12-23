@@ -39,7 +39,7 @@ export class Nav {
     this._bind();
     // un pianeta o una luna con la mappa fotografica non si avvicina sotto 1,2 raggi: più vicino la mappa è così ingrandita che
     // un solo colore (una nuvola, un prato) riempie lo schermo, e sul telefono sembrava un lampo bianco o verde
-    this.minDistOf = (t) => (t && t.drad ? t.drad * (t.app && t.app.tex && t.kind !== 'star' ? 1.2 : 1.004) + 0.02 : 1);
+    this.minDistOf = (t) => (t && t.drad ? t.drad * (t.ahead ? 1.35 : t.app && t.app.tex && t.kind !== 'star' ? 1.2 : 1.004) + (t.ahead ? 0 : 0.02) : 1);   // attorno alla Stazione Spaziale si gira appena fuori dalle ali
   }
 
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); }
@@ -77,6 +77,14 @@ export class Nav {
   _frame(t, dist) {
     const ld = Math.log(Math.max(dist, 1e-3));
     const R = t && t.drad ? t.drad : 0;
+    // la Stazione Spaziale: da vicino la vista viaggia con lei (l'alto è lo zenit, la Terra resta sotto), da lontano è quella della Terra
+    if (t && t.ahead && !this.lockUp) {
+      const f = this._frame(t.parent, dist), w = 1 - smoothstep(Math.log(R * 18), Math.log(R * 5500), ld);      // da 1 a 300 km (con la scala vera)
+      if (w <= 0) return f;
+      const up = vnorm(vadd(vscale(t.north, w), vscale(f.up, 1 - w)));
+      let ref = vadd(vscale(t.ahead, w), vscale(f.ref, 1 - w)); ref = vsub(ref, vscale(up, vdot(ref, up)));
+      return { up, ref: vnorm(vlen(ref) < 1e-6 ? vcross(up, [0, 0, 1]) : ref) };
+    }
     // pesi
     const lnAU = Math.log(AU);
     const wGal = smoothstep(lnAU + Math.log(3e3), lnAU + Math.log(6e5), ld);       // dalla zona di Oort in poi: piano galattico

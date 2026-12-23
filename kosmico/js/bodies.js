@@ -1,9 +1,10 @@
 // Disegno dei corpi del Sistema Solare (passaggio B): sfere ray-traced, aloni, orbite, fasce, marcatori.
 import * as THREE from 'three';
 import * as S from './shaders.js';
-import { AU, DEG, TAU, mulberry32, clamp, lerp, smoothstep, vsub, vlen, starTint } from './util.js';
+import { AU, DEG, TAU, mulberry32, clamp, lerp, smoothstep, vsub, vlen, vnorm, starTint } from './util.js';
 import { GM_SUN, warpVec, warpR } from './world.js';
 import * as A from './astro.js';
+import { Stazione } from './stazione.js';
 // quanto l'occhio si è abituato a una stella che si avvicina (dal suo raggio angolare): 0 = un punto che abbaglia, 1 = se ne vede la superficie
 const adattata = (ang) => smoothstep(0.006, 0.07, ang);
 
@@ -331,7 +332,6 @@ export class BodyRenderer {
     const sun = w.sun, sunV = toView(sun.dpos);
     const draw = [];
     const markers = [];
-    const mixT = w.mix;
 
     for (const b of w.bodies) {
       const c = toView(b.dpos);
@@ -340,7 +340,9 @@ export class BodyRenderer {
       const ringOut = b.app.ring ? b.app.ring.out / b.R : 1;
       const atmExt = b.app.atm ? 1 + Math.max(0.03, b.app.atm[3] * 8) : 1;
       const extR = Rd * Math.max(ringOut * 1.01, atmExt, 1.01);
-      const rpx = (Rd / Math.max(d, 1e-9)) * pxPerRad;   // raggio apparente in pixel (approssimato)
+      // la Stazione Spaziale ha una forma vera (stazione.js): si disegna a parte e si posa qui. L'apertura la mostra ingrandita
+      const st = b.id === 'iss' ? (this.stazione ||= new Stazione(this.scene, quadGeo)) : null;
+      const rpx = (Rd / Math.max(d, 1e-9)) * pxPerRad * (st ? st.volte : 1);   // raggio apparente in pixel (approssimato)
       // schermo
       const ndcX = c[2] < 0 ? c[0] * view.proj[0] / -c[2] : 9, ndcY = c[2] < 0 ? c[1] * view.proj[1] / -c[2] : 9;
       const inFront = c[2] < 0;
@@ -353,7 +355,8 @@ export class BodyRenderer {
       const big = b.kind !== 'probe' && (rpx > 0.7 || d < extR * 1.6);
       const rec = this._meshFor(b);
       const near = d < extR * 1.6;
-      const visible = big && (inFront ? (Math.abs(ndcX) < 1.0 + (extR / d) * view.proj[1] + 0.2 && Math.abs(ndcY) < 1.0 + (extR / d) * view.proj[1] + 0.2) : near);
+      // da molto vicino (la Terra vista dalla Stazione) il centro del corpo può stare quasi alle spalle mentre il suo orizzonte è in vista: si disegna sempre
+      const visible = big && (near || (inFront && Math.abs(ndcX) < 1.0 + (extR / d) * view.proj[1] + 0.2 && Math.abs(ndcY) < 1.0 + (extR / d) * view.proj[1] + 0.2));
       if (visible && b.visible && b.active !== false) {
         const u = rec.uniforms;
         u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]);
@@ -368,6 +371,8 @@ export class BodyRenderer {
         u.uPxA.value = 1 / (pxPerRad * this.pix);
         // una stella lontana abbaglia; avvicinandosi l'occhio si abitua e se ne vede la superficie, invece di un disco bianco
         if (b.app.kind === 3) u.uStarL.value = lerp(b.app.L || 1, b.app.T > 7000 ? 1.75 : 1.5, adattata(Rd / d));
+        // l'aria della Terra: da lontano si disegna più spessa del vero, perché si veda; da vicino torna sottile, una riga azzurra sull'orizzonte come dalla Stazione Spaziale
+        if (b.app.kind === 4) { const lon = smoothstep(1.08, 1.9, d / Rd); u.uAtmH.value.x = b.app.atm[3] * lerp(0.17, 1, lon); u.uAtmH.value.z = 1 - lon; }
         if (b.app.ring) { u.uRingIn.value = b.app.ring.in * b.k; u.uRingOut.value = b.app.ring.out * b.k; }
         const lamp = b.root && b.root.kind === 'star' ? b.root : sun;       // la stella che illumina il corpo
         const lampV = G ? toViewFrom(lamp, b) : (lamp === sun ? sunV : toView(lamp.dpos));
@@ -392,6 +397,7 @@ export class BodyRenderer {
         }
         draw.push({ b, rec, d });
       } else rec.mesh.visible = false;
+      if (st) { if (b.visible && b.active !== false && st.update(b, c, d, view, pxPerRad, this.logFc, vnorm(vsub(sun.tpos, b.tpos)), this.pix)) draw.push({ b, rec: st, d }); else st.mesh.visible = false; }
 
       // marcatore
       if (this.showMarkers && inFront && b.visible && b.active !== false && b.importance <= 9) {

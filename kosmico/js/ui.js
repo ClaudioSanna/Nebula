@@ -314,15 +314,16 @@ export class UI {
       if (skyEarth && !(b.id === 'sun' || b.id === 'moon' || b.kind === 'planet' || b.kind === 'star')) continue;      // dalla Terra, a occhio nudo: niente sonde, comete, lune di altri pianeti
       if (skyEarth && b.kind === 'star' && b.id !== 'sun' && app.sky.day > 0.5) continue;      // di giorno le stelle non si vedono: niente nomi
       if (intro && app.intro.ciao && (b !== app.intro.ciao.s || it.rpx > 6)) continue;
-      let show = b.importance <= mk;
+      const iss = b.ahead && it.rpx > 7, pass = iss && intro && app.intro.iss ? app.intro.iss.sub : '';       // la Stazione Spaziale quando se ne vede la forma: il nome le sta sopra, non addosso
+      let show = b.importance <= mk || !!pass;
       if (app.fades && app.fades.dSun * PC > 5e19) continue;          // fuori dal Gruppo Locale il Sole e i pianeti sono tutti nello stesso punto: basta il nome della Via Lattea
       if (intro) {                                    // in apertura: niente nomi che si accavallano sul genitore
         const pi = b.parent && itemOf.get(b.parent);
-        if (pi && Math.hypot(it.sx - pi.sx, it.sy - pi.sy) < 46) show = false;
+        if (pi && !pass && Math.hypot(it.sx - pi.sx, it.sy - pi.sy) < 46) show = false;
       } else if (b.sat && b.parent && b.parent.screen && b.parent.screen.rpx < 9 && b !== this.sel) show = false;
       if (b.kind === 'star' && b.id !== 'sun') show = true;
       if (it.rpx > Math.min(W, H) * 0.9 && b !== this.sel) show = false;     // già immenso sullo schermo
-      cands.push({ obj: b, d: it.d, x: it.sx, y: it.sy, r: it.rpx, pri: (b === this.sel ? 1000 : 0) + 100 - b.importance * 9, show: show || b === this.sel, kind: 'body' });
+      cands.push({ obj: b, d: it.d, x: it.sx, y: it.sy, r: it.rpx, pri: (b === this.sel ? 1000 : 0) + 100 - b.importance * 9, show: show || b === this.sel, kind: 'body', sopra: iss, sub: pass });
     }
     // luoghi del cielo profondo
     const ciao = intro && app.intro.ciao;                // il saluto di Rigel: nel cielo c'è un nome solo, il suo
@@ -469,10 +470,12 @@ export class UI {
       const text = capUpper ? name.toUpperCase() : name;
       const size = c.small ? 12 : (c.kind === 'place' ? 12.5 : 13.5);
       cx.font = `${isSel ? 600 : 500} ${size}px ${fUi}`;
-      const w = cx.measureText(text).width, h = size + 6;
-      const off = Math.max(8, Math.min(40, c.r + 8));
+      const tw = cx.measureText(text).width, h1 = size + 6, sf = `400 11.5px ${fUi}`; let sw = 0;
+      if (c.sub) { const f0 = cx.font; cx.font = sf; sw = cx.measureText(c.sub).width; cx.font = f0; }
+      const w = Math.max(tw, sw), h = h1 + (c.sub ? 15 : 0);
+      const off = c.sopra ? Math.min(c.r * 0.72 + 8, H * 0.3) : Math.max(8, Math.min(40, c.r + 8));
       const opts = [[c.x + off, c.y - h / 2], [c.x - off - w, c.y - h / 2], [c.x - w / 2, c.y - off - h], [c.x - w / 2, c.y + off]];
-      const key = keyOf(c), was = mem.get(key), order = was ? [was.side, ...[0, 1, 2, 3].filter((k) => k !== was.side)] : [0, 1, 2, 3];
+      const key = keyOf(c), was = mem.get(key), base = c.sopra ? [2, 3, 0, 1] : [0, 1, 2, 3], order = was ? [was.side, ...base.filter((k) => k !== was.side)] : base;
       let spot = null, side = 0;
       for (const k of order) { const [tx, ty] = opts[k], r = { x: tx - 2, y: ty, w: w + 4, h }; if (safe(r) && !hit(r)) { spot = r; side = k; break; } }
       if (!spot && !isSel) continue;
@@ -480,7 +483,7 @@ export class UI {
       placed.push(spot);
       const tn = c._tint, jump = was && was.side !== side && !isSel, m = was && !jump ? was : { a: 0 };
       if (jump) mem.set(key + '~' + (this._lbN = ((this._lbN || 0) + 1) % 9), was);                              // cambia lato: il vecchio si spegne dov'era, il nuovo compare in dissolvenza
-      Object.assign(m, { on: true, side, text, font: cx.font, vx: m.text ? spot.x - m.x : 0, vy: m.text ? spot.y - m.y : 0, x: spot.x, y: spot.y, h, k: tn && tn.dim && !isSel ? 0.4 : 1,
+      Object.assign(m, { on: true, side, text, sub: c.sub || '', sf, dt: side > 1 ? (w - tw) / 2 : 0, ds: side > 1 ? (w - sw) / 2 : 0, h1, font: cx.font, vx: m.text ? spot.x - m.x : 0, vy: m.text ? spot.y - m.y : 0, x: spot.x, y: spot.y, h, k: tn && tn.dim && !isSel ? 0.4 : 1,
         col: isSel ? '#fff' : tn ? tn.color : (c.kind === 'star' ? 'rgba(220,230,255,.9)' : 'rgba(240,242,250,.92)') });
       if (isSel) m.a = 1;
       mem.set(key, m);
@@ -491,7 +494,8 @@ export class UI {
       if (m.on) m.a = Math.min(1, m.a + dt / 0.35);
       else { m.a -= dt / 0.2; m.x += m.vx; m.y += m.vy; if (m.a <= 0 || !labelsOn) { mem.delete(key); continue; } }     // chi esce si spegne continuando il suo moto
       cx.globalAlpha = m.a * m.a * m.k; cx.font = m.font; cx.fillStyle = m.col;
-      cx.strokeText(m.text, m.x + 2, m.y + m.h / 2); cx.fillText(m.text, m.x + 2, m.y + m.h / 2);
+      cx.strokeText(m.text, m.x + 2 + m.dt, m.y + m.h1 / 2); cx.fillText(m.text, m.x + 2 + m.dt, m.y + m.h1 / 2);
+      if (m.sub) { cx.font = m.sf; cx.globalAlpha *= 0.82; cx.strokeText(m.sub, m.x + 2 + m.ds, m.y + m.h1 + 7); cx.fillText(m.sub, m.x + 2 + m.ds, m.y + m.h1 + 7); }
     }
     cx.globalAlpha = 1;
     // anello di selezione

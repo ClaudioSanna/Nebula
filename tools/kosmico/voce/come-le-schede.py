@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Porta una registrazione nuova al timbro delle schede, che è il riferimento della voce di Rigel.
 
-Più frasi si registrano in UNA richiesta sola (stesso timbro), in più versioni («ciak»). Questo strumento taglia ogni ciak alle pause, sceglie quello più
-vicino alle schede e lo rifinisce dal WAV: 1) altezza, rallentando un poco il nastro (al massimo il 7%: la voce scende e si calma insieme, senza artefatti);
-2) equalizzazione dolce da 60 Hz a 12 kHz verso il profilo medio delle schede; 3) livello e MP3 a 80 kbps.
-Attenzione: guardare SOLO la chiarezza (i medi, gli acuti) porta fuori strada. Frasi con i medi alti e senza bassi suonano «al telefono» anche se sono chiare.
+Le frasi che si ascoltano di seguito si registrano TUTTE in UNA richiesta sola: ogni richiesta fa nascere una voce un po' diversa, e nel punto in cui si
+passa dall'una all'altra sembrano due persone. Se ne possono fare più versioni («ciak»). Questo strumento taglia ogni ciak alle pause, sceglie quello più
+vicino alle schede e lo rifinisce dal WAV: 1) altezza e passo: le frasi troppo acute si abbassano (al più del 12%) e quelle dette di fretta si allungano (al più
+del 20%) con PSOLA, che lascia fermo il timbro; 2) equalizzazione dolce da 60 Hz a 12 kHz verso il profilo medio delle schede; 3) livello e MP3 a 80 kbps. Alla fine si controlla con stessa-voce.py.
+Due errori già fatti, da non rifare: guardare SOLO la chiarezza (i medi, gli acuti): frasi senza bassi suonano «al telefono» anche se sono chiare; e abbassare la
+voce rallentando il nastro: anche solo del 7% sposta il timbro e sembra un'altra persona (somiglianza con le schede da 0,90 a 0,68).
 
 Uso:  python3 tools/kosmico/voce/come-le-schede.py lavoro.json cartella-di-uscita [--misura]
-lavoro.json = [{ "frasi": [{ "k": "chiave", "t": "testo", "ms": 2660 (se nota) }, …], "ciak": ["a.wav", "b.wav"] }, …]
-Serve ffmpeg e numpy. Scrive <chiave>.mp3 e durate.json ({chiave: millisecondi}, da riportare in voce/indice.json)."""
+lavoro.json = [{ "frasi": [{ "k": "chiave", "t": "testo", "ms": 2660 (se nota), "da": 119.58 (solo per correggere un taglio: secondi) }, …], "ciak": ["a.wav", "b.wav"] }, …]
+I tagli si controllano riascoltando i pezzi UNO PER UNO (la prima e l'ultima parola devono essere quelle del testo): nella registrazione intera un taglio sbagliato non si sente.
+Serve ffmpeg, numpy e praat-parselmouth (pip). Scrive <chiave>.mp3 e durate.json ({chiave: millisecondi}, da riportare in voce/indice.json)."""
 import sys, json, os, subprocess
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -19,9 +22,17 @@ PESO = np.array([.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, .8, .6, .3]); CE = np.sqrt
 SCHEDE = np.array([-10.3, -6.2, -8.3, -7.4, -8.1, -14.6, -18.7, -17.1, -20.7, -19.3, -19.4, -18.6, -18.8, -23.8, -32.4]); ALTEZZA, BASSA, SILLABE = 114.3, 81.5, 6.0
 
 
-def pcm(p, giri=1.0):
-    af = [] if giri == 1 else ['-af', f'asetrate={HZ * giri:.0f},aresample={HZ}:filter_size=64']
-    return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, *af, '-f', 'f32le', '-ar', str(HZ), '-ac', '1', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
+def pcm(p):
+    return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-f', 'f32le', '-ar', str(HZ), '-ac', '1', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
+
+
+def ritocca(y, testo):
+    """una frase più acuta delle schede scende verso la loro altezza, una detta di fretta si allunga (PSOLA: cambiano le note e il passo, non il timbro)"""
+    h = altezza(y)[0]; k = float(np.clip((ALTEZZA * 1.01 / h) ** 0.8, 0.88, 1.0)); passo = (len(testo) + 3 * sum(c.isdigit() for c in testo)) / (len(y) / HZ - 0.13); w = float(np.clip(passo / 16.5, 1.0, 1.2))
+    if k > 0.985 and w < 1.03: return y, 1.0, 1.0
+    import parselmouth; from parselmouth.praat import call
+    snd = parselmouth.Sound(y, HZ); m = call(snd, 'To Manipulation', 0.01, 65, 280); t = call(m, 'Extract pitch tier'); call(t, 'Multiply frequencies', snd.xmin, snd.xmax, k); call([t, m], 'Replace pitch tier')
+    d = call(m, 'Extract duration tier'); call(d, 'Add point', (snd.xmin + snd.xmax) / 2, w); call([d, m], 'Replace duration tier'); return call(m, 'Get resynthesis (overlap-add)').values[0], k, w
 
 
 def profilo(x):
@@ -55,9 +66,9 @@ def taglia(x, frasi):
             if r >= 22: P.append((k - r / 2, r * 10))
             r = 0
     P.append((b, 0)); n, m = len(P), len(frasi); at = np.array([f.get('ms') or len(f['t']) * 72 for f in frasi], float); at *= (b - a) / at.sum()
-    C = np.full((m + 1, n), np.inf); D = np.zeros((m + 1, n), int); C[0, 0] = 0
+    fissi = {i: int(np.argmin([abs(q[0] / 100 - f['da']) for q in P])) for i, f in enumerate(frasi) if f.get('da')}; C = np.full((m + 1, n), np.inf); D = np.zeros((m + 1, n), int); C[0, 0] = 0
     for i in range(1, m + 1):
-        for j in range(i, n):
+        for j in [fissi[i]] if i in fissi else range(i, n):
             c = C[i - 1, :j] + np.array([((P[j][0] - P[h][0]) / at[i - 1] - 1) ** 2 for h in range(j)]) - 0.5 * min(P[j][1], 900) / 900
             D[i, j] = int(np.argmin(c)); C[i, j] = c[D[i, j]]
     j, best = n - 1, []
@@ -74,9 +85,9 @@ def eq(x, g):
 
 
 def esamina(a):
-    ciak, frasi = a; h, _ = altezza(pcm(ciak)); giri = float(np.clip(ALTEZZA / h, 0.93, 1.0)); ys, err = taglia(pcm(ciak, giri), frasi); z = np.concatenate(ys); h2, b2 = altezza(z)
+    ciak, frasi = a; ys, err = taglia(pcm(ciak), frasi); h, _ = altezza(np.concatenate(ys)); ys, giu, lento = zip(*[ritocca(y, f['t']) for y, f in zip(ys, frasi)]); z = np.concatenate(ys); h2, b2 = altezza(z)
     voto = scarto(z) + 12 * abs(np.log2(h2 / ALTEZZA)) + 5 * abs(np.log2(b2 / BASSA)) + 4 * max(0, err - 0.4)      # il più vicino alle schede prima di correggere: meno si corregge, più è naturale
-    return voto, ciak, giri, h, h2, b2, err, ys
+    return voto, ciak, giu, h, h2, b2, err, ys
 
 
 def lufs(p): t = subprocess.run(['ffmpeg', '-hide_banner', '-i', p, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr; return float(t[t.rindex('I:') + 2:].split()[0])
@@ -94,7 +105,7 @@ if __name__ == '__main__':
     with ProcessPoolExecutor() as ex: R = list(ex.map(esamina, [(c, g['frasi']) for g in lavoro for c in g['ciak']]))
     for g in lavoro:
         mine = sorted((r for r in R if r[1] in g['ciak']), key=lambda r: r[0]); print('\n' + ' · '.join(f['t'][:22] for f in g['frasi']))
-        for v, c, giri, h, h2, b2, err, _ in mine: print(f'  {os.path.basename(c):14} voto {v:4.1f}  altezza {h:.0f} → {h2:.0f}  bassa {b2:.0f}  giri {giri:.2f}  tagli ±{err:.2f}')
+        for v, c, giu, h, h2, b2, err, _ in mine: print(f'  {os.path.basename(c):14} voto {v:4.1f}  altezza {h:.0f} → {h2:.0f}  bassa {b2:.0f}  abbassata al più di {100 - 100 * min(giu):.0f}%  tagli ±{err:.2f}')
         if '--misura' in sys.argv: continue
         ys = mine[0][-1]; z = np.concatenate(ys); q = np.zeros(len(CE))
         for _ in range(2): q = np.clip(q + SCHEDE - profilo(eq(z, q)), -7, 7)                                          # un filtro solo per tutto il ciak…

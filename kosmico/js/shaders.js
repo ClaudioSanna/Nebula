@@ -433,7 +433,7 @@ uniform float uHasTex;
 uniform vec3  uColA, uColB, uColC;
 uniform vec4  uParam;        // x: contrasto, y: densità crateri, z: seme, w: tempo (s)
 uniform vec3  uAtmCol;
-uniform vec3  uAtmH;         // x: altezza (frazione di R), y: intensità, z: diffusione
+uniform vec3  uAtmH;         // x: altezza (frazione di R), y: intensità, z: quanto si è vicini (0..1: di notte il velo d'aria si spegne)
 uniform float uRingIn, uRingOut;
 uniform sampler2D uRingTex;   // 2048×1 con mipmap
 uniform float uPxA;           // ampiezza di un pixel (rad)
@@ -498,6 +498,13 @@ vec3 texSample(sampler2D t, vec3 n){
   return textureGrad(t, uv, ddx, ddy).rgb;
 }
 
+// particolari che compaiono solo da vicino: ottave di rumore sempre più fini, finché restano più grandi di un pixel («foot»: quanto misura un pixel sulla sfera di raggio 1)
+float fini(vec3 p, float f, float foot){
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 6; i++){ float k = 1.0 - smoothstep(0.2, 0.6, f * foot); if (k <= 0.0) break; s += a * k * (vnoise(p * f + float(i) * 7.3) - 0.5); f *= 2.1; a *= 0.62; }
+  return s;
+}
+
 void main(){
   vec3 rd = normalize(vP);
   vec3 oc = -uC;                                     // camera rispetto al centro (vista)
@@ -520,6 +527,7 @@ void main(){
   vec3 Lv = normalize(uSunC);                         // direzione verso il Sole dal corpo (approssimata dal centro)
   vec3 lvp = normalize(uSunC - hitV);                 // dal punto
   float mu = max(dot(nV, -rd), 0.0);
+  float foot = uPxA * tHit / (uR * max(mu, 0.2));
 
   vec3 col = vec3(0.0);
   float alpha = 0.0;
@@ -604,7 +612,8 @@ void main(){
     } else if (uKind == 4){
       // mappa dati: R terraferma, G quota/aridità, B profondità del mare
       vec3 dm = texSample(uTex, nB);
-      float landM = smoothstep(0.30, 0.62, dm.r);
+      float dett = fini(nB, 520.0, foot);
+      float landM = smoothstep(0.30, 0.62, dm.r + dett * 0.30);
       float ar = dm.g;
       float lat = abs(nB.z);
       float v = fbm(nB * 70.0);
@@ -615,7 +624,7 @@ void main(){
       vec3 highC = mix(vec3(0.40, 0.31, 0.16), vec3(0.54, 0.44, 0.29), v);
       vec3 landC = mix(lowC, midC, smoothstep(0.18, 0.55, ar));
       landC = mix(landC, highC, smoothstep(0.55, 0.85, ar));
-      landC *= 0.85 + 0.3 * v2;
+      landC *= (0.85 + 0.3 * v2) * (1.0 + 0.9 * dett);
       float snow = smoothstep(0.80, 0.90, lat + (v - 0.5) * 0.10);
       snow = max(snow, smoothstep(0.72, 0.9, ar) * smoothstep(0.60, 0.78, lat));
       landC = mix(landC, vec3(0.80, 0.84, 0.90), snow);
@@ -657,12 +666,16 @@ void main(){
       vec3 cp = nB * 3.2;
       float cl = fbm(cp * 2.0 + vec3(uParam.w * 0.00002, 0.0, 0.0));
       float cl2 = fbm(cp * 5.0 + cl * 2.0);
-      float cloud = smoothstep(0.50, 0.70, cl * 0.75 + cl2 * 0.45 - abs(nB.z) * 0.10) * uClouds;
-      c = mix(c, vec3(1.0) * (diff * 1.5 + 0.004), cloud * 0.85);
+      vec3 lb = Rt * lvp;
+      float fc = fini(nB + cl * 0.02, 420.0, foot), ril = fc - fini(nB + cl * 0.02 + (lb - nB * dot(lb, nB)) * 0.0011, 420.0, foot);     // da vicino le nubi hanno grana e rilievo, con la luce che arriva di lato
+      float cd = cl * 0.75 + cl2 * 0.45 - abs(nB.z) * 0.10 + fc * 0.26, cloud = smoothstep(0.50, 0.74, cd) * uClouds;
+      // nubi bianche ma non bruciate: le più spesse riflettono quasi tutto, i veli meno, e sotto il Sole a picco si vede ancora la loro forma
+      c = mix(c, vec3(0.97, 0.985, 1.0) * (diff * mix(0.62, 0.98, smoothstep(0.52, 0.84, cd + (cl2 - 0.5) * 0.35)) * clamp(1.0 + 1.5 * ril, 0.35, 1.5) + 0.004), cloud * 0.88);
       // riflesso speculare sull'oceano
       vec3 h = normalize(lvp - rd);
-      float sp = pow(max(dot(nV, h), 0.0), 90.0) * (1.0 - cloud);
-      c += spec * sp * 1.2 * vis * step(0.0, ndl);
+      // il mare increspato rompe l'immagine del Sole in un chiarore largo e dorato, più vivo al centro: non una palla bianca
+      float nh = max(dot(nV, h), 0.0), sp = (pow(nh, 26.0) * 0.16 + pow(nh, 160.0) * 0.22) * (1.0 - cloud);
+      c += spec * vec3(1.0, 0.90, 0.74) * sp * vis * step(0.0, ndl);
       // luci notturne grezze (centri abitati) sulla terra ferma: solo un accenno
       float night = smoothstep(0.02, -0.12, ndl);
       c += vec3(1.0, 0.72, 0.35) * 0.0 * night;
@@ -670,7 +683,7 @@ void main(){
     if (uAtmH.y > 0.0){
       // schiarita al bordo e velo atmosferico
       float rim = pow(1.0 - mu, 3.0);
-      c += uAtmCol * rim * uAtmH.y * (0.15 + 1.6 * term * vis);
+      c += uAtmCol * rim * uAtmH.y * (mix(0.15, 0.02, uAtmH.z) + 1.6 * mix(term, smoothstep(-0.14, 0.52, ndl), 0.8) * vis);      // l'aria si spegne piano verso la notte: niente taglio netto sul bordo
       c = mix(c, c + uAtmCol * 0.12 * term, 0.5 * (1.0 - mu));
     }
     col = c;
@@ -691,6 +704,9 @@ void main(){
     g *= (h < 0.0) ? (1.0 - cov) : 1.0;
     glow = g * (1.0 - cov);
     glowCol = uAtmCol * glow;
+    // di notte, da vicino, resta la luminescenza dell'aria: un filo verde a un centinaio di chilometri d'altezza, come si vede dalla Stazione Spaziale
+    float ag = exp(-pow((h / uR - 0.0148) / 0.0030, 2.0)) * 0.045 * uAtmH.z * (1.0 - smoothstep(-0.25, 0.1, ndl)) * (1.0 - cov);
+    glow += ag; glowCol += vec3(0.30, 0.66, 0.26) * ag;
     depthW = max(depthW, tc);
   }
 

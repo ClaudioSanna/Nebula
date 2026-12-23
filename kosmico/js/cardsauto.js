@@ -88,7 +88,7 @@ export function misure(app, ent, b) {
   if (!b || !b.spec || !/^(planet|dwarf|moon|asteroid|comet|interstellar|probe)$/.test(b.kind) && ent.id !== 'sun') return null;
   const w = app.world, s = b.spec, R = b.kind === 'probe' ? 0 : s.Rm || b.R, t = w.get('earth'), par = b.parent && b.parent.kind !== 'star' ? b.parent : null;
   const m = { id: ent.id, kind: b.kind, R, m: b.gm > 0 ? b.gm * 1e9 / G : 0, g: b.gm > 0 && R > 0 ? b.gm * 1e3 / (R * R) : 0, a: 0, per: 0, par: par ? par.name.it : '', gas: /^(jupiter|saturn|uranus|neptune)$/.test(ent.id) };
-  m.dSole = Math.hypot(...b.tpos); m.dTerra = t && t !== b ? Math.hypot(...b.tpos.map((x, i) => x - t.tpos[i])) : 0;
+  m.dSole = Math.hypot(...b.tpos); m.dTerra = t && t !== b ? Math.hypot(...b.tpos.map((x, i) => x - t.tpos[i])) - (b.ahead ? 6378 : 0) : 0;      // della Stazione Spaziale conta la quota
   m.ora = Math.abs(app.jd - (Date.now() / 86400000 + 2440587.5)) < 1;
   if (b.parent && ent.id !== 'sun') { const o = w.orbitOf(b, app.jd); if (o && isFinite(o.a) && o.e < 1) { m.a = o.a; m.per = o.period / 86400; } }
   return m;
@@ -112,7 +112,10 @@ function bodyCard(app, ent, b) {
   const rSun = Math.hypot(...b.tpos);
   // una sonda non ha un «raggio medio»: al suo posto la velocità rispetto al Sole in questo istante
   if (R > 0 && b.kind !== 'probe') card.facts.push({ v: both((l) => `${num(R, R >= 1000 ? 4 : 3, l)} km`), l: L('Raggio medio', 'Mean radius'), c: times(R / REARTH, 'la Terra', 'Earth', R / REARTH > 100 ? 3 : 2) });
-  if (b.kind === 'probe' && b.active !== false) {
+  if (b.ahead && b.active !== false) {                                          // la Stazione Spaziale: contano la quota e la velocità attorno alla Terra
+    const v = Math.hypot(...b.relVel), q = Math.hypot(...b.rel) - 6378;
+    card.facts.push({ v: both((l) => `${num(q, 2, l)} km`), l: L('Quota', 'Altitude'), c: L('sopra le nostre teste', 'above our heads') }, { v: both((l) => `${num(v, 3, l)} km/s`), l: L('Velocità attorno alla Terra', 'Speed around the Earth'), c: both((l) => `${num(v * 3600, 3, l)} km/h`) });
+  } else if (b.kind === 'probe' && b.active !== false) {
     const vSun = Math.hypot(...b.tvel);
     if (vSun > 0) card.facts.push({ v: both((l) => `${num(vSun, 3, l)} km/s`), l: L('Velocità rispetto al Sole, adesso', 'Speed relative to the Sun, now'), c: both((l) => `${num(vSun * 3600, 3, l)} km/h`) });
   }
@@ -131,8 +134,8 @@ function bodyCard(app, ent, b) {
         const lr = fit.n + ((fit.periRate || 0) + (fit.nodeRate || 0)) / 365.25;   // gradi al giorno
         if (Math.abs(lr) > 1e-6) per = 360 / Math.abs(lr);
       }
-      card.facts.push({ v: both((l) => fmtDuration(per, l)), l: L('Periodo orbitale', 'Orbital period'), c: par ? both((l) => `${l === 'it' ? 'attorno a' : 'around'} ${par.name[l]}`) : null });
-      card.numbers.push({ v: both((l) => distText(orb.a, l)), l: par ? L(`semiasse maggiore attorno a ${par.name.it}`, `semi-major axis around ${par.name.en}`) : L('semiasse maggiore dell’orbita', 'semi-major axis of the orbit'), c: L(`eccentricità ${num(orb.e, 2, 'it')}`, `eccentricity ${num(orb.e, 2, 'en')}`) });
+      card.facts.push({ v: both((l) => (b.ahead ? `${num(per * 1440, 2, l)} ${l === 'it' ? 'minuti' : 'minutes'}` : fmtDuration(per, l))), l: L('Periodo orbitale', 'Orbital period'), c: par ? both((l) => (par.id === 'earth' ? (l === 'it' ? 'attorno alla Terra' : 'around the Earth') : `${l === 'it' ? 'attorno a' : 'around'} ${par.name[l]}`)) : null });
+      if (!b.ahead) card.numbers.push({ v: both((l) => distText(orb.a, l)), l: par ? L(`semiasse maggiore attorno a ${par.name.it}`, `semi-major axis around ${par.name.en}`) : L('semiasse maggiore dell’orbita', 'semi-major axis of the orbit'), c: L(`eccentricità ${num(orb.e, 2, 'it')}`, `eccentricity ${num(orb.e, 2, 'en')}`) });
       if (!par) {
         const inc = Math.acos(Math.max(-1, Math.min(1, orb.h[0] * A.ECL_NORTH[0] + orb.h[1] * A.ECL_NORTH[1] + orb.h[2] * A.ECL_NORTH[2]))) / DEG;
         card.numbers.push({ v: both((l) => `${num(inc, 3, l)}°`), l: L('inclinazione sull’eclittica', 'inclination to the ecliptic'), c: null });
@@ -165,7 +168,7 @@ function bodyCard(app, ent, b) {
     if (sb.object && sb.object.fullname) card.data.push({ l: L('Designazione', 'Designation'), v: L(sb.object.fullname, sb.object.fullname) });
     card.sources.push({ t: L('NASA/JPL Small-Body Database', 'NASA/JPL Small-Body Database'), url: 'https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html' });
   }
-  card.sources.push({ t: L('NASA/JPL Solar System Dynamics', 'NASA/JPL Solar System Dynamics'), url: 'https://ssd.jpl.nasa.gov/' });
+  if (!b.ahead) card.sources.push({ t: L('NASA/JPL Solar System Dynamics', 'NASA/JPL Solar System Dynamics'), url: 'https://ssd.jpl.nasa.gov/' });
   // lead e testi di contesto per tipo
   const rEarth = R / REARTH;
   card.lead = both((l) => {
