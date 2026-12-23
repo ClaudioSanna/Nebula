@@ -346,7 +346,7 @@ export class Intro {
     const b = this.$('#is-voice'), rg = this.app.rigel, can = !!(rg && rg.audio && getLang() === 'it' && this._hasVoice('start'));
     b.hidden = !can; if (!can) return;
     const on = !!this._nar || (this.mode === 'wait' && rg.cfg.introVoice !== false);
-    b.classList.toggle('off', !on); b.innerHTML = ICONS.volume; b.setAttribute('aria-label', t(on ? 'introVoiceOn' : 'introVoiceOff')); b.title = t(on ? 'introVoiceOn' : 'introVoiceOff');
+    b.classList.toggle('off', !on); b.innerHTML = on ? ICONS.volume : ICONS.soundOff; b.setAttribute('aria-label', t(on ? 'introVoiceOn' : 'introVoiceOff')); b.title = t(on ? 'introVoiceOn' : 'introVoiceOff');
   }
   // niente voce (per questo volo): si tace e il volo riprende al passo di sempre
   _noNar() {

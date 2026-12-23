@@ -71,8 +71,8 @@ export class Calm {
     b.pause.innerHTML = this.paused ? ICONS.play : ICONS.pause;
     b.pause.setAttribute('aria-label', this.paused ? T('Riprendi', 'Resume') : T('Pausa', 'Pause'));
     b.next.setAttribute('aria-label', T('Avanti', 'Next'));
-    b.music.hidden = !snd; b.music.classList.toggle('off', !(snd && snd.on)); b.music.setAttribute('aria-label', T('Musica', 'Music'));
-    b.voice.hidden = !(rg && rg.supported); b.voice.classList.toggle('off', !this.cfg.voice); b.voice.setAttribute('aria-label', T('Voce', 'Voice'));
+    b.music.hidden = !snd; b.music.classList.toggle('off', !(snd && snd.on)); b.music.innerHTML = snd && snd.on ? ICONS.note : ICONS.noteOff; b.music.setAttribute('aria-label', T('Musica', 'Music'));
+    b.voice.hidden = !(rg && rg.supported); b.voice.classList.toggle('off', !this.cfg.voice); b.voice.innerHTML = this.cfg.voice ? ICONS.volume : ICONS.soundOff; b.voice.setAttribute('aria-label', T('Voce', 'Voice'));
     b.exit.setAttribute('aria-label', T('Esci', 'Exit'));
   }
 
