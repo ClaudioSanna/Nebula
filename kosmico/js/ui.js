@@ -78,7 +78,7 @@ export class UI {
     const L = getLang();
     $('#chip-go').textContent = t('go'); $('#chip-card').textContent = t('card');
     $('#q').placeholder = t('search'); $('#q-hint').textContent = t('searchHint');
-    $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-ask').setAttribute('aria-label', getLang() === 'en' ? 'Ask Rigel' : 'Chiedi a Rigel'); $('#btn-ask').title = $('#btn-ask').getAttribute('aria-label'); $('#sheet-min').setAttribute('aria-label', t('sheetLower')); $('#mini-up').setAttribute('aria-label', t('sheetRaise')); if (!this._rec) $('#q-mic').setAttribute('aria-label', t('micStart')); $('#btn-share').setAttribute('aria-label', t('shareView')); $('#btn-share').title = t('shareView'); $('#btn-settings').setAttribute('aria-label', t('settings'));
+    $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-ask').setAttribute('aria-label', getLang() === 'en' ? 'Ask Rigel' : 'Chiedi a Rigel'); $('#btn-ask').title = $('#btn-ask').getAttribute('aria-label'); $('#sheet-zitto').setAttribute('aria-label', t('rgStop')); $('#sheet-min').setAttribute('aria-label', t('sheetLower')); $('#mini-up').setAttribute('aria-label', t('sheetRaise')); if (!this._rec) $('#q-mic').setAttribute('aria-label', t('micStart')); $('#btn-share').setAttribute('aria-label', t('shareView')); $('#btn-share').title = t('shareView'); $('#btn-settings').setAttribute('aria-label', t('settings'));
     $('#btn-tavola').title = t('viewTavola'); $('#btn-scale').title = t('scale'); $('#btn-tours').title = t('tours'); $('#btn-studio').title = t('studio'); $('#btn-hub').title = t('hub');
     for (const [id, k] of [['hub', 'hub'], ['tours', 'fabTours'], ['scale', 'fabScale'], ['tavola', 'fabPlate'], ['studio', 'fabPhoto']]) { const f = $('#btn-' + id + ' .fl'); if (f) f.textContent = t(k); }
     { let seen = false; try { seen = !!localStorage.getItem('kosmico.hubSeen'); } catch (e) { /* niente */ } $('#btn-hub').classList.toggle('seen', seen); }
@@ -170,8 +170,7 @@ export class UI {
       const r = track.getBoundingClientRect(), passo = r.height / (this.rlMax - this.rlMin);
       let v = this.rlMax - clamp((e.clientY - r.top) / r.height, 0, 1) * (this.rlMax - this.rlMin);
       if (tocco) { const m = this.rlMarks.filter((x) => !x.el.classList.contains('muta')).reduce((a, b) => (Math.abs(b.v - v) < Math.abs(a.v - v) ? b : a)); if (Math.abs(m.v - v) * passo < 9) v = m.v; }
-      this.nav.cancelFlight && this.nav.cancelFlight();
-      this.nav.logDistT = v * LN10; if (!tocco) this.nav.logDist = this.nav.logDistT;
+      this.nav.portaA(v * LN10, !tocco);
       this.ruler.classList.add('open');
     };
     let drag = null;
@@ -179,7 +178,7 @@ export class UI {
     this.ruler.addEventListener('pointermove', (e) => { if (!drag) return; if (!drag.via && Math.abs(e.clientY - drag.y) < 5) return; drag.via = true; setFrom(e); });
     const up = () => { drag = null; clearTimeout(this._rt); this._rt = setTimeout(() => this.ruler.classList.remove('open'), 1400); };
     this.ruler.addEventListener('pointerup', up); this.ruler.addEventListener('pointercancel', up);
-    this.ruler.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp') this.nav.logDistT += 0.5; else if (e.key === 'ArrowDown') this.nav.logDistT -= 0.5; });
+    this.ruler.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { this.nav.toccoT = performance.now(); this.nav.zooma(e.key === 'ArrowUp' ? 0.5 : -0.5); } });
   }
   _buildRulerTicks() {
     const box = $('#rl-ticks'); if (!box) return;
@@ -261,8 +260,8 @@ export class UI {
     let best = 0, bd = 1e9;
     nodes.forEach((n, i) => { const d = Math.abs(Math.log(n.size / dist)); if (d < bd) { bd = d; best = i; } });
     // la scala di visione più piccola è sempre l'ultimo elemento (il bersaglio)
-    const box = $('#crumbs');
-    const key = nodes.map((n) => n.id).join('|') + '#' + best + '#' + getLang();
+    const box = $('#crumbs'), largo = box.clientWidth; if (!largo) return;                   // non si vede ancora: si scrive appena compare, quando si può misurare
+    const key = nodes.map((n) => n.id).join('|') + '#' + best + '#' + getLang() + '#' + largo;
     if (box.dataset.key === key) return;
     box.dataset.key = key; box.innerHTML = '';
     nodes.forEach((n, i) => {
@@ -272,7 +271,7 @@ export class UI {
       box.append(b);
     });
     // la voce attiva resta in vista: di solito è l'ultima, ma allontanandosi è una delle prime
-    const on = box.querySelector('.on'); box.scrollLeft = on ? on.offsetLeft - box.offsetLeft - box.clientWidth + on.offsetWidth + (best < nodes.length - 1 ? 60 : 0) : box.scrollWidth;
+    const on = box.querySelector('.on'); box.scrollLeft = on ? on.offsetLeft + on.offsetWidth - largo + Math.max(largo * 0.12 + 4, best < nodes.length - 1 ? 60 : 0) : box.scrollWidth;      // fuori dalla sfumatura a destra
   }
   _goCrumb(n) {
     const app = this.app;
@@ -534,14 +533,15 @@ export class UI {
   onTap(x, y) {
     const st = this.app.intro && this.app.intro.tocca(x, y); if (st) { this.select(st); this.go(st); return; }
     if (!this.view || (this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
+    const f = this.nav.flight; if (f && !f.guida) this.nav.cancelFlight();                    // un tocco (non un trascinamento) ferma il volo, dove si è; quello di un viaggio no
     const hit = this._pick(x, y);
-    if (hit) this.pick(hit); else if (this.sel) this.clearSel();
+    if (hit) this.pick(hit); else if (this.sel && !(this.app.tours && this.app.tours.active)) this.clearSel();
   }
   onDouble(x, y) {
     const st = this.app.intro && this.app.intro.tocca(x, y); if (st) { this.select(st); this.go(st); return; }
     if ((this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
-    const hit = this._pick(x, y);
-    if (hit) { this.pick(hit); if (this.sel) this.go(this.sel); }
+    const hit = this._pick(x, y), T = this.app.tours;
+    if (hit) { this.pick(hit); if (this.sel && T && T.active && this.sel === T._ent) T.torna(); else if (this.sel) this.go(this.sel); }        // in viaggio, due tocchi sul corpo della tappa rimettono l'inquadratura; su un altro si parte per lui, e il viaggio aspetta
   }
   // trova l'elemento sotto il dito: prima i corpi (dentro il disco), poi quelli vicini, poi qualunque stella del catalogo
   _pick(x, y) {
@@ -634,6 +634,8 @@ export class UI {
   _bindSheet() {
     $('#sheet-x').onclick = () => this.closeSheet();
     $('#sheet-min').onclick = () => this.lowerSheet();
+    $('#sheet-zitto').onclick = () => this._stopReading();
+    this.app.on('audio', () => { $('#sheet-zitto').hidden = !this._reading(); if (this.sheetState === 'mini') this._syncMini(); });
     $('#mini-up').onclick = () => this.raiseSheet();
     $('#mini-title').onclick = () => this.raiseSheet();
     $('#mini-listen').onclick = () => {

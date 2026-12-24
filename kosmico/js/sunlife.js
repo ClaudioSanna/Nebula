@@ -60,6 +60,7 @@ export class SunLife {
     this.scene = new OriginScene(); this.panel = null; this.cv = null; this.raf = 0; this.last = 0; this.ts = 0; this.st = D.at(D.U_NOW);
     this.key = ''; this.notedAt = 0; this.touched = false; this.flashes = []; this.prevAlive = null;
     onLang(() => { if (this.panel) this._all(); });
+    app.on('audio', () => { if (this.panel && this._suonava !== app.sound.on) this._controls(); });
   }
   get active() { return !!this.panel; }
 
@@ -67,10 +68,11 @@ export class SunLife {
   open(tab) {
     const app = this.app; if (tab) this.tab = tab === 'origin' ? 'origin' : 'sun';
     if (this.panel) this.panel.close();
+    this._suono = app.sound ? app.sound.prestito() : null;       // la musica accesa da qui si spegne chiudendo
     this.panel = app.panels.open({
       id: 'sunlife', title: S('Il Sole nel tempo', 'The Sun through time'), sub: S('Dall’origine alla fine: scorri il tempo con il dito', 'From origin to end: scrub time with your finger'), icon: 'sun', hue: 38, cls: 'sl',
       onClose: () => this._close(),
-      build: (box) => this._build(box),
+      build: (box, p) => { p.head.lastChild.before(app.mixer.tasto()); this._build(box); },
     });
     app.paused = true;                                          // la scena 3D si ferma: tutta la forza del telefono va al disegno
     if (app.sound && app.sound.setQuiet) app.sound.setQuiet(true);
@@ -81,6 +83,7 @@ export class SunLife {
     const rg = this.app.rigel; if (rg && rg.speaking && rg._cur && rg._cur.id === 'sunlife') rg.stop();
     this.panel = null; this.cv = null; this.playing = false;
     const app = this.app; app.paused = false; app.last = 0;
+    if (this._suono) { this._suono(); this._suono = null; }
     if (app.sound && app.sound.setQuiet) app.sound.setQuiet(false);
   }
 
@@ -166,7 +169,7 @@ export class SunLife {
     const box = this.ctlEl; if (!box) return;
     if (soft && this._ctlPlay === this.playing) return;
     this._ctlPlay = this.playing; box.innerHTML = '';
-    const app = this.app, snd = app.sound, rg = app.rigel;
+    const app = this.app, snd = app.sound, rg = app.rigel; this._suonava = snd.on;
     const play = el('button', { class: 'btn primary sl-play', 'aria-label': this.playing ? T('Pausa', 'Pause') : T('Guarda', 'Watch'), html: (this.playing ? ICONS.pause : ICONS.play) + `<span>${this.playing ? T('Pausa', 'Pause') : T('Guarda', 'Watch')}</span>`,
       onclick: () => {
         this.playing = !this.playing;

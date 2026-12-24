@@ -50,7 +50,7 @@ export class Rigel {
     // la voce registrata: un solo elemento audio, sempre lo stesso (sbloccato da un tocco, suona anche quando la frase dopo parte da sola), e l'indice di ciò che c'è
     this.clips = null; this.audio = typeof Audio !== 'undefined' ? new Audio() : null; this._blobs = new Map(); this._keep = new Set(); this._live = false; this._unl = null; this._cancelClip = null;
     this._ready = null; this._cards = null; this._core = null;
-    if (this.audio) { try { this.audio.preservesPitch = true; this.audio.volume = 1; } catch (e) { /* niente */ } this._loadClips(); this._unlock(); setTimeout(() => this.cardsReady(), 4000); }
+    if (this.audio) { try { this.audio.preservesPitch = true; } catch (e) { /* niente */ } this._forza(); this._loadClips(); this._unlock(); setTimeout(() => this.cardsReady(), 4000); }
     // se la pagina va in secondo piano, la voce tace
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.stop(); });
     onLang(() => { this.stop(); if (this.bubbleEl) this.hideBubble(); });
@@ -60,8 +60,11 @@ export class Rigel {
   get auto() { return this.supported && !!this.cfg.auto; }
   get speaking() { return this._speaking; }
   _save() { try { localStorage.setItem(KEY, JSON.stringify(this.cfg)); } catch (e) { /* niente */ } }
-  setAuto(v) { this.cfg.auto = !!v; this._save(); if (!v) this.stop(); }
-  set(k, v) { this.cfg[k] = v; this._save(); }
+  setAuto(v) { this.cfg.auto = !!v; this._save(); if (!v) this.stop(); this.app.emit('audio'); }
+  set(k, v) { this.cfg[k] = v; this._save(); if (k === 'vol') { this._forza(); this.app.emit('audio'); } }
+  // il volume della voce: la stessa curva della musica, così a metà corsa si sentono a metà tutte e due. In un video entra sempre piena (come la musica, che non passa dal volume scelto qui)
+  get forza() { return this._rec ? 1 : Math.pow(Math.max(0, Math.min(1, +this.cfg.vol)), 1.6); }
+  _forza() { try { this.audio.volume = this.forza; } catch (e) { /* niente */ } }
 
   // ------------------------------------------------------------------------------------- parlare
   // `input` è un testo o un elenco di frasi; ritorna una promessa: true se ha finito di parlare, false se è stata fermata o se non c'è la registrazione
@@ -236,11 +239,11 @@ export class Rigel {
     this._cur = null;
     if (!quiet) this._end(); else this._speakingOff();
   }
-  _speakingOff() { this._speaking = false; document.body.classList.remove('rg-talk'); this._syncButtons(); }
+  _speakingOff() { const era = this._speaking; this._speaking = false; document.body.classList.remove('rg-talk'); this._syncButtons(); if (era) this.app.emit('audio'); }
   _begin() {
     this._speaking = true; document.body.classList.add('rg-talk');
     const so = this.app.sound; if (so && so.on && so.duck) { try { so.duck(true); } catch (e) { /* niente */ } }
-    this._syncButtons();
+    this._syncButtons(); this.app.emit('audio');
   }
   _end() {
     this._speakingOff();
@@ -281,7 +284,8 @@ export class Rigel {
       const ctx = this._vctx; ctx.resume().catch(() => { /* pazienza */ });
       const dest = ctx.createMediaStreamDestination(); this._vsrc.connect(dest);
       let ms = null; if (musicTrack) { ms = ctx.createMediaStreamSource(new MediaStream([musicTrack])); ms.connect(dest); }
-      return { track: dest.stream.getAudioTracks()[0], stop: () => { try { this._vsrc.disconnect(dest); } catch (e) { /* già staccato */ } try { if (ms) ms.disconnect(); } catch (e) { /* già staccato */ } dest.stream.getTracks().forEach((t) => t.stop()); } };
+      this._rec = true; this._forza();
+      return { track: dest.stream.getAudioTracks()[0], stop: () => { this._rec = false; this._forza(); try { this._vsrc.disconnect(dest); } catch (e) { /* già staccato */ } try { if (ms) ms.disconnect(); } catch (e) { /* già staccato */ } dest.stream.getTracks().forEach((t) => t.stop()); } };
     } catch (e) { console.warn('voce nel video', e); return null; }
   }
   // Il racconto di un corpo per un video: titolo, riassunto e poi le sezioni, finché le registrazioni ci sono e non si superano `maxMs`. Ritorna { list, ms } (list vuoto: niente da dire).
@@ -438,6 +442,7 @@ export class Rigel {
     const rows = [];
     rows.push(h.toggle(T('Racconta i viaggi a voce', 'Narrate journeys aloud'), !!this.cfg.auto, (v) => { this.setAuto(v); h.rebuild(); }));
     rows.push(h.toggle(T('Racconta l’apertura a voce', 'Narrate the opening aloud'), this.cfg.introVoice !== false, (v) => { this.set('introVoice', !!v); h.rebuild(); }));
+    rows.push(h.rowl(T('Volume', 'Volume'), rng('vol', 0.05, 1)));
     rows.push(h.rowl(T('Velocità', 'Speed'), rng('rate', 0.6, 1.2)));
     rows.push(el('div', { class: 'seg' }, el('button', { onclick: prova }, T('Ascolta Rigel', 'Hear Rigel'))), stato);
     const btn = el('button', { onclick: async () => {
@@ -445,8 +450,8 @@ export class Rigel {
       btn.disabled = false; btn.textContent = r.bad ? T(`Scaricate, ma ${r.bad} no: riprova`, `Downloaded, but ${r.bad} failed: try again`) : T('Scaricate: la voce funziona anche senza rete', 'Downloaded: the voice works offline');
     } }, T(`Scarica la voce per usarla senza rete (${this.recMB()} MB)`, `Download the voice for offline use (${this.recMB()} MB)`));
     rows.push(el('div', { class: 'seg' }, btn));
-    rows.push(el('p', { class: 'set-note' }, T('Rigel è la voce registrata, e non ce n’è un’altra: una voce di Google, «Iapetus», registrata in anticipo e salvata nell’app (dopo il primo ascolto funziona anche senza rete). Dove manca la registrazione (i testi che cambiano con il luogo e con l’ora, le schede generate al momento, quelle scritte a mano non ancora registrate e l’inglese) il testo resta da leggere e il tasto per ascoltarlo non compare. La voce non si registra nei video.',
-      'Rigel is the recorded voice, and there is no other: a Google voice, “Iapetus”, recorded in advance and kept in the app (after the first listen it works offline too). Where there is no recording (texts that change with the place and the time, cards made on the fly, hand-written cards not yet recorded, and English) the text stays to read and the listen button does not appear. The voice is not recorded in videos.')));
+    rows.push(el('p', { class: 'set-note' }, T('Rigel è la voce registrata, e non ce n’è un’altra: una voce di Google, «Iapetus», registrata in anticipo e salvata nell’app (dopo il primo ascolto funziona anche senza rete). Dove manca la registrazione (i testi che cambiano con il luogo e con l’ora, le schede generate al momento e l’inglese) il testo resta da leggere e il tasto per ascoltarlo non compare. Nei video la voce entra solo registrando in tempo reale.',
+      'Rigel is the recorded voice, and there is no other: a Google voice, “Iapetus”, recorded in advance and kept in the app (after the first listen it works offline too). Where there is no recording (texts that change with the place and the time, cards made on the fly, and English) the text stays to read and the listen button does not appear. In videos the voice is included only when recording in real time.')));
     return h.grp(title, ...rows);
   }
   // per il rapporto di diagnostica: com'è messa la voce registrata

@@ -95,7 +95,7 @@ export function silenzio(hz = 48000, sec = 0.04) {
 
 // ------------------------------------------------------------------------------------- le scelte salvate
 // Calda e pacata: un filo più lenta del normale (0,88 = la velocità a cui sono registrate, 1 sarebbe più svelta).
-export const VOICE_DEFAULTS = { auto: false, rate: 0.88, v: 3, introVoice: true };       // auto: i viaggi guidati a voce. introVoice: l'apertura è raccontata a voce
+export const VOICE_DEFAULTS = { auto: false, rate: 0.88, vol: 1, v: 3, introVoice: true };       // auto: i viaggi guidati a voce. vol: il volume (0–1). introVoice: l'apertura è raccontata a voce
 // di quanto accelerare o rallentare una registrazione. Vicino alla velocità naturale vale 1: così il browser la suona com'è, senza rielaborarla (allungare o accorciare una voce le lascia un'ombra metallica)
 export const passo = (rate, k = 1) => { const f = Math.max(0.75, Math.min(1.3, rate * k / VOICE_DEFAULTS.rate)); return Math.abs(f - 1) < 0.04 ? 1 : f; };
 export function migrateVoiceCfg(saved) {

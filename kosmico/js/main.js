@@ -38,6 +38,7 @@ import { Editor } from './editor.js';
 import { Lab } from './lab.js';
 import { Calm } from './calm.js';
 import { SunLife } from './sunlife.js';
+import { Mixer } from './mixer.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -141,6 +142,7 @@ export class Kosmico {
     this.lab = new Lab(this);
     this.calm = new Calm(this);
     this.sunlife = new SunLife(this);
+    this.mixer = new Mixer(this);
     this.hub = new Hub(this);
     this.coach = new Coach(this);
     this.ui._buildSettings();
@@ -248,10 +250,10 @@ export class Kosmico {
   // ----------------------------------------------------------------------------------------- stato salvato: si riparte da dove si era rimasti
   saveState() {
     if (!this.ready || (this.intro && this.intro.active)) return;
-    const nav = this.nav, fl = nav.flight, tgt = fl ? fl.target : nav.target;
+    const nav = this.nav, q = nav.arrivo, tgt = q.t;
     if (!tgt || !tgt.id || tgt.id === 'intro-focus') return;
     const nowJd = jdFromMs(Date.now());
-    const o = { v: 1, id: tgt.id, dist: fl ? fl.d1 : nav.dist, yaw: fl ? fl.yaw1 : nav.yaw, pitch: fl ? fl.pitch1 : nav.pitch,
+    const o = { v: 1, id: tgt.id, dist: q.dist, yaw: q.yaw, pitch: q.pitch,
       jd: this.jd, speed: this.speed, playing: this.playing, live: this.playing && this.speed === 1 && Math.abs(this.jd - nowJd) < 60 / 86400, tavola: !!nav.tavola, t: Date.now() };
     this._live = o.live;
     try { localStorage.setItem(STORE_STATE, JSON.stringify(o)); } catch (e) { /* niente */ }

@@ -183,7 +183,7 @@ export class Ask {
         blob = await r.blob(); this._voci = this._voci || new Map(); this._voci.set(text, blob); if (this._voci.size > 12) this._voci.delete(this._voci.keys().next().value);
       }
       if (this._detto !== mio) { btn.disabled = false; btn.dataset.on = ''; lab('Ascolta'); return; }
-      const url = URL.createObjectURL(blob), a = new Audio(url);
+      const url = URL.createObjectURL(blob), a = new Audio(url); if (this.app.rigel) a.volume = this.app.rigel.forza;
       try { a.preservesPitch = true; a.playbackRate = (this.app.rigel && this.app.rigel.cfg && this.app.rigel.cfg.rate) || 0.88; } catch (e) { /* niente */ }
       const end = () => { btn.dataset.on = ''; lab('Ascolta'); URL.revokeObjectURL(url); if (this._aiAudio === a) this._aiAudio = null; };
       a.onended = end; a.onerror = end; this._aiAudio = a; btn.disabled = false; lab('Ferma');

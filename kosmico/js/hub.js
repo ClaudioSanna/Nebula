@@ -106,6 +106,7 @@ const STEPS = [
   { sel: '#btn-search', title: S('Cerca', 'Search'), text: S('Un pianeta, una stella, una nebulosa: scrivi il nome e ci vai.', 'A planet, a star, a nebula: type the name and go.') },
   { sel: '#btn-hub', title: S('Scopri', 'Discover'), text: S('Qui c’è tutto il resto: viaggi, cielo da qui, calendario, atlante dei nomi, laboratorio, video…', 'Everything else is here: journeys, sky from here, calendar, atlas of names, lab, video…') },
   { sel: '#lato-bottoni', title: S('Solo il cielo', 'Just the sky'), text: S('Le due freccette ai lati fanno rientrare la scala e i bottoni, e li riportano fuori quando vuoi.', 'The two small arrows at the sides tuck the scale and the buttons away, and bring them back whenever you like.') },
+  { sel: '#audio-tab', title: S('Musica e voce', 'Music and voice'), text: S('Ogni orbita ha la sua nota. Da questa linguetta accendi la musica e la voce di Rigel, e ne regoli il volume.', 'Every orbit has its own note. From this tab you turn on the music and Rigel’s voice, and set their volume.') },
   { sel: '#timebar', title: S('Il tempo', 'Time'), text: S('Tocca la data per viaggiare nel passato o nel futuro; «tempo reale» cambia la velocità.', 'Tap the date to travel to the past or future; “real time” changes the speed.') },
 ];
 export class Coach {

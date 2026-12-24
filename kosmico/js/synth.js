@@ -66,7 +66,7 @@ export function creaRig(ctx, { volume = 0.8, tap = false, rec = false } = {}) {
   let tapNode = null;
   if (tap && ctx.createMediaStreamDestination) { tapNode = ctx.createMediaStreamDestination(); catenaRec(ctx, comp, tapNode); }
   return {
-    ctx, bus, out, tap: tapNode,
+    ctx, bus, out, comp, tap: tapNode,
     mood(t, { cut = 5200, send: s = 0.55 } = {}) { lp.frequency.setTargetAtTime(cut, t, 2.5); send.gain.setTargetAtTime(s, t, 2.5); },
     duck(t, on) { duckG.gain.setTargetAtTime(on ? 0.32 : 1, t, on ? 0.18 : 0.7); },
     volume(v, t = ctx.currentTime, tc = 0.06) { out.gain.setTargetAtTime(v, t, tc); },

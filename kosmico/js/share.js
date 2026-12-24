@@ -19,9 +19,9 @@ export class Share {
 
   // lo stato corrente della vista; se la camera sta volando conta la destinazione
   state({ withTime } = {}) {
-    const app = this.app, nav = app.nav, fl = nav.flight, tgt = fl ? fl.target : nav.target;
+    const app = this.app, nav = app.nav, q = nav.arrivo, tgt = q.t;
     if (!tgt || !tgt.id || tgt.id === 'intro-focus') return null;
-    const st = { id: tgt.id, dist: sig(fl ? fl.d1 : nav.dist, 4), yaw: +(fl ? fl.yaw1 : nav.yaw).toFixed(3), pitch: +(fl ? fl.pitch1 : nav.pitch).toFixed(3) };
+    const st = { id: tgt.id, dist: sig(q.dist, 4), yaw: +q.yaw.toFixed(3), pitch: +q.pitch.toFixed(3) };
     const live = app.playing && app.speed === 1 && Math.abs(app.jd - jdFromMs(Date.now())) < 90 / 86400;
     if (withTime === true || (withTime === undefined && !live)) st.jd = +app.jd.toFixed(5);
     if (app.layers.constellations) st.con = 1;

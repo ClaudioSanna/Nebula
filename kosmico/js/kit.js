@@ -26,12 +26,16 @@ export class Panels {
     const i = this.stack.findIndex((p) => p.id === id); if (i < 0) return;
     const top = i === this.stack.length - 1;
     this.stack.splice(i, 1);
-    if (top && history.state && history.state.kp === id) {
+    if (!top) return;
+    const via = () => {
+      if (!history.state || history.state.kp !== id) return;
       this._quiet++; history.back();
       clearTimeout(this._qt); this._qt = setTimeout(() => { this._quiet = 0; this._flush(); }, 600);     // rete di sicurezza
-    }
+    };
+    if (this._quiet > 0) (this._after ||= []).push(via); else via();       // se si chiudono due cose di fila, la seconda aspetta il primo «indietro»
   }
-  _flush() { const q = this._after; this._after = null; if (q) q.forEach((f) => f()); }
+  // ciò che aspettava, uno alla volta: se uno torna indietro, gli altri aspettano ancora
+  _flush() { const q = this._after || []; this._after = null; while (q.length && !this._quiet) q.shift()(); if (q.length) this._after = [...q, ...(this._after || [])]; }
   // l'utente ha premuto Indietro: si chiude il pannello in cima
   _pop() {
     if (this._quiet) { this._quiet--; if (!this._quiet) this._flush(); return; }

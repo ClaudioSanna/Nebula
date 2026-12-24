@@ -41,7 +41,8 @@ export class Nav {
     this.fr = null;                        // il riferimento dell'ultimo fotogramma (alto e zero di imbardata), quello che si vede davvero
     this.resto = null;                     // la rotazione che il riferimento deve ancora fare dopo uno zoom veloce: { k, a }; frT, frD, frR: bersaglio (o volo), distanza e raggio di un fotogramma fa
     this.frT = this.frD = this.frR = null;
-    this.ldOff = 0;                        // di quanto la distanza (in log) è stata spostata da un cambio di bersaglio: il pizzico in corso ne tiene conto
+    this.toccoT = -1e9;                    // quando il dito (o la rotellina, o un tasto) ha mosso la vista l'ultima volta
+    this.presa = null;                     // chi riceve i gesti al posto della camera (vedi «la mano»)
     this.shift = [0, 0];                   // spostamento del centro di vista (frazione dello schermo), con animazione
     this.shiftT = [0, 0];
     this.cam = { pos: [0, 0, 1e9], right: [1, 0, 0], up: [0, 1, 0], back: [0, 0, 1], fov: this.fov };
@@ -75,7 +76,7 @@ export class Nav {
     let al = vdot(v, dir), d = d0 + al; if (!(d > 0.35 * d0)) { al = 0; d = d0; }           // ciò che sta lungo lo sguardo diventa distanza, il resto scivola
     v = vscale(vsub(v, vscale(dir, al)), k); d *= k;
     if (this.flight && this.flight.R1) this.segui = { t, R: t.drad, w: 1 };                    // la scala stava cambiando: si continua a seguirla
-    this.flight = this.resto = this.frT = null; this.target = t; this.dist = d; this.ldOff += Math.log(d / d0); this.center = vadd(t.dpos, v);
+    this.flight = this.resto = this.frT = null; this.target = t; this.dist = d; this.center = vadd(t.dpos, v);
     this._setFromWorldDir(dir, t);
     const b = rgt(t, d), q = vlen(v) / d, w = Math.atan2(vdot(a, vcross(b, fwd)), vdot(a, b)) + (this.roll ? this.roll.a * (1 - easeLong(this.roll.s)) : 0);
     this.roll = Math.abs(w) > 1e-3 ? { a: w, s: 0, T: 0.7 + 1.3 * Math.abs(w) } : null;
@@ -200,12 +201,13 @@ export class Nav {
       t: 0, u: 0, duration, p0, d0, d1, L, arc, ldAt, prog, rest, target, from: this.target, F0, F1, giro: fra(F0, F1), R0: this._disco(this.target, d0), R1: 0,
       yaw0: this.yaw, pitch0: this.pitch, yaw1, pitch1: clamp(pitch1, -1.5, 1.5), onDone: opts.onDone, easeFn: opts.ease || (long ? easeLong : ease),
       fov0: this.fovScale, fov1: opts.fovScale ?? 1,
+      guida: !!opts.guida, rientra: !!opts.rientra, dy: 0, dp: 0, dz: 0, dzT: 0, base: l0,                              // guida: è un racconto a volare (un viaggio, la contemplazione), nemmeno un tocco lo ferma. rientra: ha le sue inquadrature, e ci torna da solo. dy, dp, dz: angoli e distanza (in log) che ha aggiunto il dito
     };
     this.yawV = this.pitchV = 0;
     this.emit('flightstart', target);
     return this.flight;
   }
-  // un tocco interrompe il volo: ci si ferma dov'è la camera e il più vicino dei due capi scivola al centro (se è immenso e non ci si sta ancora, si resta sulla partenza)
+  // il volo si interrompe: ci si ferma dov'è la camera e il più vicino dei due capi scivola al centro (se è immenso e non ci si sta ancora, si resta sulla partenza)
   cancelFlight() {
     const f = this.flight; if (!f) return;
     const q = (o) => vlen(vsub(this.center, o.dpos)), A = f.from, B = f.target;
@@ -229,21 +231,43 @@ export class Nav {
     if (pitch !== undefined) this.pitch = clamp(pitch, -1.5, 1.5);
   }
 
+  // ------------------------------------------------------------------------------------- la mano
+  // Esplorare non ferma il volo: ciò che fa il dito si somma al tragitto e resta fino all'arrivo. Prima bastava sfiorare lo schermo e un viaggio si bloccava a metà strada.
+  // `presa`: chi muove la camera per conto suo (l'apertura) riceve i gesti e ne fa ciò che vuole
+  ruota(a, b) {
+    if (this.presa) { this.presa(a, b, 0); return; }
+    const p = clamp(this.pitch + b, -1.5, 1.5), f = this.flight; if (f) { f.dy += a; f.dp += p - this.pitch; }
+    this.yaw += a; this.pitch = p;
+  }
+  // q: di quanto cambia la distanza, in logaritmo; subito: insieme al dito, senza inseguire
+  zooma(q, subito) {
+    if (this.presa) { this.presa(0, 0, q); return; }
+    const f = this.flight;
+    if (!f) { this.logDistT = clamp(this.logDistT + q, Math.log(DIST_MIN_ABS), Math.log(DIST_MAX)); if (subito) this.logDist = this.logDistT; return; }
+    const giu = (o, d) => (o && o.dpos ? Math.min(0, Math.log(Math.max(this.minDistOf(o), DIST_MIN_ABS) / d)) : 0);           // non più vicino di quanto permettono i due capi
+    f.dzT = clamp(f.dzT + q, Math.max(giu(f.target, f.d1), f.t < 0.5 ? giu(f.from, f.d0) : -99), Math.max(0, Math.log(DIST_MAX) - f.base)); if (subito) f.dz = f.dzT;
+  }
+  // a questa distanza (la scala a sinistra); in volo, è quella a cui si arriva
+  portaA(ld, subito) { const f = this.flight; this.toccoT = performance.now(); this.zooma(ld - (f ? Math.log(f.d1) + f.dzT : this.logDistT), subito && !f); }
+  // la vista di adesso o, in volo, quella a cui si arriva (con ciò che ha aggiunto il dito): si salva e si condivide questa
+  get arrivo() { const f = this.flight; return f ? { t: f.target, dist: f.d1 * Math.exp(f.dzT), yaw: f.yaw1 + f.dy, pitch: clamp(f.pitch1 + f.dp, -1.5, 1.5) } : { t: this.target, dist: this.dist, yaw: this.yaw, pitch: this.pitch }; }
+  // il racconto è in pausa (o finito): il volo in corso arriva lo stesso, ma la vista è di chi esplora e resta come la lascia
+  lascia(finito) { const f = this.flight; if (f) { f.rientra = false; if (finito) f.guida = false; } }
+  // il dito sta ancora esplorando? (giù e in movimento, o appena alzato). Chi racconta aspetta, prima di partire per la tappa dopo; un pollice appoggiato e fermo non conta
+  get fermoDa() { return (performance.now() - this.toccoT) / 1000; }
+  get inMano() { return this.fermoDa < (this.userActive ? 6 : 2.5); }
+
   // ------------------------------------------------------------------------------------- aggiornamento
   update(dt, aspect, fovOverride) {
     this.aspect = aspect;
     // fov verticale per proporzioni: verticale più ampio sui telefoni
     const base = aspect < 1 ? lerp(70 * DEG, 50 * DEG, clamp((aspect - 0.4) / 0.6, 0, 1)) : 50 * DEG;
     this.fovBase = base;
+    // inerzia
+    if (!this.userActive && (this.yawV || this.pitchV)) { this.ruota(this.yawV * dt, this.pitchV * dt); const k = Math.exp(-dt * 3.2); this.yawV *= k; this.pitchV *= k; if (Math.abs(this.yawV) + Math.abs(this.pitchV) < 1e-4) this.yawV = this.pitchV = 0; }
     if (this.flight) this._stepFlight(dt);
     else {
-      // inerzia
-      if (!this.userActive) {
-        this.yaw += this.yawV * dt; this.pitch += this.pitchV * dt;
-        const k = Math.exp(-dt * 3.2);
-        this.yawV *= k; this.pitchV *= k;
-        if (this.drift) this.yaw += this.drift * dt;
-      }
+      if (this.drift && !this.userActive) this.yaw += this.drift * dt;
       this.pitch = clamp(this.pitch, -1.5, 1.5);
       // zoom fluido
       const kz = 1 - Math.exp(-dt * 14);
@@ -251,7 +275,7 @@ export class Nav {
       const g = this.glide, q = this.segui;
       if (g && (g.t !== this.target || (g.s += dt / g.T) >= 1)) this.glide = null;
       if (q && q.t !== this.target) this.segui = null;
-      else if (q && q.t.drad !== q.R) { const k = q.w * Math.log(q.t.drad / q.R); q.R = q.t.drad; this.logDist += k; this.logDistT += k; this.ldOff += k; if (g) g.v = vscale(g.v, Math.exp(k)); }
+      else if (q && q.t.drad !== q.R) { const k = q.w * Math.log(q.t.drad / q.R); q.R = q.t.drad; this.logDist += k; this.logDistT += k; if (g) g.v = vscale(g.v, Math.exp(k)); }
     }
     if (this.roll && (this.roll.s += dt / this.roll.T) >= 1) this.roll = null;
     if (this.sky) this.skyZoom += (this.skyZoomT - this.skyZoom) * (1 - Math.exp(-dt * 10)); else this.skyZoom = this.skyZoomT = 1;
@@ -282,18 +306,21 @@ export class Nav {
     this.center = this.scarto ? vadd(targetNow, this.scarto) : vadd(f.p0, vscale(vsub(targetNow, f.p0), pc));
     // distanza: log con arco (si allontana per vedere il contesto)
     // (se nel frattempo cambia la scala, la distanza dai due corpi cambia con loro)
-    const ld = f.ldAt(s) + (f.R0 ? (1 - s) * Math.log(f.from.drad / f.R0) : 0) + (f.R1 ? s * Math.log(f.target.drad / f.R1) : 0);
-    this.logDist = this.logDistT = clamp(ld, Math.log(DIST_MIN_ABS), Math.log(DIST_MAX));
+    f.base = f.ldAt(s) + (f.R0 ? (1 - s) * Math.log(f.from.drad / f.R0) : 0) + (f.R1 ? s * Math.log(f.target.drad / f.R1) : 0);
+    // se il dito si è alzato da un po' e si è ancora in volo, la vista torna con calma a quella che il racconto prevede per l'arrivo
+    if (f.rientra && !this.userActive && (f.dy || f.dp || f.dzT)) { const k = Math.exp(-dt * 1.3 * smoothstep(1.5, 3, this.fermoDa)); f.dy = wrapAngle(f.dy) * k; f.dp *= k; f.dzT *= k; }
+    f.dz += (f.dzT - f.dz) * (1 - Math.exp(-dt * 14));
+    this.logDist = this.logDistT = clamp(f.base + f.dz, Math.log(DIST_MIN_ABS), Math.log(DIST_MAX));
     // la vista gira con un passo suo, più dolce di quello dello zoom: parte e arriva piano, senza accelerare a metà
     const u = f.u = easeLong(clamp(f.t, 0, 1));
-    this.yaw = f.yaw0 + wrapAngle(f.yaw1 - f.yaw0) * u;
-    this.pitch = lerp(f.pitch0, f.pitch1, u);
+    this.yaw = f.yaw0 + wrapAngle(f.yaw1 - f.yaw0) * u + f.dy;
+    this.pitch = clamp(lerp(f.pitch0, f.pitch1, u) + f.dp, -1.5, 1.5);
     this.fovScale = lerp(f.fov0, f.fov1, s);
     if (s > 0.5 && this.target !== f.target) this.target = f.target;
     if (f.t >= 1) {
       this.target = f.target; this.flight = null; this.fovScale = f.fov1;
       if (f.R1) { f.d1 *= f.target.drad / f.R1; this.segui = { t: f.target, R: f.target.drad, w: 1 }; }
-      this.logDist = this.logDistT = Math.log(f.d1); this.yaw = f.yaw1; this.pitch = f.pitch1;
+      this.logDist = Math.log(f.d1) + f.dz; this.logDistT = Math.log(f.d1) + f.dzT; this.yaw = f.yaw1 + f.dy; this.pitch = clamp(f.pitch1 + f.dp, -1.5, 1.5);
       f.onDone && f.onDone();
       this.emit('flightend', this.target);
     }
@@ -353,36 +380,34 @@ export class Nav {
     let pinch0 = null, moved = 0, downT = 0, downXY = null, lastTap = { t: 0, x: 0, y: 0 };
     const rect = () => c.getBoundingClientRect();
     c.style.touchAction = 'none';
-    const dragK = () => (this.fov * this.aspect) / Math.max(1, rect().width) * 1.15;  // radianti per pixel
+    const dragK = this.passoDito = () => (this.fov * this.aspect) / Math.max(1, rect().width) * 1.15;  // radianti per pixel
     c.addEventListener('pointerdown', (e) => {
       c.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pts.size === 1) { moved = 0; downT = performance.now(); downXY = [e.clientX, e.clientY]; this.userActive = true; this.yawV = this.pitchV = 0; this.cancelFlight(); }
-      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = { span: Math.hypot(a.x - b.x, a.y - b.y), ld: this.logDistT - this.ldOff, sz: this.skyZoomT }; moved = 99; }
-      this.emit('interact');
+      if (pts.size === 1) { moved = 0; downT = performance.now(); downXY = [e.clientX, e.clientY]; this.userActive = true; this.yawV = this.pitchV = 0; }
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; const span = Math.hypot(a.x - b.x, a.y - b.y); pinch0 = { span, s: span, sz: this.skyZoomT }; moved = 99; }
+      this.toccoT = performance.now(); this.emit('interact');
     });
     c.addEventListener('pointermove', (e) => {
       const p = pts.get(e.pointerId);
       if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
-      p.x = e.clientX; p.y = e.clientY;
+      p.x = e.clientX; p.y = e.clientY; if (dx || dy) this.toccoT = performance.now();
       if (pts.size === 1) {
         moved += Math.abs(dx) + Math.abs(dy);
         if (moved > 4) {
           const k = dragK();
           const sx = this.invertX ? -1 : 1;
-          this.yaw -= sx * dx * k; this.pitch += dy * k;
-          this.pitch = clamp(this.pitch, -1.5, 1.5);
+          this.ruota(-sx * dx * k, dy * k);
           const dt = Math.max(1 / 120, (performance.now() - (this._lastMove || performance.now() - 16)) / 1000);
           this.yawV = lerp(this.yawV, -sx * dx * k / dt, 0.5); this.pitchV = lerp(this.pitchV, dy * k / dt, 0.5);
           this._lastMove = performance.now();
-          if (this.tavola) { this.pitch = this.pitch; }
         }
       } else if (pts.size === 2 && pinch0) {
         const [a, b] = [...pts.values()];
         const span = Math.hypot(a.x - b.x, a.y - b.y);
         if (this.sky) { this.skyZoomT = this.skyZoom = clamp(pinch0.sz * pinch0.span / Math.max(span, 1), 0.08, 1.6); this.emit('zoom'); return; }
-        this.logDistT = this.logDist = clamp(pinch0.ld + this.ldOff + Math.log(pinch0.span / Math.max(span, 1)) * 1.15, Math.log(DIST_MIN_ABS), Math.log(DIST_MAX));
+        this.zooma(Math.log(pinch0.s / Math.max(span, 1)) * 1.15, true); pinch0.s = Math.max(span, 1);
         this.emit('zoom');
       }
     });
@@ -391,7 +416,7 @@ export class Nav {
       if (!had) return;
       if (pts.size < 2) pinch0 = null;
       if (pts.size === 0) {
-        this.userActive = false;
+        this.userActive = false; this.toccoT = performance.now();
         const dtp = performance.now() - downT;
         if (moved <= 6 && dtp < 450 && e.type === 'pointerup') {
           const now = performance.now();
@@ -405,23 +430,19 @@ export class Nav {
       } else if (pts.size === 1) { moved = 99; }
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { pts.clear(); pinch0 = null; this.userActive = false; } });      // via dall'app con il dito giù: il dito non c'è più
     c.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      this.cancelFlight();
+      e.preventDefault(); this.toccoT = performance.now();
       const k = e.ctrlKey ? 0.01 : 0.0016;
       if (this.sky) { this.skyZoomT = clamp(this.skyZoomT * Math.exp(e.deltaY * k), 0.08, 1.6); this.emit('zoom'); this.emit('interact'); return; }
-      this.logDistT = clamp(this.logDistT + e.deltaY * k, Math.log(DIST_MIN_ABS), Math.log(DIST_MAX));
+      this.zooma(e.deltaY * k);
       this.emit('zoom'); this.emit('interact');
     }, { passive: false });
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-      const k = e.key;
-      if (k === '+' || k === '=') { if (this.sky) this.skyZoomT = clamp(this.skyZoomT * 0.8, 0.08, 1.6); else this.logDistT -= 0.25; this.emit('interact'); }
-      else if (k === '-' || k === '_') { if (this.sky) this.skyZoomT = clamp(this.skyZoomT * 1.25, 0.08, 1.6); else this.logDistT += 0.25; this.emit('interact'); }
-      else if (k === 'ArrowLeft') { this.yaw += (this.invertX ? -0.08 : 0.08); this.emit('interact'); }
-      else if (k === 'ArrowRight') { this.yaw -= (this.invertX ? -0.08 : 0.08); this.emit('interact'); }
-      else if (k === 'ArrowUp') { this.pitch = clamp(this.pitch + 0.06, -1.5, 1.5); this.emit('interact'); }
-      else if (k === 'ArrowDown') { this.pitch = clamp(this.pitch - 0.06, -1.5, 1.5); this.emit('interact'); }
+      const k = e.key, sx = this.invertX ? -1 : 1, G = { ArrowLeft: [0.08 * sx, 0], ArrowRight: [-0.08 * sx, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[k], Z = k === '+' || k === '=' ? -1 : k === '-' || k === '_' ? 1 : 0;
+      if (Z && this.sky) this.skyZoomT = clamp(this.skyZoomT * (Z < 0 ? 0.8 : 1.25), 0.08, 1.6); else if (Z) this.zooma(0.25 * Z); else if (G) this.ruota(...G); else return;
+      this.toccoT = performance.now(); this.emit('interact');
     });
   }
 }

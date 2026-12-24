@@ -40,7 +40,7 @@ export class Calm {
     this.app = app; this.on = false; this.paused = false; this.i = 0; this.loop = 0; this.tok = 0; this.t0 = 0; this.pn = null;
     this.tArrive = 0; this.tNext = 0; this.ctlT = 0; this._capT = 0; this._cur = null; this.arrived = false; this._ending = false; this._saved = null;
     let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { /* niente */ }
-    this.cfg = Object.assign({ voice: true, minutes: 30 }, c);
+    this.cfg = Object.assign({ voice: true, music: true, minutes: 30 }, c);
     this._build();
     onLang(() => { if (this.on) { this._labels(); const c = this._cur; if (c && this.arrived) this._show(tr(c.ent.name), c.quiet ? '' : tr({ it: c.sc.it, en: c.sc.en })); } if (this.pn) { this._optBox && this._options(this._optBox); } });
     app.nav.on('interact', () => { if (this.on) this.touch(); });
@@ -48,23 +48,31 @@ export class Calm {
   }
   get active() { return this.on; }
   _save() { try { localStorage.setItem(KEY, JSON.stringify(this.cfg)); } catch (e) { /* niente */ } }
+  // musica e voce della contemplazione (la scelta si ricorda): i due tasti in alto e i comandi dell'audio passano da qui
+  musica(v) { const s = this.app.sound; if (!s) return; s.enable(v); this.cfg.music = s.on; this._save(); this._labels(); }
+  voce(v) {
+    const c = this._cur; this.cfg.voice = !!v; this._save(); if (!v && this.app.rigel) this.app.rigel.stop();
+    if (c && !c.quiet) { c.voice = this._voiceOn(); if (c.voice && this.arrived && !this.paused && !this._ending) this._schedule(false); }       // accesa a tappa cominciata: la racconta subito
+    this._labels(); this.app.emit('audio');
+  }
   _voiceOn() { const rg = this.app.rigel; return !!(this.cfg.voice && rg && rg.supported); }
 
   // ------------------------------------------------------------------------------------- struttura
   _build() {
     const btn = (k, icon, fn) => el('button', { class: 'calm-b' + (k === 'exit' ? ' calm-x' : ''), 'data-k': k, html: ICONS[icon], onclick: (e) => { e.stopPropagation(); fn(); this.touch(); } });
+    const volumi = (k) => { const m = this.app.mixer; if (m && !m.aperto) m.apri(this.b[k]); };                 // insieme al tasto compaiono i volumi, e rientrano da soli
     this.b = {
       pause: btn('pause', 'pause', () => (this.paused ? this.resume() : this.pause())),
       next: btn('next', 'right', () => this.skip()),
-      music: btn('music', 'note', () => { const s = this.app.sound; if (s) s.enable(!s.on); this._labels(); }),
-      voice: btn('voice', 'volume', () => { this.cfg.voice = !this.cfg.voice; this._save(); if (!this.cfg.voice && this.app.rigel) this.app.rigel.stop(true); this._labels(); }),
+      music: btn('music', 'note', () => { this.musica(!(this.app.sound && this.app.sound.on)); volumi('music'); }),
+      voice: btn('voice', 'volume', () => { this.voce(!this.cfg.voice); volumi('voice'); }),
       exit: btn('exit', 'close', () => this.exit()),
     };
     this.nameEl = el('h2', { class: 'calm-n' }); this.textEl = el('p', { class: 'calm-t' });
     this.cap = el('div', { class: 'calm-cap out' }, rigelAvatar(30), this.nameEl, this.textEl);
     this.root = el('div', { id: 'calm', hidden: true }, el('div', { class: 'calm-top' }, ...Object.values(this.b)), this.cap);
     document.getElementById('app').append(this.root);
-    document.addEventListener('keydown', (e) => { if (this.on && e.key === 'Escape') this.exit(); });
+    document.addEventListener('keydown', (e) => { if (this.on && e.key === 'Escape' && !(this.app.mixer && this.app.mixer.aperto)) this.exit(); });
   }
   _labels() {
     const app = this.app, b = this.b, snd = app.sound, rg = app.rigel;
@@ -89,12 +97,12 @@ export class Calm {
     const toggle = (label, on, fn) => el('button', { class: 'tg', role: 'switch', 'aria-checked': String(!!on), onclick: () => { fn(!on); this._options(b); } }, el('span', {}, label), el('span', { class: 'sw' + (on ? ' on' : '') }));
     const seg = (items, cur, fn) => { const d = el('div', { class: 'seg' }); for (const [k, l] of items) d.append(el('button', { class: String(k) === String(cur) ? 'on' : '', onclick: () => { fn(k); this._options(b); } }, l)); return d; };
     b.append(el('div', { class: 'calm-hero' }, rigelAvatar(54), el('p', {}, T('Kosmico vola da solo, piano, da un luogo all’altro: appoggia il telefono e guarda. Lo schermo resta acceso, la musica armonica accompagna il volo e Rigel dice poche parole a ogni tappa.', 'Kosmico flies by itself, slowly, from place to place: set the phone down and watch. The screen stays on, harmonic music goes with the flight and Rigel says a few words at every stop.'))));
-    if (snd) b.append(toggle(T('Musica armonica', 'Harmonic music'), snd.on, (v) => snd.enable(v)));
+    if (snd) b.append(toggle(T('Musica armonica', 'Harmonic music'), this.cfg.music, (v) => { this.cfg.music = v; this._save(); }));
     if (rg && rg.supported) b.append(toggle(T('Voce', 'Voice'), this.cfg.voice, (v) => { this.cfg.voice = v; this._save(); }));
     else b.append(el('p', { class: 'kp-note' }, T('La voce di Rigel parla solo italiano, per ora: restano i testi, da leggere.', 'Rigel’s voice speaks Italian only, for now: the texts remain, to read.')));
     b.append(el('h3', {}, T('Durata', 'Length')), seg([[10, T('10 min', '10 min')], [30, T('30 min', '30 min')], [0, T('Senza fine', 'No end')]], this.cfg.minutes, (k) => { this.cfg.minutes = +k; this._save(); }));
     b.append(el('button', { class: 'btn primary calm-go', html: ICONS.play + `<span>${T('Comincia', 'Begin')}</span>`, onclick: () => this._begin() }));
-    b.append(el('p', { class: 'kp-note' }, T('Un tocco sullo schermo mostra i comandi; la X in alto, o «indietro», esce. Dopo il primo giro le parole tacciono e restano il volo e i suoni.', 'A tap on the screen shows the controls; the X at the top, or “back”, exits. After the first round the words fall silent and only the flight and the sounds remain.')));
+    b.append(el('p', { class: 'kp-note' }, T('Esplora pure con il dito: il volo continua. Un tocco sullo schermo mostra i comandi; la X in alto, o «indietro», esce e spegne la musica. Dopo il primo giro le parole tacciono e restano il volo e i suoni.', 'Feel free to explore with a finger: the flight goes on. A tap on the screen shows the controls; the X at the top, or “back”, exits and turns the music off. After the first round the words fall silent and only the flight and the sounds remain.')));
   }
 
   // ------------------------------------------------------------------------------------- il volo
@@ -106,6 +114,7 @@ export class Calm {
     if (app.ui && app.ui.closeSheet) app.ui.closeSheet();
     if (app.rigel) { if (app.rigel.hideBubble) app.rigel.hideBubble(); app.rigel.stop(); }
     this._saved = { con: !!app.layers.constellations, labels: app.layers.labels };
+    this._suono = app.sound ? app.sound.prestito() : null; if (this._suono) app.sound.enable(this.cfg.music);        // la musica comincia con il volo e finisce con lui
     app.layers.labels = false;                                // niente nomi sparsi: il nome del luogo lo scrive la didascalia
     if (app.ui && app.ui.clearSel) app.ui.clearSel();
     this.on = true; this.paused = false; this._ending = false; this.i = -1; this.loop = 0; this.t0 = Date.now(); this.tok++;
@@ -147,13 +156,13 @@ export class Calm {
     }
     if (sc.pitch !== undefined) pitch = sc.pitch;
     app.nav.drift = (Math.random() < 0.5 ? -1 : 1) * 0.035;
-    app.fly(ent, { dist, yaw, pitch });
+    app.fly(ent, { dist, yaw, pitch, guida: true, rientra: true });
     const f = app.nav.flight; let dur = 2;
     if (f) { dur = clamp(f.duration * 1.7, 5, 16); f.duration = dur; }
     let done = false;
     const arrive = () => { if (done || tk !== this.tok || !this.on) return; done = true; this._arriveFn = null; clearTimeout(this.tArrive); this._arrive(); };
     this._arriveFn = arrive;
-    this.tArrive = setTimeout(arrive, dur * 1000 + 1500);        // se un tocco ha interrotto il volo, la tappa comincia lo stesso
+    this.tArrive = setTimeout(arrive, dur * 1000 + 1500);        // se il volo non arriva in fondo (il telefono in tasca a metà strada), la tappa comincia lo stesso
   }
   _arrive() {
     const c = this._cur; if (!c) return;
@@ -165,7 +174,7 @@ export class Calm {
   _schedule(resume) {
     const c = this._cur, app = this.app, tk = c.tk, rg = app.rigel;
     clearTimeout(this.tNext);
-    const go = () => { if (tk === this.tok && this.on && !this.paused) this._next(); };
+    const go = () => { if (tk !== this.tok || !this.on || this.paused) return; if (app.nav.inMano) this.tNext = setTimeout(go, 300); else this._next(); };       // con il dito sullo schermo si resta: si riparte appena si alza
     if (c.voice && !resume) {
       const t1 = Date.now();
       c.pre.then(() => (tk === this.tok && this.on && !this.paused ? rg.say(parts(c.text), { id: 'calm', hl: this.textEl._rgHl }) : false)).then((ok) => {
@@ -176,7 +185,7 @@ export class Calm {
   }
   pause() {
     if (!this.on || this.paused) return;
-    this.paused = true; clearTimeout(this.tNext); this.app.nav.drift = 0;
+    this.paused = true; clearTimeout(this.tNext); this.app.nav.drift = 0; this.app.nav.lascia();
     if (this.app.rigel) this.app.rigel.stop(true);
     this._labels();
   }
@@ -195,9 +204,10 @@ export class Calm {
   }
   exit() {
     if (!this.on) return;
-    const app = this.app; this.on = false; this._ending = false; this.tok++;
+    const app = this.app; if (app.mixer) app.mixer.chiudi(); this.on = false; this._ending = false; this.tok++;
     clearTimeout(this.tArrive); clearTimeout(this.tNext); clearTimeout(this.ctlT); clearTimeout(this._capT); this._arriveFn = null;
-    if (app.rigel) app.rigel.stop();
+    if (app.rigel) app.rigel.stop(); app.nav.lascia(true);
+    if (this._suono) { this._suono(); this._suono = null; }
     awake.release('calm');
     app.nav.drift = 0;
     document.body.classList.remove('calm-on');
@@ -222,7 +232,7 @@ export class Calm {
   touch() {
     if (!this.on) return;
     this.root.classList.add('ctl'); clearTimeout(this.ctlT);
-    this.ctlT = setTimeout(() => this.root.classList.remove('ctl'), 4500);
+    this.ctlT = setTimeout(() => { if (this.app.mixer && this.app.mixer.aperto) this.touch(); else this.root.classList.remove('ctl'); }, 4500);
   }
   // durante la contemplazione i tocchi sullo schermo non scelgono nulla: mostrano solo i comandi
   swallow() { if (!this.on) return false; this.touch(); return true; }
