@@ -2,6 +2,7 @@
 /* «Come è nato l'universo», nell'app vera. La galleria delle quindici teorie e i film: ogni capitolo si vede, non è nero né bruciato, e le scritte stanno dentro lo schermo senza coprirsi, in tre misure e in inglese.
  * Il tasto Indietro di Android torna di un passo alla volta; chiudendo, il cielo e l'audio sono come prima; i comandi si nascondono e tornano; le strade per arrivarci (Scopri, Rigel, ricerca, schede, link);
  * senza rete si apre lo stesso; le quattro qualità; «riduci movimento»; il film salvato come video è un MP4 intero e si può annullare. Le parti girano a quattro a quattro: circa tre minuti in tutto. Serve Playwright.
+ * I «salti» (tutti i film, un fotogramma dopo l'altro) vanno chiesti per nome, un processo per parte: circa sette minuti.   for n in 1 2 3 4; do node tools/kosmico/prova-inizio-schermo.cjs "" "salti $n" & done; wait
  * Uso: node tools/kosmico/prova-inizio-schermo.cjs [cartella di Kosmico] [nomi delle parti, separati da virgole]
  */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
@@ -162,6 +163,6 @@ const PARTI = { galleria: [{}, galleria], immagini: [{}, immagini(['bigbang'])],
   '360×780': [{}, testi], '320×568': [{ w: 320, h: 568 }, testi], '780×360': [{ w: 780, h: 360 }, testi], '360×780 en': [{ lang: 'en-GB' }, testi], 'senza rete': [{ zitti: /univ\/|ERR_FAILED/, prima: (p) => p.route(/assets\/univ\//, (r) => r.abort()) }, senzaRete], qualità: [{}, qualita], calmo: [{ cx: { reducedMotion: 'reduce' } }, calmo], video: [{}, video] };
 (async () => {
   await new Promise((y) => srv.listen(0, '127.0.0.1', y)); const t0 = Date.now(), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
-  const da = Object.entries(PARTI).filter(([n]) => !solo.length || solo.some((s) => n.startsWith(s))), lavora = async () => { let x; while ((x = da.shift())) console.log(await pagina(b, x[0], ...x[1])); }; await Promise.all([lavora(), lavora(), lavora(), lavora()]);
-  await b.close(); srv.close(); console.log(`${male ? `\n${male} cose non tornano` : '\nTutto a posto'} (${Math.round((Date.now() - t0) / 1000)} s)`); process.exit(male ? 1 : 0);
+  const da = Object.entries(PARTI).filter(([n]) => (solo.length ? solo.some((s) => n.startsWith(s)) : !n.startsWith('salti'))), lavora = async () => { let x; while ((x = da.shift())) console.log(await pagina(b, x[0], ...x[1])); }; await Promise.all([lavora(), lavora(), lavora(), lavora()]);
+  await b.close(); srv.close(); if (!solo.length) console.log('  --  i «salti» si chiedono per nome (vedi in cima al file)'); console.log(`${male ? `\n${male} cose non tornano` : '\nTutto a posto'} (${Math.round((Date.now() - t0) / 1000)} s)`); process.exit(male ? 1 : 0);
 })();
