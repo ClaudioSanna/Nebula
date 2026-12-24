@@ -143,8 +143,8 @@ export class Rigel {
   }
   // chi chiama può chiedere se un elenco è tutto registrato, per scegliere cosa far leggere
   hasRecording(list, lang = getLang()) { return !!this._plan(list, lang); }
-  // quanto pesano le registrazioni in una lingua (a 64 kbit/s, circa 8 KB al secondo di voce)
-  recMB(lang = 'it') { const c = this.clips && this.clips[lang], k = this._core && this._core[lang]; return c && k ? Math.max(1, Math.round(k.reduce((x, y) => x + (c[y] || 0), 0) / 1000 * 8 / 1024)) : 0; }
+  // quanto pesano, in MB, le registrazioni in una lingua (metà a 64 e metà a 80 kbit/s: in media 9,3 KB al secondo di voce)
+  recMB(lang = 'it') { const c = this.clips && this.clips[lang], k = this._core && this._core[lang]; return c && k ? Math.max(1, Math.round(k.reduce((x, y) => x + (c[y] || 0), 0) / 1000 * 9.3 / 1000)) : 0; }
   // le scarica tutte, così la voce funziona anche senza rete: passano dal service worker, che le tiene da parte (se la pagina non è ancora sotto il suo controllo, le scarica lui)
   async preload(onProgress, lang = 'it') {
     const all = this._core && this._core[lang] ? this._core[lang] : [], urls = all.map((k) => new URL('../' + clipPath(k, lang), import.meta.url).href), total = urls.length;
@@ -232,7 +232,8 @@ export class Rigel {
   }
   // il file di una registrazione, per chi la mette in un video
   registrazione(txt, lang = getLang()) { return fetch(new URL('../' + clipPath(clipKeys([txt], lang, {}).keys[0], lang), import.meta.url)).then((r) => { if (!r.ok) throw new Error('registrazione non trovata'); return r.arrayBuffer(); }); }
-  _forget(key) { this._keep.delete(key); const p = this._blobs.get(key); if (!p) return; this._blobs.delete(key); p.then((u) => URL.revokeObjectURL(u), () => { /* niente */ }); }
+  // si libera dopo qualche secondo: chi ferma la voce appena partita la ferma mentre il lettore sta ancora aprendo quel file
+  _forget(key) { this._keep.delete(key); const p = this._blobs.get(key); if (!p) return; this._blobs.delete(key); p.then((u) => setTimeout(() => URL.revokeObjectURL(u), 5000), () => { /* niente */ }); }
   _stopClip() {
     if (this._cancelClip) { this._cancelClip(); this._cancelClip = null; }
     this._live = false; const a = this.audio;

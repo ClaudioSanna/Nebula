@@ -164,7 +164,8 @@ export class Inizio {
   // i numeri più lunghi che ogni colonna farà vedere in un capitolo, e il posto che chiedono: si tiene da subito, così la didascalia non sale di colpo quando un valore va a capo
   tuttiDati(i) {
     const c = this.m.cap[i], C = []; for (let j = 0; j <= 240; j++) this._dati(c.c, this.m.stato(c.t0 + c.d * Math.min(0.9999, j / 240))).forEach(([a, b], k) => (C[k] = C[k] || [a, new Set()])[1].add(b));
-    const L = C.map((q) => [...q[1]].sort((x, y) => y.length - x.length)); return C.length ? [0, 1, 2, 3, 4, 5].map((n) => C.map((q, k) => [q[0], L[k][Math.min(n, L[k].length - 1)]])) : [];
+    const m = this._metro ||= el('canvas').getContext('2d'); m.font = `650 20px ${getComputedStyle(document.documentElement).getPropertyValue('--f-ui') || 'sans-serif'}`;       // lunghi sullo schermo, non per numero di lettere: «960 million» è più largo di «9.4 billion»
+    const L = C.map((q) => [...q[1]].map((x) => [m.measureText(x).width, x]).sort((x, y) => y[0] - x[0]).map((x) => x[1])); return C.length ? [0, 1, 2, 3, 4, 5].map((n) => C.map((q, k) => [q[0], L[k][Math.min(n, L[k].length - 1)]])) : [];
   }
   _posto() {
     const d = this.d.dati, w = d.clientWidth, k = [this.t.id, this._cap, getLang(), w, window.innerHeight].join(); if (!w || this._cap < 0 || k === this._kp) return; this._kp = k;
@@ -204,13 +205,14 @@ export class Inizio {
   voce(v) { this.cfg.voce = v; this._salva(); this._muto(); this.app.emit('audio'); }
   _muto() { this._cv = -1; if (this.app.rigel.legge('in-film')) this.app.rigel.stop(); }
   _taci() { const rg = this.app.rigel; this._cv = -1; if (this._pre) rg.lascia(this._pre); this._pre = null; if (rg.speaking && rg._cur && /^in-/.test(rg._cur.id)) rg.stop(); }       // tutto ciò che si ascolta da qui: il film, l'idea, la scheda
-  _prepara(i) { const k = this.m.cap[i]; if (this._pre) this.app.rigel.lascia(this._pre); this._pre = k ? blocchi(k.c.tit) : null; if (k && this.voceAccesa) this.app.rigel.prefetch(this._pre); }       // la prossima frase si scarica mentre si ascolta questa
+  // la prossima frase (il capitolo i) si scarica mentre si ascolta questa; restano pronte solo loro due, così la pausa e la ripresa sono immediate
+  _prepara(i) { const rg = this.app.rigel, due = [i - 1, i].flatMap((j) => (this.m.cap[j] ? blocchi(this.m.cap[j].c.tit) : [])); if (this._pre) rg.lascia(this._pre.filter((x) => !due.includes(x))); this._pre = due; if (this.voceAccesa) rg.prefetch(due); }
   // A ogni fotogramma: la fa partire quando tocca a lei e dice a che passo va il film. Un capitolo è già lungo quanto la sua frase; se però la registrazione tarda ad arrivare,
   // o nelle Impostazioni la voce è più lenta, il film rallenta un poco e l'aspetta: una frase non resta mai a metà. Se è il disegno a restare indietro (telefono affaticato), il film la raggiunge.
   _narra(st) {
     const rg = this.app.rigel, k = this.m.cap[st.i], x = this.x - k.t0 - k.aria; if (!this.va || !this.voceAccesa || !k.c.voce || getLang() !== 'it') { this._muto(); return 1; }
     if (this._cv !== st.i && x >= 0) {
-      this._cv = st.i; const b = blocchi(k.c.tit); this._pre = null; if (x < k.c.voce - 0.4 && rg.hasRecording(b)) { this._da = x > 0.3 ? x : 0; rg.say(b, { id: 'in-film', da: this._da }); } this._prepara(st.i + 1);
+      this._cv = st.i; const b = blocchi(k.c.tit); if (x < k.c.voce - 0.4 && rg.hasRecording(b)) { this._da = x > 0.3 ? x : 0; rg.say(b, { id: 'in-film', da: this._da }); } this._prepara(st.i + 1);
     }
     if (this._cv !== st.i || !rg.legge('in-film')) return 1; const p = rg.punto, v = rg.andatura, indietro = p === null ? 0 : p / Math.max(1, v) - x;
     return indietro > 0.15 ? Math.min(2, 1 + indietro) : clamp((k.t0 + k.d - 0.4 - this.x) * v / Math.max(0.05, k.c.voce - (p ?? this._da)), 0.5, 1);

@@ -3,7 +3,8 @@
  * le quindici teorie complete nelle due lingue, con le fonti; le sculture del tempo. Il disegno e l'interfaccia li prova prova-inizio-schermo.cjs, le domande a Rigel prova-domande.mjs.
  * Uso: node tools/kosmico/prova-inizio.mjs
  */
-import * as D from '../../kosmico/js/iniziodati.js'; import { FORME, scolpisci } from '../../kosmico/js/inizioforme.js'; import { VUOTO } from '../../kosmico/js/iniziostato.js';
+import * as D from '../../kosmico/js/iniziodati.js'; import { FORME, scolpisci } from '../../kosmico/js/inizioforme.js'; import { VUOTO } from '../../kosmico/js/iniziostato.js'; import { blocchi, speakable, chiave } from '../../kosmico/js/voci.js'; import fs from 'node:fs';
+const CODA = +/CODA = (\d+)/.exec(fs.readFileSync(new URL('../../kosmico/js/iniziovideo.js', import.meta.url), 'utf8'))[1];      // i secondi della firma, in fondo ai video
 let male = 0; const ok = (c, m, nota) => { if (!c) male++; console.log(`${c ? '  ok  ' : '  NO  '}${m}${c || nota === undefined ? '' : '  → ' + JSON.stringify(nota).slice(0, 600)}`); };
 const { storia, ANNO, montaggio, TEORIE, GRUPPI, STATI, METODO, teoria } = D, G = 1e9 * ANNO, vicino = (x, a, t) => Math.abs(x / a - 1) <= t;
 const quando = (z) => { let a = 1e-40 * G, b = 14 * G; for (let i = 0; i < 200; i++) { const m = Math.sqrt(a * b); if (storia(m).a < 1 / (1 + z)) a = m; else b = m; } return a; };       // a che età si era a quel redshift
@@ -47,7 +48,11 @@ console.log('I film');
     if (sc !== m.cap.length - 1) strani.push([t.id, 'non arriva in fondo']);
   }
   ok(!strani.length, `${fot} fotogrammi, tutti con numeri buoni`, strani.slice(0, 5)); ok(!salti.length, 'fra un fotogramma e il seguente niente salta', salti.slice(0, 5));
-  ok(!svelti.length, `${capitoli} capitoli in ${Math.round(tot / 60)} minuti, tutti con il tempo di leggere`, svelti); ok(TEORIE.every((t) => { const d = montaggio(t.film).durata; return t.id === 'bigbang' ? d < 180 : d >= 35 && d <= 60; }), 'il Big Bang dura meno di tre minuti, gli altri meno di uno');
+  ok(!svelti.length, `${capitoli} capitoli in ${Math.round(tot / 60)} minuti, tutti con il tempo di leggere`, svelti); ok(TEORIE.every((t) => { const d = montaggio(t.film).durata; return t.id === 'bigbang' ? d + CODA <= 180 : d >= 35 && d <= 60; }), 'il Big Bang con la firma sta in tre minuti (quanto dura al massimo un Reel), gli altri in uno');
+  // la voce: le durate scritte accanto ai film sono quelle delle registrazioni, e in ogni capitolo c'è il tempo di dire la frase intera
+  const clip = JSON.parse(fs.readFileSync(new URL('../../kosmico/voce/indice.json', import.meta.url))).clip.it, lunga = (c) => blocchi(c.tit).reduce((a, x) => a + (clip[chiave(speakable(x, 'it'))] || NaN), 0) / 1000, stonati = [], stretti = [];
+  for (const t of TEORIE) montaggio(t.film).cap.forEach((k) => { if (!(Math.abs(k.c.voce - lunga(k.c)) < 0.02)) stonati.push([t.id, k.c.it, k.c.voce, lunga(k.c)]); if (k.d < k.aria + k.c.voce + D.RESPIRO - 1e-6) stretti.push([t.id, k.c.it, k.d, k.c.voce]); });
+  ok(!stonati.length, 'ogni capitolo sa quanto dura la sua frase, misurata sulla registrazione', stonati.slice(0, 5)); ok(!stretti.length, 'e dura abbastanza per dirla tutta, con un respiro prima e uno dopo', stretti.slice(0, 5));
 }
 
 console.log('Le quindici teorie');

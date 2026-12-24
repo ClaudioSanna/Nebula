@@ -2,14 +2,15 @@
 """Porta una registrazione nuova al timbro delle schede, che è il riferimento della voce di Rigel.
 
 Le frasi che si ascoltano di seguito si registrano TUTTE in UNA richiesta sola: ogni richiesta fa nascere una voce un po' diversa, e nel punto in cui si
-passa dall'una all'altra sembrano due persone. Se ne possono fare più versioni («ciak»). Questo strumento taglia ogni ciak alle pause, sceglie quello più
-vicino alle schede e lo rifinisce dal WAV: 1) altezza e passo: le frasi troppo acute si abbassano (al più del 12%) e quelle dette di fretta si allungano (al più
+passa dall'una all'altra sembrano due persone. Se ne possono fare più versioni («ciak»). Questo strumento taglia ogni ciak, sceglie quello più
+vicino alle schede e lo rifinisce dal WAV. Il taglio non si fida della pausa più lunga (una frase può averne una lunga in mezzo): mette in fila tutte le
+mezze frasi, fra una virgola e l'altra, con tutte le pause della ripresa, e cerca l'accordo migliore (allinea); in fondo a un pezzo lascia le sillabe deboli. Poi: 1) altezza e passo: le frasi troppo acute si abbassano (al più del 12%) e quelle dette di fretta si allungano (al più
 del 20%) con PSOLA, che lascia fermo il timbro; 2) equalizzazione dolce da 60 Hz a 12 kHz verso il profilo medio delle schede; 3) livello e MP3 (80 kbps, o quanto detto con --kbps). Alla fine si controlla con stessa-voce.py.
 Due errori già fatti, da non rifare: guardare SOLO la chiarezza (i medi, gli acuti): frasi senza bassi suonano «al telefono» anche se sono chiare; e abbassare la
 voce rallentando il nastro: anche solo del 7% sposta il timbro e sembra un'altra persona (somiglianza con le schede da 0,90 a 0,68).
 
 Uso:  python3 tools/kosmico/voce/come-le-schede.py lavoro.json cartella-di-uscita [--misura] [--kbps 80]     (80 per il pacchetto 1, 64 per una scheda)
-lavoro.json = [{ "frasi": [{ "k": "chiave", "t": "testo", "ms": 2660 (se nota), "da": 119.58 (solo per correggere un taglio: secondi) }, …], "ciak": ["a.wav", "b.wav"] }, …]
+lavoro.json = [{ "frasi": [{ "k": "chiave", "t": "testo", "ms": 2660 (se nota), "da": 119.58 (solo per correggere un taglio: secondi), "kbps": 64 (solo se diverso) }, …], "ciak": ["a.wav", "b.wav"] }, …]
 Il lavoro si prepara, si registra e si controlla con ripresa.mjs.
 I tagli si controllano riascoltando i pezzi UNO PER UNO (la prima e l'ultima parola devono essere quelle del testo): nella registrazione intera un taglio sbagliato non si sente.
 Serve ffmpeg, numpy e praat-parselmouth (pip). Scrive <chiave>.mp3 e durate.json ({chiave: millisecondi}, da riportare in voce/indice.json)."""
