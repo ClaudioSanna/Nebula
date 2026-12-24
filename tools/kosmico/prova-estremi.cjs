@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* Stelle di neutroni, supernova 1987A e quasar 3C 273, nell'app vera. I conti: la luce che gira attorno alla stella contro l'integrale fatto per esteso, i tempi degli anelli e della luce contro quelli misurati, i numeri scritti nelle note.
  * L'immagine: la stella è grande quanto dice la relatività e gira (in pausa no), avvicinandosi da lontano niente salta, ogni giorno della supernova si vede, le quattro qualità si somigliano. L'interfaccia: i nomi delle parti
- * non si coprono, i tasti fanno quello che dicono, il tempo della supernova si scorre e poi torna quello di prima. La voce: Rigel legge tutta la scheda. Le parti girano insieme: circa un minuto e mezzo. Serve Playwright.
- * Uso: node tools/kosmico/prova-estremi.cjs [cartella di Kosmico] [conti | immagine | lontano | schermo | tempo | voce, anche più d'una separate da virgole]
+ * stanno fermi mentre la stella gira, e non si coprono; i tasti fanno quello che dicono, il tempo della supernova si scorre e poi torna quello di prima. La voce: Rigel legge tutta la scheda. Le parti girano insieme: circa due minuti; con il nome di una parte, meno di uno. Serve Playwright.
+ * Uso: node tools/kosmico/prova-estremi.cjs [cartella di Kosmico] [conti | immagine | lontano | nomi | schermo | tempo | voce, anche più d'una separate da virgole]
  */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), url = require('url');
 const ROOT = path.resolve(process.argv[2] || path.resolve(__dirname, '../../kosmico')), solo = (process.argv[3] || '').split(',').filter(Boolean);
@@ -64,6 +64,27 @@ const lontano = (ids) => async (p, ok) => {
   }
 };
 
+// ------------------------------------------------------------------------------------------------ i nomi delle parti mentre tutto gira: tempo finto, venti fotogrammi al secondo; tutto si calcola, ma la scheda grafica non disegna
+// da soli (la stella fa un giro e mezzo): ogni nome ha il suo posto e lo tiene. Col dito (la vista gira, poi si ferma): si spostano, ma non si attraversano mai. Anche i buchi neri
+const nomi = (ids, dito) => async (p, ok) => {
+  for (const id of ids) {
+    const r = await p.evaluate(async ([id, dito]) => {
+      const an = A.ui.anat, raf = window.requestAnimationFrame, cx = A.ui.cx, P = CanvasRenderingContext2D.prototype, e = A.catalog.get(id), o = A.catalog.ensure(id), FPS = 20; let T = [];
+      A.setQuality('essenziale'); A.R.autoScale = 0.12; A.R.resize(true); A.ui.select(o, e); A.fly(o); await attesa(60); for (let i = 0; i < 400 && A.nav.flight; i++) A.nav.update(0.1, A.R.cssW / A.R.cssH); await finche(() => an.it && an.it.id === id && !A.nav.flight, 15000); await attesa(400);
+      cx.roundRect = (x, y, l, h, r) => { if (cx.globalAlpha > 0.08) T.push([x, y, x + l, y + h]); return P.roundRect.call(cx, x, y, l, h, r); }; window.requestAnimationFrame = () => 0; await attesa(120); const G = A.R.gl, render = G.render; G.render = () => {}; let t = A.last, urti = 0, max = 0, n = 0; if (!an.on) document.querySelector('#bh-nomi').click();
+      const passo = () => { T = []; t += 1000 / FPS; A.frame(t); n = Math.max(n, T.length); T.forEach((a, i) => T.slice(i + 1).forEach((b) => { const X = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), Y = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (X > 1 && Y > 1) { urti++; max = Math.max(max, Math.round(Y)); } })); }, posti = new Map(), cambi = [];
+      const giro = dito ? 0 : 1.5 * Math.max(an.it.d.giro, 16); for (let i = 0; i < FPS * (dito ? 5 : 5 + giro); i++) {
+        if (dito) { A.nav.yaw += 0.7 / FPS; A.nav.pitch = 0.5 * Math.sin(i / 22); } passo(); if (i % 60 === 0) await attesa(0);
+        if (!dito && i > 5 * FPS) for (const a of an.fermi.nomi.values()) if (a.vivo && a.posto && a.f > 0.3) { const q = `${a.destra} ${Math.round(a.y)}`; if (posti.has(a.k) && posti.get(a.k) !== q) cambi.push(`${a.k} ${(i / FPS).toFixed(1)}`); posti.set(a.k, q); }
+      }
+      if (dito) for (let i = 0; i < FPS * 3; i++) passo(); const vivi = an.fermi ? [...an.fermi.nomi.values()].filter((a) => a.vivo && a.posto) : [], coperti = dito && an.fermi ? vivi.filter((a) => T.some((q) => a.p[0] > q[0] && a.p[0] < q[2] && a.p[1] > q[1] && a.p[1] < q[3])).map((a) => a.k) : [];
+      delete cx.roundRect; G.render = render; window.requestAnimationFrame = raf; A.last = 0; document.querySelector('#bh-nomi').click(); A.frame(performance.now()); await attesa(100); return { n, urti, max, cambi, coperti };
+    }, [id, dito]);
+    if (dito) ok(r.n >= 2 && !r.urti && !r.coperti.length, `${id}: girando la vista col dito i nomi non si attraversano, e alla fine nessuno copre il punto di un altro`, r);
+    else ok(r.n >= 4 && !r.urti && !r.cambi.length, `${id}: per un giro e mezzo ${r.n} nomi stanno fermi, e si muovono solo le linee`, r);
+  }
+};
+
 // ------------------------------------------------------------------------------------------------ l'interfaccia, con l'app che gira
 const schermo = (extra) => async (p, ok) => {
   await p.evaluate(() => {
@@ -111,6 +132,8 @@ const voce = async (p, ok) => {
 (async () => {
   await new Promise((y) => srv.listen(0, '127.0.0.1', y)); const t0 = Date.now(), si = (n) => !solo.length || solo.includes(n); if (si('conti')) console.log(await conti());
   const da = []; const c = (parte, ...x) => { if (si(parte)) da.push(x); }; c('immagine', 'immagine', 360, 780, 'it-IT', immagine); c('schermo', '360×780', 360, 780, 'it-IT', schermo(true)); c('lontano', 'da lontano', 360, 780, 'it-IT', lontano(['j0030', 'psr1919', 'sgr1806'])); c('lontano', 'da lontano', 360, 780, 'it-IT', lontano(['sn1987a', '3c273'])); c('tempo', 'tempo', 360, 780, 'it-IT', tempo); c('voce', 'voce', 360, 780, 'it-IT', voce);
+  c('nomi', '360×780 nomi', 360, 780, 'it-IT', nomi(['j0030', 'crab-pulsar', 'geminga'])); c('nomi', '360×655 nomi en', 360, 655, 'en-GB', nomi(['j0030', 'vela-pulsar', 'sgr1806'])); c('nomi', '780×360 nomi', 780, 360, 'it-IT', nomi(['j0030', 'psr1919', 'psr1748ad']));
+  c('nomi', '360×780 dito', 360, 780, 'it-IT', nomi(['sgr1806', 'sn1987a', '3c273', 'm87bh', 'sgra', 'cygx1', 'gaiabh3'], true));
   c('schermo', '360×655 en', 360, 655, 'en-GB', schermo()); c('schermo', '780×360', 780, 360, 'it-IT', schermo()); c('schermo', '320×568', 320, 568, 'it-IT', schermo());
   if (da.length) { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), lavora = async () => { let x; while ((x = da.shift())) console.log(await pagina(b, ...x)); }; await Promise.all([lavora(), lavora(), lavora(), lavora()]); await b.close(); }
   srv.close(); console.log(`${male ? `\n${male} cose non tornano` : '\nTutto a posto'} (${Math.round((Date.now() - t0) / 1000)} s)`); process.exit(male ? 1 : 0);

@@ -19,13 +19,13 @@ const GIRI = {
   geminga: S('Un giro dura 237 millesimi di secondo. Qui, 5 secondi.', 'One turn takes 237 thousandths of a second. Here, 5 seconds.'),
 };
 const T_CAMPO = { sgr1806: S('il più forte che si conosca', 'the strongest known') };
-const NS = {
+const NS = {                                                              // in ordine di importanza: se sullo schermo non c'è posto per tutti i nomi, rinunciano gli ultimi
   macchia: (it) => [S('Macchia calda', 'Hot spot'), S(`${num(it.d.macchie[0][3], 1)} milioni di gradi`, `${num(it.d.macchie[0][3], 1)} million degrees`)],
+  dietro: () => [S('Il dietro della stella', 'The far side of the star'), S('la gravità ne porta la luce fin qui', 'gravity brings its light round to here')],
   arco: () => [S('Seconda macchia', 'Second spot'), S('un arco, non un cerchio', 'an arc, not a circle')],
   fascio: () => [S('Fascio', 'Beam'), S('onde radio, raggi X e gamma', 'radio waves, X-rays and gamma rays')],
   campo: (it) => [S('Campo magnetico', 'Magnetic field'), T_CAMPO[it.id] || null],
   polo: () => [S('Asse di rotazione', 'Rotation axis'), null],
-  dietro: () => [S('Il dietro della stella', 'The far side of the star'), S('la gravità ne porta la luce fin qui', 'gravity brings its light round to here')],
 };
 
 // ------------------------------------------------------------------------------------------------ supernova
@@ -87,16 +87,19 @@ export const ALTRI = {
     stato(an, it, dt, vai) { const m = it.strato; m.gravita = vai(m.gravita, !this.senza, 1.1); m.griglia = vai(m.griglia, this.senza || (an.on && !this.senza && this.vista), 0.6); m.campo = vai(m.campo, this.campo && !this.senza, 0.5); m.freno = vai(m.freno, an.on, 0.8); segna(this.b[0], this.senza); segna(this.b[1], this.campo && !this.senza); },
     riposa(m, vai) { if (m.gravita < 1) m.gravita = vai(m.gravita, true, 0.8); if (m.griglia) m.griglia = vai(m.griglia, false, 0.6); if (m.campo < 1) m.campo = vai(m.campo, true, 0.5); if (m.freno) m.freno = vai(m.freno, false, 0.8); },
     nota(an, it) { if (!this.senza) return tr(GIRI[it.id]); const v = Math.round(visibile(compatta(it.d)) * 100); return tr(S(`Se la gravità non piegasse la luce vedresti metà della stella, e più piccola. Con la gravità se ne vede il ${v} per cento.`, `If gravity did not bend light you would see half of the star, and smaller. With gravity you see ${v} per cent of it.`)); },
-    testi(it, k) { return NS[k](it); },
+    chi: Object.keys(NS), testi(it, k) { return NS[k](it); },
     parti(an, it, view) {
       const m = it.strato, D = m.D, c = vscale(m.v, -1 / Math.hypot(...m.v)), x = m.x, P = [], M = m.M, n = vdot(it.ax.n, c) < 0 ? vscale(it.ax.n, -1) : it.ax.n;
       const vedi = (u, r) => { const q = clamp(vdot(u, c), -1, 1), e = vnorm(vsub(u, vscale(c, q))), v = vistoDa(r, Math.acos(q), x, D); return v.nascosto ? null : vadd(vscale(e, Math.sin(v.ang)), vscale(c, -Math.cos(v.ang))); }, metti = (k, d) => { if (d) P.push([k, d]); };
       const sf = (co, lo) => { const a = co * Math.PI / 180, b = lo * Math.PI / 180; return m.fuori(it, [Math.sin(a) * Math.cos(b), Math.sin(a) * Math.sin(b), Math.cos(a)]); }, ma = it.d.macchie, Mv = vdot(M, c) < 0 ? vscale(M, -1) : M;
       if (ma[0][4] === 'polo') metti('macchia', vedi(Mv, 1.001)); else { metti('macchia', vedi(sf(ma[0][0], ma[0][1]), 1.001)); if (ma[1]) metti('arco', vedi(sf(ma[1][0] - ma[1][2], ma[1][1]), 1.001)); }
-      if (m.campo > 0.5) { metti('fascio', vedi(Mv, 4.2)); const a = vnorm(vcross(M, c)), s = vdot(a, view.right) < 0 ? a : vscale(a, -1); if (!it.d.cariche) metti('campo', vedi(vnorm(vadd(s, vscale(M, 0.35))), 2.7)); else metti('campo', vedi(vnorm(vadd(sf(ma[0][0], ma[0][1]), vscale(sf(ma[1][0], ma[1][1]), 1.2))), 1.75)); }
+      if (m.campo > 0.5) { metti('fascio', vedi(Mv, 3)); metti('campo', it.d.cariche ? vedi(vnorm(vadd(vscale(it.ax.n, -1), vscale(view.right, -0.5))), 1.6) : vedi(vnorm(vadd(vscale(view.right, -0.9), vscale(view.up, -0.42))), 2.2)); }      // il campo è tutt'attorno (in J0030, attorno al polo sud): se ne indica un punto che non gira
       metti('polo', vedi(n, 1.001)); const e = vnorm(vadd(view.right, vscale(view.up, 0.55))), f = m.gravita > 0.9 ? 1.83 : 0; if (f) metti('dietro', vedi(vadd(vscale(c, Math.cos(f)), vscale(e, Math.sin(f))), 1.001));
       return { centro: vscale(c, -1), px: m.px, P };
     },
+    // le stesse parti in un giro intero della stella, passo dopo passo: serve a mettere i nomi dove non passa nessun punto
+    giro(an, it, view, n = 36) { const m = it.strato, f = it.fase, M = m.M, G = []; for (let i = 0; i < n; i++) { it.fase = f + i / n * Math.PI * 2; m.M = m.fuori(it, it.m0); G.push(this.parti(an, it, view).P); } it.fase = f; m.M = M; return G; },
+    segno(it) { return `${Math.round(it.strato.gravita * 5)} ${it.strato.campo > 0.5}`; },
   },
   supernova: {
     crea(an) {
@@ -112,7 +115,7 @@ export const ALTRI = {
     },
     riposa() {},
     nota(an, it) { return tr(fase(it.strato.T)); },
-    testi(it, k) { return SNP[k](it, it.strato.T); },
+    chi: Object.keys(SNP), testi(it, k) { return SNP[k](it, it.strato.T); },
     parti(an, it, view) {
       const m = it.strato, T = m.T, v = m.v, P = [], an0 = it.an, R = view.right, U = view.up, metti = (k, p) => P.push([k, vadd(v, p)]), sull = (f, r = 1, z = 0) => vscale(vadd(vadd(vscale(an0.x, r * Math.cos(f)), vscale(an0.y, r * Math.sin(f))), vscale(an0.n, z)), SN.a);
       // il punto dell'anello (raggio r, altezza z) che sullo schermo sta più da una parte
@@ -131,7 +134,7 @@ export const ALTRI = {
     stato(an, it, dt, vai) { const m = an.app.quasar; m.velocita = vai(m.velocita, this.vel, 0.7); segna(this.b[0], this.vel); },
     riposa(m, vai) { if (m.velocita) m.velocita = vai(m.velocita, false, 0.7); },
     nota(an, it) { const m = it.strato, s = Math.abs(vdot(m.v, it.ax.n)) / Math.hypot(...m.v); return tr(this.vel ? VEL : s > 0.985 ? BLAZAR : m.coperto > 0.9 && m.D > 1.6 ? COPERTO : NOTA_Q); },
-    testi(it, k) { return Q[k](it, this.vel); },
+    chi: Object.keys(Q), testi(it, k) { return Q[k](it, this.vel); },
     parti(an, it, view) {
       const m = it.strato, D = m.D, v = vscale(m.v, 1 / PC_KM), n = it.ax.n, c = vscale(v, -1 / D), P = [], metti = (k, p) => P.push([k, vadd(v, p)]), su = vdot(n, c) < 0 ? vscale(n, -1) : n, lato = vnorm(vcross(su, c)), via = vnorm(vsub(vscale(su, vdot(su, c)), c)), kpx = view.proj[1] * view.height / 2 / D;      // su: il getto che viene verso chi guarda; via: nel piano, lontano da noi
       const z = Math.min(0.17 * D, 40); if (Math.abs(vdot(n, c)) < 0.98) { metti('getto', vscale(su, z)); metti('contro', vscale(su, -1.25 * z)); }      // quello che viene verso di noi, per la prospettiva, sullo schermo si allunga di più
