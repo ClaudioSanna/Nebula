@@ -31,9 +31,15 @@ export const ICONS = {
   // due crome unite dalla travatura: la testa è piena (vuota sarebbe una minima, che non si lega)
   note: P('<path d="M9.2 17.6V6.2l9-2v11.6"/><ellipse cx="6.6" cy="18.1" rx="3.4" ry="2.6" transform="rotate(-22 6.6 18.1)" fill="currentColor" stroke="none"/><ellipse cx="15.6" cy="16.3" rx="3.4" ry="2.6" transform="rotate(-22 15.6 16.3)" fill="currentColor" stroke="none"/>'),
   chip: P('<circle cx="12" cy="12" r="1.4" fill="currentColor"/><path d="M5 12a7 7 0 0 1 7-7M19 12a7 7 0 0 1-7 7"/>'),
+  // la «campana» della cosmologia: lo spazio che si apre col tempo, da un punto
+  inizio: P('<ellipse cx="12" cy="4.6" rx="8.4" ry="1.9"/><path d="M3.6 4.6c0 4.2 2.3 5.6 4.4 7.6 2.1 2 3.5 4.3 4 8.1.5-3.8 1.9-6.1 4-8.1 2.1-2 4.4-3.4 4.4-7.6M7.4 11.6c2.7 1.3 6.5 1.3 9.2 0"/><circle cx="12" cy="20.6" r="1.2" fill="currentColor" stroke="none"/>'),
+  replay: P('<path d="M5 12a7 7 0 1 0 2.3-5.200L5 9M5 4.500V9h4.5"/>'),
   download: P('<path d="M12 4v11M7.5 10.8 12 15.3l4.5-4.5M5 19.5h14"/>'),
   swap: P('<path d="M5 9h13l-3-3M19 15H6l3 3"/>'),
   buco: P('<circle cx="12" cy="12.4" r="3.5" fill="currentColor" fill-opacity=".22"/><path d="M2.6 13.4c3.6 2.9 15.2 2.9 18.8 0M5.2 12.2C5.6 4.4 18.4 4.4 18.8 12.2"/>'),
+  neutroni: P('<circle cx="12" cy="12" r="3.2" fill="currentColor" fill-opacity=".3"/><path d="M10.6 8.8 8.2 2.8M13.2 9l1.6-6.4M10.8 15 9.2 21.4M13.4 15.2l2.4 6"/><path d="M8.6 10.6C3.4 9 3.4 15 8.6 13.4M15.4 10.6c5.2-1.6 5.2 4.4 0 2.8"/>'),
+  nova: P('<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 7.2V2.8M12 21.2v-4.4M16.8 12h4.4M2.8 12h4.4M15.4 8.6l3-3M5.6 18.4l3-3M15.4 15.4l3 3M5.6 5.6l3 3"/>'),
+  quasar: P('<ellipse cx="12" cy="12" rx="8.8" ry="3"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M12 8.2V2.6M12 21.4v-5.6M10.4 4.4 12 2.6l1.6 1.8M10.4 19.6l1.6 1.8 1.6-1.8"/>'),
   sparkle: P('<path d="M11 3.8l1.9 5.3 5.3 1.9-5.3 1.9L11 18.2l-1.9-5.3L3.8 11l5.3-1.9z"/><path d="M18.6 3.4v3.2M17 5h3.2M18.2 15.4v3M16.7 16.9h3"/>'),
   star: P('<path d="M12 4.2l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>'),
   calendar: P('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),

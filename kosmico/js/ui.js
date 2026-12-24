@@ -4,6 +4,7 @@ import { PC, LY, AU, DEG, J2000, jdFromMs, msFromJd, vlen, vsub, clamp, smoothst
 import { t, tr, getLang, setLang, onLang, conName, DICT } from './i18n.js';
 import { ICONS, LOGO_SVG } from './icons.js';
 import { norm } from './catalog.js';
+import { DALLE_SCHEDE } from './inizio.js';
 import { composeCard, renderCard } from './cards.js';
 import { canSky } from './sky.js';
 import { Anatomia } from './anatomia.js';
@@ -78,7 +79,7 @@ export class UI {
     const L = getLang();
     $('#chip-go').textContent = t('go'); $('#chip-card').textContent = t('card');
     $('#q').placeholder = t('search'); $('#q-hint').textContent = t('searchHint');
-    $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-ask').setAttribute('aria-label', getLang() === 'en' ? 'Ask Rigel' : 'Chiedi a Rigel'); $('#btn-ask').title = $('#btn-ask').getAttribute('aria-label'); $('#sheet-min').setAttribute('aria-label', t('sheetLower')); $('#mini-up').setAttribute('aria-label', t('sheetRaise')); if (!this._rec) $('#q-mic').setAttribute('aria-label', t('micStart')); $('#btn-share').setAttribute('aria-label', t('shareView')); $('#btn-share').title = t('shareView'); $('#btn-settings').setAttribute('aria-label', t('settings'));
+    $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-ask').setAttribute('aria-label', getLang() === 'en' ? 'Ask Rigel' : 'Chiedi a Rigel'); $('#btn-ask').title = $('#btn-ask').getAttribute('aria-label'); $('#sheet-zitto').setAttribute('aria-label', t('rgStop')); $('#sheet-min').setAttribute('aria-label', t('sheetLower')); $('#mini-up').setAttribute('aria-label', t('sheetRaise')); if (!this._rec) $('#q-mic').setAttribute('aria-label', t('micStart')); $('#btn-share').setAttribute('aria-label', t('shareView')); $('#btn-share').title = t('shareView'); $('#btn-settings').setAttribute('aria-label', t('settings'));
     $('#btn-tavola').title = t('viewTavola'); $('#btn-scale').title = t('scale'); $('#btn-tours').title = t('tours'); $('#btn-studio').title = t('studio'); $('#btn-hub').title = t('hub');
     for (const [id, k] of [['hub', 'hub'], ['tours', 'fabTours'], ['scale', 'fabScale'], ['tavola', 'fabPlate'], ['studio', 'fabPhoto']]) { const f = $('#btn-' + id + ' .fl'); if (f) f.textContent = t(k); }
     { let seen = false; try { seen = !!localStorage.getItem('kosmico.hubSeen'); } catch (e) { /* niente */ } $('#btn-hub').classList.toggle('seen', seen); }
@@ -170,8 +171,7 @@ export class UI {
       const r = track.getBoundingClientRect(), passo = r.height / (this.rlMax - this.rlMin);
       let v = this.rlMax - clamp((e.clientY - r.top) / r.height, 0, 1) * (this.rlMax - this.rlMin);
       if (tocco) { const m = this.rlMarks.filter((x) => !x.el.classList.contains('muta')).reduce((a, b) => (Math.abs(b.v - v) < Math.abs(a.v - v) ? b : a)); if (Math.abs(m.v - v) * passo < 9) v = m.v; }
-      this.nav.cancelFlight && this.nav.cancelFlight();
-      this.nav.logDistT = v * LN10; if (!tocco) this.nav.logDist = this.nav.logDistT;
+      this.nav.portaA(v * LN10, !tocco);
       this.ruler.classList.add('open');
     };
     let drag = null;
@@ -179,7 +179,7 @@ export class UI {
     this.ruler.addEventListener('pointermove', (e) => { if (!drag) return; if (!drag.via && Math.abs(e.clientY - drag.y) < 5) return; drag.via = true; setFrom(e); });
     const up = () => { drag = null; clearTimeout(this._rt); this._rt = setTimeout(() => this.ruler.classList.remove('open'), 1400); };
     this.ruler.addEventListener('pointerup', up); this.ruler.addEventListener('pointercancel', up);
-    this.ruler.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp') this.nav.logDistT += 0.5; else if (e.key === 'ArrowDown') this.nav.logDistT -= 0.5; });
+    this.ruler.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { this.nav.toccoT = performance.now(); this.nav.zooma(e.key === 'ArrowUp' ? 0.5 : -0.5); } });
   }
   _buildRulerTicks() {
     const box = $('#rl-ticks'); if (!box) return;
@@ -261,8 +261,8 @@ export class UI {
     let best = 0, bd = 1e9;
     nodes.forEach((n, i) => { const d = Math.abs(Math.log(n.size / dist)); if (d < bd) { bd = d; best = i; } });
     // la scala di visione più piccola è sempre l'ultimo elemento (il bersaglio)
-    const box = $('#crumbs');
-    const key = nodes.map((n) => n.id).join('|') + '#' + best + '#' + getLang();
+    const box = $('#crumbs'), largo = box.clientWidth; if (!largo) return;                   // non si vede ancora: si scrive appena compare, quando si può misurare
+    const key = nodes.map((n) => n.id).join('|') + '#' + best + '#' + getLang() + '#' + largo;
     if (box.dataset.key === key) return;
     box.dataset.key = key; box.innerHTML = '';
     nodes.forEach((n, i) => {
@@ -272,7 +272,7 @@ export class UI {
       box.append(b);
     });
     // la voce attiva resta in vista: di solito è l'ultima, ma allontanandosi è una delle prime
-    const on = box.querySelector('.on'); box.scrollLeft = on ? on.offsetLeft - box.offsetLeft - box.clientWidth + on.offsetWidth + (best < nodes.length - 1 ? 60 : 0) : box.scrollWidth;
+    const on = box.querySelector('.on'); box.scrollLeft = on ? on.offsetLeft + on.offsetWidth - largo + Math.max(largo * 0.12 + 4, best < nodes.length - 1 ? 60 : 0) : box.scrollWidth;      // fuori dalla sfumatura a destra
   }
   _goCrumb(n) {
     const app = this.app;
@@ -315,11 +315,11 @@ export class UI {
     const mk = intro ? 2 : app.fades ? (app.fades.dSun * PC < 5 * AU ? 9 : app.fades.dSun * PC < 60 * AU ? 3 : 2) : 9;
     const W = view.width, H = view.height;
     const itemOf = intro ? new Map(app.bodies.items.map((i) => [i.body, i])) : null;
-    const skyEarth = !!(app.sky && app.sky.onEarth), bn = app.buchi, bh = bn && bn.mix > 0.5 ? bn.attivo : null;      // accanto a un buco nero il cielo è deformato: i nomi del cielo vero sarebbero fuori posto
+    const skyEarth = !!(app.sky && app.sky.onEarth), bn = app.buchi, bh = bn && bn.mix > 0.5 ? bn.attivo : null, vm = bh ? bn : (app.modelli || []).find((m) => m.attivo && m.pronto(true) && (m.vic ?? m.mix) > 0.5), vi = this._vicino = vm ? vm.attivo : null;      // accanto a un buco nero il cielo è deformato: i nomi del cielo vero sarebbero fuori posto. E accanto a stelle di neutroni, supernova e quasar coprirebbero ciò che si è venuti a vedere
     // corpi del mondo
     for (const it of app.bodies.items) {
       const b = it.body;
-      if (bh || !it.front || !b.visible || b.active === false) continue;
+      if (vi || !it.front || !b.visible || b.active === false) continue;
       if (it.sx < -40 || it.sx > W + 40 || it.sy < -20 || it.sy > H + 20) continue;
       if (skyEarth && !(b.id === 'sun' || b.id === 'moon' || b.kind === 'planet' || b.kind === 'star')) continue;      // dalla Terra, a occhio nudo: niente sonde, comete, lune di altri pianeti
       if (skyEarth && b.kind === 'star' && b.id !== 'sun' && app.sky.day > 0.5) continue;      // di giorno le stelle non si vedono: niente nomi
@@ -340,7 +340,7 @@ export class UI {
     if (app.layers.labels && !ciao) {
       for (const p of app.places.values()) {
         const home = p.id === 'milkyway';
-        if ((!p.deep && !home) || (bh && p !== bh.place)) continue;
+        if ((!p.deep && !home) || (vi && p !== vi.place)) continue;
         if (p.id === 'multiverso') this._bubbleLabel(p, view);
         const sp = this._proj(p.labelPos || p.dpos, view); if (!sp) continue;
         if (sp.x < -260 || sp.x > W + 260 || sp.y < -160 || sp.y > H + 160) continue;               // oltre il bordo il nome si dissolve, non si taglia
@@ -355,7 +355,7 @@ export class UI {
         else if (p.deep.kind === 'extreme') show = p.importance <= 4 && dcam > 3e12 && dcam < 5e19;
         else show = ang > 0.004 && dcam > size * 0.3 && dcam < size * 3e4;
         if (p === this.sel) show = true;
-        if (bh) show = bn.px < 14;                                                              // da vicino lo si riconosce da sé, e il nome sta nel cartiglio
+        if (vi) show = vm.px < 14;                                                              // da vicino lo si riconosce da sé, e il nome sta nel cartiglio
         if (sp.x < -40 || sp.x > W + 40 || sp.y < -20 || sp.y > H + 20) show = false;
         cands.push({ obj: p, d: dcam, x: sp.x, y: sp.y, r: Math.min(size / dcam * view.proj[1] * H / 2, p.labelPos || (p.deep && p.deep.lab) ? 9 : 400), pri: (p === this.sel ? 1000 : 0) + 70 - (p.importance || 5) * 7, show, kind: 'place' });
       }
@@ -363,7 +363,7 @@ export class UI {
     // stelle con nome
     const starBodyIds = new Set();
     if (bh && bn.stella && !this.anat.on && !intro) { const s = bn.stella, p = s.da.map((x, i) => x - bn.v[i]), L = Math.hypot(...p), da = bn.D < 2e4 ? bn.direzione(p.map((x) => x / L), L / bh.rs).map((x) => x * s.lon) : s.da, sp = this._proj([0, 1, 2].map((i) => view.cam[i] + da[i]), view), r = s.R / s.lon * view.proj[1] * H / 2; if (sp && r < 60) cands.push({ obj: { id: 'compagna', name: bh.d.stella.nome ? { it: bh.d.stella.nome, en: bh.d.stella.nome } : { it: 'la sua stella', en: 'its star' } }, d: s.lon, x: sp.x, y: sp.y, r, pri: 60, show: r > 14 || L / s.lon * view.proj[1] * H / 2 > 12, kind: 'muto', sopra: true }); }
-    if (!bh && app.fades && app.fades.starFade * (1 - ((skyEarth && app.sky.day) || 0)) > 0.1 && app.layers.labels && !(intro && app.intro.e < 15.8)) this._starCands(view, cands, !!intro);
+    if (!vi && app.fades && app.fades.starFade * (1 - ((skyEarth && app.sky.day) || 0)) > 0.1 && app.layers.labels && !(intro && app.intro.e < 15.8)) this._starCands(view, cands, !!intro);
     for (const b of app.world.bodies) if (b.kind === 'star' && b.hyg !== undefined) starBodyIds.add('s:' + b.hyg);
     // una stella che è anche un corpo nel mondo si etichetta una volta sola (con il corpo)
     for (let i = cands.length - 1; i >= 0; i--) if (cands[i].kind === 'star' && starBodyIds.has('s:' + cands[i].starIndex)) cands.splice(i, 1);
@@ -515,14 +515,14 @@ export class UI {
     }
     cx.globalAlpha = 1;
     // anello di selezione
-    if (this.sel && !this.sel.labelPos) {                      // un nome senza un corpo (la rete, le ipotesi) non si cerchia
+    if (this.sel && !this.sel.labelPos && !(this._vicino && this._vicino.place === this.sel)) {                      // un nome senza un corpo (la rete, le ipotesi) non si cerchia, e nemmeno ciò che da vicino si vede da sé
       const c = cands.find((x) => x.obj === this.sel) || (this.selEnt && cands.find((x) => x.ent && x.ent.id === this.selEnt.id));
       let p = c && { x: c.x, y: c.y, r: c.r || 0 };
       if (!p && this.sel.dpos) { const sp = this._proj(this.sel.dpos, view); if (sp) p = { x: sp.x, y: sp.y, r: 0 }; }
       if (p && p.x > -50 && p.x < W + 50) {
         const r = Math.max(14, Math.min(p.r + 10, Math.max(W, H)));
         const acc = css.getPropertyValue('--accent').trim() || '#e8c46a';
-        cx.strokeStyle = acc; cx.lineWidth = 1.4; cx.globalAlpha = 0.9 * (this.sel.ahead ? 1 - smoothstep(26, 60, p.r) : this.sel.bh ? 1 - smoothstep(5, 14, p.r) : 1);      // la Stazione Spaziale e un buco nero da vicino si vedono da sé: il cerchio li coprirebbe
+        cx.strokeStyle = acc; cx.lineWidth = 1.4; cx.globalAlpha = 0.9 * (this.sel.ahead ? 1 - smoothstep(26, 60, p.r) : this.sel.mod ? 1 - smoothstep(5, 14, p.r) : 1);      // la Stazione Spaziale e un buco nero da vicino si vedono da sé: il cerchio li coprirebbe
         cx.beginPath(); cx.arc(p.x, p.y, r, 0, Math.PI * 2); cx.stroke();
         if (cx.globalAlpha > 0) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; cx.beginPath(); cx.moveTo(p.x + Math.cos(a) * (r + 3), p.y + Math.sin(a) * (r + 3)); cx.lineTo(p.x + Math.cos(a) * (r + 9), p.y + Math.sin(a) * (r + 9)); cx.stroke(); }
         cx.globalAlpha = 1;
@@ -534,14 +534,15 @@ export class UI {
   onTap(x, y) {
     const st = this.app.intro && this.app.intro.tocca(x, y); if (st) { this.select(st); this.go(st); return; }
     if (!this.view || (this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
+    const f = this.nav.flight; if (f && !f.guida) this.nav.cancelFlight();                    // un tocco (non un trascinamento) ferma il volo, dove si è; quello di un viaggio no
     const hit = this._pick(x, y);
-    if (hit) this.pick(hit); else if (this.sel) this.clearSel();
+    if (hit) this.pick(hit); else if (this.sel && !(this.app.tours && this.app.tours.active)) this.clearSel();
   }
   onDouble(x, y) {
     const st = this.app.intro && this.app.intro.tocca(x, y); if (st) { this.select(st); this.go(st); return; }
     if ((this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
-    const hit = this._pick(x, y);
-    if (hit) { this.pick(hit); if (this.sel) this.go(this.sel); }
+    const hit = this._pick(x, y), T = this.app.tours;
+    if (hit) { this.pick(hit); if (this.sel && T && T.active && this.sel === T._ent) T.torna(); else if (this.sel) this.go(this.sel); }        // in viaggio, due tocchi sul corpo della tappa rimettono l'inquadratura; su un altro si parte per lui, e il viaggio aspetta
   }
   // trova l'elemento sotto il dito: prima i corpi (dentro il disco), poi quelli vicini, poi qualunque stella del catalogo
   _pick(x, y) {
@@ -634,6 +635,8 @@ export class UI {
   _bindSheet() {
     $('#sheet-x').onclick = () => this.closeSheet();
     $('#sheet-min').onclick = () => this.lowerSheet();
+    $('#sheet-zitto').onclick = () => this._stopReading();
+    this.app.on('audio', () => { $('#sheet-zitto').hidden = !this._reading(); if (this.sheetState === 'mini') this._syncMini(); });
     $('#mini-up').onclick = () => this.raiseSheet();
     $('#mini-title').onclick = () => this.raiseSheet();
     $('#mini-listen').onclick = () => {
@@ -719,12 +722,14 @@ export class UI {
     goBtn.onclick = () => this.go(this.sel);
     body.querySelector('.card-head').append(goBtn);
     if (this.app.features.studio) body.querySelector('.card-head').append(el('button', { class: 'btn', style: 'margin: 6px 0 22px 8px', onclick: () => { this.closeSheet(); this.app.studio.start({ move: 'scheda' }); } }, getLang() === 'it' ? 'Video' : 'Video'));
+    const film = this.app.inizio && DALLE_SCHEDE[this.selEnt.id];                                   // dall'universo, dalla prima luce o dalla rete delle galassie: il film di come sono nati
     // la voce di Rigel legge la scheda (il tasto compare solo se qualcosa è registrato: lo si sa quando arriva l'elenco)
     if (this.app.rigel && this.app.rigel.supported) {
       const lb = el('button', { class: 'btn rg-listen', hidden: true, style: 'margin: 6px 0 22px 8px', 'data-rg-listen': 'card', onclick: () => this.app.rigel.readCard(body.querySelector('.card'), 'card') });
       body.querySelector('.card-head').append(lb); this.app.rigel._syncButtons();
       this.app.rigel.decorateCard(body.querySelector('.card'), lb);                        // e un altoparlante accanto alle sezioni che hanno la voce registrata
     }
+    if (film) body.querySelector('.card-head').append(el('button', { class: 'btn da-film', html: ICONS.inizio + `<span>${getLang() === 'it' ? 'Guarda come è nato' : 'See how it was born'}</span>`, onclick: () => { this.closeSheet(); this.app.inizio.apri(...film); } }));
     const rel = this._relatives(this.sel);
     if (rel.length) {
       const row = el('div', { class: 'goto-row' }, el('h4', {}, t('goFrom')), el('div', { class: 'goto-chips' }, ...rel.map((o) => el('button', { onclick: () => { this.select(o); this.go(o); } }, tr(o.name)))));
@@ -819,7 +824,7 @@ export class UI {
     const exact = pick.ents.find((e) => norm(tr(e.name)) === norm(pick.c));
     if (exact || pick.ents.length === 1) this.goEntity(exact || pick.ents[0]);        // un nome preciso: ci si va subito; se è ambiguo resta l'elenco da toccare
   }
-  openSearch() { this._stopMic(); this._micStatus && this._micStatus(''); $('#search').hidden = false; this._hideSettings(); const q = $('#q'); q.value = ''; this._results(''); setTimeout(() => q.focus(), 30); this.app.panels.push('search', () => this._hideSearch()); }
+  openSearch() { if (this.app.inizio) import('./iniziodati.js').catch(() => {}); this._stopMic(); this._micStatus && this._micStatus(''); $('#search').hidden = false; this._hideSettings(); const q = $('#q'); q.value = ''; this._results(''); setTimeout(() => q.focus(), 30); this.app.panels.push('search', () => this._hideSearch()); }
   _hideSearch() { this._stopMic(); $('#search').hidden = true; $('#q').blur(); }
   closeSearch() { this._hideSearch(); this.app.panels.pop('search'); }
   _results(text) {
@@ -827,7 +832,7 @@ export class UI {
     let ents;
     if (!text.trim()) ents = ['earth', 'moon', 'saturn', 's:22576', 'sgra', 'm31', 'tarantula', 'jupiter'].map((id) => this.cat.get(id)).filter(Boolean).concat(this.cat.search('rigel', 1)).slice(0, 8);
     else ents = this.cat.search(text, 12);
-    $('#q-hint').hidden = !!text.trim();
+    $('#q-hint').hidden = !!text.trim(); ul.dataset.q = text; this._teorie(text, ul);
     if (text.trim() && !ents.length) { ul.append(el('li', {}, el('span', { class: 'rn' }, t('resultNone')))); return; }
     ents.forEach((e, i) => {
       const sub = e.sub ? tr(e.sub) : t('kind.' + e.kind);
@@ -835,6 +840,15 @@ export class UI {
       li.onclick = () => this.goEntity(e);
       ul.append(li);
     });
+  }
+  // anche le teorie sulla nascita dell'universo si trovano per nome, per autore o per parola: stanno in fondo ai risultati, o da sole se nel cielo non c'è niente con quel nome
+  async _teorie(text, ul) {
+    const app = this.app, n = norm(text); if (n.length < 3 || !app.inizio) return; let D; try { D = await import('./iniziodati.js'); } catch (e) { return; } if (ul.dataset.q !== text) return;
+    const w = n.split(' '), sta = (...v) => { const p = norm(v.join(' ')).split(' '); return w.every((x) => p.some((y) => y.startsWith(x))); }, voci = [];
+    if (sta('come è nato l universo nascita origine inizio cosmo creazione teorie how was the universe born origin birth theories')) voci.push([getLang() === 'it' ? 'Come è nato l’universo?' : 'How was the universe born?', getLang() === 'it' ? 'Il film e quindici teorie' : 'The film and fifteen theories', undefined, false]);
+    for (const t of D.TEORIE) if (sta(t.nome.it, t.nome.en, t.corto.it, t.corto.en, t.chi.it, t.id === 'bigbang' ? 'inflazione inflation' : t.id === 'multi' ? 'universi paralleli bolle' : t.id === 'corde' ? 'stringhe strings' : '')) voci.push([tr(t.nome), getLang() === 'it' ? 'Nascita dell’universo · film' : 'Birth of the universe · film', t.id, true]);
+    if (!voci.length) return; const vuoto = !this.cat.search(text, 1).length; if (vuoto) { ul.innerHTML = ''; this._micStatus && this._micStatus(''); }
+    voci.slice(0, 5).forEach(([nome, sub, id, film], i) => ul.append(el('li', { class: vuoto && !i ? 'on' : '', onclick: () => { this.closeSearch(); app.inizio.apri(id, film); } }, el('span', { class: 'rn' }, nome), el('span', { class: 'rs' }, sub))));
   }
   goEntity(e) {
     this.closeSearch();
@@ -915,6 +929,8 @@ export class UI {
       'Orbits and positions: NASA/JPL (Horizons, Small-Body Database) and <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (MIT). Body textures: <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener">NASA 3D Resources</a> (public domain). 3D nebulae: models by NASA/CXC/SAO, NASA/STScI, INAF (S. Orlando) and RIKEN (G. Ferrand); photographs by NASA, ESA, ESO and NOIRLab, cropped and with stars removed. Credits for each are in its card, under “3D shape”.'));
     g.append(P('Universo lontano: galassie misurate da <a href="https://data.desi.lbl.gov/doc/releases/dr1/" target="_blank" rel="noopener">DESI, Data Release 1</a> (CC BY 4.0, <a href="https://arxiv.org/abs/2503.14745" target="_blank" rel="noopener">DESI Collaboration 2025</a>), galassie vicine da <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener">OpenNGC</a> (CC BY-SA 4.0), radiazione cosmica di fondo NASA / WMAP Science Team (pubblico dominio). Dove nessuno ha ancora misurato, i punti più tenui sono un riempimento calcolato, non galassie vere. Le bolle oltre l’orizzonte sono un’ipotesi disegnata.',
       'Distant universe: galaxies measured by <a href="https://data.desi.lbl.gov/doc/releases/dr1/" target="_blank" rel="noopener">DESI, Data Release 1</a> (CC BY 4.0, <a href="https://arxiv.org/abs/2503.14745" target="_blank" rel="noopener">DESI Collaboration 2025</a>), nearby galaxies from <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener">OpenNGC</a> (CC BY-SA 4.0), cosmic microwave background NASA / WMAP Science Team (public domain). Where nobody has measured yet, the fainter points are a computed filling, not real galaxies. The bubbles beyond the horizon are a drawn hypothesis.'));
+    g.append(P('Come è nato l’universo: tempi, temperature e distanze sono calcolati con le misure del satellite <a href="https://arxiv.org/abs/1807.06209" target="_blank" rel="noopener">Planck</a> (2018); la rete cosmica è una simulazione fatta per Kosmico, sedici milioni di punti che si attirano per 13,8 miliardi di anni; la prima luce è la mappa vera di WMAP (NASA). Per ogni teoria sono scritti gli articoli da cui viene. Stelle di neutroni, SN 1987A e 3C 273: modelli costruiti sui numeri pubblicati (missione NICER della NASA, telescopio Hubble, osservatorio Chandra, strumento GRAVITY dell’ESO); le fonti sono nelle schede.',
+      'How the universe was born: times, temperatures and distances are computed from the measurements of the <a href="https://arxiv.org/abs/1807.06209" target="_blank" rel="noopener">Planck</a> satellite (2018); the cosmic web is a simulation made for Kosmico, sixteen million points attracting one another for 13.8 billion years; the first light is the real WMAP map (NASA). Each theory lists the papers it comes from. Neutron stars, SN 1987A and 3C 273: models built on published numbers (NASA’s NICER mission, the Hubble telescope, the Chandra observatory, ESO’s GRAVITY instrument); the sources are in the cards.'));
     g.append(P('Grafica 3D: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Caratteri: Manrope, Inter, JetBrains Mono (SIL OFL 1.1).',
       '3D graphics: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Typefaces: Manrope, Inter, JetBrains Mono (SIL OFL 1.1).'));
     g.append(P('Nomi delle stelle: elenco approvato dall’Unione Astronomica Internazionale (WGSN); le etimologie sono scritte a mano. Eventi del cielo (fasi, eclissi, stagioni, opposizioni, elongazioni) calcolati sul dispositivo con Astronomy Engine; sciami meteorici dal calendario dell’International Meteor Organization.',

@@ -2,7 +2,7 @@
 // Prova «Chiedi a Rigel» senza browser: capisce la domanda (tipo, parole) e sceglie il paragrafo giusto sulle schede di tools/kosmico/voce/schede.json.
 //   node tools/kosmico/prova-domande.mjs
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { intentOf, ngrams, keywords, pick, norm, CONCETTI } from '../../kosmico/js/askcore.js'; import BUCHI from '../../kosmico/js/cards/buchi.js';
+import { intentOf, ngrams, keywords, pick, norm, CONCETTI, NASCITA, pickNascita } from '../../kosmico/js/askcore.js'; import BUCHI from '../../kosmico/js/cards/buchi.js'; import { teoria } from '../../kosmico/js/iniziodati.js';
 import { quantita, risposta, daiDati, paragrafo, numero, frazione, con } from '../../kosmico/js/asknum.js';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const S = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(AQUI, 'voce/schede.json'), 'utf8')).schede.map((c) => [c.id, c.n.map(([sec, text]) => ({ sec, text }))]));
@@ -71,4 +71,21 @@ ok(pick([{ sec: 'etym', text: 'Statio è lo stare fermi.', word: 'stazione' }, {
 ok(paragrafo('temp', [{ sec: 'lead', text: 'Sta a 45 gradi nord.' }, { sec: 'rhythm', text: 'L’orbita è inclinata di 51,6 gradi sull’equatore.' }]) === null && paragrafo('temp', [{ sec: 'lead', text: 'Sta a 45 gradi nord.' }, { sec: 'principle', text: 'La superficie è a 3300 gradi.' }]).sec === 'principle', 'una latitudine non è una temperatura');
 ok(daiDati('size', [], [{ v: '1385 km', l: 'il diametro della sfera in cui starebbe tutta l’acqua del pianeta' }], 'Terra') === null, 'il diametro di un’altra cosa non è il diametro del corpo');
 ok(con('di', 'Ammasso globulare') === 'dell’Ammasso globulare' && con('su', 'Marte') === 'su Marte' && numero(149597870, 3, 'km').replace(/\u00a0/g, ' ') === '150 milioni di km' && frazione(0.5) === 'la metà', 'articoli e numeri');
+// la nascita dell'universo: ogni domanda alla sua teoria (e, dopo i due punti, al suo pezzo); quelle su altre cose restano alle schede
+const COSMO = {
+  'nulla:prima': ['Cosa c’era prima del Big Bang?', 'Che cosa c’era prima dell’universo?', 'Cosa c’era prima di tutto?'], 'nulla:': ['L’universo è nato dal nulla?'],
+  'bigbang:': ['Come è nato l’universo?', 'Com’è nato l’universo?', 'Come nasce l’universo', 'Qual è l’origine dell’universo?', 'Che cos’è il Big Bang?', 'Chi ha inventato il Big Bang?', 'Perché si chiama Big Bang?', 'Quali prove ci sono del Big Bang?', 'Il Big Bang è vero?', 'Come è cominciato tutto?'],
+  'bigbang:perche': ['Chi ha creato l’universo?', 'Perché esiste l’universo?', 'Perché c’è qualcosa invece del nulla?'], 'bigbang:dove': ['Dove è avvenuto il Big Bang?'], 'bigbang:centro': ['Qual è il centro dell’universo?'], 'bigbang:scoppio': ['Il Big Bang è stata un’esplosione?'],
+  'bigbang:incosa': ['In che cosa si espande l’universo?', 'Dove si espande l’universo?'], 'bigbang:quando': ['Quando è nato l’universo?', 'Quando è avvenuto il Big Bang?'], 'bigbang:dice:1': ['Che cos’è l’inflazione cosmica?'], 'bigbang:dice:0': ['L’universo si espande?'],
+  'bigbang:film': ['Che cosa sono i quark?', 'Quando sono nate le prime stelle?', 'Come si sono formati i primi atomi?'], 'bucomadre:': ['Viviamo dentro un buco nero?', 'L’universo è nato da un buco nero?'], 'multi:': ['Che cos’è l’inflazione eterna?', 'Esistono universi paralleli?', 'Ci sono altri universi?'],
+  'rimbalzo:': ['Che cos’è il Big Bounce?'], 'crollo:': ['Che cos’è il Big Crunch?', 'L’universo si richiuderà?'], 'strappo:': ['Che cos’è il Big Rip?'], 'gelo:': ['Come finirà l’universo?', 'L’universo morirà?', 'Che cos’è la morte termica?'], 'vuoto:': ['Che cos’è il falso vuoto?'], 'corde:': ['Che cos’è la teoria delle stringhe?'],
+  'eoni:': ['Chi è Penrose?'], 'ciclico:': ['L’universo è ciclico?'], 'specchio:': ['Che cos’è l’universo specchio?'], 'stazionario:': ['L’universo è sempre esistito?', 'L’universo è eterno?'], 'statico:': ['Che cos’è la costante cosmologica?'], 'statico:energia': ['Che cos’è l’energia oscura?', 'Perché l’universo accelera?'],
+  '': ['Quanto è grande l’universo?', 'Quanti anni ha l’universo?', 'Che cosa significa universo?', 'Qual è l’origine della parola universo?', 'Dove finisce l’universo?', 'Che forma ha l’universo?', 'Quante galassie ci sono nell’universo?', 'Quanti buchi neri ci sono nell’universo?', 'Che cosa c’è dentro un buco nero?', 'Che cos’è un buco nero?', 'Che cos’è il multiverso?',
+    'Perché il Sole brilla?', 'Come si è formata la Luna?', 'Come è nato il Sole?', 'Come nasce una stella?', 'Che cos’è la materia oscura?', 'Che cos’è la Via Lattea?', 'Quando morirà il Sole?', 'Perché il cielo è nero?', 'Che cosa significa Betelgeuse?', 'Che cos’è la radiazione cosmica di fondo?', 'Quanto è lontano Marte?', 'Chi scoprì Nettuno?', 'Come finirà il Sole?', 'Il vuoto dello spazio è freddo?', 'Perché Andromeda si avvicina?', 'Che cos’è un quasar?', 'Il Sole si espande?'],
+};
+let nq = 0, prima = bad; for (const [atteso, domande] of Object.entries(COSMO)) for (const q of domande) {
+  nq++; const h = NASCITA.find((x) => x[0].test(norm(q))), g = h ? `${h[1]}:${h[2] || ''}` : ''; ok(g === atteso, `${q}: ${g || 'alle schede'}, atteso ${atteso || 'alle schede'}`); if (!h) continue;
+  const t = teoria(h[1]), r = pickNascita(t, q, h[2]); ok(r.length && r.every((x) => x.text && x.text.length > 6 && !/undefined/.test(x.text) && (x.i === undefined || t.film[x.i])) && (h[3] || []).every((k) => teoria(k)), `${q}: risposta vuota o capitolo che non c’è`);
+}
+console.log(`${bad === prima ? '✓' : '✗'} ${nq} domande sulla nascita dell’universo, ognuna alla sua teoria o alle schede`);
 console.log(bad ? `${bad} problemi` : 'tutto ok'); process.exit(bad ? 1 : 0);

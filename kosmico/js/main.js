@@ -10,6 +10,9 @@ import { Cosmos } from './cosmos.js';
 import { tr } from './i18n.js';
 import { Volumes } from './volumes.js';
 import { BuchiNeri } from './buconero.js';
+import { Neutroni } from './neutroni.js';
+import { Supernova } from './supernova.js';
+import { Quasar } from './quasar.js';
 import { neb3d } from './nebulae.js';
 import { Nav } from './nav.js';
 import { PC, AU, J2000, DEG, jdFromMs, vlen, vadd, vsub, vscale, vdot, vcross, vnorm, smoothstep, clamp } from './util.js';
@@ -37,7 +40,9 @@ import { Diag } from './diag.js';
 import { Editor } from './editor.js';
 import { Lab } from './lab.js';
 import { Calm } from './calm.js';
+import { Inizio } from './inizio.js';
 import { SunLife } from './sunlife.js';
+import { Mixer } from './mixer.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
@@ -97,7 +102,8 @@ export class Kosmico {
     this.cosmos = new Cosmos(this.R.sceneA);
     this.cosmos.onFail = () => { if (this.panels) this.panels.toast(tr({ it: 'Le galassie si scaricano la prima volta che arrivi qui: serve la rete. Riprovo da solo.', en: 'Galaxies are downloaded the first time you get here: a connection is needed. I will keep trying.' }), 5000); };
     this.volumes = new Volumes(this.R.sceneA, this.deepfield); this.volumes.quality = this.R.quality;
-    this.buchi = new BuchiNeri(this.R.sceneA, this.galaxy.skyTex); this.buchi.quality = this.R.quality;
+    this.buchi = new BuchiNeri(this.R.sceneA, this.galaxy.skyTex); this.neutroni = new Neutroni(this.R.sceneA, this.galaxy.skyTex); this.supernova = new Supernova(this.R.sceneA, this.galaxy.skyTex); this.quasar = new Quasar(this.R.sceneA, this.galaxy.skyTex);
+    this.modelli = [this.buchi, this.neutroni, this.supernova, this.quasar]; for (const m of this.modelli) m.quality = this.R.quality;
     this.bodies.pix = this.R.pix;
 
     // luoghi speciali
@@ -140,7 +146,9 @@ export class Kosmico {
     this.editor = new Editor(this);
     this.lab = new Lab(this);
     this.calm = new Calm(this);
+    this.inizio = new Inizio(this);
     this.sunlife = new SunLife(this);
+    this.mixer = new Mixer(this);
     this.hub = new Hub(this);
     this.coach = new Coach(this);
     this.ui._buildSettings();
@@ -150,8 +158,10 @@ export class Kosmico {
     if (link) this.share._clearHash();
     const tlink = this.editor.parseLink(location.hash);  // un viaggio costruito da un amico: salta l'apertura e lo offre
     if (tlink) this.editor._clearHash();
+    const nlink = this.inizio.dalLink(location.hash);    // un link a una teoria sulla nascita dell'universo
+    if (nlink) this.share._clearHash();
     let seen = false; try { seen = !!localStorage.getItem(STORE_SEEN); } catch (e) { /* niente */ }
-    if (link || tlink) this.restoreState();
+    if (link || tlink || nlink) this.restoreState();
     else if (!q.has('nointro')) {
       if (q.has('intro') || !seen) await this.intro.start();
       else this.restoreState();
@@ -164,6 +174,7 @@ export class Kosmico {
     this.progress(1);
     this.emit('ready');
     if (tlink) setTimeout(() => this.editor.offer(tlink), 900);
+    if (nlink) setTimeout(() => this.inizio.apri(nlink), 500);
     if (link) setTimeout(() => { if (!this.share.apply(link, { first: true })) this.panels.toast({ it: 'Non trovo il luogo di questo link.', en: 'I cannot find the place of this link.' }); }, 700);
     requestAnimationFrame(this.frame);
     setTimeout(() => { const m = document.getElementById('msg'); if (m) m.classList.add('done'); }, 350);
@@ -177,7 +188,7 @@ export class Kosmico {
     this.R.setQuality(id);
     this.galaxy && this.galaxy.rebuild(this.R.q.galaxyN);
     if (this.volumes) this.volumes.quality = this.R.quality;
-    if (this.buchi) this.buchi.quality = this.R.quality;
+    for (const m of this.modelli || []) m.quality = this.R.quality;
     this.bodies.pix = this.R.pix;
     for (const [k, b] of Object.entries(this.bodies.belts)) {
       const n = b.mesh.geometry.getAttribute('position').count;
@@ -223,6 +234,7 @@ export class Kosmico {
 
   step(dt) {
     this.R.resize();
+    if (this.inizio && this.inizio.attivo) { if (!this.inizio.ripresa) this.inizio.passo(dt); this.stats.frames++; return; }          // «Come è nato l'universo» disegna al posto del cielo
     if (this.playing) this.jd += dt * this.speed / 86400;
     this.mix += (this.mixTarget - this.mix) * (1 - Math.exp(-dt * 3.2));
     if (Math.abs(this.mix - this.mixTarget) < 1e-4) this.mix = this.mixTarget;
@@ -233,6 +245,7 @@ export class Kosmico {
     this.dt = dt;
     const intro = this.intro && this.intro.active;
     if (intro) this.intro.update(dt);
+    if (this.supernova) this.supernova.tempo(this);                          // se la data cambia, cambia anche quanto è grande la supernova: la camera la segue
     this.nav.update(dt, this.R.cssW / this.R.cssH);
     if (!intro) { const st = this.bodies.stazione; if (st && st.volte > 1) this._misuraVera(st, dt); }
     const view = this.R.makeView(this.nav.cam, this.jd);
@@ -248,10 +261,10 @@ export class Kosmico {
   // ----------------------------------------------------------------------------------------- stato salvato: si riparte da dove si era rimasti
   saveState() {
     if (!this.ready || (this.intro && this.intro.active)) return;
-    const nav = this.nav, fl = nav.flight, tgt = fl ? fl.target : nav.target;
+    const nav = this.nav, q = nav.arrivo, tgt = q.t;
     if (!tgt || !tgt.id || tgt.id === 'intro-focus') return;
     const nowJd = jdFromMs(Date.now());
-    const o = { v: 1, id: tgt.id, dist: fl ? fl.d1 : nav.dist, yaw: fl ? fl.yaw1 : nav.yaw, pitch: fl ? fl.pitch1 : nav.pitch,
+    const o = { v: 1, id: tgt.id, dist: q.dist, yaw: q.yaw, pitch: q.pitch,
       jd: this.jd, speed: this.speed, playing: this.playing, live: this.playing && this.speed === 1 && Math.abs(this.jd - nowJd) < 60 / 86400, tavola: !!nav.tavola, t: Date.now() };
     this._live = o.live;
     try { localStorage.setItem(STORE_STATE, JSON.stringify(o)); } catch (e) { /* niente */ }
@@ -313,12 +326,14 @@ export class Kosmico {
     this.volumes.update(view, tgt && tgt.id);
     this.deepfield.update(view, 1);
     this.cosmos.update(view, this.dt || 0.016, this.R.quality, !!(tgt && tgt.deep && tgt.deep.far), this.nav.dist);
-    // vicino a un buco nero il cielo lo disegna lui, deformato dalla gravità: quando lo copre tutto, il resto non si disegna
-    const bn = this.buchi, copre = bn.update(view, this.playing ? this.dt || 0 : 0, view.jd, this.galaxy.viewInv), via = [];
-    if (bn.attivo !== this._bn) { if (this._bn) this.deepfield.setGlow(this._bn.id, 1); this._bn = bn.attivo; }
-    if (bn.attivo) this.deepfield.setGlow(bn.attivo.id, 1 - copre);
-    if (copre > 0.999) for (const s of [this.R.sceneA, this.R.sceneB]) for (const o of s.children) if (o.visible && o !== bn.mesh) { o.visible = false; via.push(o); }
-    this.R.render(Math.max(this.bodies.glare || 0, this.galaxy.glare || 0, 0.9 * this.cosmos.glow, bn.bagliore * copre));
+    // vicino a un buco nero (o a una stella di neutroni) il cielo lo disegna lui, deformato dalla gravità: quando lo copre tutto, il resto non si disegna
+    const via = []; let copre = 0, chi = null, luce = 0;
+    for (const m of this.modelli) {
+      const k = m.update(view, this.playing || (m.film && m.film.via) ? this.dt || 0 : 0, view.jd, this.galaxy.viewInv); if (m.attivo !== m.era) { if (m.era) this.deepfield.setGlow(m.era.id, 1); m.era = m.attivo; }
+      if (m.attivo) this.deepfield.setGlow(m.attivo.id, 1 - k); luce = Math.max(luce, m.bagliore * k); if (m.copre && k > copre) { copre = k; chi = m; }
+    }
+    if (copre > 0.999) for (const s of [this.R.sceneA, this.R.sceneB]) for (const o of s.children) if (o.visible && !chi.maglie.includes(o) && o !== this.quasar.getti) { o.visible = false; via.push(o); }
+    this.R.render(Math.max(this.bodies.glare || 0, this.galaxy.glare || 0, 0.9 * this.cosmos.glow, luce));
     for (const o of via) o.visible = true;
     this.fades = { dSun, starFade, ...g };
   }
@@ -340,9 +355,9 @@ export class Kosmico {
       const an = this.nav.anglesFor(vnorm(vscale(t.dpos, -1)), t, (opts && opts.dist) || t.viewDist);
       opts = { ...opts, yaw: an.yaw + 0.09, pitch: (opts && opts.pitch) ?? an.pitch + 0.06 };
     }
-    if (t.bh) { t.bh.foto = !!(opts && opts.foto); this.buchi.prepara(this.R); }
-    if (t.bh && (!opts || opts.yaw === undefined)) { const v = t.bh.foto ? this.nav.anglesFor(vnorm(vscale(t.dpos, -1)), t, opts.dist) : this.buchi.vista(t, this.jd, this.R.cssW > this.R.cssH); opts = { ...opts, yaw: v.yaw, pitch: (opts && opts.pitch) ?? v.pitch }; }
-    if ((t.bh || (t.deep && t.deep.far)) && !(opts && opts.dist)) opts = { ...opts, dist: t.viewDist };
+    if (t.mod) { t.mod.foto = !!(opts && opts.foto); t.mod.strato.prepara(this.R); if (t.bh && t.bh !== t.mod) t.bh.strato.prepara(this.R); }
+    if (t.mod && (!opts || opts.yaw === undefined)) { const v = t.mod.foto ? this.nav.anglesFor(vnorm(vscale(t.dpos, -1)), t, opts.dist) : t.mod.strato.vista(t, this.jd, this.R.cssW > this.R.cssH); opts = { ...opts, yaw: v.yaw, pitch: (opts && opts.pitch) ?? v.pitch }; }
+    if ((t.mod || (t.deep && t.deep.far)) && !(opts && opts.dist)) opts = { ...opts, dist: t.viewDist };
     if (t.ahead && (!opts || opts.yaw === undefined)) opts = { ...opts, ...this._versoStazione(t) };
     this.nav.flyTo(t, opts);
     return true;

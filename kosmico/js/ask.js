@@ -4,13 +4,13 @@ import { ICONS } from './icons.js';
 import { tr, getLang } from './i18n.js';
 import { pill } from './kit.js';
 import { rigelAvatar } from './hub.js';
-import { norm, ngrams, keywords, intentOf, pick, CONCETTI } from './askcore.js';
+import { norm, ngrams, keywords, intentOf, pick, pickNascita, CONCETTI, NASCITA } from './askcore.js';
 import { blocchi, speakable } from './voci.js';
 import { quantita, risposta, daiDati, paragrafo, breve, con } from './asknum.js';
 const Maiu = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ------------------------------------------------------------------------------------- l'interfaccia
-const ESEMPI = ['Perché il Sole brilla?', 'Cos’è un buco nero?', 'Come si è formata la Luna?', 'Che cosa significa Betelgeuse?', 'Chi scoprì Nettuno?', 'Quanto è grande Giove?'];
+const ESEMPI = ['Cosa c’era prima del Big Bang?', 'Perché il Sole brilla?', 'Cos’è un buco nero?', 'Come si è formata la Luna?', 'Che cosa significa Betelgeuse?', 'Chi scoprì Nettuno?', 'Quanto è grande Giove?'];
 
 export class Ask {
   constructor(app) { this.app = app; this.panel = null; this.last = null; }
@@ -91,6 +91,7 @@ export class Ask {
     const say = (kids, extra = []) => { wrap.append(el('div', { class: 'ask-row' }, rigelAvatar(40), el('div', { class: 'ask-txt' }, ...kids)), ...extra); };
     if (/\b(dove (siamo|sono|mi trovo))\b/.test(norm(q))) { this.panel && this.panel.close(); app.rigel.tellHere(); return; }
     if (!it) { say([el('p', {}, 'For now I understand questions in Italian only.')]); return; }
+    const nn = norm(q), teoria = app.inizio && NASCITA.find((x) => x[0].test(nn)); if (teoria && await this._nascita(q, teoria, wrap, say)) return;
     const sub = await this.subjectOf(q);
     if (!sub) { if (!(await this._ai(q, [], wrap, null, say))) say(this._uncovered(q)); return; }
     const intent = intentOf(q);
@@ -131,6 +132,17 @@ export class Ask {
     say([...lead, ...body], [el('div', { class: 'kp-row' }, listen, more, ...this._buttons(sub.ent).children)]);
     if (rg && rg._syncButtons) rg._syncButtons();
     if (can) rg.say(list, { id: 'ask', hl });
+  }
+
+  // la nascita dell'universo: rispondono i testi delle teorie (iniziodati.js), e il film si guarda subito, dal capitolo che ne parla
+  async _nascita(q, [, id, da, altre = []], wrap, say) {
+    let D; try { D = await import('./iniziodati.js'); } catch (e) { return false; }
+    const t = D.teoria(id), par = pickNascita(t, q, da), cap = par.find((x) => x.i !== undefined), apri = (k, x) => { this.panel && this.panel.close(); setTimeout(() => this.app.inizio.apri(k, x), 60); }, tutto = [t.in, ...t.dice, ...t.pro, ...t.contro, t.stato].map((x) => x.it);
+    const more = pill({ it: 'Spiegami meglio', en: 'Explain more' }, 'sparkle', () => { more.remove(); this._meglio(q, [...par.map((x) => x.text), ...tutto], wrap, null, say); });
+    const rg = this.app.rigel, voce = par.map((x) => ({ t: x.text })); await rg.cardsReady(); const ascolta = rg.audio ? rg.tasto(voce, 'ask', true) : '';       // queste risposte sono tutte registrate
+    say(par.map((x) => el('p', {}, x.text)), [el('div', { class: 'kp-row' }, ascolta, pill(cap ? 'Guardalo nel film' : 'Guarda il film', 'play', () => apri(id, cap ? [cap.i] : true), 'primary'), more),
+      ...(altre.length ? [el('p', { class: 'ask-note' }, 'Oppure guarda:'), el('div', { class: 'kp-row' }, ...altre.map((k) => pill(tr(D.teoria(k).nome), 'inizio', () => apri(k, false))))] : [])]);
+    rg._syncButtons(); if (ascolta) rg.leggi(voce, 'ask'); return true;
   }
 
   // «Spiegami meglio»: se la risposta non arriva lo si dice, invece di lasciare il tasto senza effetto
@@ -183,7 +195,7 @@ export class Ask {
         blob = await r.blob(); this._voci = this._voci || new Map(); this._voci.set(text, blob); if (this._voci.size > 12) this._voci.delete(this._voci.keys().next().value);
       }
       if (this._detto !== mio) { btn.disabled = false; btn.dataset.on = ''; lab('Ascolta'); return; }
-      const url = URL.createObjectURL(blob), a = new Audio(url);
+      const url = URL.createObjectURL(blob), a = new Audio(url); if (this.app.rigel) a.volume = this.app.rigel.forza;
       try { a.preservesPitch = true; a.playbackRate = (this.app.rigel && this.app.rigel.cfg && this.app.rigel.cfg.rate) || 0.88; } catch (e) { /* niente */ }
       const end = () => { btn.dataset.on = ''; lab('Ascolta'); URL.revokeObjectURL(url); if (this._aiAudio === a) this._aiAudio = null; };
       a.onended = end; a.onerror = end; this._aiAudio = a; btn.disabled = false; lab('Ferma');
@@ -200,7 +212,7 @@ export class Ask {
   _uncovered(q) {
     const near = [];
     for (const k of keywords(q)) for (const e of this.app.catalog.search(k, 3)) if (!near.includes(e) && e.kind !== 'constellation' && near.length < 4) near.push(e);
-    const kids = [el('p', {}, 'Su questo non ho una risposta scritta, e preferisco non inventarla.'), el('p', { class: 'ask-note' }, 'Posso rispondere su ciò che raccontano le schede: pianeti, lune, stelle, nebulose, la Via Lattea… Prova con il nome di uno di questi, per esempio «Perché Marte è rosso?».')];
+    const kids = [el('p', {}, 'Su questo non ho una risposta scritta, e preferisco non inventarla.'), el('p', { class: 'ask-note' }, 'Posso rispondere su ciò che raccontano le schede: pianeti, lune, stelle, nebulose, la Via Lattea, la nascita dell’universo… Prova con il nome di uno di questi, per esempio «Perché Marte è rosso?».')];
     if (near.length) kids.push(el('div', { class: 'kp-row' }, ...near.map((e) => pill(tr(e.name), 'target', () => this.ask(tr(e.name))))));
     return kids;
   }

@@ -44,11 +44,10 @@ export class Lati {
     const W = window.innerWidth, H = window.innerHeight, coric = H <= 560 && W > H, ui = this.ui, tours = this.app.tours, viaggio = !!(tours && tours.tour);
     const c = (e) => e && e.offsetHeight > 0, tempo = $('#timebar'), basso0 = c(tempo) ? H - tempo.offsetTop : 8, scheda = W < 900 && ui.sheetState && ui.sheetState !== 'closed';
     let sch = 0; if (scheda) { const h = $('#sheet').offsetHeight; sch = { peek: 210, half: h * 0.54, full: h, mini: 64 }[ui.sheetState] || 0; }
-    const giu = [$('#chip'), $('#tourbar'), $('#edbar')].filter(c), su = [$('#snd')].filter(c), tocca = (e, a, b) => e.offsetLeft < b && e.offsetLeft + e.offsetWidth > a;
+    const giu = [$('#chip'), $('#tourbar'), $('#edbar')].filter(c), tocca = (e, a, b) => e.offsetLeft < b && e.offsetLeft + e.offsetWidth > a;
     const basso = (a, b) => Math.round(Math.max(basso0, sch, ...giu.filter((e) => tocca(e, a, b)).map((e) => H - e.offsetTop)));
-    // in alto: il percorso, il nome della musica (è centrato con una trasformazione: conta la sua larghezza), la scritta grande di un viaggio
+    // in alto: il percorso, la scritta grande di un viaggio
     const cr = $('#crumbs'), riga1 = (c(cr) ? cr.offsetTop + cr.offsetHeight : 86) + 10; let alto = riga1;
-    for (const e of su) if (W < 900) alto = Math.max(alto, e.offsetTop + e.offsetHeight + 8);
     const grande = viaggio && !coric && W < 900 && tours.tour.steps.some((s) => s.cap); if (grande) alto = Math.max(alto, riga1 + parseFloat(getComputedStyle(tours.big).fontSize) * 1.05 + 6);
     const quota = SOPRA + FRECCIA + TRA, fermo = !coric && W < 900 && H >= 622 ? 222 : 0;      // con posto a sufficienza si sta già all'altezza del cartiglio: quando compare, niente si sposta
     // a destra: una colonna; se non ci sta, bottoni più piccoli, poi due colonne, poi una riga
@@ -58,9 +57,13 @@ export class Lati {
     if (modo === 'riga') { low = basso(W - 302, W); if (H - low - SOPRA - f < (coric ? 52 : riga1 - 4)) modo = 'no'; }
     // a sinistra: con la scheda aperta, in viaggio o coricati lo spazio è poco e la scala si stringe (i nomi tornano mentre la si usa)
     let stretta = coric || viaggio || !!scheda; let lowS = Math.max(fermo, basso(0, stretta && coric ? 60 : this.larg + 12), modo === 'riga' && !coric && !this.via('bottoni') ? low + SOPRA + f : 0), h = H - lowS - quota - alto; if (h < 240) stretta = true;
-    const v = { via: [this.via('scala'), this.via('bottoni')], '--low-r': low + 'px', '--fab': f + 'px', '--low-l': lowS + 'px', '--alto': Math.round(alto) + 'px', modo, piccoli: f < 46, su: modo === 'riga' && H - low - SOPRA - f < riga1 - 10, stretta, poca: h < 104, riga1: Math.round(riga1) };
+    // il corridoio libero fra i due lati (ci sta il nome della musica) e la linguetta dell'audio: accanto al percorso o, se i bottoni in riga arrivano fin lassù, sotto di loro
+    const su = modo === 'riga' && H - low - SOPRA - f < riga1 - 10, aperta = W >= 900 && this.hud.classList.contains('sheet-open') ? $('#sheet').offsetWidth + 20 : 0;
+    const cl = this.via('scala') || h < 104 ? 0 : stretta ? 40 : this.larg + 8, cd = this.via('bottoni') || modo === 'no' || (modo === 'riga' && !su) ? 0 : su ? 5 * f + 64 : (modo === 'due' ? 2 * f + SPAZIO : f) + 14;
+    const au = su ? Math.max(riga1 - 42, H - low - SOPRA + 6) : riga1 - 42;
+    const v = { via: [this.via('scala'), this.via('bottoni')], '--low-r': low + 'px', '--fab': f + 'px', '--low-l': lowS + 'px', '--alto': Math.round(alto) + 'px', modo, piccoli: f < 46, su, '--cor-l': cl + 'px', '--cor-r': cd + aperta + 'px', '--au': Math.round(au) + 'px', stretta, poca: h < 104, riga1: Math.round(riga1) };
     const k = JSON.stringify(v); if (k !== this.k) {
-      this.k = k; for (const p of ['--low-r', '--fab', '--low-l', '--alto']) this.box.style.setProperty(p, v[p]); this.box.style.setProperty('--riga1', v.riga1 + 'px');
+      this.k = k; for (const p of ['--low-r', '--fab', '--low-l', '--alto', '--cor-l', '--cor-r', '--au']) this.box.style.setProperty(p, v[p]); this.box.style.setProperty('--riga1', v.riga1 + 'px');
       this.box.style.setProperty('--sx', (this.via('scala') ? 40 : this.larg + 6) + 'px'); this.box.style.setProperty('--dx', (this.via('bottoni') ? 62 : 5 * f + 78) + 'px');      // coricato, ciò che sta in mezzo comincia dopo la scala e finisce prima dei bottoni
       this.fabs.classList.toggle('due', modo === 'due'); this.hud.classList.toggle('lati-riga', modo === 'riga'); this.hud.classList.toggle('no-bottoni', modo === 'no'); this.hud.classList.toggle('lati-su', v.su); this.fabs.classList.toggle('piccoli', v.piccoli); this.fabs.classList.toggle('stretti', f < 54);
       this.hud.classList.toggle('scala-stretta', stretta); this.hud.classList.toggle('no-scala', v.poca);

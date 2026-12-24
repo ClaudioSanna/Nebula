@@ -11,6 +11,8 @@ export const BUCHI = {
   m87bh:   { M: 6.5e9, foto: 3.4, asse: [163, 108], giro: 12, disco: { r0: 1.15, r1: 17, h: 0.09, tau: 1.2, T: 3500, luce: 0.6, tipo: 1 }, macchie: 0, cielo: { stelle: 0.8, luce: 0.7, fascia: 0.55, tipo: 2 }, vista: { k: 27, yaw: 2.2, pitch: 0.42 } },
   cygx1:   { M: 21.2, asse: [27.5, 40], giro: 7, disco: { r0: 3, r1: 17, h: 0.025, tau: 2.4, T: 7800, luce: 0.8, tipo: 0 }, macchie: 0, cielo: { stelle: 0.55, luce: 0.8, fascia: 0.8, tipo: 0 }, vista: { k: 27, oltre: 0.5, pitch: 0.24 },
     stella: { ua: 0.235, R: 22.3, T: 31000, P: 5.599829, e: 0.019, luce: 0.5, punto: 12, fase: 0.4, nome: 'HDE 226868' } },
+  // il motore del quasar 3C 273: un disco sottile e caldissimo, che in un anno divora più di una stella come il Sole. Ci si arriva dal modello del quasar (js/quasar.js), senza cambiare luogo
+  '3c273': { M: 3e8, asse: [10, 222], giro: 10, disco: { r0: 1.6, r1: 34, h: 0.02, tau: 3, T: 15000, luce: 0.62, tipo: 0 }, macchie: 0, appare: [5, 34], cielo: { stelle: 0.5, luce: 0.35, fascia: 0.25, tipo: 2 }, vista: { k: 52, yaw: 0.7, pitch: 0.3 } },
   gaiabh3: { M: 32.7, asse: [110.6, 136], giro: 0, disco: null, macchie: 0, cielo: { stelle: 0.7, luce: 1.1, fascia: 1.35, tipo: 0 }, vista: { k: 30, oltre: 0.025, pitch: 0.054, largo: [0.055, 0.02] },
     stella: { ua: 16.17, R: 4.94, T: 5200, P: 4253.1, e: 0.7291, luce: 1.6, punto: 14, fase: 0.1 } },
 };

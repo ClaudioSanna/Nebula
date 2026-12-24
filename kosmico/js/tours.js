@@ -71,7 +71,7 @@ export const TOURS = [
       { to: 'jwst', k: 1.6, it: 'Il telescopio spaziale James Webb, lanciato a Natale del 2021, studia la luce che attraversa le atmosfere degli esopianeti.', en: 'The James Webb Space Telescope, launched at Christmas 2021, studies the light that passes through the atmospheres of exoplanets.' },
       { to: 'exo:K2-18', k: 1.4, it: 'K2-18 b: nel 2023 Webb vi ha trovato metano e anidride carbonica. Altri segnali, proposti poi, sono ancora discussi.', en: 'K2-18 b: in 2023 Webb found methane and carbon dioxide there. Other signals proposed later are still debated.' },
     ] },
-  { id: 'sfere', name: S('Musica delle sfere', 'Music of the spheres'), sound: true,
+  { id: 'sfere', name: S('Musica delle sfere', 'Music of the spheres'), sound: true, note: true,
     blurb: S('Da Pitagora a TRAPPIST-1: ogni orbita è una nota. Con il suono acceso.', 'From Pythagoras to TRAPPIST-1: every orbit is a note. With sound on.'), steps: [
       { to: 'earth', k: 2, speed: 2629800, it: 'Per Pitagora i pianeti, muovendosi, suonavano. Noi possiamo dare una nota a ogni orbita: più il giro è lungo, più la nota è grave.', en: 'For Pythagoras the planets sounded as they moved. We can give every orbit a note: the longer the orbit, the lower the note.' },
       { to: 'jupiter', k: 1.4, speed: 86400, it: 'Giove e le sue lune. Io, Europa e Ganimede girano in rapporto 1:2:4, e tre note a un’ottava l’una dall’altra.', en: 'Jupiter and its moons. Io, Europa and Ganymede orbit in a ratio of 1:2:4, three notes an octave apart.' },
@@ -141,7 +141,8 @@ export class Tours {
     this._build();
     app.on('frame', (view, dt) => this._frame(view, dt));
     onLang(() => { this._buildList(); this._refreshBar(); });
-    app.nav.on('interact', () => { if (this.tour && this.auto) { this.auto = false; clearTimeout(this.timer); this._refreshBar(); } });
+    // Il dito esplora e il viaggio continua: a fermarlo è «Pausa». Aspetta da solo soltanto se si parte per un altro posto (il percorso in alto, la ricerca, due tocchi su un altro corpo)
+    app.nav.on('flightstart', () => { const f = app.nav.flight; if (this.tour && this.auto && f && !f.guida) this.ferma(); });
   }
   get active() { return !!this.tour; }
 
@@ -175,7 +176,7 @@ export class Tours {
   _buildList() { if (this.pn) { const b = this.pn.body, y = b.scrollTop; b.innerHTML = ''; b.classList.add('fermo'); this._fill(b); b.scrollTop = y; this.pn.setTitle(u('title')); } }
   _fill(box) {
     const L = getLang();
-    box.append(el('p', { class: 'kp-note' }, L === 'it' ? 'Percorsi con tappe, testo e musica. Tocca per partire; puoi fermarti o andare avanti quando vuoi.' : 'Journeys with stops, text and music. Tap to start; pause or skip whenever you like.'));
+    box.append(el('p', { class: 'kp-note' }, L === 'it' ? 'Percorsi con tappe, testo e musica. Tocca per partire: mentre il viaggio va avanti puoi esplorare con il dito, e fermarti con «Pausa».' : 'Journeys with stops, text and music. Tap to start: explore with a finger while the journey goes on, and use “Pause” to stop.'));
     const HUE = [215, 160, 35, 285, 45, 18, 190, 330, 6, 150, 238, 205];
     const card = (i, icon, name, blurb, meta, run) => el('button', { class: 'tour-card', style: `--hue:${HUE[i % HUE.length]};--i:${i}`, onclick: run },
       el('span', { class: 'hc-i', html: ICONS[icon] }), el('span', { class: 'tc-n' }, name), el('span', { class: 'tc-b' }, blurb), el('span', { class: 'tc-m' }, ...meta.map((m) => el('span', {}, m))));
@@ -208,17 +209,16 @@ export class Tours {
     if (this.tour) this.stop(true);
     if (app.ui && app.ui.closeSheet) app.ui.closeSheet();
     this.tour = T; this.i = 0; this.auto = true;
-    this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing, tru: !!(app.ui && app.ui.s.scaleTrue), tav: !!app.nav.tavola };
+    if (app.supernova) app.supernova.lascia(); this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing, tru: !!(app.ui && app.ui.s.scaleTrue), tav: !!app.nav.tavola };
     this._touched = false;
-    this._sndWas = app.sound ? app.sound.on : false;
-    if (T.sound && app.sound) app.sound.enable(true);
+    this._suono = T.sound && app.sound ? app.sound.prestito() : null; if (this._suono) app.sound.enable(true);
     this.bar.hidden = false; document.getElementById('hud').classList.add('touring');
     this._go(0);
   }
   stop(silent) {
     const app = this.app; clearTimeout(this.timer);
     if (!this.tour) return;
-    const T = this.tour; this.tour = null; this._said = null; this._ent = null; this._cap(null);
+    const T = this.tour; this.tour = null; this._said = null; this._ent = null; this._cap(null); app.nav.lascia(true);
     if (app.rigel) app.rigel.stop();
     this.bar.hidden = true; document.getElementById('hud').classList.remove('touring');
     if (this._saved) {
@@ -227,9 +227,17 @@ export class Tours {
       if (T.custom) { if (app.ui) { app.ui.s.scaleTrue = this._saved.tru; app.mixTarget = this._saved.tru ? 1 : 0; } app.nav.tavola = this._saved.tav; }
       if (app.ui) { app.ui.updateTime(true); app.ui.updateFabs(); }
     }
-    if (T.sound && app.sound && !this._sndWas) app.sound.enable(false);
+    if (this._suono) { this._suono(); this._suono = null; }
     app.emit('tourend', T, !!silent);
   }
+  ferma() { if (!this.tour || !this.auto) return; this.auto = false; clearTimeout(this.timer); this.app.nav.lascia(); if (this.app.rigel) this.app.rigel.stop(); this._refreshBar(); }
+  // la voce, accesa o spenta anche a metà strada: dal tasto nella barra o dai comandi dell'audio (senza un viaggio in corso è solo la scelta per i prossimi)
+  voce(v) {
+    const s = this.tour && this.tour.steps[this.i]; this.app.rigel.setAuto(v); if (!s) return;
+    clearTimeout(this.timer); this._said = null; this._refreshBar(); this._speak(s, this.i); if (this.auto) this._after();
+  }
+  // di nuovo l'inquadratura della tappa, dopo averla esplorata
+  torna() { const T = this.tour, s = T && T.steps[this.i], e = this._ent; if (e && !this.app.nav.flight) this.app.fly(e, { ...this.viewOf(s, e, T.custom), guida: true }); }
   _go(i) {
     const T = this.tour; if (!T) return;
     i = Math.max(0, Math.min(T.steps.length - 1, i)); this.i = i;
@@ -250,7 +258,7 @@ export class Tours {
     const fo = this.viewOf(s, ent, T.custom);
     this._ent = ent; this._arrived = 0;
     this._cap(s);
-    app.fly(ent, { ...fo, onDone: () => this._after() });
+    app.fly(ent, { ...fo, guida: true, rientra: this.auto, onDone: () => this._after() });
     this._refreshBar();
     this._speak(s, i);
   }
@@ -287,7 +295,11 @@ export class Tours {
     const s = T.steps[this.i], words = tx({ it: s.it, en: s.en }).split(/\s+/).length;
     clearTimeout(this.timer);
     if (!this.auto) return;
-    const go = () => { if (this.tour === T && this.auto) { if (this.i < T.steps.length - 1) this._go(this.i + 1); else this._finish(); } };
+    const go = () => {
+      if (this.tour !== T || !this.auto) return;
+      if (this.app.nav.inMano) { this.timer = setTimeout(go, 300); return; }                  // il dito sta esplorando: il corpo non gli si toglie da sotto, si riparte appena si alza
+      if (this.i < T.steps.length - 1) this._go(this.i + 1); else this._finish();
+    };
     const minMs = Math.max(4500, words * 330) * (T.pace || 1);              // «adagio», «andante», «allegro»: lo sceglie chi costruisce il viaggio
     if (this._said) {
       const i0 = this.i, t0 = this._saidAt || Date.now();
@@ -316,7 +328,7 @@ export class Tours {
     const prog = el('div', { class: 'tour-prog' }); const fill = el('i'); fill.style.width = ((this.i + 1) / n * 100) + '%'; prog.append(fill);
     const btns = el('div', { class: 'tour-btns' },
       el('button', { class: 'ib', html: ICONS.left, 'aria-label': u('prev'), onclick: () => { this.auto = false; this._go(this.i - 1); } }),
-      el('button', { class: 'ib', html: this.auto ? ICONS.pause : ICONS.play, 'aria-label': this.auto ? u('pause') : u('play'), onclick: () => { this.auto = !this.auto; if (this.auto) { this._speak(s, this.i); this._after(); } else { clearTimeout(this.timer); if (this.app.rigel) this.app.rigel.stop(); } this._refreshBar(); } }),
+      el('button', { class: 'ib', html: this.auto ? ICONS.pause : ICONS.play, 'aria-label': this.auto ? u('pause') : u('play'), onclick: () => { if (this.auto) { this.ferma(); return; } this.auto = true; this._speak(s, this.i); this._after(); this._refreshBar(); } }),
       el('button', { class: 'ib', html: ICONS.right, 'aria-label': u('next'), onclick: () => { if (this.i < n - 1) this._go(this.i + 1); else this.stop(); } }),
       el('button', { class: 'btn', onclick: () => { const e = this.app.find(s.to); if (e && this.app.ui) { this.auto = false; clearTimeout(this.timer); this.app.ui.select(e); this.app.ui.openSheet(); this._refreshBar(); } } }, u('card')),
       this.app.editor && this.app.editor.get(T.id)                     // un viaggio tuo si ritocca da qui, alla tappa che stai guardando (il video si fa dalla sua scheda)
@@ -325,11 +337,7 @@ export class Tours {
       el('button', { class: 'ib', html: ICONS.close, 'aria-label': u('exit'), onclick: () => this.stop() }));
     if (rg && rg.supported) {
       const on = rg.auto, vb = el('button', { class: 'ib' + (on ? ' rg-on' : ''), html: on ? ICONS.volume : ICONS.soundOff, 'aria-label': getLang() === 'it' ? (on ? 'Spegni la voce' : 'Accendi la voce') : (on ? 'Turn the voice off' : 'Turn the voice on'), title: getLang() === 'it' ? 'Voce' : 'Voice',
-        onclick: () => {
-          rg.setAuto(!rg.cfg.auto); clearTimeout(this.timer); this._said = null;
-          this._refreshBar(); this._speak(s, this.i);
-          if (this.auto) this._after();
-        } });
+        onclick: () => this.voce(!rg.cfg.auto) });
       btns.insertBefore(vb, btns.lastChild);
     }
     this.bar.append(meta, txt, prog, btns);

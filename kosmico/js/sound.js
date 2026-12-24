@@ -9,7 +9,7 @@ import { el } from './util.js';
 import { armonia, fedele, griglia, nomeNota, risonanze, TONICA, SCALE } from './harmony.js';
 import { creaRig, LiveSink, LogSink, riproduci, rng } from './synth.js';
 
-const PULSARS = { 'vela-pulsar': 11.19, 'crab-pulsar': 29.6, 'psr1919': 0.7483, 'psr1748ad': 716 };   // giri al secondo
+const PULSARS = { 'vela-pulsar': 11.19, 'crab-pulsar': 29.6, 'psr1919': 0.7478, 'psr1748ad': 716.36, j0030: 205.53, sgr1806: 0.1325, geminga: 4.218 };   // giri al secondo
 export const SUONO_DEFAULT = { sound: false, soundAtm: true, soundOrb: true, soundCue: true, soundTune: 'armonica', soundColor: 'luminoso', soundTimbre: 'arpa', soundVol: 0.8 };
 export const noteOf = (f) => nomeNota(f, getLang());
 
@@ -22,6 +22,8 @@ const MOODS = {
 // strati dell'atmosfera: [id, grado ("t" = tonica, "q" = quinta, "3" = terza del colore, "s" = seconda/quarta sospesa), ottava rispetto alla tonica, pan]
 const DRONE = [['a0', 't', -1, 0], ['a1', 't', 0, -0.15], ['a2', 'q', 0, 0.15], ['a3', 't', 1, -0.3], ['a4', '3', 1, 0.3], ['a5', 's', 2, -0.45], ['a6', 'q', 2, 0.45]];
 const GA = 0.075;       // volume di base di uno strato
+const FASCE = [[200, 320, -46, -28], [320, 520, -44, -27], [520, 900, -49, -35], [900, 2600, -62, -40]];       // le quattro barrette dei comandi: da quale a quale nota (Hz), e fra quali livelli si muove lì la musica (dB, misurati)
+const AVVISO = 6000;                                   // quanto resta sul cielo il nome della musica (ms)
 
 export class Sound {
   constructor(app) {
@@ -32,7 +34,7 @@ export class Sound {
     this.atmOn = false; this.clock = 0; this.acc = 1; this.twT = 3; this.atmT = 0; this.pT = 0; this.pAlt = 0; this.cueT = 0;
     this.rnd = rng(20260514);
     this.tonic = TONICA;
-    this.lbl = el('div', { id: 'snd', hidden: true });
+    this.lbl = el('div', { id: 'snd', class: 'snd-f via' }); this._fino = 0;
     document.getElementById('hud').append(this.lbl);
     app.on('frame', (v, dt) => this.frame(dt));
     onLang(() => this._label());
@@ -63,11 +65,15 @@ export class Sound {
     } else {
       this.on = false;
       if (this.rig) this.rig.volume(0);
-      this.lbl.hidden = true;
+      this._avviso();
       setTimeout(() => { if (!this.on && this.ctx && this.ctx.state === 'running') { this._silence(); this.ctx.suspend().catch(() => {}); } }, 900);
     }
     if (this.app.ui) { this.app.ui.s.sound = this.on; this.app.ui._save(); }
+    this.app.emit('audio');
   }
+  // Un'attività può accendere la musica per sé (la Contemplazione, il laboratorio…): quando la si chiude, se prima c'era silenzio torna il silenzio.
+  // Prima la musica restava accesa. Restituire il prestito spegne e basta: chiudere qualcosa non fa mai partire un suono
+  prestito() { const prima = this.on; let reso = false; return () => { if (reso) return; reso = true; if (!prima) this.enable(false); }; }
   _silence() { if (this.live) this.live.clear(); this.layers.clear(); this.atmOn = false; this.voices = []; }
   _vis() {
     if (!this.ctx || !this.on) return;
@@ -163,6 +169,7 @@ export class Sound {
       const key = id + '|' + S.soundTune + '|' + S.soundColor + '|' + S.soundOrb;
       if (key !== this.key) { this.key = key; this._build(host); }
       const m = this._moodNow(); if (m !== this.moodId) { this.moodId = m; this._setMood(m); this._label(); }
+      this._avviso();
     }
     // atmosfera: gli strati respirano piano, e ogni tanto brilla una stella
     if (S.soundAtm) {
@@ -203,7 +210,11 @@ export class Sound {
   }
 
   _pulsar(dt) {
-    this.pT -= dt;
+    // da vicino la stella di neutroni si vede girare: il colpo cade quando il fascio passa da noi, ed è più forte se ci prende in pieno
+    const n = this.app.neutroni; if (n && n.attivo && n.attivo.id === this.hostId && n.px > 7) {
+      if (n.colpi !== this.pC) { if (this.pC !== undefined) this._pluck(0, TONICA * (n.polo ? 1.5 : 1), { gain: 0.05 + 0.13 * n.forza, timbre: 'pura', dur: 1.1 }); this.pC = n.colpi; } this.pT = 0.4; return;
+    }
+    this.pC = undefined; this.pT -= dt;
     while (this.pT <= 0) {
       this.pT += this.pInt || 0.7;
       const f = TONICA * (this.pAlt++ % 2 ? 1.5 : 1);               // tonica e quinta, come un battito: tum-tà
@@ -226,7 +237,7 @@ export class Sound {
     if (v) { for (const id of [...this.layers.keys()]) if (id[0] === 'o') this._stop(id); for (const x of this.voices) x.pad = false; }
   }
   // una nota qualunque appoggiata sulla scala (per il laboratorio delle orbite)
-  nota(f, gain = 0.12, pan = 0) { if (!this.on || !this.ctx) return; this._pluck(0, f, { gain, timbre: this.S.soundTimbre, pan }); }
+  nota(f, gain = 0.12, pan = 0, fra = 0) { if (!this.on || !this.ctx) return; this._pluck(fra, f, { gain, timbre: this.S.soundTimbre, pan }); }
 
   // ----------------------------------------------------------------------------------------- per il video
   get stream() { return this.on && this.rig && this.rig.tap ? this.rig.tap.stream : null; }
@@ -259,32 +270,44 @@ export class Sound {
     return off.startRendering();
   }
 
-  // ----------------------------------------------------------------------------------------- etichetta
-  _label() {
-    const L = this.lbl; L.innerHTML = '';
-    if (!this.on) { L.hidden = true; return; }
-    const S = this.S, lang = getLang();
+  // ----------------------------------------------------------------------------------------- per i comandi sullo schermo
+  // quanto suona adesso ciascuna delle quattro fasce (0–1), prima del volume: muovono le barrette
+  livelli() {
+    if (!this.on || !this.rig || this.cap) return null;
+    if (!this.an) { this.an = this.ctx.createAnalyser(); this.an.fftSize = 2048; this.an.smoothingTimeConstant = 0.5; this.rig.comp.connect(this.an); this._db = new Float32Array(this.an.frequencyBinCount); }
+    this.an.getFloatFrequencyData(this._db); const hz = this.ctx.sampleRate / this.an.fftSize;
+    return FASCE.map(([a, b, giu, su]) => { let m = -200; for (let i = Math.max(1, Math.round(a / hz)); i <= b / hz; i++) if (this._db[i] > m) m = this._db[i]; return Math.max(0, Math.min(1, (m - giu) / (su - giu))); });
+  }
+  // Sul cielo il nome della musica si vede solo per qualche secondo, quando comincia o cambia: poi si legge nei comandi dell'audio. Intero, con le note, resta soltanto nel viaggio che parla di loro
+  _avviso() {
+    const T = this.app.tours && this.app.tours.tour, intero = !!(T && T.note);
+    this.lbl.classList.toggle('breve', !intero); this.lbl.classList.toggle('via', !this.on || !(T ? intero : performance.now() < this._fino));
+  }
+  _label() { this.lbl.textContent = ''; if (this.on) { this.lbl.append(...this.foglio()); this._fino = performance.now() + AVVISO; } this._avviso(); this.app.emit('audio'); }
+  // che cosa sta suonando: il corpo, le sue note, i rapporti semplici fra le orbite, la scala
+  foglio() {
+    const S = this.S, lang = getLang(), out = [];
     const mood = { vicino: { it: 'vicino', en: 'nearby' }, stelle: { it: 'tra le stelle', en: 'among the stars' }, galassia: { it: 'la galassia', en: 'the galaxy' } }[this.moodId || 'vicino'];
     const scale = S.soundTune === 'fedele' ? tr({ it: 'rapporti esatti delle orbite', en: 'exact orbital ratios' })
       : tr({ it: S.soundColor === 'profondo' ? 'pentatonica minore di Re' : 'pentatonica maggiore di Re', en: S.soundColor === 'profondo' ? 'D minor pentatonic' : 'D major pentatonic' });
-    const head = el('b', {}, tr({ it: 'Musica delle sfere', en: 'Music of the spheres' }) + ' · ' + (this.host ? (this.host.name[lang] || this.host.name.it || this.host.name) : tr(mood)));
-    L.append(head);
+    out.push(el('b', { class: 'snd-t' }, el('span', {}, tr({ it: 'Musica delle sfere', en: 'Music of the spheres' })), el('i', {}, ' · '), el('span', {}, this.host ? (this.host.name[lang] || this.host.name.it || this.host.name) : tr(mood))));
     if (this.items.length && !this.items[0].pulsar) {
       const row = el('div', { class: 'snd-n' });
       for (const it of this.items) {
         const nt = nomeNota(it.f, lang), nm = it.name[lang] || it.name.it || it.name;
         row.append(el('span', {}, `${nm} ${nt.name}${S.soundTune === 'fedele' && Math.abs(nt.cents) >= 5 ? (nt.cents > 0 ? ' +' : ' −') + Math.abs(nt.cents) + '¢' : ''}`));
       }
-      L.append(row);
+      out.push(row);
     } else if (this.items.length) {
       const it = this.items[0];
-      L.append(el('div', { class: 'snd-n' }, el('span', {}, `${it.f < 100 ? it.f.toFixed(1) : Math.round(it.f)} ${tr({ it: 'giri/s', en: 'turns/s' })} → ${it.rate.toFixed(2)} ${tr({ it: 'battiti/s (÷', en: 'beats/s (÷' })}${Math.round(it.div)})`)));
+      const n = this.app.neutroni, vicina = n && n.attivo && n.attivo.id === this.hostId && n.px > 7, giri = `${it.f < 1 ? it.f.toFixed(2) : it.f < 100 ? it.f.toFixed(1) : Math.round(it.f)} ${tr({ it: 'giri/s', en: 'turns/s' })}`;
+      out.push(el('div', { class: 'snd-n' }, el('span', {}, vicina ? `${giri} · ${tr({ it: 'qui, un colpo a ogni passaggio del fascio', en: 'here, one beat every time the beam sweeps by' })}` : `${giri} → ${it.rate.toFixed(2)} ${tr({ it: 'battiti/s', en: 'beats/s' })} (${it.div >= 1 ? '÷' + Math.round(it.div) : '×' + Math.round(1 / it.div)})`)));
     }
     if (this.res && this.res.length) {
       const nm = (n) => n[lang] || n.it || n;
-      L.append(el('div', { class: 'snd-s' }, tr({ it: 'Rapporti semplici: ', en: 'Simple ratios: ' }) + this.res.slice(0, 3).map((r) => `${nm(r.a)}–${nm(r.b)} ${r.p}:${r.q}`).join(' · ')));
+      out.push(el('div', { class: 'snd-s' }, tr({ it: 'Rapporti semplici: ', en: 'Simple ratios: ' }) + this.res.slice(0, 3).map((r) => `${nm(r.a)}–${nm(r.b)} ${r.p}:${r.q}`).join(' · ')));
     }
-    L.append(el('div', { class: 'snd-s' }, scale));
-    L.hidden = false;
+    out.push(el('div', { class: 'snd-s' }, scale));
+    return out;
   }
 }

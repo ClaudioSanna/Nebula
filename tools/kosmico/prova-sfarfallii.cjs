@@ -25,6 +25,8 @@ const PROVE = {
   'volo-galassia-universo': volo('milkyway', 3e20, 'universe', 560),
   // i buchi neri: le stelle viste attraverso la lente, il disco che gira, l'arrivo da lontano (js/buconero.js)
   'giro-sgra': giro('sgra', VD('sgra')), 'giro-m87bh': giro('m87bh', VD('m87bh'), 0.012, 0.42), 'giro-cygx1': giro('cygx1', VD('cygx1')), 'giro-gaiabh3': giro('gaiabh3', VD('gaiabh3')), 'zoom-sgra': zoom('sgra', VD('sgra') + '*6000', VD('sgra') + '*0.3', 260), 'zoom-cygx1': zoom('cygx1', VD('cygx1') + '*2e6', VD('cygx1') + '*0.8', 360), 'vicino-cygx1': zoom('cygx1', VD('cygx1'), VD('cygx1') + '*0.4', 120), 'volo-terra-sgra': volo('earth', 25000, 'sgra', 620), 'fermo-sgra': [`k.goto('sgra', ${VD('sgra')}, 0.55, 0.17)`, 90, ''],
+  // stelle di neutroni, supernova, quasar: il bagliore che lascia il posto alla stella, le nubi che girano, i getti (js/neutroni.js, supernova.js, quasar.js)
+  'zoom-j0030': zoom('j0030', VD('j0030') + '*4000', VD('j0030') + '*0.5', 330), 'giro-psr1919': giro('psr1919', VD('psr1919')), 'zoom-sn1987a': zoom('sn1987a', VD('sn1987a') + '*600', VD('sn1987a') + '*0.5', 300), 'giro-sn1987a': giro('sn1987a', VD('sn1987a')), 'zoom-3c273': zoom('3c273', VD('3c273') + '*60', VD('3c273') + '*0.1', 300), 'giro-3c273': giro('3c273', VD('3c273')),
   'fermo-orione': [`k.goto('m42', ${VD('m42')}, 0.6, 0.3)`, 40, ''], 'fermo-saturno': [`k.goto('saturn', 400000, 0.6, 0.3)`, 40, ''],
 };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });

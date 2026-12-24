@@ -112,22 +112,47 @@ export class Intro {
     this._endT = 0; this._endBy = '';
     this._timeSave = null;
     this.iss = null;                             // il passaggio della Stazione Spaziale sopra la Sardegna, finché dura (il nome lo scrive ui.js)
+    this.m = this._fermo();                      // ciò che il dito ha aggiunto alla vista (vedi `_mano`)
     this.ciao = null; this.orione = null;        // il saluto di Rigel, finché dura; e la figura di Orione che si disegna nel cielo (la legge main.js)
     this._nar = null; this._narTok = 0;          // la voce: null = volo muto; altrimenti { i: tratto in corso, busy: sta parlando, free: da quando si può passare oltre, D: secondi del tratto, tok }
     this._buildDom();
-    this._bindNav();
     onLang(() => { if (this.active) { this._texts(); this._caption(true); if (this._nar && getLang() !== 'it') this._noNar(); } });
   }
 
-  // i gesti: sulla mappa un tocco ferma il volo (poi pizzico e rotellina girano la scala); dal globo in poi si riprende il comando
-  _bindNav() {
-    this.app.nav.on('interact', () => {
-      if (!this.active || this.ciao) return;               // durante il saluto un tocco non cambia niente: si può sempre saltare
-      if (this.e > E_OUT1 + 0.05) this.finish('user');
-      else if (this.mode === 'play') this.hold();
-    });
+  // ----------------------------------------------------------------------------------------- la mano
+  // Il dito esplora e il viaggio continua, con la voce. Sulla mappa la si trascina e la si ingrandisce; dal globo in poi si gira attorno a ciò che c'è nello schermo e lo si avvicina.
+  // Quando il dito si alza la vista resta lì un poco, poi torna con calma a quella della regia. A fermare è il tasto «Pausa»; da lì, oltre la mappa, si può anche restare («Resta qui»).
+  // m: oy, op = angoli; x, y = di quanto è spostata la mappa (pixel); zo = zoom, in potenze di dieci (zoT: dove sta andando)
+  _fermo() { return { oy: 0, op: 0, x: 0, y: 0, zo: 0, zoT: 0 }; }
+  get ev() { return clamp(this.e + this.m.zo, E_MIN, E_END); }              // la scala che si vede; `e` è quella del racconto
+  _mano(a, b, q) {                                                          // la chiama nav.js: angoli, e distanza in logaritmo
+    const m = this.m, nav = this.app.nav, ev = this.ev; if (this.mode === 'wait') return;
+    this._toccata = true;
+    if (this.ciao) { const w = this.ciao.vicino || 0; m.oy += a * w; m.op = clamp(m.op + b * w, -1.2, 1.2); return; }          // nel saluto, solo quando si è arrivati alla stella
+    if (this.e < E_OUT0) { const k = nav.passoDito(); m.x += a / k * (nav.invertX ? 1 : -1); m.y += b / k; } else { const w = smoothstep(7, E_OUT1 + 0.02, ev), p = this._angles(ev).pitch; m.oy += a * w; m.op = clamp(p + m.op + b * w, -1.5, 1.5) - p; }
+    m.zoT += q / LN10;
   }
-  // il tocco che ha interrotto il volo non deve anche selezionare ciò che c'è sotto il dito
+  // fino a dove arriva lo zoom: sulla mappa, dall'altare al Mediterraneo; mentre la mappa diventa il globo, niente (le due immagini devono combaciare); poi tre potenze di dieci in qua o in là
+  _limiti(e) { return e < E_OUT0 ? [lerp(E_MIN, e, smoothstep(5.9, E_OUT0, e)) - e, E_OUT0 - e] : e < E_OUT1 + 0.02 ? [0, 0] : [Math.max(-3, E_OUT1 + 0.02 - e), Math.min(3, E_END - e)]; }
+  _manoStep(dt) {
+    const m = this.m, nav = this.app.nav, [lo, hi] = this._limiti(this.e);
+    if (this.mode === 'play' && !nav.userActive) {
+      const k = Math.exp(-dt * 1.2 * smoothstep(2.5, 4, Math.min(nav.fermoDa, (performance.now() - this._daT) / 1000)));
+      m.oy = Math.atan2(Math.sin(m.oy), Math.cos(m.oy)) * k; m.op *= k; m.x *= k; m.y *= k; m.zoT *= k;
+    }
+    m.zoT = clamp(m.zoT, lo, hi); m.zo = clamp(m.zo + (m.zoT - m.zo) * (1 - Math.exp(-dt * 14)), lo, hi);
+    const land = this.W > this.H, r = 0.45 * Math.min(this.W, this.H) * (1 - smoothstep(land ? 5.6 : 6, land ? 6.2 : 6.45, this.ev)), d = Math.hypot(m.x, m.y); if (d > r) { const k = d ? r / d : 0; m.x *= k; m.y *= k; }
+  }
+  // Gira la vista attorno a ciò che si guarda. Finché al centro c'è ancora la Sardegna (e non il centro della Terra) gira tutto attorno al centro della Terra, o la camera finirebbe dentro il globo
+  _gira(a, ev) {
+    const m = this.m, nav = this.app.nav, fr = nav._frame(this.focus, nav.dist), est = vcross(fr.up, fr.ref);
+    const verso = (y, p) => vadd(vscale(vadd(vscale(fr.ref, Math.cos(y)), vscale(est, Math.sin(y))), Math.cos(p)), vscale(fr.up, Math.sin(p)));
+    nav.yaw = a.yaw + m.oy; nav.pitch = clamp(a.pitch + m.op, -1.5, 1.5);
+    if (ev > 9) return;
+    const A = verso(a.yaw, a.pitch), B = verso(nav.yaw, nav.pitch), x = vcross(A, B), s = vlen(x); if (s < 1e-9) return;
+    const C = this.app.world.get('earth').dpos; this.focus.dpos = vadd(C, vrot(vsub(this.focus.dpos, C), vscale(x, 1 / s), Math.atan2(s, vdot(A, B))));
+  }
+  // durante l'apertura un tocco non sceglie niente
   swallow() { return this.active || (this._endBy === 'user' && performance.now() - this._endT < 500); }
   // … a meno che sotto il dito non ci sia la Stazione Spaziale che passa: allora il viaggio finisce lì, e si vola da lei (lo fa ui.js)
   tocca(x, y) {
@@ -182,14 +207,15 @@ export class Intro {
       <div id="is-top"><div id="is-exp" aria-hidden="true"></div><div id="is-unit"></div></div>
       <div id="is-cap" aria-live="polite"><div id="is-title"></div><p id="is-text"></p></div>
       <div id="is-hint"></div>
-      <div id="is-btns"><button id="is-voice" class="btn" hidden></button><button id="is-resume" class="btn primary" hidden></button><button id="is-skip" class="btn"></button></div>
+      <div id="is-btns"><button id="is-qui" class="btn" hidden></button><button id="is-voice" class="btn" hidden></button><button id="is-pausa" class="btn" hidden></button><button id="is-skip" class="btn"></button></div>
       <div id="is-bar"><i></i></div>
       <div id="is-gate" hidden><div class="gate-in"><h2 class="gate-t"></h2><p class="gate-s"></p><button id="is-go" class="btn primary"></button><button id="is-nogo" class="btn quiet"></button></div></div>`;
     app.appendChild(ui);
     this.ui = ui;
     this.$ = (s) => ui.querySelector(s);
     this.$('#is-skip').onclick = () => this.finish('skip');
-    this.$('#is-resume').onclick = () => this.resume();
+    this.$('#is-pausa').onclick = () => (this.mode === 'hold' ? this.resume() : this.hold());
+    this.$('#is-qui').onclick = () => this.finish('user');
     this.$('#is-voice').onclick = () => this._toggleVoice();
     this.$('#is-go').onclick = () => this._goVoice(true);
     this.$('#is-nogo').onclick = () => this._goVoice(false);
@@ -197,11 +223,14 @@ export class Intro {
 
   _texts() {
     this.$('#is-skip').textContent = t('skipIntro') + ' ›';
-    this.$('#is-resume').textContent = t('introResume') + ' ▶';
-    this.$('#is-hint').textContent = this.mode === 'hold' || this.mode === 'wait' || this.ciao ? '' : t('introHint');
+    const fermo = this.mode === 'hold', pb = this.$('#is-pausa'), nome = t(fermo ? 'introResume' : 'introPause');
+    pb.hidden = !!this.ciao || this.mode === 'wait'; pb.classList.toggle('primary', fermo); pb.innerHTML = fermo ? ICONS.play : ICONS.pause; pb.setAttribute('aria-label', nome); pb.title = nome;
+    this.$('#is-qui').hidden = !(fermo && this.e > E_OUT1 + 0.05); this.$('#is-qui').textContent = t('introStay');
+    this.$('#is-hint').textContent = this.mode === 'wait' || this.ciao || !this.$('#is-qui').hidden ? '' : t('introHint');
     this.$('#is-gate .gate-t').textContent = 'Kosmico'; this.$('#is-gate .gate-s').textContent = t('introGoSub');
     this.$('#is-go').textContent = t('introGo') + ' ▶'; this.$('#is-nogo').textContent = t('introNoVoice');
     this._voiceBtn();
+    if (this.active) this._measure();
   }
 
   _resize() {
@@ -240,11 +269,11 @@ export class Intro {
     this._pickDaylight();
     this._setupHandoff();
     this._ciaoSetup();
-    this._lastLogT = null;
+    this.m = this._fermo(); this._daT = 0; this._toccata = this._ridetto = false; app.nav.yawV = app.nav.pitchV = 0; app.nav.presa = (a, b, q) => this._mano(a, b, q);
     this._texts();
     this._caption(true);
     this.update(0);
-    this._hintT = 6;
+    this._hintT = 6; this.$('#is-hint').classList.remove('off');
     if (this.mode === 'wait') this._narSetup();
   }
 
@@ -282,7 +311,7 @@ export class Intro {
     // la vista insegue la voce senza scatti e non torna mai indietro, anche se una frase non parte
     c.u += clamp((c.i + c.k - c.u) * (1 - Math.exp(-dt * 5)), 0, dt / 3.2);
     const u = c.u;
-    if (c.fine && performance.now() > c.fine && u > 2.97) { this._ciaoOff(); this._k = null; this._texts(); this.update(0); this._caption(true); return; }
+    if (c.fine && performance.now() > c.fine && u > 2.97) { this._ciaoOff(); this.m = this._fermo(); this._k = null; this._texts(); this.update(0); this._caption(true); return; }
     // la camera: dal Sole verso la stella, prima appena, poi di corsa (le stelle vicine scorrono ai lati), e un quarto di giro piano attorno a lei
     const th = Math.tan(nav.fovBase * (nav.fovScale || 1) / 2), d1 = c.s.drad / (0.5 * Math.min(th, th * nav.aspect));
     const w = clamp((u - 0.74) / 1.31, 0, 1), go = 1 - Math.pow(1 - w * w, 1.6), near = smoothstep(0.35, 0.95, go);
@@ -290,7 +319,7 @@ export class Intro {
     nav.lockUp = [0, 0, 1];                                                   // il nord in alto: Orione in piedi, come si vede dalla Sardegna
     nav.target = c.s; nav.flight = null; nav.tavolaMix = 0; nav.logDist = nav.logDistT = ld;
     const a = nav.anglesFor(vrot(c.dir, [0, 0, 1], 0.5 * near + 0.12 * Math.max(0, u - 1.8)), c.s, Math.exp(ld));
-    nav.yaw = a.yaw; nav.pitch = a.pitch; nav.yawV = nav.pitchV = 0;
+    c.vicino = near; nav.yaw = a.yaw + this.m.oy; nav.pitch = clamp(a.pitch + this.m.op, -1.5, 1.5);
     const land = nav.aspect > 1, back = smoothstep(0.05, 0.6, go);
     nav.shift[0] = nav.shiftT[0] = lerp(land ? -0.1 : -0.2, 0, back); nav.shift[1] = nav.shiftT[1] = lerp(land ? -0.2 : -0.07, land ? 0 : 0.06, back);
     // la figura di Orione: le righe corrono verso il piede mentre Rigel dice il suo nome, e si spengono partendo
@@ -421,18 +450,17 @@ export class Intro {
     this.theta = Math.atan2(vdot(up, Ee), vdot(up, Nn));
   }
 
-  resume() { if (!this.active) return; this.mode = 'play'; this.$('#is-resume').hidden = true; if (this._nar) { this._nar.i = -1; this._nar.free = 0; } this._texts(); }       // la voce riprende il tratto da capo
+  resume() { if (!this.active) return; this.mode = 'play'; this._daT = performance.now(); if (this._nar) { this._nar.i = -1; this._nar.free = 0; } this._texts(); }       // la voce riprende il tratto da capo
   hold() {
-    if (!this.active || this.mode !== 'play') return;
-    this.mode = 'hold'; this._stopVoice();
-    this.$('#is-resume').hidden = false; this._texts();
+    if (!this.active || this.mode !== 'play' || this.ciao) return;
+    this.mode = 'hold'; this._stopVoice(); this._texts();
   }
 
-  // fine del viaggio: 'end' (arrivato), 'skip' (salta alla galassia), 'user' (ha preso i comandi)
+  // fine del viaggio: 'end' (arrivato), 'skip' (salta alla galassia), 'user' (resta dov'è)
   finish(how) {
     if (!this.active) return;
-    const app = this.app, nav = app.nav;
-    this.active = false; this.mode = 'idle';
+    const app = this.app, nav = app.nav, m = this.m, e = this.ev;
+    this.active = false; this.mode = 'idle'; nav.presa = null; this.m = this._fermo();
     this._narTok++; this._stopVoice(); this._nar = null; this._ciaoOff(); this.$('#is-gate').hidden = true;
     this._conIss = !!this.iss; this.iss = null; if (how !== 'user' && app.bodies.stazione) app.bodies.stazione.volte = 1;
     this._endT = performance.now(); this._endBy = how;
@@ -441,12 +469,12 @@ export class Intro {
     app.mixTarget = app.ui ? (app.ui.s.scaleTrue ? 1 : 0) : 0;
     if (this._timeSave) { app.speed = this._timeSave.speed; app.playing = this._timeSave.playing; this._timeSave = null; app.ui && app.ui.updateTime(true); }
     const mw = this.mw || app.find('milkyway');
-    if (how === 'skip' || how === 'end') {
-      nav.jumpTo(mw, this._dist(E_END), FINAL.yaw, FINAL.pitch);
-    } else {
-      // Chi tocca prende i comandi da lì, senza salti: al centro va il corpo che si stava guardando. Nella scala leggibile il sistema della Terra è ingrandito in blocco:
+    if (how === 'skip') nav.jumpTo(mw, this._dist(E_END), FINAL.yaw, FINAL.pitch);
+    else if (how === 'end' && m.zo > -0.03) nav.jumpTo(mw, this._dist(e), FINAL.yaw + m.oy, FINAL.pitch + m.op);                     // con la vista girata come l'ha lasciata il dito
+    else {
+      // Chi resta dov'è prende i comandi da lì, senza salti: al centro va il corpo che si stava guardando. Nella scala leggibile il sistema della Terra è ingrandito in blocco:
       // da vicino lo si ingrandisce subito e ci si allontana altrettanto (l'immagine resta identica), da più lontano a poco a poco
-      const e = this.e, real = e < 12.2 ? app.find('earth') : e < 19.3 ? app.find('sun') : mw, v = vsub(nav.center, real.dpos), R0 = real.drad;
+      const real = e < 12.2 ? app.find('earth') : e < 19.3 ? app.find('sun') : mw, v = vsub(nav.center, real.dpos), R0 = real.drad;
       if (e < 9.6) { app.mix = app.mixTarget; app.world.update(app.jd, app.mix); }
       if (vlen(v) > 2.5 * nav.dist) nav.flyTo(real, { dist: real === mw ? Math.max(nav.dist, 2e17) : nav.dist, duration: 2.6 });      // tra le stelle e il cuore della galassia al centro c'è il vuoto: si torna al Sole, o si prosegue
       else nav.slideTo(real, v, real.drad > 0 ? real.drad / R0 : 1);
@@ -501,13 +529,9 @@ export class Intro {
     if (this.ciao) { this._ciaoStep(dt); return; }
     // avanzamento della scala
     if (this.mode === 'play') this.e += this._nar ? this._pace(rate(this.e) * dt, dt) : rate(this.e) * (1 - 0.5 * smoothstep(6.6, 6.8, this.e) * (1 - smoothstep(7.4, 7.6, this.e))) * dt;       // in silenzio si rallenta mentre passa la Stazione
-    else if (this.mode === 'hold' && this._lastLogT !== null) {
-      const dl = nav.logDistT - this._lastLogT;
-      if (Math.abs(dl) > 1e-7) this.e = clamp(this.e + dl / LN10, E_MIN, E_OUT1 + 0.3);
-    }
     if (this.e >= E_END) { this.e = E_END; this.finish('end'); return; }
-    if (this.mode === 'hold' && this.e > E_OUT1 + 0.12) { this.finish('user'); return; }
-    const e = this.e;
+    this._manoStep(dt);
+    const e = this.ev;                              // ciò che si vede: la scala del racconto più lo zoom del dito
     // fuoco e camera del motore
     this.focus.dpos = this._focusPos(e);
     nav.target = this.focus; nav.flight = null; nav.shift[0] = nav.shift[1] = nav.shiftT[0] = nav.shiftT[1] = 0;
@@ -516,9 +540,8 @@ export class Intro {
     nav.tavolaMix = 0;
     if (e < 8) this._align();                       // finché guarda il sito, la camera ne segue la rotazione con la Terra
     const a = this._angles(e);
-    nav.yaw = a.yaw; nav.pitch = a.pitch; nav.yawV = nav.pitchV = 0;
-    this._lastLogT = nav.logDistT;
-    this._passaggio(e);
+    this._gira(a, e);
+    this._passaggio(this.e);
     // mappa
     this.mapAlpha = 1 - smoothstep(E_OUT0, E_OUT1, e);
     const on = this.mapAlpha > 0.003;
@@ -527,7 +550,8 @@ export class Intro {
     if (on) this._drawMap(e, this.theta * smoothstep(2.0, 6.4, e));
     // testi
     this._caption(false);
-    this.$('#is-bar').firstElementChild.style.width = (100 * (e - E0) / (E_END - E0)).toFixed(2) + '%';
+    this.$('#is-bar').firstElementChild.style.width = (100 * (this.e - E0) / (E_END - E0)).toFixed(2) + '%';
+    if (!this._ridetto && this.e > E_OUT1 + 0.05) { this._ridetto = true; if (!this._toccata) { this._hintT = 6; this.$('#is-hint').classList.remove('off'); } }          // arrivati al globo lo si ridice, a chi non ha ancora provato
     if (this._hintT > 0) { this._hintT -= dt; if (this._hintT <= 0) this.$('#is-hint').classList.add('off'); }
   }
 
@@ -558,14 +582,13 @@ export class Intro {
     }
     const k = clamp(Math.round(e), 2, 21);                              // l'ordine di grandezza che si legge in alto
     const mode = e < 2.7 ? 'start' : e > E_END - 0.55 ? 'end' : 'mid';
-    const key = k + mode + lang;
+    const key = k + mode + lang, kv = Math.abs(this.m.zo) > 0.3 ? clamp(Math.round(this.ev), 1, 21) : k;           // il numero dice la scala di ciò che si vede, anche se il dito l'ha cambiata; le parole seguono il racconto
+    if (force || kv !== this._kv || key !== this._k) { this._kv = kv; this.$('#is-exp').innerHTML = `10<sup>${kv}</sup> m`; this.$('#is-unit').textContent = UNIT[lang][kv] || ''; }
     if (!force && key === this._k) return;
     this._k = key;
     const blk = this.ui;
     blk.classList.remove('swap'); void blk.offsetWidth; blk.classList.add('swap');
-    const exp = this.$('#is-exp'), unit = this.$('#is-unit'), title = this.$('#is-title'), text = this.$('#is-text');
-    exp.innerHTML = `10<sup>${k}</sup> m`;
-    unit.textContent = UNIT[lang][k] || '';
+    const title = this.$('#is-title'), text = this.$('#is-text');
     if (mode === 'mid') { title.textContent = ''; text.textContent = CAP[k][lang]; }
     else { const c = CAP[mode][lang]; title.textContent = c[0]; text.textContent = c[1]; }
     this._measure();
@@ -601,7 +624,7 @@ export class Intro {
   _drawMap(e, rot) {
     const g = this.mctx, W = this.W, H = this.H, C = this.colors;
     const h = Math.pow(10, e), mpp = h / H;
-    const cx = W / 2, cy = H * lerp(0.46, 0.5, smoothstep(3.2, 6.2, e));      // salendo, il sito va al centro esatto dello schermo: è lì che lo tiene il globo
+    const cx0 = W / 2, cy0 = H * lerp(0.46, 0.5, smoothstep(3.2, 6.2, e)), cx = cx0 + this.m.x, cy = cy0 + this.m.y;      // salendo, il sito va al centro esatto dello schermo: è lì che lo tiene il globo
     const cr = Math.cos(rot), sr = Math.sin(rot);
     // sui primi metri è l'insieme altare + rampa (che va da +15 a −57 m) a stare al centro dello schermo, non il suo punto zero
     const oy = -21 * (1 - smoothstep(2.6, 4.2, e));
@@ -613,11 +636,11 @@ export class Intro {
     // mare
     g.globalCompositeOperation = 'source-over';
     g.fillStyle = rgba(C.sea, 1); g.fillRect(0, 0, W, H);
-    const vg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(W, H) * 0.62);
+    const vg = g.createRadialGradient(cx0, cy0, 0, cx0, cy0, Math.hypot(W, H) * 0.62);
     vg.addColorStop(0, 'rgba(255,255,255,0.04)'); vg.addColorStop(1, 'rgba(0,0,0,0.38)');
     g.fillStyle = vg; g.fillRect(0, 0, W, H);
     // costa
-    const rv = 0.5 * Math.hypot(W, H) * mpp * 1.06;
+    const rv = (0.5 * Math.hypot(W, H) + Math.hypot(this.m.x, this.m.y)) * mpp * 1.06;
     const lod = this._pickLod(mpp, rv);
     if (lod) {
       const smooth = mpp < lod.tolM * 12;
@@ -828,5 +851,5 @@ export class Intro {
   }
 
   // ----------------------------------------------------------------------------------------- comandi di prova
-  debugSet(e, mode = 'hold') { this._ciaoOff(); this.e = e; this.mode = mode; this.$('#is-resume').hidden = mode !== 'hold'; this._lastLogT = null; this._caption(true); }
+  debugSet(e, mode = 'hold') { this._ciaoOff(); this.e = e; this.mode = mode; this.m = this._fermo(); this._texts(); this._caption(true); }
 }

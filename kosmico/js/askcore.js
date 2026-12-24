@@ -38,12 +38,64 @@ export const CONCETTI = [
   [new RegExp(`\\bombra\\b.*\\b${BN}\\b|\\b${BN}\\b.*\\bombra\\b`), ['sgra'], 'l’ombra di un buco nero', 'vista'], [new RegExp(`\\b(foto|immagine)\\w*\\b.*\\b${BN}\\b`), ['m87bh'], 'la foto di un buco nero', 'principle'],
   [new RegExp(`\\b(chiama\\w*|nome|significa|scopert\\w*|scopri\\w*|inventat\\w*)\\b.*\\b${BN}\\b`), ['m87bh'], 'un buco nero', ''],
   [/\bbuc[oh]i? ner[oi]\b/, ['cygx1', 'sgra'], 'un buco nero'], [/\bpulsar\b/, ['psr1919', 'crab-pulsar'], 'una pulsar'], [/\bmagnetar\b/, ['sgr1806'], 'un magnetar'],
-  [/\bsupernov\w*\b/, ['sn1604', 'sn1572'], 'una supernova'], [/\bcomet\w*\b/, ['halley', '67p'], 'una cometa'], [/\bnebulos\w*\b/, ['m42', 'm57'], 'una nebulosa'],
+  [/\bstell\w* di neutroni\b/, ['j0030', 'crab-pulsar'], 'una stella di neutroni'], [/\bneutrin[oi]\b/, ['sn1987a'], 'un neutrino', 'principle'], [/\bsupernov\w*\b/, ['sn1987a', 'sn1604'], 'una supernova'], [/\bquasar\b/, ['3c273'], 'un quasar'], [/\bcomet\w*\b/, ['halley', '67p'], 'una cometa'], [/\bnebulos\w*\b/, ['m42', 'm57'], 'una nebulosa'],
   [/\bammass\w* globular\w*\b/, ['m13'], 'un ammasso globulare'], [/\bmateria oscura\b/, ['darkhalo'], 'la materia oscura'], [/\bgalassi\w*\b/, ['milkyway', 'm31'], 'una galassia'],
   [/\b(astronaut\w*|cosmonaut\w*|galleggia\w*|microgravita|assenza di (gravita|peso)|passeggiat\w* spazial\w*)\b/, ['iss'], 'la vita nello spazio'],
   [/\b(esopianet\w*|pianet\w* extrasolar\w*)\b/, ['exop:Proxima Cen b', 'exop:TRAPPIST-1 e'], 'un esopianeta'], [/\bvia lattea\b/, ['milkyway'], 'la Via Lattea'],
   [/\bsistema solare\b/, ['sun'], 'il Sistema Solare'], [/\bluce\b.*\b(sole|impiega)\b/, ['sun'], 'la luce del Sole'], [/\bcentro (della )?galassia\b/, ['galcenter', 'sgra'], 'il centro della galassia'],
 ];
+
+// La nascita dell'universo: a queste domande non risponde una scheda ma una teoria della sezione «Come è nato l'universo?» (iniziodati.js).
+// [parole, teoria, da dove risponde, altre teorie da guardare]. Prima i casi precisi, in fondo quelli larghi; le domande su nome, età e grandezza dell'universo restano alla sua scheda.
+// «da dove risponde»: una risposta di RISPOSTE, un paragrafo ('dice:1'), 'film' (il capitolo che ne parla); se manca si sceglie dalla domanda (pickNascita)
+const UNI = "(?:universo|cosmo)";
+export const NASCITA = [
+  [/\bprima (?:del|di) (?:big ?bang|tutto)\b|\bprima (?:dell'|del )(?:universo|cosmo|inizio)/, 'nulla', 'prima', ['rimbalzo', 'ciclico', 'eoni', 'bucomadre']],
+  [new RegExp(`\\bqualcosa\\b.*\\b(?:nulla|niente)\\b|\\b(?:chi|perche)\\b.*\\b(?:creat\\w*|esiste|fatto|c'e)\\b.*\\b${UNI}\\b`), 'bigbang', 'perche', ['nulla', 'multi']],
+  [/\bbig ?bang\b.*\b(?:esplosione|esplos[ao]|scoppi\w*)\b/, 'bigbang', 'scoppio'], [/\bdove\b.*\bbig ?bang\b/, 'bigbang', 'dove'], [new RegExp(`\\bcentro (?:dell'|del )${UNI}\\b|\\b${UNI}\\b.*\\bcentro\\b`), 'bigbang', 'centro'],
+  [new RegExp(`\\b(?:dove|in (?:che )?cosa|dentro (?:che )?cosa|verso (?:che )?cosa)\\b.*\\b(?:espand|allarg)\\w*`), 'bigbang', 'incosa'],
+  [new RegExp(`\\bquando\\b.*\\b(?:nat[oa]|iniziat\\w*|cominciat\\w*|avvenut\\w*|succ\\w*)\\b.*\\b(?:${UNI}|big ?bang|tutto)\\b|\\bquando\\b.*\\b(?:${UNI}|big ?bang)\\b.*\\b(?:nat[oa]|iniziat\\w*|cominciat\\w*|avvenut\\w*)\\b`), 'bigbang', 'quando'],
+  [new RegExp(`\\b(?:viviamo|siamo|stiamo|${UNI}|nati)\\b.*\\b(?:dentro|in|da)\\b.*\\b${BN}\\b`), 'bucomadre'],
+  [/\binflazion\w* etern\w*|\bunivers[oi] (?:parallel\w*|a bolle|bolla|figli[oa]?)\b|\b(?:altri|piu|molti|infiniti) universi\b/, 'multi'],
+  [/\binflazion\w*\b/, 'bigbang', 'dice:1', ['multi']],
+  [/\bbig ?bounce\b|\brimbalz\w*|\bgravita quantistica\b|\bgravita a loop\b/, 'rimbalzo'],
+  [new RegExp(`\\bbig ?crunch\\b|\\bgrande crollo\\b|^(?!.*\\bbuc[oh]).*\\b${UNI}\\b.*\\b(?:richiud\\w*|contra\\w*|croll\\w*|collass\\w*|implod\\w*)\\b`), 'crollo'],
+  [/\bbig ?rip\b|\bgrande strappo\b/, 'strappo'], [/\bbig ?(?:freeze|chill)\b|\bgrande gelo\b|\bmorte termica\b|\bentropia\b/, 'gelo'],
+  [new RegExp(`^(?!.*\\b(?:dove|quando finisce il)\\b).*(?:\\b(?:fine|finir\\w*|finisc\\w*|muor\\w*|morir\\w*|morte|spegner\\w*)\\b.*\\b${UNI}\\b|\\b${UNI}\\b.*\\b(?:finir\\w*|finisc\\w*|fine|muore|morir\\w*|morte|spegner\\w*)\\b)`), 'gelo', '', ['strappo', 'crollo', 'vuoto']],
+  [/\bfalso vuoto\b|\bvuoto\b.*\b(?:instabil\w*|cambi\w*|decad\w*|metastabil\w*)\b|\bdecadimento del vuoto\b/, 'vuoto'],
+  [/\b(?:super)?stringhe\b|\bteoria delle corde\b|\bveneziano\b/, 'corde'], [/\bpenrose\b|\beon[ei]\b|\bcosmologia ciclica\b/, 'eoni'], [/\becpiro\w*|\bmembran[ae]\b|\bbrane\b|\bunivers[oi]\b.*\bciclic\w*|\bcicl\w* (?:dell'|del )(?:universo|cosmo)\b/, 'ciclico', '', ['rimbalzo', 'eoni']],
+  [new RegExp(`\\bstato stazionario\\b|\\b${UNI}\\b.*\\b(?:sempre esistit\\w*|stazionari\\w*|etern\\w*|c'e sempre stat\\w*|da sempre)\\b|\\bsempre esistit\\w*\\b.*\\b${UNI}\\b`), 'stazionario', '', ['statico', 'multi', 'eoni']],
+  [new RegExp(`\\b${UNI} (?:e )?(?:statico|immobile|fermo)\\b|\\bluce stanca\\b|\\bcostante cosmologica\\b`), 'statico'], [new RegExp(`\\benergia oscura\\b|\\bperche\\b.*\\b(?:${UNI}|espansione)\\b.*\\bacceler\\w*`), 'statico', 'energia', ['strappo', 'crollo']],
+  [/\bsenza bordo\b|\bhartle\b|\bhawking\b.*\b(?:universo|inizio|big ?bang)\b|\b(?:universo|nato|nasce\w*)\b.*\bdal nulla\b/, 'nulla'], [new RegExp(`\\b${UNI} (?:specchio|gemello)\\b|\\bantiuniverso\\b`), 'specchio'],
+  [/\b(?:quark|nucleosintesi|primi (?:atomi|nuclei)|prime (?:stelle|galassie)|eta oscura)\b/, 'bigbang', 'film'], [/\bbig ?bang\b/, 'bigbang'],
+  [new RegExp(`\\b${UNI}\\b.*\\b(?:espand\\w*|espansione|allarg\\w*|gonfi\\w*|acceler\\w*)\\b|\\b(?:espansione|allargamento) (?:dell'|del )${UNI}\\b`), 'bigbang', 'dice:0', ['strappo', 'crollo']],
+  [new RegExp(`^(?!.*\\b(?:parola|nome|significa|etimologia)\\b).*(?:\\b(?:nat[oa]|nasc\\w*|origin\\w*|inizi\\w*|cominci\\w*|format[oa]|da dove viene)\\b.*\\b(?:${UNI}|tutto quanto)\\b|\\b${UNI}\\b.*\\b(?:nat[oa]|nasc\\w*|inizi\\w*|cominci\\w*|format[oa])\\b)|\\bcome\\b.*\\b(?:iniziat[oa]|cominciat[oa])\\b.*\\btutto\\b`), 'bigbang', '', ['nulla', 'rimbalzo', 'multi']],
+];
+const RISPOSTE = {
+  prima: ['Nessuno lo sa.', 'C’è chi pensa che la domanda non abbia senso, perché anche il tempo sarebbe cominciato lì: come chiedere che cosa c’è a nord del Polo Nord. E c’è chi pensa che un prima ci fosse: un universo che si contraeva, un mondo accanto al nostro, un buco nero di un universo più grande.'],
+  perche: ['La fisica racconta come l’universo è cambiato da un istante caldissimo in poi, non perché ci sia. Del primo istante non sappiamo ancora nulla.', 'Leibniz mise la domanda per iscritto nel 1714: perché c’è qualcosa, invece di niente? È ancora aperta, e non è soltanto dei fisici.'],
+  dove: ['Dappertutto. Era lo spazio intero a essere caldo e denso, anche quello in cui sei adesso.', 'Per questo l’universo non ha un centro, e la prima luce ci arriva da ogni direzione.'],
+  centro: ['Non ce l’ha. Da qualunque galassia si guardi, le altre si allontanano allo stesso modo: ognuna sembra il centro, e nessuna lo è.'],
+  scoppio: ['No, anche se il nome lo fa pensare. Non ci fu uno scoppio in un punto, con le galassie scagliate in un vuoto già pronto: era lo spazio intero a essere caldo e denso, e poi si è allargato.'],
+  incosa: ['Non si allarga dentro qualcosa. Non c’è un vuoto già pronto che l’universo riempie: è la distanza fra le galassie che cresce, dappertutto insieme.'],
+  quando: ['Circa 13,8 miliardi di anni fa. Lo dicono le misure del satellite Planck, con un errore dello 0,2 per cento.'],
+  energia: ['È il nome che diamo a ciò che fa accelerare l’espansione dello spazio: circa il 68 per cento di tutto. Che cosa sia, non lo sa nessuno.', 'La descrizione più semplice è una costante, la stessa che Einstein aggiunse alle sue equazioni e poi tolse. Se invece cambiasse nel tempo, cambierebbe anche il finale dell’universo.'],
+};
+const etimo = (t) => `${t.parola[0].charAt(0).toUpperCase()}${t.parola[0].slice(1)}. ${t.parola[1].it}`, firme = (t) => `Le firme: ${t.chi.it.replace(/ (\d{4})/g, ' ($1)').replace(/ · /g, ', ')}.`;
+// tutti i paragrafi con cui si può rispondere, per registrarli: `T` sono le teorie. I capitoli dei film hanno già la loro voce
+export const paragrafiNascita = (T) => [...Object.entries(RISPOSTE).flatMap(([k, v]) => v.map((t, i) => [`${k}${i}`, t])), ...T.flatMap((t) => [['firme', firme(t)], ['etimo', etimo(t)], ...[t.in, t.stato, ...t.dice, ...t.pro, ...t.contro].map((x, i) => [i, x.it])].map(([k, x]) => [`${t.id}:${k}`, x]))];
+// Ritorna i paragrafi [{ text, i? }]; `i` è il capitolo del film che ne parla. `t` è una teoria di iniziodati.js
+export function pickNascita(t, q, da = '') {
+  const n = norm(q).replace(/'/g, ' '), kws = keywords(q), par = (...v) => v.filter(Boolean).map((text) => ({ text })), it = (x) => x.it, tipo = intentOf(q), voti = (v) => v.map((text, k) => ({ text, s: VOTE(text, kws) - k * 0.01 })).sort((a, b) => b.s - a.s);
+  if (RISPOSTE[da]) return par(...RISPOSTE[da]);
+  if (/:/.test(da)) { const [k, i] = da.split(':'); return par(it(t[k][+i])); }
+  if (da === 'film') { const kws = keywords(q).filter((x) => !/^prim[ie]$/.test(x)), c = t.film.map((x, i) => ({ text: x.tit, i, s: VOTE(`${x.it} ${x.it} ${x.tit}`, kws) + VOTE(x.it, kws) - i * 0.01 })).sort((a, b) => b.s - a.s)[0]; return [{ text: c.text, i: c.i }]; }
+  if (/\b(prov[ae]|dimostra\w*|ver[oa]|sicur\w*|certezz\w*|conferm\w*|sostien\w*|indizi\w*|come (lo )?sappiamo)\b/.test(n)) return par(it(t.stato), ...t.pro.map(it));
+  if (/\b(problem\w*|dubb\w*|critic\w*|smentit\w*|sbagliat\w*|contro)\b/.test(n)) return par(it(t.stato), ...t.contro.map(it));
+  if (tipo === 'etym') return par(etimo(t));
+  if (tipo === 'story' || /\bchi\b/.test(n)) return par(firme(t), it(t.in));
+  const meglio = voti([...t.dice, ...t.pro, ...t.contro].map(it))[0]; return par(it(t.in), meglio.s >= 2 ? meglio.text : it(t.dice[0]));
+}
 
 // le sequenze di parole della domanda, dalla più lunga alla più corta (fino a 4 parole): sono i possibili nomi del soggetto
 export function ngrams(q, max = 4) {

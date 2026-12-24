@@ -212,7 +212,7 @@ void main(){
   vGeo = vec4(u, q, aE1.w);
   vMi = Mi;
   vC = aCorner;
-  if (v.z >= -1e-9 || vInt.x <= 0.002){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  if (v.z >= -1e-4 * length(v) || vInt.x <= 0.002){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }      // dietro a chi guarda. Con una soglia fissa il bagliore di una stella di neutroni spariva a trentamila km, prima che si vedesse la stella
   float halfW = uHalfH * uProj.y / uProj.x;
   gl_Position = vec4(v.xy * uProj + aCorner * 0.5 * sz * vec2(1.0 / halfW, 1.0 / uHalfH) * (-v.z), 0.0, -v.z);
 }`;

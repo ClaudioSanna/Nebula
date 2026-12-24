@@ -105,7 +105,7 @@ export class Names {
     const app = this.app;
     this.panel = app.panels.open({
       id: 'names', title: S('Atlante dei nomi', 'Atlas of names'), sub: S('Da quale lingua viene il nome di ogni stella', 'Which language each star’s name comes from'), icon: 'book', hue: 285, cls: 'nm',
-      onClose: () => { this.panel = null; this.open_ = null; },
+      onClose: () => { this.panel = null; this.open_ = null; const rg = this.app.rigel; if (rg && rg._cur && rg._cur.id.startsWith('nome-')) rg.stop(); },
       build: (box, p) => { this.box = box; this.panel = p; this.render(); },
     });
   }

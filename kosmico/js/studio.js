@@ -4,7 +4,8 @@ import { ICONS } from './icons.js';
 import { el, clamp } from './util.js';
 import { TOURS } from './tours.js';
 import { composeCard, renderCard } from './cards.js';
-import { pickRecorderType, pickAudio, prepare, silence, encodeAudio, PREROLL, AUDIO_SR } from './studioaudio.js';
+import { pickRecorderType } from './studioaudio.js';
+import { filma } from './filmato.js';
 
 const RATIOS = { '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1], '16:9': [16, 9] };
 const SAFE = { '9:16': { t: 0.14, b: 0.2, l: 0.06, r: 0.06 } };       // le zone che l'interfaccia di Instagram copre in reel e storie
@@ -314,58 +315,11 @@ export class Studio {
   }
 
   async _perfect(m) {
-    const app = this.app, R = app.R, st = this.st, snd = app.sound;
-    const { w, h } = this.outSize('video'), fps = st.fps, dur = st.dur, N = Math.round(fps * dur);
-    const { Muxer, ArrayBufferTarget } = await import('../vendor/mp4-muxer/mp4-muxer.mjs');
-    // codec: H.264 se c'è, altrimenti VP9 o AV1 (sempre in contenitore MP4)
-    const cands = [['avc1.640033', 'avc'], ['avc1.4d0033', 'avc'], ['vp09.00.40.08', 'vp9'], ['av01.0.08M.08', 'av1']];
-    let cfg = null, kind = null;
-    for (const [codec, k] of cands) {
-      const c = { codec, width: w, height: h, bitrate: st.size === '4k' ? 40e6 : 20e6, framerate: fps, ...(k === 'avc' ? { avc: { format: 'avc' } } : {}) };
-      try { const r = await VideoEncoder.isConfigSupported(c); if (r.supported) { cfg = r.config || c; kind = k; break; } } catch (e) { /* prossimo */ }
-    }
-    if (!cfg) throw new Error('VideoEncoder');
-    // la musica: durante i fotogrammi si annotano soltanto le note (il suono dal vivo tace); alla fine si rifanno fuori tempo reale
-    const A0 = this._wantAudio() ? await pickAudio() : null;
-    let capOn = false, A = null, rec = null, silent = false;
-    try {
-      if (A0) { capOn = snd.beginCapture(); if (capOn) A = A0; }
-      const target = new ArrayBufferTarget();
-      const muxer = new Muxer({ target, video: { codec: kind, width: w, height: h }, ...(A ? { audio: { codec: A.kind, numberOfChannels: A.ch, sampleRate: A.sr } } : {}), fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
-      let err = null;
-      const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { err = e; } });
-      enc.configure(cfg);
-      this._force(w, h); app.paused = true;
-      let cancelled = false; const cancel = () => { cancelled = true; };
-      this._startMove(m, dur);
-      for (let i = 0; i < N && !cancelled && !err; i++) {
-        this._applyMove(m, i / N);
-        app.step(1 / fps);
-        const fr = new VideoFrame(R.canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
-        enc.encode(fr, { keyFrame: i % (fps * 2) === 0 }); fr.close();
-        while (enc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4));
-        if (i % 3 === 0) { this._progress(u('rendering'), i / N, cancel); await new Promise((r) => setTimeout(r, 0)); }
-      }
-      if (capOn) { rec = snd.endCapture(); capOn = false; }       // il suono dal vivo torna subito, anche se il render si annulla o fallisce
-      if (err) { try { enc.close(); } catch (e) { /* già chiuso */ } throw err; }
-      if (cancelled) { enc.close(); this.say(u('cancel'), 1500); return; }
-      await enc.flush(); enc.close();
-      if (A) {
-        this._progress(u('audioRender'), 0);
-        const secs = N / fps;
-        let pcm = null;
-        try { pcm = prepare(await snd.renderAudio(rec, AUDIO_SR, PREROLL), secs, { skip: PREROLL }); } catch (e) { console.warn('audio', e); silent = true; pcm = silence(secs); }
-        let n = 0;
-        try { n = await encodeAudio(pcm, A, muxer, { onProgress: (f) => this._progress(u('audioRender'), f) }); } catch (e) { console.warn('audio', e); n = 0; }
-        if (!n) throw new Error('audio');
-      }
-      muxer.finalize();
-      app.paused = false; this._unforce();
-      const vname = kind === 'avc' ? 'H.264' : kind === 'vp9' ? 'VP9' : 'AV1';
-      const aname = A ? (silent ? ` · ${u('silentAudio')}` : ` · ${A.kind === 'aac' ? 'AAC' : 'Opus'}`) : '';
-      this._download(new Blob([target.buffer], { type: 'video/mp4' }), 'mp4', ` · ${vname} · ${w}×${h} · ${fps} fps${aname}`);
-    } finally {
-      if (capOn) snd.endCapture();
-    }
+    const app = this.app, R = app.R, st = this.st, { w, h } = this.outSize('video'), fps = st.fps, dur = st.dur; let annullato = false; const cancel = () => { annullato = true; };
+    const v = await filma({ w, h, fps, secs: dur, bitrate: st.size === '4k' ? 40e6 : 20e6, tela: R.canvas, suono: this._wantAudio() ? app.sound : null, annullato: () => annullato,
+      comincia: () => { this._force(w, h); app.paused = true; this._startMove(m, dur); }, disegna: (i) => { this._applyMove(m, i / Math.round(fps * dur)); app.step(1 / fps); },
+      avanza: (fase, f) => (fase === 'render' ? this._progress(u('rendering'), f, cancel) : this._progress(u('audioRender'), f)) });
+    app.paused = false; this._unforce(); if (!v) { this.say(u('cancel'), 1500); return; }
+    this._download(v.blob, 'mp4', ` · ${v.video} · ${w}×${h} · ${fps} fps${v.audio ? ` · ${v.silenzio ? u('silentAudio') : v.audio}` : ''}`);
   }
 }

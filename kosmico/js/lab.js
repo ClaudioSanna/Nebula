@@ -24,6 +24,7 @@ export class Lab {
     this.sel = null; this.drag = null; this.trails = new Map(); this.res = []; this.rate = 1;
     this.panel = null; this.cv = null; this.raf = 0; this.last = 0; this.tuneT = 0; this.infoT = 0; this.scrubT = 0; this.nAdded = 0;
     onLang(() => { if (this.panel) { this._chips(); this._controls(); this._info(true); } });
+    app.on('audio', () => { if (this.panel && this._suonava !== app.sound.on) this._controls(); });
   }
   get active() { return !!this.panel; }
 
@@ -31,10 +32,11 @@ export class Lab {
   open(id) {
     const app = this.app;
     if (this.panel) this.panel.close();
+    this._suono = app.sound ? app.sound.prestito() : null;       // la musica accesa da qui si spegne chiudendo
     this.panel = app.panels.open({
       id: 'lab', title: S('Laboratorio delle orbite', 'Orbit lab'), sub: S('Sposta un pianeta e ascolta come cambia la musica', 'Move a planet and hear how the music changes'), icon: 'orbit', hue: 190, cls: 'lab',
       onClose: () => this._close(),
-      build: (box) => this._build(box, id),
+      build: (box, p) => { p.head.lastChild.before(app.mixer.tasto()); this._build(box, id); },
     });
     app.paused = true;                                   // la scena 3D si ferma: tutta la forza del telefono va al laboratorio
     if (app.sound && app.sound.setQuiet) app.sound.setQuiet(true);   // le note del pianeta che stavi guardando tacciono: qui suonano solo quelle del laboratorio
@@ -44,6 +46,7 @@ export class Lab {
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     this.panel = null; this.cv = null; this.drag = null;
     const app = this.app; app.paused = false; app.last = 0;
+    if (this._suono) { this._suono(); this._suono = null; }
     if (app.sound && app.sound.setQuiet) app.sound.setQuiet(false);
   }
 
@@ -393,7 +396,7 @@ export class Lab {
   }
   _controls() {
     const box = this.ctlEl; if (!box) return; box.innerHTML = '';
-    const it = getLang() === 'it', snd = this.app.sound;
+    const it = getLang() === 'it', snd = this.app.sound; this._suonava = snd.on;
     const seg = (items, cur, on) => { const d = el('div', { class: 'seg' }); for (const [k, l] of items) d.append(el('button', { class: String(k) === String(cur) ? 'on' : '', onclick: () => { on(k); this._controls(); } }, l)); return d; };
     const row = (label, ...kids) => el('div', { class: 'lab-row' }, el('span', { class: 'lab-l' }, label), ...kids);
     const play = el('button', { class: 'btn primary lab-play', 'aria-label': this.playing ? T('Pausa', 'Pause') : T('Riprendi', 'Play'), html: (this.playing ? ICONS.pause : ICONS.play) + `<span>${this.playing ? T('Pausa', 'Pause') : T('Riprendi', 'Play')}</span>`, onclick: () => { this.playing = !this.playing; this._controls(); } });

@@ -28,7 +28,7 @@ async function parte(b, fai) {
 const PARTI = [async ({ p, P, di, ok, mem, dove, attesa, nomi, tocca, largo }) => {
   di('l’elenco'); await p.evaluate(() => A.tours.openList()); await attesa(350);
   ok(JSON.stringify(await nomi(P)) === '["Terra → Saturno","Sole → Marte"]', 'i viaggi di prima si distinguono dal nome', await nomi(P));
-  ok(await p.evaluate(() => document.querySelector('.kp .mt-card').getBoundingClientRect().top < 300), 'i miei viaggi stanno in cima a «Viaggi»');
+  ok(await p.waitForFunction(() => document.querySelector('.kp .mt-card').getBoundingClientRect().top < 300, null, { timeout: 2500 }).then(() => true, () => false), 'i miei viaggi stanno in cima a «Viaggi»');
   ok(await p.$$eval(P + ' .mt-card:first-of-type .mt-a', (e) => e.map((x) => x.textContent).join()) === 'Personalizza,Invia,Video,Elimina', 'ogni viaggio ha i suoi tasti, scritti per intero'); await largo('elenco');
   ok(await p.$$eval(P + ' .mt-a, ' + P + ' .mt-go', (e) => e.every((x) => x.getBoundingClientRect().height >= 44)), 'i tasti sono alti almeno 44 px');
 

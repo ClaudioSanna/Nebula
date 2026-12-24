@@ -3,7 +3,7 @@
 //   e si affianca alle immagini nel registratore.
 // · Render perfetto: durante i fotogrammi la musica viene solo annotata (vedi Sound.beginCapture); alla fine si rifà in un contesto
 //   offline, si taglia alla durata esatta del video, si aggiungono le dissolvenze e si codifica (AAC se c'è, altrimenti Opus) dentro l'MP4.
-// La voce di Rigel NON entra nel video: sono file registrati e si potrebbero mescolare, ma non è fatto.
+// La voce di Rigel: nel tempo reale si registra ciò che suona; nei film sulla nascita dell'universo, che si fanno un fotogramma alla volta, le sue registrazioni si sommano alla fine (sovrapponi).
 
 export const AUDIO_SR = 48000;
 export const AUDIO_CH = 2;
@@ -58,6 +58,21 @@ export function prepare(buf, seconds, { fadeIn = 0.04, fadeOut = 1.0, ceil = 0.9
 
 // Silenzio della durata giusta (se la resa della musica non è riuscita: il video resta valido, con una traccia muta)
 export function silence(seconds, sr = AUDIO_SR) { const n = Math.max(1, Math.round(seconds * sr)); return { sr, ch: AUDIO_CH, data: [new Float32Array(n), new Float32Array(n)], peak: 0 }; }
+
+// Mette delle registrazioni (MP3) sopra la musica già pronta, ciascuna dal suo secondo: [{ t, mp3: promessa di un ArrayBuffer, o di niente se il file non è arrivato }]. Chi manca si salta.
+// Dal vivo i volumi li sceglie chi ascolta; qui la musica scende della metà, così sotto la voce resta una decina di dB più piano (misurata: a volume pieno erano quattro). Se la somma passa il massimo si abbassa tutto insieme. Ritorna quante se ne sentono.
+export async function sovrapponi(pcm, voci, { musica = 0.5, ceil = 0.97 } = {}) {
+  const { sr, data } = pcm, n = data[0].length, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, ctx = new OAC(1, 1, sr); let q = 0, m = 0;
+  for (const v of voci) {
+    const f = await v.mp3; if (!f) continue; let x; try { x = (await ctx.decodeAudioData(f)).getChannelData(0); } catch (e) { console.warn('voce nel video', e); continue; }
+    const k = Math.round(v.t * sr), a = Math.max(0, -k), b = Math.min(x.length, n - k); if (b <= a) continue;
+    if (!q++) for (const d of data) for (let i = 0; i < n; i++) d[i] *= musica;
+    for (const d of data) for (let i = a; i < b; i++) d[k + i] += x[i];
+  }
+  for (const d of data) for (let i = 0; i < n; i++) { const y = Math.abs(d[i]); if (y > m) m = y; }
+  if (m > ceil) for (const d of data) for (let i = 0; i < n; i++) d[i] *= ceil / m;
+  pcm.peak = Math.min(m, ceil); return q;
+}
 
 // Codifica il PCM a blocchi e lo consegna al muxer. Ritorna quanti pacchetti sono stati scritti.
 export async function encodeAudio(pcm, pick, muxer, { cancelled = () => false, onProgress = null, block = 8192 } = {}) {
