@@ -1,6 +1,6 @@
 // Schede scritte a mano: la scheda di M87* e, per tutti i buchi neri che si possono visitare, il blocco «Che cosa stai vedendo» (`shape`).
 // Le altre parti delle schede di Sagittarius A*, Cygnus X-1 e Gaia BH3 stanno in deep.js: le voci con lo stesso nome si sommano (loadGroup in cards.js).
-// Il blocco `shape` non si legge a voce: la lettura registrata delle schede resta com'era.
+// Rigel legge il blocco «Che cosa stai vedendo» subito dopo il riassunto (`vista` in rigel.js); il seguito («Approfondisci») resta da leggere.
 // Regola: ciò che è misurato si dice come tale, ciò che è calcolato o semplificato si dichiara.
 const S = (it, en) => ({ it, en });
 const f = (v, l, c) => ({ v, l, c });

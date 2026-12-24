@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tutto quello che c'è scritto si deve poter leggere: ogni scheda (con le parti richiudibili aperte), ogni pannello, le didascalie dei viaggi e dell'apertura.
+/* Tutto quello che c'è scritto si deve poter leggere: ogni scheda (con le parti richiudibili aperte), ogni pannello, le scritte dentro i disegni, le didascalie dei viaggi e dell'apertura.
  * Si scorre solo ciò che un dito può scorrere, poi si guarda se la prima e l'ultima riga di ogni testo stanno dentro lo schermo. Quattro schermi: il telefono, il telefono con la barra
  * del browser, il telefono coricato, un telefono piccolo. Circa un minuto (girano insieme). Serve Playwright.
  * Uso: node tools/kosmico/prova-schede.cjs [cartella di Kosmico]
@@ -58,6 +58,12 @@ const schede = async (p, ok) => {
   });
   ok(r.n > 300 && !r.giu.length, `${r.n} schede si leggono fino all’ultima riga`, `${r.giu.length} no, fino a ${Math.max(0, ...r.giu.map((x) => x[1]))} px sotto lo schermo: ${r.giu.slice(0, 5).map((x) => x[0]).join(', ')}`); ok(!r.lato.length, 'nessun testo esce di lato', r.lato.slice(0, 5));
   ok(Object.values(r.stati).every((x) => x <= 0), 'la scheda si legge tutta sia appena aperta, sia a metà, sia alta', r.stati);
+  const l = await p.evaluate(async () => {      // il segno di ciò che Rigel sta leggendo
+    A.ui.select(A.catalog.ensure('m87bh'), A.catalog.list.find((e) => e.id === 'm87bh')); await A.ui.openSheet(); await wait(300); const out = { n: 0, sposta: 0, copre: 0 }, righe = (n) => { const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()].map((q) => [q.left, q.top, q.right].map(Math.round)); };
+    for (const { n } of A.rigel.cardNodes(document.querySelector('#sheet-body .card'))) { const a = righe(n); n.classList.add('rg-read'); const b = righe(n); out.n++; if (String(a) !== String(b)) out.sposta++; if (Math.min(...b.map((q) => q[0])) - n.getBoundingClientRect().left < 5) out.copre++; n.classList.remove('rg-read'); }
+    return out;
+  });
+  ok(l.n > 8 && !l.sposta && !l.copre, `mentre Rigel legge: ${l.n} testi segnati, nessuno si sposta e la barretta non copre le lettere`, l);
 };
 // i pannelli
 const PANNELLI = { impostazioni: ['ui.openSettings()', '#settings', 'ui.closeSettings()'], ricerca: ["ui.openSearch(); a.ui._results('a')", '#search', 'ui.closeSearch()'], Scopri: ['hub.open()'], Viaggi: ['tours.openList()'], 'Costruisci un viaggio': ['editor.open()'], confronti: ['compare.open()', '#compare, .cmp, .kp'], condividi: ['share.share()'], 'calendario del cielo': ['calendar.open()'], 'cielo da qui': ['here.open()'], 'atlante dei nomi': ['names.open()'], 'il Sole nel tempo': ["sunlife.open('sun')"], origine: ["sunlife.open('origin')"], laboratorio: ['lab.open()'], 'chiedi a Rigel': ['ask.open()'], diagnostica: ['diag.open()'], Studio: ['studio.start()', '#studio', 'studio.end()'] };
@@ -69,6 +75,24 @@ const pannelli = async (p, ok) => {
     }, [apre, sel, chiude]);
     ok(!r.err && r.n > 3 && !r.no.length, `${nome}: ${r.n ?? 0} testi, tutti leggibili`, r.err || `${r.no.length} no: ${r.no.slice(0, 3).join(' | ')}`);
   }
+};
+// le scritte disegnate del Sole nel tempo e dell'origine (non sono testo della pagina): mentre i pianeti girano non si toccano e non escono dal disegno
+const disegni = async (p, ok) => {
+  const r = await p.evaluate(async () => {
+    const S = A.sunlife, P = CanvasRenderingContext2D.prototype, vera = P.fillText, out = {}; let T = []; S.open('sun'); await wait(500);
+    P.fillText = function (t, x, y, ...z) {
+      if (this.canvas === S.cv) { const m = this.measureText(t), M = this.getTransform(), k = S.dpr || 1, al = this.textAlign, x0 = al === 'center' ? x - m.width / 2 : al === 'right' ? x - m.width : x, c = /rgba\(.*,([^)]+)\)/.exec(this.fillStyle); if ((c ? +c[1] : 1) * this.globalAlpha > 0.12) T.push([String(t), (x0 * M.a + M.e) / k, ((y - m.actualBoundingBoxAscent) * M.d + M.f) / k, ((x0 + m.width) * M.a + M.e) / k, ((y + m.actualBoundingBoxDescent) * M.d + M.f) / k]); }
+      return vera.call(this, t, x, y, ...z);
+    };
+    for (const tab of ['sun', 'origin']) {
+      S._tab(tab); await wait(300); const urti = {}, fuori = new Set(), nomi = new Set(); let n = 0;
+      for (let u = 0; u <= 1; u += 0.01) { S._setU(u); for (let k = 0; k < 40; k++) { S.ts += 1 / 30; T = []; S._draw(); n++; T.forEach((a, i) => { nomi.add(a[0]); if (a[1] < 0 || a[2] < 0 || a[3] > S.W || a[4] > S.H) fuori.add(a[0]); for (const b of T.slice(i + 1)) if (a[1] < b[3] - 1 && a[3] > b[1] + 1 && a[2] < b[4] - 1 && a[4] > b[2] + 1) { const q = a[0] + ' su ' + b[0]; urti[q] = (urti[q] || 0) + 1; } }); } }
+      out[tab] = { n, nomi: nomi.size, urti, fuori: [...fuori] };
+    }
+    P.fillText = vera; A.panels.closeAll(); return out;
+  });
+  // un nome che si sta spegnendo può sfiorarne un altro per qualche fotogramma: conta quello che resta
+  for (const [k, v] of Object.entries(r)) ok(v.nomi > 0 && !v.fuori.length && Object.values(v.urti).every((x) => x <= v.n * 0.004), `${k === 'sun' ? 'il Sole nel tempo' : 'origine'}: ${v.nomi} scritte nel disegno, pulite in ${v.n} fotogrammi`, { fuori: v.fuori, urti: v.urti });
 };
 // la barra dei viaggi (testo più lungo che si possa scrivere) e le didascalie dell'apertura
 const didascalie = async (p, ok) => {
@@ -88,7 +112,7 @@ const didascalie = async (p, ok) => {
 };
 (async () => {
   await new Promise((y) => srv.listen(0, '127.0.0.1', y));
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), tutto = async (p, ok) => { await pannelli(p, ok); await didascalie(p, ok); };
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), tutto = async (p, ok) => { await pannelli(p, ok); await disegni(p, ok); await didascalie(p, ok); };
   const solo = process.argv[3];                                                       // «schede» o «pannelli»: solo quella metà
   const giri = [...(solo === 'pannelli' ? [] : [[360, 780, schede], [780, 360, schede]]), ...(solo === 'schede' ? [] : [[360, 780, tutto], [360, 600, tutto], [780, 360, tutto], [320, 568, tutto]])];
   const out = []; for (let i = 0; i < giri.length; i += 3) out.push(...await Promise.all(giri.slice(i, i + 3).map(([w, h, f]) => telefono(b, w, h, f))));

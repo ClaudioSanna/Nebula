@@ -21,7 +21,7 @@ export const speakable = (text, lang = getLang()) => speakText(text, lang);
 
 const KEY = 'kosmico.voice';
 const SILENZIO = silenzio();                              // non un silenzio qualunque: vedi voci.js
-const CARD_SECS = ['origin', 'principle', 'rhythm', 'story', 'etym', 'analogy', 'thought'];       // le sezioni di una scheda che raccontano, nell'ordine in cui compaiono
+const CARD_SECS = ['vista', 'origin', 'principle', 'rhythm', 'story', 'etym', 'analogy', 'thought'];       // le sezioni di una scheda che raccontano, nell'ordine in cui compaiono
 const T = (it, en) => (getLang() === 'it' ? it : en);
 const S2 = (it, en) => ({ it, en });
 
@@ -299,11 +299,11 @@ export class Rigel {
 
   // ------------------------------------------------------------------------------------- le schede
   // I pezzi di una scheda che si leggono, nell'ordine in cui compaiono: titolo, riassunto, poi i paragrafi delle sezioni che raccontano
-  // (non i numeri, le fonti né gli approfondimenti chiusi). È l'unico posto che decide cosa si legge: lo usa anche lo strumento che registra le schede.
+  // (non i numeri, le fonti, le etichette né gli approfondimenti chiusi). È l'unico posto che decide cosa si legge: lo usa anche lo strumento che registra le schede.
   cardNodes(root) {
     const out = [], one = (sec, n) => { if (n && n.textContent.trim()) out.push({ sec, n }); };
     one('title', root.querySelector('.card-title')); one('lead', root.querySelector('.card-lead'));
-    for (const key of CARD_SECS) { const sec = root.querySelector(`.sec[data-sec="${key}"]`); if (sec) for (const p of sec.querySelectorAll(':scope > p, :scope > .thought > p, :scope > .etym > p')) one(key, p); }
+    for (const key of CARD_SECS) { const sec = root.querySelector(`.sec[data-sec="${key}"]`); if (sec) for (const p of sec.querySelectorAll(':scope > p, :scope > .thought > p, :scope > .etym > p')) if (!p.querySelector('.badge')) one(key, p); }
     return out;
   }
   // dei pezzi, quanti (dal primo) hanno la registrazione. Basta un pezzo che manca e la lettura registrata si ferma lì.
