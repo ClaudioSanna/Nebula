@@ -40,6 +40,7 @@ import { Diag } from './diag.js';
 import { Editor } from './editor.js';
 import { Lab } from './lab.js';
 import { Calm } from './calm.js';
+import { Inizio } from './inizio.js';
 import { SunLife } from './sunlife.js';
 import { Mixer } from './mixer.js';
 export { Place };
@@ -145,6 +146,7 @@ export class Kosmico {
     this.editor = new Editor(this);
     this.lab = new Lab(this);
     this.calm = new Calm(this);
+    this.inizio = new Inizio(this);
     this.sunlife = new SunLife(this);
     this.mixer = new Mixer(this);
     this.hub = new Hub(this);
@@ -229,6 +231,7 @@ export class Kosmico {
 
   step(dt) {
     this.R.resize();
+    if (this.inizio && this.inizio.attivo) { this.inizio.passo(dt); this.stats.frames++; return; }          // «Come è nato l'universo» disegna al posto del cielo
     if (this.playing) this.jd += dt * this.speed / 86400;
     this.mix += (this.mixTarget - this.mix) * (1 - Math.exp(-dt * 3.2));
     if (Math.abs(this.mix - this.mixTarget) < 1e-4) this.mix = this.mixTarget;
