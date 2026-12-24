@@ -46,10 +46,11 @@ export class Inizio {
   }
   // la rete simulata e la mappa della prima luce arrivano mentre si guarda la galleria
   _scarica() {
-    const { leggiRete, retePovera } = this.sc; this.povera = false;
+    const { leggiRete, retePovera, leggiFili } = this.sc; this.povera = false;
     const rete = fetch('./assets/univ/rete.bin').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => this.s.rete(leggiRete(b))).catch(() => { this.povera = true; this.s.rete(retePovera()); });
     const mappa = new THREE.TextureLoader().loadAsync('./assets/univ/cmb.jpg').then((t) => { t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; this.s.mappa(t); }).catch(() => { this.povera = true; });
-    return this.pronto = Promise.all([rete, mappa]);
+    const fili = leggiFili('./assets/univ/fili').then((t) => this.s.fili(t)).catch(() => {});       // senza, restano i punti
+    return this.pronto = Promise.all([rete, mappa, fili]);
   }
 
   // ------------------------------------------------------------------------------------- la struttura

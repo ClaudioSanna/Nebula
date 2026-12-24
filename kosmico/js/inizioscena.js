@@ -1,6 +1,7 @@
 // La nascita dell'universo, disegnata: gli «attori» che le quindici teorie si dividono. Che cosa si vede in ogni istante lo dice uno stato (iniziostato.js) che iniziodati.js fa cambiare nel tempo.
 //  · il fondale: le increspature che l'inflazione stira (uno zoom senza fine), la nebbia di plasma con le onde sonore, il muro di luce che si allontana, la mappa vera della radiazione di fondo (WMAP)
-//  · la rete cosmica e le galassie: una simulazione vera, fatta per Kosmico (tools/kosmico/build_rete.py): 16,8 milioni di particelle e la sola gravità; qui se ne vedono 72.000, più 8.000 galassie
+//  · la rete cosmica e le galassie: una simulazione vera, fatta per Kosmico (tools/kosmico/build_rete.py): 16,8 milioni di particelle e la sola gravità; qui se ne vedono 72.000, più 8.000 galassie.
+//    I fili sono la densità di tutte le particelle, in quattro istanti: un volume che lo sguardo attraversa
 //  · le particelle: quark che si legano in protoni e neutroni, e poi in nuclei: di ogni sedici, dodici restano idrogeno e quattro fanno un elio
 //  · due nuvole di punti che cambiano forma: la scultura (la forma del tempo) e un oggetto da vicino (una galassia, il Sistema Solare, la Terra, un buco nero)
 //  · bolle, membrane e la parete di un altro vuoto
@@ -27,7 +28,21 @@ const F_FONDO = /* glsl */ `${VISTA}
 in vec3 vDir; layout(location = 0) out vec4 o;
 uniform sampler3D uGrana; uniform sampler2D uMappa;
 uniform vec3 uCam, uCaldo, uFreddo, uFondo;
-uniform vec4 uNeb, uOnda, uGonfia, uCmb; uniform float uLampo; uniform int uN;
+uniform vec4 uNeb, uOnda, uGonfia, uCmb; uniform float uLampo; uniform int uN, uFn;
+uniform sampler3D uFili; uniform vec4 uFq, uFu; uniform vec3 uFc, uFs;       // i fili: quanto pesa ciascuno dei quattro istanti; luce, scala, tinta della fuga, densità di partenza; dove siamo; da quale densità si vedono, quanto è larga la scala, quanto sono fitti
+vec3 fili(vec3 d, float ig){
+  vec3 s = vec3(0.0); float tr = 1.0, t = 0.05;
+  for (int i = 0; i < uFn; i++){
+    float dt = (0.009 + 0.022 * t) * 44.0 / float(uFn), q = t + dt * ig; if (q > 0.99) break; t += dt; vec3 p = uFc + d * q / uFu.y;
+    float vic = exp(-q * 1.2), lod = max(0.0, log2(dt * 128.0 / uFu.y) - 0.8); vec3 w = texture(uGrana, p * 5.0).rgb; p += (w.grb - vec3(0.637, 0.476, 0.413)) * vec3(0.034, 0.032, 0.05) * vic;      // la griglia è larga: da vicino i particolari li aggiunge la grana, che arriccia i bordi
+    float v = dot(textureLod(uFili, p, lod), uFq) + uFu.w, k = max(0.0, v - uFs.x) / uFs.y; if (k < 0.01) continue;
+    float g2 = 1.0 - abs(2.0 * texture(uGrana, p * 11.0 + 0.3).r - 1.0); k *= 1.0 + vic * (1.7 * (g2 - 0.6) + 1.2 * (w.g - 0.637)); k = clamp(k, 0.0, 1.25); k = k * k * (0.35 + 0.65 * k);
+    vec3 c = mix(vec3(0.05, 0.1, 0.5), vec3(0.34, 0.14, 0.88), smoothstep(0.24, 0.44, v)); c = mix(c, vec3(1.0, 0.34, 0.66), smoothstep(0.4, 0.62, v)); c = mix(c, vec3(1.0, 0.78, 0.48), smoothstep(0.56, 0.84, v));
+    c = mix(c, uFu.z > 0.0 ? vec3(1.0, 0.2, 0.09) * (0.4 + c.r) : vec3(0.3, 0.6, 1.4) * (0.4 + c.b), min(1.0, abs(uFu.z) * q * 1.8));
+    float a = 1.0 - exp(-k * dt * uFs.z); s += tr * a * c * 0.8 * smoothstep(0.99, 0.45, q) * smoothstep(0.05, 0.32, q); tr *= 1.0 - 0.6 * a;
+  }
+  return s * uFu.x;
+}
 vec3 inflazione(vec3 d, float ig){
   float iz = floor(uGonfia.y), fz = uGonfia.y - iz, tr = 1.0; vec3 s = vec3(0.0);
   for (int i = 0; i < 12; i++){
@@ -42,7 +57,7 @@ vec3 inflazione(vec3 d, float ig){
   return s * uGonfia.x;
 }
 vec3 mappa(vec3 d){
-  float v = textureLod(uMappa, vec2(atan(d.y, d.x) / TAU + 0.5, 0.5 + asin(clamp(d.z, -1.0, 1.0)) / 3.14159265), 0.0).r, x = clamp((v - 0.1) * 1.5, 0.0, 1.0);
+  float v = textureLod(uMappa, vec2(atan(d.z, d.x) / TAU + 0.5, 0.5 + asin(clamp(d.y, -1.0, 1.0)) / 3.14159265), 0.0).r, x = clamp((v - 0.1) * 1.5, 0.0, 1.0);
   vec3 f = mix(vec3(0.005, 0.02, 0.2), vec3(0.03, 0.2, 0.72), smoothstep(0.0, 0.26, x)); f = mix(f, vec3(0.62, 0.62, 0.42), smoothstep(0.2, 0.46, x)); f = mix(f, vec3(1.0, 0.36, 0.03), smoothstep(0.44, 0.7, x)); f = mix(f, vec3(0.75, 0.03, 0.01), smoothstep(0.72, 1.0, x));
   return mix(f * 0.8, uCaldo * (0.45 + 1.1 * x), uCmb.y);
 }
@@ -51,6 +66,7 @@ void main(){
   if (uFondo.b > 0.0){ vec4 g = texture(uGrana, d * 0.42 + 0.31); f *= 0.35 + 1.5 * g.r * g.r; }
   if (uCmb.x > 0.0) f += mappa(d) * uCmb.x;
   if (uGonfia.x > 0.0) s += inflazione(d, ig);
+  if (uFu.x > 0.0) f += fili(d, ig);
   if (uNeb.x > 0.0){
     float ini = max(1.0, uNeb.z), t = ini - 0.25, dt = uNeb.w; t += dt * ig * 0.7;
     for (int i = 0; i < uN; i++){
@@ -59,7 +75,7 @@ void main(){
       float r = smoothstep(0.3, 0.95, g.g * 0.42 + rid * 0.26 + mix(0.5, g2.g, fine) * 0.42), on = 0.0, den = 0.0;
       if (uOnda.x > 0.0){ float w = texture(uGrana, (uCam + d * t) * 0.8).b, q = (w - uOnda.y) / (0.022 + 0.03 * uOnda.y); on = exp(-q * q); den = smoothstep(uOnda.y, uOnda.y * 0.25, w); }       // ogni granello più denso manda un'onda sonora: una sfera che si allarga
       float a = 1.0 - exp(-(0.10 + r * (1.0 - 0.4 * den * uOnda.x) + 0.9 * on * uOnda.x) * smoothstep(ini - 0.25, ini + 0.25, t) * uNeb.x * dt), e = 0.03 + 0.95 * r * r * (1.0 - 0.55 * den * uOnda.x) + 0.8 * on * uOnda.x * (0.45 + 0.55 * r);
-      s += tr * a * (mix(uFreddo, uCaldo, clamp(e * 1.15, 0.0, 1.0)) * (0.1 + 1.25 * e)); tr *= 1.0 - a; t += dt; dt *= 1.17; if (tr < 0.02) break;
+      s += tr * a * (mix(uFreddo, uCaldo, clamp(e * 1.15, 0.0, 1.0)) * (0.05 + 0.95 * e * sqrt(e))); tr *= 1.0 - a; t += dt; dt *= 1.17; if (tr < 0.02) break;
     }
   }
   o = vec4(s + tr * f + uLampo * vec3(1.0, 0.97, 0.92), 1.0);
@@ -77,7 +93,7 @@ void main(){
   float px = uPx * 0.0021 / max(z, 0.004), s = clamp(px, 1.3, 6.0), d0 = clamp(aPD.y * 1.5 - 0.42, 0.0, 1.0), dn = d0 * uG.x;
   vec3 c = mix(vec3(0.16, 0.25, 0.95), vec3(0.62, 0.3, 0.95), smoothstep(0.05, 0.5, dn)); c = mix(c, vec3(1.0, 0.66, 0.36), smoothstep(0.42, 0.95, dn));
   c = mix(c, uG.y > 0.0 ? vec3(0.95, 0.2, 0.1) : vec3(0.35, 0.62, 1.4), min(1.0, abs(uG.y) * r * 1.8));
-  vC = c * uW.w * pow(aPD.x * 6.0 + 0.01, 0.3) * quota() * smoothstep(1.0, 0.45, r) * smoothstep(0.012, 0.06, z) * min(1.0, px * px / (s * s)) * mix(0.36, 0.045 + 2.5 * d0 * (1.0 - 0.5 * d0), uG.x);
+  vC = c * uW.w * pow(aPD.x * 6.0 + 0.01, 0.3) * quota() * smoothstep(1.0, 0.45, r) * smoothstep(0.012, 0.06, z) * min(1.0, px * px / (s * s)) * mix(0.12, 0.045 + 1.9 * d0 * (1.0 - 0.74 * d0), uG.x);
   gl_PointSize = s; if (vC.r + vC.g + vC.b < 0.0015) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const F_PUNTO = /* glsl */ `precision highp float; in vec3 vC; layout(location = 0) out vec4 o;
@@ -204,6 +220,21 @@ export function leggiRete(buf) {
   for (let j = ni - 2; j >= 0; j--, o += n * 3) { const d = new Int8Array(buf, o, n * 3), k = q[j] * 65536, s = P[j + 1], p = P[j] = new Uint16Array(n * 3); let r; for (let i = 0; i < n * 3; i++) { r = s[i] + d[i] * k; p[i] = r < 0 ? r + 65536 : r; } }
   return { a, nt, ng, P, pd: (() => { const x = new Uint8Array(nt * 2); for (let i = 0; i < nt; i++) { x[2 * i] = v.getUint8(o + i); x[2 * i + 1] = v.getUint8(o + nt + i); } o += nt * 2; return x; })(), g: (() => { const x = new Uint8Array(ng * 4); for (let k = 0; k < 4; k++) for (let i = 0; i < ng; i++) x[4 * i + k] = v.getUint8(o + k * ng + i); return x; })(), lato: v.getFloat32(16, true) };
 }
+// i fili: quattro immagini (una per istante) diventano i quattro canali di un volume
+const AF = [0.11, 0.25, 0.45, 1], MF = 128;
+export async function leggiFili(base) {
+  const out = new Uint8Array(MF * MF * MF * 4), c = document.createElement('canvas'); c.width = MF * 16; c.height = MF; const x = c.getContext('2d', { willReadFrequently: true });
+  const im = await Promise.all(AF.map(async (_, k) => { const r = await fetch(`${base}${k}.webp`); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob()); }));
+  for (let k = 0; k < 4; k++) {
+    for (let f = 0; f < 8; f++) {
+      x.drawImage(im[k], 0, f * MF, MF * 16, MF, 0, 0, MF * 16, MF); const d = x.getImageData(0, 0, MF * 16, MF).data;
+      for (let y = 0; y < MF; y++) for (let s = 0; s < 16; s++) { let o = (((f * 16 + s) * MF + y) * MF) * 4 + k, i = (y * MF * 16 + s * MF) * 4; for (let n = 0; n < MF; n++, o += 4, i += 4) out[o] = d[i]; }
+      if (f % 2) await new Promise((r) => setTimeout(r));          // un respiro ogni tanto: la galleria deve restare fluida
+    }
+    im[k].close?.();
+  }
+  const t = new THREE.Data3DTexture(out, MF, MF, MF); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+}
 // senza rete (primo avvio non collegato) i punti si spargono a caso: si vede lo spazio che si allarga, ma non i fili
 export function retePovera(nt = 24000, ng = 3000) {
   const r = mulberry32(3), n = nt + ng, p = new Uint16Array(n * 3).map(() => r() * 65535), pd = new Uint8Array(nt * 2), g = new Uint8Array(ng * 4); for (let i = 0; i < nt; i++) { pd[2 * i] = 60; pd[2 * i + 1] = 120 * r(); } for (let i = 0; i < ng; i++) { g[4 * i] = 20 + 90 * r(); g[4 * i + 1] = 40 + 160 * r() * r(); g[4 * i + 2] = 200 * r() * r(); g[4 * i + 3] = 255 * r(); }
@@ -218,8 +249,8 @@ export function calore(T) {
 }
 
 // la luce più calda e quella più fredda della nebbia: ogni epoca ha la sua. Fra i tremila e i diecimila gradi seguono il corpo nero; più su la luce vera sarebbe invisibile (ultravioletta, poi raggi X e gamma) e i colori sono scelti
-const TINTE = [[2.85, [0.02, 0.002, 0], [0, 0, 0]], [3.2, [0.55, 0.11, 0.02], [0.09, 0.012, 0.004]], [3.47, [1.25, 0.58, 0.19], [0.3, 0.07, 0.018]], [3.7, [1.2, 0.86, 0.48], [0.42, 0.18, 0.065]], [4, [1, 0.94, 0.98], [0.28, 0.2, 0.36]], [4.6, [0.66, 0.82, 1.35], [0.08, 0.1, 0.38]],
-  [6.5, [0.62, 0.56, 1.35], [0.05, 0.03, 0.3]], [9, [0.88, 0.46, 1.25], [0.1, 0.012, 0.26]], [12.3, [1.25, 0.46, 0.8], [0.2, 0.012, 0.15]], [15.5, [1.35, 0.7, 0.42], [0.27, 0.035, 0.045]], [28, [1.45, 1.1, 0.8], [0.42, 0.16, 0.09]]];
+const TINTE = [[2.85, [0.02, 0.002, 0], [0, 0, 0]], [3.2, [0.55, 0.11, 0.02], [0.09, 0.012, 0.004]], [3.47, [1.25, 0.55, 0.16], [0.3, 0.06, 0.014]], [3.7, [1.2, 0.8, 0.38], [0.4, 0.15, 0.045]], [4, [1, 0.9, 0.86], [0.26, 0.17, 0.26]], [4.6, [0.55, 0.74, 1.35], [0.05, 0.08, 0.36]],
+  [6.5, [0.5, 0.44, 1.35], [0.035, 0.022, 0.28]], [9, [0.78, 0.35, 1.25], [0.085, 0.008, 0.24]], [12.3, [1.2, 0.34, 0.68], [0.18, 0.008, 0.13]], [15.5, [1.3, 0.55, 0.28], [0.26, 0.03, 0.035]], [28, [1.4, 0.94, 0.56], [0.4, 0.13, 0.055]]];
 export function tinte(T) {
   const l = clamp(Math.log10(Math.max(T, 1)), TINTE[0][0], 28); let i = 0; while (i < TINTE.length - 2 && l > TINTE[i + 1][0]) i++; const [a, b] = [TINTE[i], TINTE[i + 1]], x = clamp((l - a[0]) / (b[0] - a[0]), 0, 1); return [1, 2].map((k) => a[k].map((q, j) => lerp(q, b[k][j], x)));
 }
@@ -235,7 +266,8 @@ export class Scena {
   *crea() {
     if (this.pronta) return; const g = grana(); let r; while (!(r = g.next()).done) yield; const tex = r.value, v4 = () => ({ value: new THREE.Vector4() }), v3 = () => ({ value: new THREE.Vector3() }), G = { value: tex };
     const nera = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255]), 1, 1); nera.needsUpdate = true;
-    this.uf = { uGrana: G, uMappa: { value: nera }, uCam: v3(), uCaldo: v3(), uFreddo: v3(), uFondo: v3(), uNeb: v4(), uOnda: v4(), uGonfia: v4(), uCmb: v4(), uLampo: { value: 0 }, uN: { value: 16 } };
+    this.uf = { uGrana: G, uMappa: { value: nera }, uCam: v3(), uCaldo: v3(), uFreddo: v3(), uFondo: v3(), uNeb: v4(), uOnda: v4(), uGonfia: v4(), uCmb: v4(), uLampo: { value: 0 }, uN: { value: 16 }, uFili: { value: null }, uFq: v4(), uFu: v4(), uFc: v3(), uFs: v3(), uFn: { value: 40 } };
+    { const t = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); t.format = THREE.RGBAFormat; t.needsUpdate = true; this.uf.uFili.value = t; }
     const piatto = { ...STRATO, blending: THREE.NoBlending, transparent: false }; this.F = new THREE.Scene(); this.occhio = new THREE.Camera(); this._posa(new THREE.Mesh(quadro(), this._mat(V_FONDO, F_FONDO, this.uf, piatto)), this.F, 0);       // il fondale è la parte più pesante: si calcola a metà risoluzione, tanto è morbido, e poi si posa
     this.um = { uM: { value: null } }; this.fondo = this._posa(new THREE.Mesh(quadro(), this._mat('in vec2 aCorner; out vec2 v; void main(){ v = aCorner * 0.5 + 0.5; gl_Position = vec4(aCorner, 0.0, 1.0); }', 'precision highp float; in vec2 v; uniform sampler2D uM; layout(location = 0) out vec4 o; void main(){ vec2 e = 0.75 / vec2(textureSize(uM, 0)); o = 0.25 * (texture(uM, v + e) + texture(uM, v - e) + texture(uM, v + vec2(e.x, -e.y)) + texture(uM, v + vec2(-e.x, e.y))); }', this.um, piatto)), this.A, 0);
     this.us = { uGrana: G, uB: { value: Array.from({ length: 18 }, () => new THREE.Vector4()) }, uBc: { value: Array.from({ length: 18 }, () => new THREE.Vector4()) }, uM: v4(), uV: v4(), uVc: v3(), uCam: v3() };
@@ -259,6 +291,7 @@ export class Scena {
     B.array.set(d.p); Cb.array.set(d.c); for (const x of [A, B, Ca, Cb]) x.needsUpdate = true; f.morf = f.vuota || subito ? 1 : 0; f.vuota = false;
   }
   mappa(tex) { this.uf.uMappa.value = tex; }
+  fili(tex) { this.uf.uFili.value = tex; this.conFili = true; }
   rete(d) {
     if (this.reteT) { this.B.remove(this.reteT, this.reteG, this.reteI); }
     this.d = d; this._ist = -1; const inst = (o) => { const g = new THREE.InstancedBufferGeometry(); g.instanceCount = 1; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9); for (const k in o) g.setAttribute(k, o[k]); g.setAttribute('position', o.aA); return g; };
@@ -300,11 +333,13 @@ export class Scena {
       const va = s.rete * lu > 0.003, vg = s.gal * lu > 0.003, vi = s.ion * lu > 0.003; this.reteT.visible = va; this.reteG.visible = vg; this.reteI.visible = vi;
       if (va || vg || vi) {
         const a = clamp(s.a, this.d.a[0], 1), x = this._istante(a), S = Math.max(0.62, s.S), lim = v.q > 0 ? 1 : 0.55, copie = this._copie(S, v);
-        this.ur.uW.value.set(x, S, lim, s.rete * lu * Math.pow(S, -0.5) / Math.sqrt(lim)); this.ug.uW.value.set(x, S, 1, s.gal * lu); this.ui.uW.value.set(x, S, 1, 1); this.ur.uC.value.set(...this.cam); this.ur.uG.value.set(Math.pow(crescita(a), 0.7), s.dop, 0, 0);
+        this.ur.uW.value.set(x, S, lim, s.rete * lu * 0.85 * Math.pow(Math.min(S, 1), 1.3) / Math.sqrt(lim)); this.ug.uW.value.set(x, S, 1, s.gal * lu * Math.pow(Math.min(S, 1), 0.6)); this.ui.uW.value.set(x, S, 1, 1); this.ur.uC.value.set(...this.cam); this.ur.uG.value.set(Math.pow(crescita(a), 0.7), s.dop, 0, 0);
         this.ug.uK.value.set(a, s.vecchie, s.strap > 0 && s.ogg < 0.01 ? clamp(s.strap, 0, 1) : 0, 0); this.ui.uK.value.set(a, 0, 0, s.ion * lu);
         this.gt.instanceCount = this.gg.instanceCount = copie; this.gt.setDrawRange(0, Math.ceil(this.d.nt * lim));
       }
     }
+    const lf = this.conFili ? s.rete * lu : 0; f.uFu.value.x = lf > 0.003 ? lf : 0;
+    if (lf > 0.003) { const a = clamp(s.a, 0.004, 1), D = crescita, S = Math.max(0.62, s.S), w = [0, 0, 0, 0]; let base = 0, j = 0, sp = 0; if (a < AF[0]) { w[0] = D(a) / D(AF[0]); base = 0.1875 * (1 - w[0]); } else { while (j < 2 && a > AF[j + 1]) j++; w[j + 1] = clamp((D(a) - D(AF[j])) / (D(AF[j + 1]) - D(AF[j])), 0, 1); w[j] = 1 - w[j + 1]; } w.forEach((x, i) => { sp += x * [0.112, 0.26, 0.3, 0.33][i]; }); f.uFq.value.set(...w); f.uFs.value.set(0.1875 + 0.1 * sp, 1.25 * sp, 10 * Math.pow(S, -1.3)); f.uFu.value.set(lf * Math.pow(S, -0.4), S, s.dop, base); f.uFc.value.set(...this.cam); f.uFn.value = v.q > 1 ? 44 : v.q > 0 ? 36 : 26; }
     // la scultura e l'oggetto
     const sc = this.scultura, F = this.scu; F.morf = Math.min(1, F.morf + dt / 1.7); F.u.uMorf.value = F.morf; F.o.visible = !F.vuota && sc.luce > 0.003; F.u.uOra.value = sc.ora; F.u.uFut.value = sc.futuro; F.u.uLuce.value = sc.luce; F.u.uPosto.value.set(...sc.posto); if (sc.R) F.u.uR.value.set(...sc.R);
     F.o.geometry.setDrawRange(0, sc.quanti || F.n);
@@ -324,14 +359,14 @@ export class Scena {
 const punta = (n, fai) => { const p = new Float32Array(n * 4), c = new Uint8Array(n * 4), r = mulberry32(77); for (let i = 0; i < n; i++) { const [x, y, z, R, G, B, k = 0.4] = fai(i / n, r, i); p.set([x, y, z, 0], 4 * i); c.set([clamp(R * 255, 0, 255), clamp(G * 255, 0, 255), clamp(B * 255, 0, 255), clamp(k * 255, 0, 255)], 4 * i); } return { p, c }; };
 export const OGGETTI = {
   galassia: (n) => punta(n, (t, r) => {
-    if (t < 0.16) { const R = 0.16 * Math.pow(r(), 0.6), a = TAU * r(), z = 2 * r() - 1, k = Math.sqrt(1 - z * z); return [R * k * Math.cos(a), R * z * 0.7, R * k * Math.sin(a), 1, 0.72 + 0.1 * r(), 0.42, 0.5]; }
+    if (t < 0.16) { const R = 0.16 * Math.pow(r(), 0.6), a = TAU * r(), z = 2 * r() - 1, k = Math.sqrt(1 - z * z); return [R * k * Math.cos(a), R * z * 0.7, R * k * Math.sin(a), 1, 0.62 + 0.08 * r(), 0.26, 0.36]; }
     const R = 0.1 + 0.27 * -Math.log(1 - 0.965 * r()), br = Math.floor(r() * 4), larg = 0.34 * gauss(r) * (0.5 + 0.5 * r()), a = Math.log(R / 0.07) / 0.24 + br * TAU / 4 + (r() < 0.62 ? larg : TAU * r()), y = 0.018 * gauss(r) * (1 + R), ro = r();
-    const c = Math.abs(larg) < 0.1 && ro < 0.16 ? [1, 0.32, 0.5, 0.85] : ro < 0.55 ? [0.5, 0.66, 1, 0.4 + 0.3 * r()] : [1, 0.84, 0.68, 0.25]; return [R * Math.cos(a), y, R * Math.sin(a), ...c]; }),
+    const c = Math.abs(larg) < 0.1 && ro < 0.16 ? [1, 0.2, 0.42, 0.85] : ro < 0.6 ? [0.26, 0.48, 1, 0.4 + 0.35 * r()] : [0.9, 0.66, 0.44, 0.2]; return [R * Math.cos(a), y, R * Math.sin(a), ...c]; }),
   sistema: (n) => punta(n, (t, r) => {
-    if (t < 0.2) { const R = 0.075 * Math.cbrt(r()), a = TAU * r(), z = 2 * r() - 1, k = Math.sqrt(1 - z * z); return [R * k * Math.cos(a), R * z, R * k * Math.sin(a), 1, 0.8, 0.42, 1]; }
+    if (t < 0.2) { const R = 0.075 * Math.cbrt(r()), a = TAU * r(), z = 2 * r() - 1, k = Math.sqrt(1 - z * z); return [R * k * Math.cos(a), R * z, R * k * Math.sin(a), 0.95, 0.6, 0.2, 0.14]; }
     const P = [[0.15, 0.7, 0.66, 0.6, 0.012], [0.21, 1, 0.82, 0.5, 0.017], [0.28, 0.35, 0.62, 1, 0.018], [0.35, 1, 0.42, 0.24, 0.014], [0.5, 0.95, 0.76, 0.55, 0.045], [0.66, 1, 0.86, 0.58, 0.038], [0.82, 0.6, 0.92, 0.95, 0.027], [0.98, 0.32, 0.5, 1, 0.026]], q = P[Math.floor(r() * 8)], fi = q[0] * 23.7, a = TAU * r();
-    if (t < 0.62) return [q[0] * Math.cos(a), 0.0015 * gauss(r), q[0] * Math.sin(a), q[1] * 0.5, q[2] * 0.6, q[3] * 0.8, 0.12];
-    const z = 2 * r() - 1, k = Math.sqrt(1 - z * z), R = q[4]; return [q[0] * Math.cos(fi) + R * k * Math.cos(a), R * z, q[0] * Math.sin(fi) + R * k * Math.sin(a), q[1], q[2], q[3], 0.7]; }),
+    if (t < 0.62) return [q[0] * Math.cos(a), 0.0015 * gauss(r), q[0] * Math.sin(a), q[1] * 0.55, q[2] * 0.7, q[3] * 0.95, 0.2];
+    const z = 2 * r() - 1, k = Math.sqrt(1 - z * z), R = q[4]; return [q[0] * Math.cos(fi) + R * k * Math.cos(a), R * z, q[0] * Math.sin(fi) + R * k * Math.sin(a), ...[q[1], q[2], q[3]].map((x) => x * x * Math.min(1, q[4] * q[4] * 900)), 0.12]; }),
   terra: (n) => punta(n, (t, r) => {
     const z = 2 * r() - 1, a = TAU * r(), k = Math.sqrt(1 - z * z), x = [k * Math.cos(a), z, k * Math.sin(a)], terra = Math.sin(x[0] * 3.1 + 1.3) * Math.cos(x[1] * 2.7 - 0.4) + 0.7 * Math.sin(x[2] * 4.3 + x[0] * 2.2) + 0.35 * Math.sin(x[1] * 9 + x[2] * 7) > 0.28;
     if (t < 0.24) { const R = 0.5 * Math.cbrt(r()); return [x[0] * R, x[1] * R, x[2] * R, 1, 0.5 - 0.3 * R, 0.12, 0.5]; }
@@ -341,6 +376,6 @@ export const OGGETTI = {
     let x, z, u; if (chiusa) { x = (R + w) * Math.cos(a); z = (R + w) * Math.sin(a); u = 0.05 * Math.sin((k + 1) * a); } else { const s = a / TAU * 2 - 1; x = s * 0.34; z = 0.07 * Math.sin(Math.PI * k * (s + 1) / 2); u = 0.05 * Math.cos(Math.PI * k * (s + 1) / 2); }
     const i = 0.7 * Math.sin(h * 3), ci = Math.cos(i), si = Math.sin(i), e = h * 1.7, ce = Math.cos(e), se = Math.sin(e), Y = u * ci - z * si, Z = u * si + z * ci, col = [0, 0.33, 0.67].map((o) => 0.55 + 0.45 * Math.cos(TAU * (j / 13 + o))); return [c[0] + x * ce - Z * se + g(), c[1] + Y + g(), c[2] + x * se + Z * ce + g(), ...col, 0.42]; }),
   buco: (n) => punta(n, (t, r) => {           // il disco di gas attorno a un buco nero, con l'anello di luce: qui è un'idea, non il calcolo vero (quello è nei «Buchi neri»)
-    const a = TAU * r(); if (t < 0.16) { const R = 0.262 + 0.004 * gauss(r); return [R * Math.cos(a), R * Math.sin(a), 0.0, 1, 0.86, 0.62, 0.8]; }
-    const R = 0.36 + 0.75 * Math.pow(r(), 1.7), h = 0.012 * gauss(r) * R; const q = clamp((1.1 - R) / 0.75, 0, 1), s = 0.5 + 0.5 * Math.sin(a * 2 + R * 14); return [R * Math.cos(a), h, R * Math.sin(a), 1, 0.35 + 0.5 * q, 0.1 + 0.5 * q * q, (0.12 + 0.6 * q) * (0.55 + 0.6 * s)]; }),
+    const a = TAU * r(); if (t < 0.16) { const R = 0.262 + 0.004 * gauss(r); return [R * Math.cos(a), R * Math.sin(a), 0.0, 1, 0.64, 0.3, 0.5]; }
+    const R = 0.36 + 0.75 * Math.pow(r(), 1.7), h = 0.012 * gauss(r) * R; const q = clamp((1.1 - R) / 0.75, 0, 1), s = 0.5 + 0.5 * Math.sin(a * 2 + R * 14); return [R * Math.cos(a), h, R * Math.sin(a), 1, 0.27 + 0.36 * q, 0.05 + 0.24 * q * q, (0.12 + 0.6 * q) * (0.55 + 0.6 * s)]; }),
 };

@@ -11,6 +11,10 @@ delle stelle misurata dai telescopi (Madau e Dickinson 2014). Nell'app è dichia
 
 Uso: 1) python3 build_rete.py simulazione [N] [lato in Mpc/h]      (serve numpy, scipy e gcc; con N = 256 circa 10 minuti su quattro processori: scrive simulazione.npz, 2 GB)
      2) python3 build_rete.py --scegli simulazione.npz kosmico/assets/univ/rete.bin      (un minuto: sceglie i punti e li impacchetta)
+     3) python3 build_rete.py --fili simulazione.npz kosmico/assets/univ/fili            (un minuto, serve anche Pillow: scrive fili0.webp … fili3.webp)
+
+I fili (terzo passo) sono la densità della materia, contata su una griglia di 128³ caselle in quattro istanti (a = 0,11; 0,25; 0,45; 1). Ogni istante è un'immagine grigia di 2048×1024:
+128 fette da 128×128, sedici per riga; il grigio è il logaritmo della densità rispetto alla media (0 = 10^-0,6; 255 = 10^2,6). L'app ne fa un volume e lo attraversa con lo sguardo.
 
 Formato (little endian): «RETE», versione u8, numero di istanti u8, riservato u16, punti della trama u32, galassie u32, lato in Mpc f32; per ogni istante a f32 e scala degli spostamenti f32;
 poi posizioni finali u16×3 per tutti i punti (prima la trama, poi le galassie); poi, dall'ultimo istante all'indietro, gli spostamenti i8×3; poi per ogni punto della trama la luce u8 (quanta
@@ -61,7 +65,22 @@ def scegli(npz, out, NT=72000, NG=8000):
     say('scritto', out, os.path.getsize(out), 'byte')
 
 
+# ================================================================ terzo passo: i fili, cioè quanta materia c'è in ogni casella
+def fili(npz, out, M=128, quali=(2, 4, 6, 9)):
+    from PIL import Image
+    Z = np.load(npz); L = float(Z['L'])
+    for k, j in enumerate(quali):
+        q = (np.mod(Z[f's{j}'], L) / L * M).astype(np.float32) - 0.5; i = np.floor(q).astype(np.int32); f = q - i; g = np.zeros(M**3)
+        for c in range(8):                                                     # ogni particella si divide fra le otto caselle vicine (CIC)
+            b = [(c >> n) & 1 for n in range(3)]; w = np.prod([f[:, n] if b[n] else 1 - f[:, n] for n in range(3)], axis=0); g += np.bincount((((i[:, 2] + b[2]) % M) * M + (i[:, 1] + b[1]) % M) * M + (i[:, 0] + b[0]) % M, weights=w, minlength=M**3)
+        g = (g / g.mean()).reshape(M, M, M).astype(np.float32); h = np.exp(-2 * (np.pi * 0.55)**2 * (np.fft.fftfreq(M)[:, None, None]**2 + np.fft.fftfreq(M)[None, :, None]**2 + np.fft.rfftfreq(M)[None, None, :]**2)); g = sf.irfftn(sf.rfftn(g, workers=4) * h, s=(M, M, M), workers=4)
+        b = np.round(np.clip((np.log10(np.maximum(g, 1e-3)) + 0.6) / 3.2, 0, 1) * 255).astype(np.uint8); A = np.zeros((M * 8, M * 16), np.uint8)
+        for s in range(M): A[(s // 16) * M:(s // 16 + 1) * M, (s % 16) * M:(s % 16 + 1) * M] = b[s]
+        Image.fromarray(A).convert('RGB').save(f'{out}{k}.webp', quality=58, method=6); say('scritto', f'{out}{k}.webp', os.path.getsize(f'{out}{k}.webp'), 'byte, istante a =', ISTANTI[j])
+
+
 if sys.argv[1] == '--scegli': scegli(sys.argv[2], sys.argv[3]); sys.exit()
+if sys.argv[1] == '--fili': fili(sys.argv[2], sys.argv[3]); sys.exit()
 OUT = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 256; L = float(sys.argv[3]) if len(sys.argv) > 3 else 110.0
 W = 4; rng = np.random.default_rng(1927)                                    # 1927: l'anno in cui Lemaître pubblicò l'espansione
 A0 = 1 / 50
