@@ -5,6 +5,7 @@ import { ICONS, LOGO_SVG } from './icons.js';
 import { getLang, tr } from './i18n.js';
 import { pill } from './kit.js';
 import { filma, puoFilmare } from './filmato.js';
+import { blocchi } from './voci.js';
 
 const S = (it, en) => ({ it, en }), T = (it, en) => (getLang() === 'it' ? it : en), CODA = 3;                      // CODA: i secondi della firma, alla fine
 // misure e margini (alto, basso, lati): in verticale si lascia libera la zona che Instagram e TikTok coprono con i loro tasti
@@ -47,27 +48,33 @@ export class Pagina {
   }
 }
 
-// Riprende il film. Ritorna null se annullato, altrimenti { blob, w, h, video, audio }. `da` e `secs` servono alle prove (un pezzo solo), `mis` una misura diversa
-export async function riprendi(ini, { formato = '9:16', testi = true, musica = true, fps = 30, da = 0, secs = 0, mis = null, avanza = () => {}, annullato = () => false, vista = null }) {
+// Riprende il film. Ritorna null se annullato, altrimenti { blob, w, h, video, audio, mute: le frasi di Rigel che non sono arrivate }. `da` e `secs` servono alle prove (un pezzo solo), `mis` una misura diversa
+export async function riprendi(ini, { formato = '9:16', testi = true, musica = true, voce = true, fps = 30, da = 0, secs = 0, mis = null, avanza = () => {}, annullato = () => false, vista = null }) {
   const app = ini.app, R = app.R, snd = app.sound, F = FORMATI[formato], [w, h] = mis || [F.w, F.h], D = ini.m.durata, tot = secs || D + (testi ? CODA : 0) - da, P = new Pagina(ini, w, h, F.m, testi), era = { x: ini.x, q: R.quality, on: snd.on, v: { ...ini.vista } };
-  await P.pronto; if (vista) vista(P.tela); if (musica && !snd.on) snd.enable(true); ini.ripresa = true; app.paused = true; if (['essenziale', 'equilibrata'].includes(era.q)) app.setQuality('cinema');
+  // la voce: le registrazioni dei capitoli che cadono in questo pezzo, ciascuna al suo secondo; la musica si abbassa mentre Rigel parla, come dal vivo
+  const voci = voce ? raccontati(ini).filter((c) => c.t0 + c.aria >= da && c.t0 + c.aria < da + tot).map((c) => ({ t: c.t0 + c.aria - da, fine: c.t0 + c.aria + c.c.voce - da, mp3: app.rigel.registrazione(blocchi(c.c.tit)[0]).catch(() => null) })) : []; let parla = false;
+  await P.pronto; if (vista) vista(P.tela); ini._muto(); if (musica && !snd.on) snd.enable(true); ini.ripresa = true; app.paused = true; if (['essenziale', 'equilibrata'].includes(era.q)) app.setQuality('cinema');
   try {
-    const v = await filma({ w, h, fps, secs: tot, bitrate: mbit(w, h, tot), tela: P.tela, suono: musica && snd.on ? snd : null, avanza, annullato, aspetta: () => (document.hidden ? new Promise((r) => document.addEventListener('visibilitychange', r, { once: true })) : null),
+    const v = await filma({ w, h, fps, secs: tot, bitrate: mbit(w, h, tot), tela: P.tela, suono: musica && snd.on ? snd : null, voci, avanza, annullato, aspetta: () => (document.hidden ? new Promise((r) => document.addEventListener('visibilitychange', r, { once: true })) : null),
       comincia: () => { Object.assign(ini.vista, { fy: 0, fp: 0.06, fz: 1, vy: 0, vp: 0 }); R.forceSize = { w, h }; R.resize(true); ini._cap = -1; ini.va = true; ini.x = da; ini.passo(0); },
-      disegna: (i) => { const t = da + i / fps; ini.x = Math.min(D, t); R.resize(); ini.passo(1 / fps); P.disegna(R.canvas, i + Math.round(da * fps), fps); } });
-    return v && { ...v, w, h };
-  } finally { R.forceSize = null; R.resize(true); if (R.quality !== era.q) app.setQuality(era.q); if (!era.on && snd.on) snd.enable(false); Object.assign(ini.vista, era.v); ini.ripresa = false; ini.va = false; app.paused = false; if (ini.attivo) { ini.vai(era.x); ini._tasti(); } }
+      disegna: (i) => { const t = da + i / fps; ini.x = Math.min(D, t); const s = i / fps, p = voci.some((v) => s >= v.t - 0.1 && s < v.fine); if (musica && p !== parla) { parla = p; snd.duck(p); } R.resize(); ini.passo(1 / fps); P.disegna(R.canvas, i + Math.round(da * fps), fps); } });
+    return v && { ...v, w, h, mute: voci.length - v.voci };
+  } finally { if (parla) snd.duck(false); R.forceSize = null; R.resize(true); if (R.quality !== era.q) app.setQuality(era.q); if (!era.on && snd.on) snd.enable(false); Object.assign(ini.vista, era.v); ini.ripresa = false; ini.va = false; app.paused = false; if (ini.attivo) { ini.vai(era.x); ini._tasti(); } }
 }
+
+// i capitoli che Rigel racconta (in italiano, se le registrazioni ci sono)
+export const raccontati = (ini) => ini.m.cap.filter((c) => c.c.voce && ini.app.rigel.hasRecording(blocchi(c.c.tit)));
 
 // ------------------------------------------------------------------------------------- il pannello
 export function salvaVideo(ini) {
-  const app = ini.app, c = ini.cfgv ||= { formato: '9:16', testi: true, musica: true }, D = ini.m.durata, scritto = (b) => `${Math.round(b / 1e6)} MB`; let ferma = false, gira = false, pannello = null;
+  const app = ini.app, c = ini.cfgv ||= { formato: '9:16', testi: true, musica: true, voce: true }, narra = raccontati(ini).length > 0, D = ini.m.durata, scritto = (b) => `${Math.round(b / 1e6)} MB`; let ferma = false, gira = false, pannello = null;
   const scelta = (nome, voci, k, dopo) => { const s = el('div', { class: 'seg' }), segna = () => [...s.children].forEach((b, i) => { b.classList.toggle('on', voci[i][0] === c[k]); b.setAttribute('aria-pressed', String(voci[i][0] === c[k])); }); for (const [v, t] of voci) s.append(el('button', { onclick: () => { c[k] = v; segna(); dopo(); } }, t)); segna(); return el('div', { class: 'iv-r' }, el('span', {}, nome), s); };
   const fatto = (box, v) => {
     const nome = `kosmico-${ini.t.id}-${c.formato.replace(':', 'x')}.mp4`, file = new File([v.blob], nome, { type: 'video/mp4' }), salva = () => { const a = el('a', { href: URL.createObjectURL(v.blob), download: nome }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, puo = navigator.canShare && navigator.canShare({ files: [file] });
-    box.replaceChildren(el('p', { class: 'iv-ok' }, T('Il video è pronto.', 'The video is ready.')), el('p', { class: 'kp-note' }, [`${v.w}×${v.h}`, v.video, v.audio && !v.silenzio ? v.audio : T('senza musica', 'no music'), scritto(v.blob.size)].join(' · ')),
+    box.replaceChildren(el('p', { class: 'iv-ok' }, T('Il video è pronto.', 'The video is ready.')), el('p', { class: 'kp-note' }, [`${v.w}×${v.h}`, v.video, v.audio && !(v.silenzio && !v.voci) ? v.audio : T('senza suono', 'no sound'), scritto(v.blob.size)].join(' · ')),
       el('div', { class: 'kp-row' }, pill(S('Salva', 'Save'), 'download', salva, 'primary'), puo ? pill(S('Condividi', 'Share'), 'share', () => navigator.share({ files: [file] }).catch(() => {})) : ''),
-      v.audio === 'Opus' ? el('p', { class: 'kp-note' }, T('L’audio è in formato Opus: Instagram a volte lo rifiuta. Se succede, aggiungi la musica dall’app di Instagram.', 'The audio is in Opus format: Instagram sometimes refuses it. If so, add music from the Instagram app.')) : '');
+      v.audio === 'Opus' ? el('p', { class: 'kp-note' }, T('L’audio è in formato Opus: Instagram a volte lo rifiuta. Se succede, il suono si aggiunge dall’app di Instagram.', 'The audio is in Opus format: Instagram sometimes refuses it. If so, add music from the Instagram app.')) : '',
+      v.mute ? el('p', { class: 'kp-note' }, 'Alcune frasi di Rigel non sono arrivate e nel video mancano: con la rete si può rifare.') : '');
   };
   const parti = async (box, p) => {
     if (gira) return; gira = true; ferma = false; const t0 = performance.now(), quanto = el('b', { class: 'iv-q' }, '0%'), resta = el('span', { class: 'iv-t' }), barra = el('i'), cornice = el('div', { class: 'iv-v' }); app.panels.byId.get('inizio-video')?.el.classList.add('gira');
@@ -80,7 +87,7 @@ export function salvaVideo(ini) {
   };
   pannello = app.panels.open({ id: 'inizio-video', title: S('Salva il film', 'Save the film'), sub: ini.t.nome, icon: 'download', hue: 268, cls: 'in-vd', onClose: () => { ferma = true; pannello = null; }, build: (b, p) => {
     if (!puoFilmare()) { b.append(el('p', {}, T('Questo browser non sa creare video. Su Android prova con Chrome aggiornato.', 'This browser cannot create videos. On Android, try an updated Chrome.'))); return; }
-    const box = el('div', { class: 'iv' }), nota = el('p', { class: 'kp-note' }), scrivi = () => { const F = FORMATI[c.formato], s = D + (c.testi ? CODA : 0); nota.textContent = T(`Dura ${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} ed è di ${F.w}×${F.h} punti: circa ${scritto(mbit(F.w, F.h, s) * s / 8)}. Il telefono disegna un fotogramma alla volta, quindi serve qualche minuto.`, `It lasts ${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} at ${F.w}×${F.h} pixels: about ${scritto(mbit(F.w, F.h, s) * s / 8)}. The phone draws one frame at a time, so it takes a few minutes.`); };
-    box.append(scelta(T('Formato', 'Format'), Object.entries(FORMATI).map(([k, f]) => [k, el('span', {}, el('b', {}, k), el('small', {}, tr(f.n)))]), 'formato', scrivi), scelta(T('Testi', 'Text'), [[true, T('Con i testi', 'With text')], [false, T('Solo immagini', 'Images only')]], 'testi', scrivi), scelta(T('Musica', 'Music'), [[true, T('Con musica', 'With music')], [false, T('Muto', 'Silent')]], 'musica', scrivi), nota, el('div', { class: 'kp-row' }, pill(S('Crea il video', 'Create the video'), 'camera', () => parti(box, p), 'primary'))); scrivi(); b.append(box);
+    const box = el('div', { class: 'iv' }), nota = el('p', { class: 'kp-note' }), scrivi = () => { const F = FORMATI[c.formato], s = D + (c.testi ? CODA : 0), r = Math.round(s), dura = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; nota.textContent = T(`Dura ${dura} ed è di ${F.w}×${F.h} punti: circa ${scritto(mbit(F.w, F.h, s) * s / 8)}. Il telefono disegna un fotogramma alla volta, quindi serve qualche minuto.`, `It lasts ${dura} at ${F.w}×${F.h} pixels: about ${scritto(mbit(F.w, F.h, s) * s / 8)}. The phone draws one frame at a time, so it takes a few minutes.`); };
+    box.append(scelta(T('Formato', 'Format'), Object.entries(FORMATI).map(([k, f]) => [k, el('span', {}, el('b', {}, k), el('small', {}, tr(f.n)))]), 'formato', scrivi), scelta(T('Testi', 'Text'), [[true, T('Con i testi', 'With text')], [false, T('Solo immagini', 'Images only')]], 'testi', scrivi), scelta(T('Musica', 'Music'), [[true, T('Con musica', 'With music')], [false, T('Senza', 'Without')]], 'musica', scrivi), narra ? scelta('Voce', [[true, 'Rigel racconta'], [false, 'Senza']], 'voce', scrivi) : '', nota, el('div', { class: 'kp-row' }, pill(S('Crea il video', 'Create the video'), 'camera', () => parti(box, p), 'primary'))); scrivi(); b.append(box);
   } });
 }

@@ -6,6 +6,7 @@ import { el, clamp, lerp, smoothstep } from './util.js';
 import { ICONS } from './icons.js';
 import { getLang, onLang, tr } from './i18n.js';
 import { awake, pill } from './kit.js';
+import { blocchi } from './voci.js';
 import { TONICA } from './harmony.js';
 
 const S = (it, en) => ({ it, en }), T = (it, en) => (getLang() === 'it' ? it : en), KEY = 'kosmico.inizio', GRANI = 60000;
@@ -21,8 +22,8 @@ export class Inizio {
     this.app = app; this.attivo = false; this.inFilm = false; this.x = 0; this.va = false; this.grande = false; this.g = 0; this.quieta = 0; this.vita = 0; this.forme = {}; this.cose = {}; this.r = null;
     this.vista = { gy: 0.4, gp: 0.2, gz: 1, fy: 0, fp: 0.06, fz: 1, vy: 0, vp: 0 };                       // orientamento e zoom della scultura (g) e di chi guarda il film (f); velocità residue (v)
     this.lento = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { /* niente */ } this.cfg = Object.assign({ id: 'bigbang', musica: true, girata: false }, c);
-    onLang(() => { if (this.attivo) this._testi(); });
+    let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { /* niente */ } this.cfg = Object.assign({ id: 'bigbang', musica: true, girata: false }, c); this._cv = -1;
+    onLang(() => { if (this.attivo) this._testi(); }); document.addEventListener('visibilitychange', () => { this._cv = -1; });       // tornando all'app la voce riprende da dove il film è arrivato
     window.addEventListener('hashchange', () => { const l = this.dalLink(location.hash); if (l) { app.share._clearHash(); this.apri(l); } });
   }
   // «#nascita=bigbang»: il link che porta un amico davanti a una teoria
@@ -40,8 +41,8 @@ export class Inizio {
   async apri(id = this.cfg.id, film = false) {
     const app = this.app, R = app.R, x = film === true ? 0 : film; if (this.attivo) { if (id !== this.t.id) this.scegli(id); if (film !== false) this.gioca(x); return; } if (this._apro) { this._poi = [id, film]; return; }      // ci si sta ancora preparando: si apre subito dopo, senza perdere il tocco
     if (app.paused) { app.panels.toast(T('Chiudi prima ciò che è aperto.', 'Close what is open first.')); return; }
-    this._apro = true; try { await this._moduli(); } catch (e) { app.panels.toast(T('La prima volta questa parte va scaricata: serve la rete.', 'The first time, this part must be downloaded: you need a connection.'), 4200); this._apro = false; this._poi = null; return; }
-    if (app.tours && app.tours.active) app.tours.stop(true); if (app.sky && app.sky.active) app.sky.exit(true); app.ui.closeSheet(); app.ui.clearSel(); if (app.rigel) { app.rigel.hideBubble && app.rigel.hideBubble(); app.rigel.stop(); }
+    this._apro = true; try { await Promise.all([this._moduli(), app.rigel.whenReady()]); } catch (e) { app.panels.toast(T('La prima volta questa parte va scaricata: serve la rete.', 'The first time, this part must be downloaded: you need a connection.'), 4200); this._apro = false; this._poi = null; return; }
+    if (app.tours && app.tours.active) app.tours.stop(true); if (app.sky && app.sky.active) app.sky.exit(true); app.ui.closeSheet(); app.ui.clearSel(); if (app.rigel) { app.rigel.hideBubble && app.rigel.hideBubble(); app.rigel.stop(); app.rigel.cardsReady().then(() => this._altoparlante()); }
     if (!this.root) this._build(); this.t = this.da.teoria(id); this._suono = app.sound.prestito(); app.sound.setQuiet(true);
     document.body.classList.add('inizio-on'); this.root.hidden = false; void this.root.offsetWidth; this.root.className = 'on carica'; awake.hold('inizio'); app.panels.push('inizio', () => this.chiudi());
     if (!this.s) { const s = new this.sc.Scena(); for (const g = s.crea(); !g.next().done;) await attesa(); this.s = s; this._scarica(); }
@@ -52,7 +53,7 @@ export class Inizio {
     this.root.classList.remove('carica'); this._poi = null; if (film !== false && this.attivo) this.gioca(x);
   }
   chiudi() {
-    this._poi = null; if (!this.root || this.root.hidden) return; const app = this.app, R = app.R; if (this.inFilm) this.cfg.musica = app.sound.on; this._salva(); this._zitto();
+    this._poi = null; if (!this.root || this.root.hidden) return; const app = this.app, R = app.R; if (this.inFilm) this.cfg.musica = app.sound.on; this._salva(); this._zitto(); this._taci();
     if (this.attivo) { R.main.sceneA = this._sotto.A; R.main.sceneB = this._sotto.B; R.main.prima = this._sotto.prima; } this.attivo = false; this.inFilm = false; this.va = false;
     app.sound.setQuiet(false); if (this._suono) this._suono(); this._suono = null; awake.release('inizio'); document.body.classList.remove('inizio-on'); this.root.classList.remove('on'); app.panels.pop('inizio-film'); app.panels.pop('inizio');
     clearTimeout(this._via); this._via = setTimeout(() => { if (!this.root.classList.contains('on')) this.root.hidden = true; }, 420); app.emit('audio');
@@ -72,13 +73,13 @@ export class Inizio {
     this.b = { indietro: tasto('back', 'calm-b in-ind', () => this.app.panels.closeTop()), esci: tasto('close', 'calm-b', () => this.chiudi()), prima: tasto('left', 'in-pn', () => this.scorri(-1)), dopo: tasto('right', 'in-pn', () => this.scorri(1)),
       film: el('button', { class: 'btn primary in-via', onclick: () => this.gioca() }), scheda: el('button', { class: 'btn in-sc', onclick: () => this.scheda() }), va: tasto('play', 'calm-b in-va', () => this.pausa()), capP: tasto('left', 'in-cp', () => this.capitolo(-1)), capD: tasto('right', 'in-cp', () => this.capitolo(1)) };
     this.audio = this.app.mixer.tasto(); this.audio.className = 'calm-b au-k'; this.audio.addEventListener('click', () => this.sveglia());
-    this.d = { tit: el('h2', { class: 'in-tit' }), nome: el('h3', { class: 'in-nome' }), chi: el('p', { class: 'in-chi' }), st: el('span', { class: 'in-st' }), gr: el('span', { class: 'in-gr' }), testo: el('p', { class: 'in-in' }), aiuto: el('p', { class: 'in-aiuto' }), chips: el('div', { class: 'in-chips' }),
+    this.d = { tit: el('h2', { class: 'in-tit' }), nome: el('h3', { class: 'in-nome' }), chi: el('p', { class: 'in-chi' }), st: el('span', { class: 'in-st' }), gr: el('span', { class: 'in-gr' }), testo: el('p', { class: 'in-in' }), ascolta: el('span', { class: 'in-asc' }), aiuto: el('p', { class: 'in-aiuto' }), chips: el('div', { class: 'in-chips' }),
       capN: el('p', { class: 'in-capn' }), capT: el('p', { class: 'in-capt', 'aria-live': 'polite' }), dati: el('dl', { class: 'in-dati' }), fine: el('div', { class: 'in-fine', hidden: true }), tacche: el('div', { class: 'in-tacche', 'aria-hidden': 'true' }), ora: el('span', { class: 'in-ora' }) };
     this.cielo = el('div', { class: 'in-cielo' }); this.qui = el('div', { class: 'in-qui' }); this.segni = el('div', { class: 'in-segni via', 'aria-hidden': 'true' });
     this.mini = el('button', { class: 'in-mini', onclick: (e) => { e.stopPropagation(); this.sveglia(); this.grande = !this.grande; this.root.classList.toggle('grande', this.grande); this._misura(); } }, this.minicv = el('canvas', { width: 132, height: 132, 'aria-hidden': 'true' }));
     this.barra = el('input', { type: 'range', class: 'sl-range in-barra', min: 0, max: 1, step: 0.01, value: 0 });
     this.barra.addEventListener('input', () => { this.sveglia(); if (this._pr === undefined) this._pr = this.va; this.va = false; this.vai(+this.barra.value); }); for (const e of ['change', 'pointerup', 'pointercancel']) this.barra.addEventListener(e, () => { if (this._pr !== undefined) { this.va = this._pr && this.x < this.m.durata - 0.05; this._pr = undefined; this._tasti(); } });
-    this.gal = el('div', { class: 'in-gal' }, el('div', { class: 'in-riga' }, this.b.prima, el('div', { class: 'in-chie' }, this.d.nome, this.d.chi), this.b.dopo), el('div', { class: 'in-sts' }, this.d.st, this.d.gr), this.d.testo, el('div', { class: 'in-az' }, this.b.film, this.b.scheda), this.d.chips);
+    this.gal = el('div', { class: 'in-gal' }, el('div', { class: 'in-riga' }, this.b.prima, el('div', { class: 'in-chie' }, this.d.nome, this.d.chi), this.b.dopo), el('div', { class: 'in-sts' }, this.d.st, this.d.gr, this.d.ascolta), this.d.testo, el('div', { class: 'in-az' }, this.b.film, this.b.scheda), this.d.chips);
     this.fil = el('div', { class: 'in-fil' }, el('div', { class: 'in-cap' }, this.d.capN, this.d.capT), this.d.dati, this.d.fine, el('div', { class: 'in-com' }, el('div', { class: 'in-lin' }, this.barra, this.d.tacche), el('div', { class: 'in-tas' }, this.d.ora, el('div', { class: 'in-tre' }, this.b.capP, this.b.va, this.b.capD), el('button', { class: 'lnk in-app', onclick: () => this.scheda() }))));
     this.root = el('div', { id: 'inizio', hidden: true, role: 'dialog' }, this.cielo, this.segni, el('header', { class: 'in-top' }, this.b.indietro, this.d.tit, this.audio, this.b.esci), this.mini, this.qui, this.d.aiuto, this.gal, this.fil, el('div', { class: 'in-att', 'aria-hidden': 'true' }, el('i')));
     document.getElementById('app').append(this.root); this._dita(); this._chips();
@@ -121,13 +122,13 @@ export class Inizio {
     for (let i = 0; i < W * W; i++) { let M = 0; for (let m = 0; m < 3; m++) M = Math.max(M, I.data[4 * i + m] = 255 * (1 - Math.exp(-A[3 * i + m] / 190))); I.data[4 * i + 3] = Math.min(255, M * 1.5); } x.putImageData(I, 0, 0); if (ora > 1.5) (this.icone ||= {})[id] = cv;
   }
   scorri(v) { const L = this.da.TEORIE, i = L.indexOf(this.t); this.scegli(L[(i + v + L.length) % L.length].id); }
-  scegli(id) { if (id === this.t.id && !this.inFilm) return; this.t = this.da.teoria(id); this.cfg.id = id; this._salva(); this.vista.gz = 1; this._scolpisci(id); this._testi(); this.app.sound.cue('select'); }
+  scegli(id) { if (id === this.t.id && !this.inFilm) return; this._taci(); this.t = this.da.teoria(id); this.cfg.id = id; this._salva(); this.vista.gz = 1; this._scolpisci(id); this._testi(); this.app.sound.cue('select'); }
   async _forma(id) { if (this.forme[id]) return this.forme[id]; const g = this.fo.scalpello(id, GRANI); let r; while (!(r = g.next()).done) await attesa(); return this.forme[id] = r.value; }
   async _scolpisci(id, subito) { const f = await this._forma(id); if (this.t.id !== id || !this.s) return; this.forma = f; this.s.cambia(this.s.scu, f, subito); this.vita = subito ? 0 : -1.2; this._segni(); this._misura(); const L = this.da.TEORIE, i = L.indexOf(this.t); setTimeout(() => { if (this.attivo && !this.inFilm) this._forma(L[(i + 1) % L.length].id); }, 1900); }
   _segni() { this.segni.classList.add('via'); this.segni.textContent = ''; this.S = this.forma.segni.map((q, i) => { const e = el('span', { class: 'in-s' + (i % 2 ? ' sx' : '') }, el('b', {}, tr(q))); this.segni.append(e); return { q, e, sx: i % 2 }; }); }
   _testi() {
     const { STATI, GRUPPI, montaggio, METODO } = this.da, t = this.t, d = this.d, b = this.b, st = STATI[t.st]; this.root.setAttribute('aria-label', T('Come è nato l’universo?', 'How was the universe born?')); if (this._lin && this._lin !== getLang()) { this._chips(); if (this.forma) this._segni(); } this._lin = getLang(); this.m = montaggio(t.film);
-    d.nome.textContent = tr(t.nome); d.chi.textContent = tr(t.chi).replace(/ /g, '\u00a0').replace(/([,·])\u00a0/g, '$1 ').replace(/\u00a0(e|and)\u00a0/g, ' $1\u00a0'); d.st.textContent = tr(st); d.st.style.setProperty('--hue', st.h); d.gr.textContent = tr(GRUPPI.find((g) => g.id === t.g)); d.testo.textContent = tr(t.in); d.aiuto.textContent = T('In altezza il tempo, in larghezza lo spazio. Girala con il dito.', 'Height is time, width is space. Turn it with a finger.'); d.aiuto.classList.toggle('via', this.cfg.girata);
+    d.nome.textContent = tr(t.nome); d.chi.textContent = tr(t.chi).replace(/ /g, '\u00a0').replace(/([,·])\u00a0/g, '$1 ').replace(/\u00a0(e|and)\u00a0/g, ' $1\u00a0'); d.st.textContent = tr(st); d.st.style.setProperty('--hue', st.h); d.gr.textContent = tr(GRUPPI.find((g) => g.id === t.g)); d.testo.textContent = tr(t.in); this._altoparlante(); d.aiuto.textContent = T('In altezza il tempo, in larghezza lo spazio. Girala con il dito.', 'Height is time, width is space. Turn it with a finger.'); d.aiuto.classList.toggle('via', this.cfg.girata);
     b.film.innerHTML = `${ICONS.play}<span>${T('Guarda il film', 'Watch the film')} · ${minuti(this.m.durata)}</span>`; b.scheda.textContent = T('Approfondisci', 'Learn more'); this.fil.querySelector('.in-app').textContent = T('Approfondisci', 'Learn more');
     for (const [k, l] of Object.entries({ indietro: T('Torna alle teorie', 'Back to the theories'), esci: T('Chiudi', 'Close'), prima: T('Teoria precedente', 'Previous theory'), dopo: T('Teoria successiva', 'Next theory'), capP: T('Capitolo precedente', 'Previous chapter'), capD: T('Capitolo successivo', 'Next chapter') })) b[k].setAttribute('aria-label', l); this.mini.setAttribute('aria-label', T('La forma del tempo', 'The shape of time')); this.barra.setAttribute('aria-label', T('Scorri il film', 'Scrub the film'));
     for (const k in this.chip) { const on = k === t.id; this.chip[k].classList.toggle('on', on); this.chip[k].setAttribute('aria-current', on); } const c = this.chip[t.id], f = d.chips; f.scrollTo({ left: c.offsetLeft - (f.clientWidth - c.offsetWidth) / 2, behavior: this._mai ? 'smooth' : 'auto' }); this._mai = true;
@@ -141,13 +142,13 @@ export class Inizio {
   // da dove: un secondo del film, oppure [n], l'inizio del capitolo n
   gioca(x = 0) {
     if (Array.isArray(x)) x = this.m.cap[x[0]].t0 + 0.01;
-    const app = this.app; if (!this.attivo) return; const v = this.vista; v.fy = 0; v.fp = 0.06; v.fz = 1; v.gz = 1; v.vy = v.vp = 0; if (!this.inFilm) { this._modo(true); app.panels.push('inizio-film', () => this.galleria()); if (this.cfg.musica && !app.sound.on) { app.sound.enable(true); app.emit('audio'); } }
-    this.va = true; this.vai(x); this._tasti(); const cose = [...new Set(this.t.film.flatMap((c) => c.og || []))]; const una = () => { const k = cose.shift(); if (k) { this._cosa(k); setTimeout(una, 120); } }; setTimeout(una, 500);
+    const app = this.app; if (!this.attivo) return; app.rigel.stop(); const v = this.vista; v.fy = 0; v.fp = 0.06; v.fz = 1; v.gz = 1; v.vy = v.vp = 0; if (!this.inFilm) { this._modo(true); app.panels.push('inizio-film', () => this.galleria()); if (this.cfg.musica && !app.sound.on) { app.sound.enable(true); app.emit('audio'); } }
+    this.va = true; this.vai(x); this._prepara(this.m.stato(this.x).i); this._tasti(); const cose = [...new Set(this.t.film.flatMap((c) => c.og || []))]; const una = () => { const k = cose.shift(); if (k) { this._cosa(k); setTimeout(una, 120); } }; setTimeout(una, 500);
     if (this.povera) app.panels.toast(T('Senza rete: la rete delle galassie qui è solo disegnata.', 'Offline: the web of galaxies here is only drawn.'), 4000);
   }
-  galleria() { if (!this.inFilm) return; this.app.panels.pop('inizio-film'); this.va = false; this.cfg.musica = this.app.sound.on; this._salva(); this._zitto(); this._modo(false); this._testi(); }
+  galleria() { if (!this.inFilm) return; this.app.panels.pop('inizio-film'); this.va = false; this.cfg.musica = this.app.sound.on; this._salva(); this._zitto(); this._taci(); this._modo(false); this._testi(); }
   _cosa(k) { return this.cose[k] ||= this.sc.OGGETTI[k](30000); }
-  vai(x) { this.x = clamp(x, 0, this.m.durata); this._didascalia(this.m.stato(this.x)); this._linea(); }
+  vai(x) { this._muto(); this.x = clamp(x, 0, this.m.durata); this._didascalia(this.m.stato(this.x)); this._linea(); }
   pausa() { if (this.x >= this.m.durata - 0.05) { this.va = true; this.vai(0); } else this.va = !this.va; this._tasti(); }
   capitolo(v) { const C = this.m.cap, i = this.m.stato(this.x).i, k = v < 0 && this.x - C[i].t0 > 2.5 ? i : clamp(i + v, 0, C.length - 1); if (v > 0 && i === C.length - 1) { this.vai(this.m.durata); this.va = false; } else this.vai(C[k].t0); this._tasti(); }
   _tasti() { const fine = this.inFilm && this.x >= this.m.durata - 0.05, b = this.b.va; b.innerHTML = this.va ? ICONS.pause : fine ? ICONS.replay || ICONS.play : ICONS.play; b.setAttribute('aria-label', this.va ? T('Pausa', 'Pause') : fine ? T('Rivedi', 'Watch again') : T('Riprendi', 'Play'));
@@ -185,15 +186,37 @@ export class Inizio {
 
   // ------------------------------------------------------------------------------------- la scheda
   scheda() {
-    const t = this.t, { STATI, METODO } = this.da, st = STATI[t.st], era = this.va; this.va = false; this._tasti(); const P = (x) => el('p', {}, tr(x)), lista = (v, k) => el('ul', { class: 'in-pc ' + k }, ...v.map((x) => el('li', {}, tr(x))));
-    this.app.panels.open({ id: 'inizio-scheda', title: t.nome, sub: t.chi, icon: 'inizio', hue: st.h, cls: 'in-p', onClose: () => { if (era && this.inFilm) { this.va = true; this._tasti(); } }, build: (b, p) => {
-      b.append(el('p', { class: 'in-stato' }, el('span', { class: 'in-st', style: `--hue:${st.h}` }, tr(st)), ' ', tr(t.stato)), el('h3', {}, T('Che cosa dice', 'What it says')), ...t.dice.map(P), el('h3', {}, T('Che cosa la sostiene', 'What supports it')), lista(t.pro, 'pro'), el('h3', {}, T('Che cosa non torna', 'What does not add up')), lista(t.contro, 'con'));
-      b.append(el('h3', {}, T('La parola', 'The word')), el('p', { class: 'in-parola' }, el('b', {}, t.parola[0]), ' ', tr(t.parola[1])), el('h3', {}, T('Un’eco', 'An echo')), P(t.eco));
+    const t = this.t, { STATI, METODO, letture } = this.da, st = STATI[t.st], era = this.va, rg = this.app.rigel; this.va = false; this._muto(); this._tasti(); const P = (x) => el('p', {}, tr(x)), V = (x) => el('li', {}, tr(x));
+    this.app.panels.open({ id: 'inizio-scheda', title: t.nome, sub: t.chi, icon: 'inizio', hue: st.h, cls: 'in-p', onClose: () => { this._taci(); if (era && this.inFilm) { this.va = true; this._tasti(); } }, build: (b, p) => {
+      const h = (it, en) => el('h3', {}, T(it, en)), H = { dice: h('Che cosa dice', 'What it says'), pro: h('Che cosa la sostiene', 'What supports it'), contro: h('Che cosa non torna', 'What does not add up'), parola: h('La parola', 'The word'), eco: h('Un’eco', 'An echo') };
+      const N = { nome: [el('p', { class: 'in-stato' }, el('span', { class: 'in-st', style: `--hue:${st.h}` }, tr(st)), ' ', tr(t.stato))], dice: t.dice.map(P), pro: t.pro.map(V), contro: t.contro.map(V), parola: [el('p', { class: 'in-parola' }, el('b', {}, t.parola[0]), ' ', tr(t.parola[1]))], eco: [P(t.eco)] }, tutta = el('div', { class: 'in-asc' });
+      b.append(...N.nome, tutta, H.dice, ...N.dice, H.pro, el('ul', { class: 'in-pc pro' }, ...N.pro), H.contro, el('ul', { class: 'in-pc con' }, ...N.contro), H.parola, ...N.parola, H.eco, ...N.eco);
+      rg.cardsReady().then(() => { if (!b.isConnected) return; const L = letture(t, getLang()).filter((x) => N[x.sec]).map((x) => ({ sec: x.sec, t: x.t, n: N[x.sec][x.i] })); tutta.append(rg.tasto(L, 'in-scheda', true)); for (const k in H) H[k].append(rg.tasto(L.filter((x) => x.sec === k), 'in-' + k)); rg._syncButtons(); });       // «Ascolta» legge tutta la scheda, l'altoparlante accanto a un titolo solo quella parte
       b.append(el('h3', {}, T('Il film, capitolo per capitolo', 'The film, chapter by chapter')), el('ol', { class: 'in-cc' }, ...this.m.cap.map((c) => el('li', {}, el('button', { onclick: () => { p.close(); this.gioca(c.t0 + 0.01); } }, el('b', {}, getLang() === 'it' ? c.c.it : c.c.en), el('span', {}, minuti(c.t0)))))));
       b.append(el('div', { class: 'kp-row in-porta' }, pill(S('Salva il film', 'Save the film'), 'download', () => { p.close(); this.salva(); }), pill(S('Condividi', 'Share'), 'share', () => this.manda())));
       b.append(el('p', { class: 'kp-note' }, tr(t.id === 'bigbang' ? METODO.film : METODO.idea)), el('p', { class: 'kp-note' }, tr(METODO.forma)), el('h3', {}, T('Per andare alla fonte', 'Go to the source')), el('ul', { class: 'src' }, ...t.fonti.map((f) => el('li', {}, el('a', { href: f.u, target: '_blank', rel: 'noopener' }, f.t)))));
     } });
   }
+
+  // ------------------------------------------------------------------------------------- la voce: Rigel legge la didascalia di ogni capitolo
+  // Per il film la registrazione è una traccia: comincia poco dopo il capitolo, si ferma in pausa, e dopo un salto riprende dalla parola giusta. Accesa da subito, tranne per chi ha già zittito Rigel all'apertura
+  get voceAccesa() { return this.cfg.voce ?? this.app.rigel.cfg.introVoice !== false; }
+  voce(v) { this.cfg.voce = v; this._salva(); this._muto(); this.app.emit('audio'); }
+  _muto() { this._cv = -1; if (this.app.rigel.legge('in-film')) this.app.rigel.stop(); }
+  _taci() { const rg = this.app.rigel; this._cv = -1; if (this._pre) rg.lascia(this._pre); this._pre = null; if (rg.speaking && rg._cur && /^in-/.test(rg._cur.id)) rg.stop(); }       // tutto ciò che si ascolta da qui: il film, l'idea, la scheda
+  _prepara(i) { const k = this.m.cap[i]; if (this._pre) this.app.rigel.lascia(this._pre); this._pre = k ? blocchi(k.c.tit) : null; if (k && this.voceAccesa) this.app.rigel.prefetch(this._pre); }       // la prossima frase si scarica mentre si ascolta questa
+  // A ogni fotogramma: la fa partire quando tocca a lei e dice a che passo va il film. Un capitolo è già lungo quanto la sua frase; se però la registrazione tarda ad arrivare,
+  // o nelle Impostazioni la voce è più lenta, il film rallenta un poco e l'aspetta: una frase non resta mai a metà. Se è il disegno a restare indietro (telefono affaticato), il film la raggiunge.
+  _narra(st) {
+    const rg = this.app.rigel, k = this.m.cap[st.i], x = this.x - k.t0 - k.aria; if (!this.va || !this.voceAccesa || !k.c.voce || getLang() !== 'it') { this._muto(); return 1; }
+    if (this._cv !== st.i && x >= 0) {
+      this._cv = st.i; const b = blocchi(k.c.tit); this._pre = null; if (x < k.c.voce - 0.4 && rg.hasRecording(b)) { this._da = x > 0.3 ? x : 0; rg.say(b, { id: 'in-film', da: this._da }); } this._prepara(st.i + 1);
+    }
+    if (this._cv !== st.i || !rg.legge('in-film')) return 1; const p = rg.punto, v = rg.andatura, indietro = p === null ? 0 : p / Math.max(1, v) - x;
+    return indietro > 0.15 ? Math.min(2, 1 + indietro) : clamp((k.t0 + k.d - 0.4 - this.x) * v / Math.max(0.05, k.c.voce - (p ?? this._da)), 0.5, 1);
+  }
+  // accanto all'idea della teoria: un altoparlante, se c'è la registrazione
+  _altoparlante() { if (!this.attivo) return; const rg = this.app.rigel; this.d.ascolta.replaceChildren(rg.tasto([{ t: tr(this.t.in) }], 'in-idea')); rg._syncButtons(); }
 
   // ------------------------------------------------------------------------------------- il suono: un accordo a ogni capitolo, una salita senza fine nell'inflazione, gli armonici nella nebbia
   _accordo(i) { const s = this.app.sound; if (!s.on) return; const G = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3], f = TONICA * G[(i * 2) % 5]; [1, 1.5, 2].forEach((k, j) => s.nota(f * k, 0.075, (j - 1) * 0.5, j * 0.11)); }
@@ -213,7 +236,7 @@ export class Inizio {
     this.vita += dt; this.g += ((this.inFilm && this.grande ? 1 : 0) - this.g) * (1 - Math.exp(-dt * 5));
     let st = null, q;
     if (this.inFilm) {
-      if (this.ripresa) this._linea(); else if (this.va && !document.hidden) { this.x += dt; if (this.x >= this.m.durata) { this.x = this.m.durata; this.va = false; this.sveglia(); this._tasti(); } this._linea(); } st = this.m.stato(this.x); this._didascalia(st); this._suona(st, dt); this._tm = (this._tm || 0) + dt; if (this._tm > 0.16) { this._tm = 0; const o = Math.round(st.tau * 400) / 400, k = this.t.id + o; if (k !== this._km) { this._km = k; this._icona(this.t.id, this.minicv, Math.min(o, 1.4)); } } q = st.s; q.buio = Math.max(q.buio, 0.86 * this.g);
+      if (this.ripresa) this._linea(); else if (this.va && !document.hidden) { const prima = this.m.stato(this.x), k = this.m.cap[prima.i]; this.x += dt * this._narra(prima); if (this.app.rigel.legge('in-film')) this.x = Math.min(this.x, k.t0 + k.d - 0.01); if (this.x >= this.m.durata) { this.x = this.m.durata; this.va = false; this.sveglia(); this._tasti(); } this._linea(); } else if (this._cv >= 0) this._muto(); st = this.m.stato(this.x); this._didascalia(st); this._suona(st, dt); this._tm = (this._tm || 0) + dt; if (this._tm > 0.16) { this._tm = 0; const o = Math.round(st.tau * 400) / 400, k = this.t.id + o; if (k !== this._km) { this._km = k; this._icona(this.t.id, this.minicv, Math.min(o, 1.4)); } } q = st.s; q.buio = Math.max(q.buio, 0.86 * this.g);
       if (st.og && st.og !== this._og) { const c = this._cosa(st.og); s.cambia(s.ogg, c, (this._lo || 0) < 0.02); this._og = st.og; } this._lo = q.ogg;
       this.quieta += this.va && !this.giu && !(app.mixer && app.mixer.aperto) && !app.panels.isOpen('inizio-scheda') ? dt : 0; if (!this.va) this.quieta = 0;
     } else { q = this._fermo ||= { ...this.sc.VUOTO, gal: 0.3, fondo: 0.4, S: 1.05, vel: 0.006 }; this._og = null; }

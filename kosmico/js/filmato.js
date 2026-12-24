@@ -1,6 +1,6 @@
 // Un video fatto fotogramma per fotogramma (WebCodecs, dentro un MP4): chi chiama disegna, qui si codifica e alla fine si aggiunge la musica annotata lungo la strada.
 // Il tempo che ci mette il telefono non conta: il risultato è fluido comunque. Lo usano lo Studio («render perfetto») e i film sulla nascita dell'universo.
-import { pickAudio, prepare, silence, encodeAudio, PREROLL, AUDIO_SR } from './studioaudio.js';
+import { pickAudio, prepare, silence, encodeAudio, sovrapponi, PREROLL, AUDIO_SR } from './studioaudio.js';
 
 export const puoFilmare = () => typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined';
 // Il file si costruisce a pezzi che il browser può spostare sul disco: due minuti e mezzo di film pesano 160 MB e non devono stare tutti nella memoria del telefono.
@@ -19,8 +19,8 @@ class Deposito {
 const CODEC = [['avc1.640033', 'avc'], ['avc1.4d0033', 'avc'], ['vp09.00.40.08', 'vp9'], ['av01.0.08M.08', 'av1']], NOMI = { avc: 'H.264', vp9: 'VP9', av1: 'AV1' };
 
 // o: { w, h, fps, secs, bitrate, tela: il canvas da riprendere, comincia(): appena prima del primo fotogramma, disegna(i): prepara il fotogramma i,
-//      suono: il motore del suono (o niente, per un video muto), avanza('render'|'audio', da 0 a 1), aspetta(): una promessa, se bisogna fermarsi un momento, annullato() }
-// Ritorna null se è stato annullato, altrimenti { blob, video: 'H.264', audio: 'AAC'|'Opus'|'', silenzio: la musica non è riuscita }
+//      suono: il motore del suono (o niente, senza musica), voci: registrazioni da sentire sopra la musica [{ t: a che secondo, mp3: una promessa del file }], avanza('render'|'audio', da 0 a 1), aspetta(): una promessa, se bisogna fermarsi un momento, annullato() }
+// Ritorna null se è stato annullato, altrimenti { blob, video: 'H.264', audio: 'AAC'|'Opus'|'', silenzio: la musica non è riuscita, voci: quante si sentono }
 export async function filma(o) {
   const { w, h, fps, secs } = o, N = Math.round(fps * secs), { Muxer, StreamTarget } = await import('../vendor/mp4-muxer/mp4-muxer.mjs');
   let cfg = null, kind = null;
@@ -30,9 +30,9 @@ export async function filma(o) {
   }
   if (!cfg) throw new Error('VideoEncoder');
   // la musica: durante i fotogrammi si annotano soltanto le note (il suono dal vivo tace); alla fine si rifanno fuori tempo reale
-  const snd = o.suono, A0 = snd ? await pickAudio() : null; let capOn = false, A = null, rec = null, silenzio = false, enc = null;
+  const snd = o.suono, V = o.voci || [], A0 = snd || V.length ? await pickAudio() : null; let capOn = false, A = null, rec = null, silenzio = false, enc = null, dette = 0;
   try {
-    if (A0) { capOn = snd.beginCapture(); if (capOn) A = A0; }
+    if (A0) { capOn = !!snd && snd.beginCapture(); if (capOn || V.length) A = A0; }
     const voci = { expectedVideoChunks: N + 8, expectedAudioChunks: A ? Math.ceil(secs * 60) + 64 : 0 }, dep = new Deposito(65536 + 30 * (N + 8 + voci.expectedAudioChunks));
     const muxer = new Muxer({ target: new StreamTarget({ onData: (d, dove) => dep.scrivi(d, dove) }), video: { codec: kind, width: w, height: h }, ...(A ? { audio: { codec: A.kind, numberOfChannels: A.ch, sampleRate: A.sr } } : {}), fastStart: voci, firstTimestampBehavior: 'offset' });
     let err = null; enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { err = e; } }); enc.configure(cfg);
@@ -48,10 +48,11 @@ export async function filma(o) {
     await enc.flush();
     if (A) {
       o.avanza('audio', 0); const vero = N / fps; let pcm = null, n = 0;
-      try { pcm = prepare(await snd.renderAudio(rec, AUDIO_SR, PREROLL), vero, { skip: PREROLL }); } catch (e) { console.warn('audio', e); silenzio = true; pcm = silence(vero); }
+      try { pcm = rec ? prepare(await snd.renderAudio(rec, AUDIO_SR, PREROLL), vero, { skip: PREROLL }) : silence(vero); } catch (e) { console.warn('audio', e); silenzio = true; pcm = silence(vero); }
+      if (V.length) dette = await sovrapponi(pcm, V);
       try { n = await encodeAudio(pcm, A, muxer, { onProgress: (f) => o.avanza('audio', f) }); } catch (e) { console.warn('audio', e); }
       if (!n) throw new Error('audio');
     }
-    muxer.finalize(); return { blob: dep.blob(), video: NOMI[kind], audio: A ? (A.kind === 'aac' ? 'AAC' : 'Opus') : '', silenzio };
+    muxer.finalize(); return { blob: dep.blob(), video: NOMI[kind], audio: A ? (A.kind === 'aac' ? 'AAC' : 'Opus') : '', silenzio, voci: dette };
   } finally { if (capOn) snd.endCapture(); if (enc && enc.state !== 'closed') try { enc.close(); } catch (e) { /* già chiuso */ } }
 }

@@ -6,8 +6,8 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, 
 const JS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../kosmico/js');
 // Il pacchetto 1 è ciò che serve subito (viaggi, contemplazione, apertura…): sta in indice.json, si può scaricare tutto per l'uso senza rete.
 // Il pacchetto 2 sono le schede dei corpi (molte ore di voce): sta in indice-schede.json e si scarica una scheda alla volta, quando la si ascolta.
-export const PACCHETTI = { 1: ['contemplazione', 'viaggi', 'demo', 'sole', 'origine', 'apertura'], 2: ['schede', 'nomi'] };
-export const DESCRIZIONE = { nomi: 'atlante dei nomi (nome, significato e nota di ogni stella)', demo: 'frase di prova in Impostazioni', contemplazione: 'modalità contemplazione', viaggi: 'viaggi guidati', sole: 'Il Sole nel tempo (nomi e testi delle fasi)', origine: 'Origine del Sistema Solare (nomi e testi)', apertura: 'apertura da Monte d’Accoddi (la didascalia di ogni scala)', schede: 'schede dei corpi scritte a mano: titolo, riassunto e testo' };
+export const PACCHETTI = { 1: ['contemplazione', 'viaggi', 'demo', 'sole', 'origine', 'apertura', 'film'], 2: ['schede', 'nomi', 'teorie'] };
+export const DESCRIZIONE = { nomi: 'atlante dei nomi (nome, significato e nota di ogni stella)', demo: 'frase di prova in Impostazioni', contemplazione: 'modalità contemplazione', viaggi: 'viaggi guidati', sole: 'Il Sole nel tempo (nomi e testi delle fasi)', origine: 'Origine del Sistema Solare (nomi e testi)', apertura: 'apertura da Monte d’Accoddi (la didascalia di ogni scala)', schede: 'schede dei corpi scritte a mano: titolo, riassunto e testo', film: 'Come è nato l’universo: i film (una didascalia per capitolo)', teorie: 'Come è nato l’universo: l’idea e la scheda di ogni teoria, e le risposte di «Chiedi a Rigel»' };
 // le sezioni di una scheda, in tre tempi: prima ciò che si ascolta per primo, poi il resto (si registrano in quest'ordine)
 export const FASI = { title: 1, lead: 1, vista: 1, origin: 1, principle: 1, rhythm: 2, story: 2, analogy: 2, etym: 3, thought: 3 };
 export const pacchettoDi = (g) => +Object.keys(PACCHETTI).find((p) => PACCHETTI[p].includes(g));
@@ -42,6 +42,8 @@ export async function raccogli(lang = 'it', pacchetto = 1, { sezioni = null } = 
     if (g === 'sole') { const { INFO } = await carica('sundata.js'); for (const [id, x] of Object.entries(INFO)) { add(g, id + ':nome', x.name[lang] ?? x.name.it); add(g, id + ':testo', x.blurb[lang] ?? x.blurb.it); } }
     if (g === 'origine') { const { STAGES } = await carica('origin.js'); for (const s of STAGES) { add(g, s.id + ':nome', s.name[lang] ?? s.name.it); add(g, s.id + ':testo', s.text[lang] ?? s.text.it); } }
     if (g === 'apertura') { const { SEGS, narrazione, saluto } = await carica('introtesti.js'); saluto(lang).forEach((x, i) => add(g, `apertura#saluto${i + 1}`, x)); for (const sg of SEGS) add(g, `apertura#${sg.id}`, narrazione(sg.id, lang)); }
+    if (g === 'film' && lang === 'it') { const { TEORIE } = await carica('iniziodati.js'); for (const t of TEORIE) t.film.forEach((c, i) => add(g, `${t.id}#${i + 1}`, c.tit, { spezza: blocchi })); }
+    if (g === 'teorie' && lang === 'it') { const { TEORIE, letture } = await carica('iniziodati.js'); for (const t of TEORIE) for (const x of letture(t)) add(g, `${t.id}:${x.sec}${x.i}`, x.t, { spezza: blocchi, fase: 3 }); const { paragrafiNascita } = await carica('askcore.js'); for (const [f, x] of paragrafiNascita(TEORIE)) add(g, `chiedi#${f}`, x, { spezza: blocchi, fase: 3 }); }
     if (g === 'schede') for (const x of await schede(lang, sezioni)) add(g, x.fonte, x.testo, { spezza: blocchi, fase: FASI[x.sezione] || 3 });
     if (g === 'nomi') for (const x of await nomi(lang)) add(g, x.fonte, x.testo, { spezza: blocchi, fase: 3 });
   }

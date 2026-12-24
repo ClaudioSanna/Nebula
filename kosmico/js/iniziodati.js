@@ -36,7 +36,9 @@ export function scriviL(ly, L = 'it') {       // una lunghezza, data in anni luc
 // ------------------------------------------------------------------------------------------------ il montaggio: capitoli → stato della scena in ogni istante
 // capitolo: titolo e testo nelle due lingue, e in o: s valori fermi, v valori che scorrono (tappe equidistanti), p lampi [a che punto, secondi], eta dall'inizio alla fine (secondi), tau quanto della scultura è acceso, og oggetti da vicino, l letture scritte a mano
 const C = (it, en, tit, ten, o = {}) => ({ it, en, tit, ten, ...o });
-export const secondi = (c) => c.d || Math.max(7, 2.4 + c.tit.split(/\s+/).length * 0.33);
+// un capitolo dura quanto serve a leggere la didascalia e ad ascoltarla: la voce comincia poco dopo il capitolo (aria), e quando ha finito resta un respiro. In inglese non c'è voce ma il film è lo stesso
+export const aria = (i) => (i ? 0.5 : 1.2), RESPIRO = 0.6;
+export const secondi = (c, i = 1) => Math.max(c.d || 7, 2.4 + c.tit.split(/\s+/).length * 0.33, c.voce ? aria(i) + c.voce + RESPIRO : 0);
 const tappe = (v, u, log) => { if (v.length === 1) return v[0]; const x = clamp(u, 0, 1) * (v.length - 1), i = Math.min(v.length - 2, Math.floor(x)), f = smoothstep(0, 1, x - i) * 0.35 + (x - i) * 0.65; return log ? Math.exp(lerp(Math.log(v[i]), Math.log(v[i + 1]), f)) : lerp(v[i], v[i + 1], f); };
 const etaDi = (c, u) => c.eta ? Math.exp(lerp(Math.log(c.eta[0]), Math.log(c.eta[1]), clamp(u, 0, 1))) : 0;
 function capitolo(c, u, d) {
@@ -46,7 +48,7 @@ function capitolo(c, u, d) {
 const tinge = (s) => s.neb >= 0.01 || s.cmb * s.cmbr > 0.01;            // qualcosa prende il colore dalla temperatura: la nebbia, o la mappa della prima luce prima dei colori forzati
 const dirada = (a, b, w) => Math.exp(lerp(Math.log(a + 0.004), Math.log(b + 0.004), w)) - 0.004;            // quanta nebbia: l'occhio vede i rapporti, non le differenze; in linea retta sparirebbe tutta alla fine
 export function montaggio(film) {
-  let t = 0; const cap = film.map((c) => { const d = secondi(c), r = { c, t0: t, d }; t += d; return r; }), durata = t;
+  let t = 0; const cap = film.map((c, i) => { const d = secondi(c, i), r = { c, t0: t, d, aria: aria(i) }; t += d; return r; }), durata = t;
   const stato = (x) => {
     x = clamp(x, 0, durata - 1e-4); let i = cap.findIndex((k) => x < k.t0 + k.d); if (i < 0) i = cap.length - 1; const k = cap[i], u = (x - k.t0) / k.d, s = capitolo(k.c, u, k.d);
     if (i && x - k.t0 < 1.7) { const p = cap[i - 1], w = smoothstep(0, 1.7, x - k.t0), a = capitolo(p.c, 1 + (x - k.t0) / p.d, p.d); if (tinge(a)) s.T = tinge(s) ? Math.exp(lerp(Math.log(a.T), Math.log(s.T), w)) : a.T;      // la nebbia che se ne va tiene il suo colore
@@ -57,6 +59,24 @@ export function montaggio(film) {
   return { cap, durata, stato };
 }
 
+// quanto dura la voce di Rigel in ogni capitolo (secondi, dalle registrazioni in voce/indice.json: lo controlla prova-inizio.mjs)
+const VOCE = {
+  bigbang: [10.97, 13.3, 11.28, 13.22, 11.99, 12.3, 11.97, 11.19, 14.19, 15.89, 12.32, 12.65, 10.09],
+  nulla: [10.46, 9.24, 10.81, 9.56, 9.38],
+  specchio: [8.84, 9.24, 12.67, 9.21, 7.44],
+  rimbalzo: [8.19, 7.36, 11.21, 9.3, 9.49],
+  ciclico: [9.94, 7.5, 9.71, 9.68, 9.05],
+  eoni: [9.88, 8.79, 11.52, 10.77, 9.48],
+  corde: [9.06, 11.02, 8.1, 7.83, 9.65],
+  bucomadre: [6.24, 11.88, 8.41, 9.75, 9.49],
+  stazionario: [7.57, 10.3, 9.36, 8.89],
+  statico: [9.17, 7.28, 10.22, 11.57, 13.51],
+  multi: [10.18, 7.19, 8.22, 8.75, 10.52],
+  gelo: [6.08, 10.4, 10.74, 9.47, 7.89],
+  strappo: [6.85, 6.96, 5.86, 6.12, 9.16],
+  crollo: [10.19, 8.6, 9.22, 8.78, 11.76],
+  vuoto: [8.67, 8.53, 11.18, 9.47],
+};
 // ------------------------------------------------------------------------------------------------ i film
 const R = { rete: 1, gal: 1 };             // la rete cosmica com'è oggi
 const FILM = {
@@ -313,9 +333,19 @@ export const TEORIE = [
     parola: ['vuoto', S('Dal latino parlato vocitus, parente di vacuus, «libero, sgombro». È della famiglia di vacanza: un tempo lasciato libero.', 'Italian for “empty”, from spoken Latin vocitus, related to vacuus, “free, clear”. It belongs to the family of vacation: a time left free.')],
     eco: S('Lao Tzu guardava una ruota: trenta raggi si uniscono nel mozzo, ma è il vuoto al centro che la fa girare.', 'Lao Tzu looked at a wheel: thirty spokes meet in the hub, but it is the emptiness at the centre that makes it turn.'),
     fonti: [F('Coleman e De Luccia 1980', 'https://doi.org/10.1103/PhysRevD.21.3305'), F('Andreassen, Frost, Schwartz 2018: quanto durerà', 'https://arxiv.org/pdf/1707.08124')] },
-].map((t) => ({ ...t, film: FILM[t.id] }));
+].map((t) => ({ ...t, film: FILM[t.id].map((c, i) => ({ ...c, voce: (VOCE[t.id] || [])[i] || 0 })) }));
 // come è fatto ciò che si vede: che cosa è misurato, che cosa è calcolato, che cosa è un'immagine
 export const METODO = { film: S('Età, temperatura e grandezza sono calcolate con i dati del satellite Planck. La mappa della prima luce è quella vera, misurata da WMAP. La rete delle galassie è una simulazione fatta per Kosmico: sedici milioni di particelle e la sola gravità. Il resto è illustrazione: quark, nuclei e onde sonore sono fuori scala, e i colori non sono quelli che vedrebbe un occhio.', 'Age, temperature and size are calculated from the Planck satellite’s data. The map of the first light is the real one, measured by WMAP. The web of galaxies is a simulation made for Kosmico: sixteen million particles and gravity alone. The rest is illustration: quarks, nuclei and sound waves are not to scale, and the colours are not those an eye would see.'),
   idea: S('Qui le immagini traducono un’idea, non una misura: servono a capire che cosa dice la teoria. Sono veri la mappa della prima luce (WMAP) e il disegno della rete di galassie, che viene da una simulazione della gravità.', 'Here the images translate an idea, not a measurement: they help to grasp what the theory says. The map of the first light (WMAP) is real, and the pattern of the web of galaxies comes from a simulation of gravity.'),
   forma: S('La forma del tempo si legge così: dal basso verso l’alto passa il tempo, e più è larga, più grande è lo spazio. Non è in scala.', 'Here is how to read the shape of time: time runs from bottom to top, and the wider it is, the larger space is. It is not to scale.') };
 export const teoria = (id) => TEORIE.find((t) => t.id === id) || TEORIE[0];
+
+// ------------------------------------------------------------------------------------------------ ciò che Rigel legge
+// L'idea (accanto alla scultura) e la scheda, nell'ordine in cui si leggono. Chi ascolta non vede i titoli delle parti: glieli dice la voce, come domande.
+// Lo stesso elenco serve alla pagina e allo strumento che registra (tools/kosmico/voce/testi.mjs), così la registrazione si trova. Dei film la voce legge `tit`, com'è.
+const CHIEDE = { dice: S('Che cosa dice?', 'What does it say?'), pro: S('Che cosa la sostiene?', 'What supports it?'), contro: S('Che cosa non torna?', 'What does not add up?') };
+export function letture(t, L = 'it') {
+  const q = (x) => x[L] ?? x.it, out = [{ sec: 'idea', i: 0, t: q(t.in) }, { sec: 'nome', i: 0, t: `${q(t.nome)}. ${q(t.stato)}` }];
+  for (const k of ['dice', 'pro', 'contro']) t[k].forEach((x, i) => out.push({ sec: k, i, t: (i ? '' : q(CHIEDE[k]) + ' ') + q(x) }));
+  out.push({ sec: 'parola', i: 0, t: `${L === 'it' ? 'La parola' : 'The word'}: ${t.parola[0]}. ${q(t.parola[1])}` }, { sec: 'eco', i: 0, t: `${L === 'it' ? 'Un’eco' : 'An echo'}. ${q(t.eco)}` }); return out;
+}

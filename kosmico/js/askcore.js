@@ -77,10 +77,13 @@ const RISPOSTE = {
   dove: ['Dappertutto. Era lo spazio intero a essere caldo e denso, anche quello in cui sei adesso.', 'Per questo l’universo non ha un centro, e la prima luce ci arriva da ogni direzione.'],
   centro: ['Non ce l’ha. Da qualunque galassia si guardi, le altre si allontanano allo stesso modo: ognuna sembra il centro, e nessuna lo è.'],
   scoppio: ['No, anche se il nome lo fa pensare. Non ci fu uno scoppio in un punto, con le galassie scagliate in un vuoto già pronto: era lo spazio intero a essere caldo e denso, e poi si è allargato.'],
-  incosa: ['In niente. Non c’è un vuoto già pronto che l’universo riempie: è la distanza fra le galassie che cresce, dappertutto insieme.'],
+  incosa: ['Non si allarga dentro qualcosa. Non c’è un vuoto già pronto che l’universo riempie: è la distanza fra le galassie che cresce, dappertutto insieme.'],
   quando: ['Circa 13,8 miliardi di anni fa. Lo dicono le misure del satellite Planck, con un errore dello 0,2 per cento.'],
   energia: ['È il nome che diamo a ciò che fa accelerare l’espansione dello spazio: circa il 68 per cento di tutto. Che cosa sia, non lo sa nessuno.', 'La descrizione più semplice è una costante, la stessa che Einstein aggiunse alle sue equazioni e poi tolse. Se invece cambiasse nel tempo, cambierebbe anche il finale dell’universo.'],
 };
+const etimo = (t) => `${t.parola[0].charAt(0).toUpperCase()}${t.parola[0].slice(1)}. ${t.parola[1].it}`, firme = (t) => `Le firme: ${t.chi.it.replace(/ (\d{4})/g, ' ($1)').replace(/ · /g, ', ')}.`;
+// tutti i paragrafi con cui si può rispondere, per registrarli: `T` sono le teorie. I capitoli dei film hanno già la loro voce
+export const paragrafiNascita = (T) => [...Object.entries(RISPOSTE).flatMap(([k, v]) => v.map((t, i) => [`${k}${i}`, t])), ...T.flatMap((t) => [['firme', firme(t)], ['etimo', etimo(t)], ...[t.in, t.stato, ...t.dice, ...t.pro, ...t.contro].map((x, i) => [i, x.it])].map(([k, x]) => [`${t.id}:${k}`, x]))];
 // Ritorna i paragrafi [{ text, i? }]; `i` è il capitolo del film che ne parla. `t` è una teoria di iniziodati.js
 export function pickNascita(t, q, da = '') {
   const n = norm(q).replace(/'/g, ' '), kws = keywords(q), par = (...v) => v.filter(Boolean).map((text) => ({ text })), it = (x) => x.it, tipo = intentOf(q), voti = (v) => v.map((text, k) => ({ text, s: VOTE(text, kws) - k * 0.01 })).sort((a, b) => b.s - a.s);
@@ -89,8 +92,8 @@ export function pickNascita(t, q, da = '') {
   if (da === 'film') { const kws = keywords(q).filter((x) => !/^prim[ie]$/.test(x)), c = t.film.map((x, i) => ({ text: x.tit, i, s: VOTE(`${x.it} ${x.it} ${x.tit}`, kws) + VOTE(x.it, kws) - i * 0.01 })).sort((a, b) => b.s - a.s)[0]; return [{ text: c.text, i: c.i }]; }
   if (/\b(prov[ae]|dimostra\w*|ver[oa]|sicur\w*|certezz\w*|conferm\w*|sostien\w*|indizi\w*|come (lo )?sappiamo)\b/.test(n)) return par(it(t.stato), ...t.pro.map(it));
   if (/\b(problem\w*|dubb\w*|critic\w*|smentit\w*|sbagliat\w*|contro)\b/.test(n)) return par(it(t.stato), ...t.contro.map(it));
-  if (tipo === 'etym') return par(`${t.parola[0].charAt(0).toUpperCase()}${t.parola[0].slice(1)}. ${it(t.parola[1])}`);
-  if (tipo === 'story' || /\bchi\b/.test(n)) return par(`Le firme: ${it(t.chi).replace(/ (\d{4})/g, ' ($1)').replace(/ · /g, ', ')}.`, it(t.in));
+  if (tipo === 'etym') return par(etimo(t));
+  if (tipo === 'story' || /\bchi\b/.test(n)) return par(firme(t), it(t.in));
   const meglio = voti([...t.dice, ...t.pro, ...t.contro].map(it))[0]; return par(it(t.in), meglio.s >= 2 ? meglio.text : it(t.dice[0]));
 }
 

@@ -139,9 +139,10 @@ export class Ask {
     let D; try { D = await import('./iniziodati.js'); } catch (e) { return false; }
     const t = D.teoria(id), par = pickNascita(t, q, da), cap = par.find((x) => x.i !== undefined), apri = (k, x) => { this.panel && this.panel.close(); setTimeout(() => this.app.inizio.apri(k, x), 60); }, tutto = [t.in, ...t.dice, ...t.pro, ...t.contro, t.stato].map((x) => x.it);
     const more = pill({ it: 'Spiegami meglio', en: 'Explain more' }, 'sparkle', () => { more.remove(); this._meglio(q, [...par.map((x) => x.text), ...tutto], wrap, null, say); });
-    say(par.map((x) => el('p', {}, x.text)), [el('div', { class: 'kp-row' }, pill(cap ? 'Guardalo nel film' : 'Guarda il film', 'play', () => apri(id, cap ? [cap.i] : true), 'primary'), more),
+    const rg = this.app.rigel, voce = par.map((x) => ({ t: x.text })); await rg.cardsReady(); const ascolta = rg.audio ? rg.tasto(voce, 'ask', true) : '';       // queste risposte sono tutte registrate
+    say(par.map((x) => el('p', {}, x.text)), [el('div', { class: 'kp-row' }, ascolta, pill(cap ? 'Guardalo nel film' : 'Guarda il film', 'play', () => apri(id, cap ? [cap.i] : true), 'primary'), more),
       ...(altre.length ? [el('p', { class: 'ask-note' }, 'Oppure guarda:'), el('div', { class: 'kp-row' }, ...altre.map((k) => pill(tr(D.teoria(k).nome), 'inizio', () => apri(k, false))))] : [])]);
-    return true;
+    rg._syncButtons(); if (ascolta) rg.leggi(voce, 'ask'); return true;
   }
 
   // «Spiegami meglio»: se la risposta non arriva lo si dice, invece di lasciare il tasto senza effetto

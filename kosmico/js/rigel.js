@@ -59,6 +59,10 @@ export class Rigel {
   get supported() { return !!this.audio && (!this.clips || this.hasRecordings()); }
   get auto() { return this.supported && !!this.cfg.auto; }
   get speaking() { return this._speaking; }
+  legge(id) { return this._speaking && !!this._cur && this._cur.id === id; }
+  // a che secondo è la registrazione che si sente adesso (null finché non è partita): i film si regolano su di lei
+  get punto() { const a = this.audio; return this._speaking && this._live && a && !a.paused && a.readyState > 2 ? a.currentTime : null; }
+  get andatura() { return passo(this.cfg.rate); }                             // di quanto va più svelta o più lenta della registrazione
   _save() { try { localStorage.setItem(KEY, JSON.stringify(this.cfg)); } catch (e) { /* niente */ } }
   setAuto(v) { this.cfg.auto = !!v; this._save(); if (!v) this.stop(); this.app.emit('audio'); }
   set(k, v) { this.cfg[k] = v; this._save(); if (k === 'vol') { this._forza(); this.app.emit('audio'); } }
@@ -69,6 +73,7 @@ export class Rigel {
   // ------------------------------------------------------------------------------------- parlare
   // `input` è un testo o un elenco di frasi; ritorna una promessa: true se ha finito di parlare, false se è stata fermata o se non c'è la registrazione
   // (in quel caso non parla nessuno: non c'è un'altra voce).
+  // `o.da`: da quale secondo si comincia (vale per il primo pezzo): serve ai film, che si fermano e si scorrono.
   // `o.onSource(stato, perché)`: dice come va: 'none' (non c'è la registrazione: perché), poi a ogni pezzo 'rec' (parla Rigel) o 'fail' (la registrazione non è partita: perché).
   say(input, o = {}) {
     const L = o.lang || getLang();
@@ -98,7 +103,7 @@ export class Rigel {
         const next2 = plan.keys[idx + 1]; if (next2) this._url(next2, L).catch(() => { /* ci penserà il frammento */ });       // intanto si scarica il successivo
         tell('rec');
         this._clip(key, L, passo(this.cfg.rate, o.rate || 1), this.clips[L][key], () => token === this._tok, done,
-          () => { tell('fail', this._why && this._why.key === key ? this._why.why : ''); done(); });       // se la registrazione non parte quel pezzo resta muto, e si va avanti
+          () => { tell('fail', this._why && this._why.key === key ? this._why.why : ''); done(); }, idx ? 0 : o.da || 0);       // se la registrazione non parte quel pezzo resta muto, e si va avanti
       };
       setTimeout(next, 90);                                                     // dopo cancel() Chrome ha bisogno di un attimo
     });
@@ -195,9 +200,10 @@ export class Rigel {
     for (const k of p.keys) if (k) { this._keep.add(k); this._url(k, lang).catch(() => { /* ci penserà il frammento */ }); }
     return true;
   }
+  lascia(list, lang = getLang()) { for (const k of clipKeys(list, lang, {}).keys) if (this._keep.has(k)) this._forget(k); }       // non servono più: chi le aveva scaricate in anticipo se n'è andato
   // una registrazione: si scarica (di solito è già nella cache del service worker), si suona, e al termine si passa oltre.
   // Se non parte entro 12 secondi o dà errore, `onFail` lascia muto quel pezzo (non parla nessun'altra voce).
-  _clip(key, L, rate, ms, alive, onEnd, onFail) {
+  _clip(key, L, rate, ms, alive, onEnd, onFail, da = 0) {
     const a = this.audio; let over = false, dog = 0;
     const stopDog = () => clearTimeout(dog);
     this._cancelClip = () => { over = true; stopDog(); };                                   // se la lettura si ferma o viene sostituita, il controllo di questo pezzo non deve più scattare
@@ -208,10 +214,10 @@ export class Rigel {
       a.onended = () => { if (over) return; over = true; stopDog(); this._live = false; this._cancelClip = null; this._forget(key); onEnd(); };
       a.onerror = () => fail('errore del file audio' + (a.error ? ' (codice ' + a.error.code + ')' : ''));
       a.onpause = () => { if (!over && !a.ended && this._live) { over = true; stopDog(); this._live = false; this.stop(); } };         // «pausa» dai comandi del telefono: ferma anche la lettura
-      a.onplaying = () => { stopDog(); dog = setTimeout(() => fail('non finisce in tempo'), (ms || 8000) / rate + 5000); };                                        // partita: si controlla solo che finisca
+      a.onplaying = () => { stopDog(); dog = setTimeout(() => fail('non finisce in tempo'), ((ms || 8000) - da * 1000) / rate + 5000); };                                        // partita: si controlla solo che finisca
       try { a.defaultPlaybackRate = rate; } catch (e) { /* niente */ }
       if (this._vctx && this._vctx.state !== 'running') this._vctx.resume().catch(() => { /* pazienza */ });       // dopo una registrazione la voce passa dal contesto audio: deve essere acceso
-      this._live = true; a.src = url; try { a.playbackRate = rate; } catch (e) { /* niente */ }
+      this._live = true; a.src = url; try { a.playbackRate = rate; if (da) a.currentTime = da; } catch (e) { /* niente */ }
       const p = a.play(); if (p && p.catch) p.catch((e) => fail('il telefono non lascia partire l’audio: ' + (e && e.name || e)));
     })).catch((e) => fail('file non scaricabile: ' + (e && e.message || e)));
   }
@@ -224,6 +230,8 @@ export class Rigel {
     }
     return p;
   }
+  // il file di una registrazione, per chi la mette in un video
+  registrazione(txt, lang = getLang()) { return fetch(new URL('../' + clipPath(clipKeys([txt], lang, {}).keys[0], lang), import.meta.url)).then((r) => { if (!r.ok) throw new Error('registrazione non trovata'); return r.arrayBuffer(); }); }
   _forget(key) { this._keep.delete(key); const p = this._blobs.get(key); if (!p) return; this._blobs.delete(key); p.then((u) => URL.revokeObjectURL(u), () => { /* niente */ }); }
   _stopClip() {
     if (this._cancelClip) { this._cancelClip(); this._cancelClip = null; }
@@ -327,19 +335,28 @@ export class Rigel {
   // Se non c'è nulla di registrato, non parla nessuno.
   readCard(root, id = 'card', only = null, again = false) {
     if (!root) return;
-    if (this._speaking && this._cur && this._cur.id === id) { this.stop(); return; }
+    if (this.legge(id)) { this.stop(); return; }
     if (!this._cardsOk && !again) { this.cardsReady().then(() => this.readCard(root, id, only, true)); return; }       // l'elenco delle registrazioni delle schede non è ancora arrivato
     const nodes = only || this.cardNodes(root), [da, a] = this._recRun(nodes);
     if (a <= da) return;
-    const ns = nodes.slice(da, a), list = [], owner = [];
-    ns.forEach((x, ni) => { for (const y of blocchi(x.n.textContent)) { list.push(y); owner.push(ni); } });
-    const mark = (idx) => { root.querySelectorAll('.rg-read').forEach((n) => n.classList.remove('rg-read')); const x = idx >= 0 && ns[owner[idx]]; if (x) { x.n.classList.add('rg-read'); this._reveal(x.n); } };
+    this.leggi(nodes.slice(da, a).map((x) => ({ t: x.n.textContent, n: x.n })), id);
+  }
+  // legge un elenco di pezzi [{ t: il testo, n: il nodo che si accende mentre lo si ascolta (se c'è) }]; se sta già leggendo proprio questo, si ferma
+  leggi(pezzi, id) {
+    if (this.legge(id)) { this.stop(); return; }
+    const list = [], di = []; for (const x of pezzi) for (const y of blocchi(x.t)) { list.push(y); di.push(x.n); }
+    const mark = (i) => { for (const n of di) if (n) n.classList.remove('rg-read'); const n = i >= 0 && di[i]; if (n) { n.classList.add('rg-read'); this._reveal(n); } };
     this.say(list, { id, hl: mark }).then((ok) => { if (!ok) mark(-1); });
+  }
+  // l'altoparlante che legge quei pezzi: solo l'icona accanto al titolo di una parte, o il tasto intero «Ascolta»; niente, se non sono registrati
+  tasto(pezzi, id, intero = false) {
+    if (!this.hasRecording(pezzi.flatMap((x) => blocchi(x.t)))) return '';
+    const b = el('button', { class: intero ? 'btn rg-listen' : 'sec-listen', 'data-rg-listen': id, onclick: () => this.leggi(pezzi, id) }); if (!intero) b.dataset.rgIcon = '1'; return b;
   }
   // se il pezzo che si sta leggendo è fuori dalla parte visibile della scheda, la scheda scorre fino a lui
   _reveal(n) {
     try {
-      const sc = n.closest('#sheet-body'); if (!sc) return;
+      const sc = n.closest('#sheet-body, .kp-b'); if (!sc) return;
       const a = n.getBoundingClientRect(), b = sc.getBoundingClientRect(), top = Math.max(b.top, 0), bot = Math.min(b.bottom, window.innerHeight) - 60;
       if (a.top < top + 6 || a.bottom > bot) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } catch (e) { /* niente */ }

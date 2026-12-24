@@ -44,16 +44,17 @@ export class Mixer {
 
   // ------------------------------------------------------------------------------------- acceso, spento, volume
   get calma() { const c = this.app.calm; return !!(c && c.on); }
+  get nascita() { const n = this.app.inizio; return n && n.attivo ? n : null; }                 // «Come è nato l'universo»: la voce che legge i film ha il suo interruttore
   acceso(k) {
     const a = this.app; if (k === 'musica') return a.sound.on;
-    return a.rigel.speaking || !!(this.calma ? a.calm.cfg.voice : a.rigel.cfg.auto);
+    return a.rigel.speaking || !!(this.calma ? a.calm.cfg.voice : this.nascita ? this.nascita.voceAccesa : a.rigel.cfg.auto);
   }
   accendi(k, v, prova = true) {
     const a = this.app;
     if (k === 'musica') { if (this.calma) a.calm.musica(v); else a.sound.enable(v); }
     else {
       if (!v) a.rigel.stop();                                              // tace subito, anche se stava leggendo una scheda
-      if (this.calma) a.calm.voce(v); else a.tours.voce(v);
+      if (this.calma) a.calm.voce(v); else if (this.nascita) this.nascita.voce(v); else a.tours.voce(v);
       if (v && prova) this._prova();
     }
     this.rinfresca(); this.resta();
@@ -64,7 +65,7 @@ export class Mixer {
     if (si !== this.acceso(k)) this.accendi(k, si, false); else this.rinfresca();
   }
   // quando non c'è un racconto in corso, una frase fa sentire com'è la voce a quel volume
-  _prova() { const a = this.app; if (!this.calma && !a.tours.tour && !a.rigel.speaking) a.rigel.demo(); }
+  _prova() { const a = this.app, n = this.nascita; if (!this.calma && !a.tours.tour && !a.rigel.speaking && !(n && n.va)) a.rigel.demo(); }
 
   // ------------------------------------------------------------------------------------- aprire e far rientrare
   gira(da = null) { if (this.aperto) this.chiudi(); else this.apri(da); }
@@ -94,6 +95,7 @@ export class Mixer {
   _statoVoce() {
     const a = this.app, si = this.acceso('voce'); if (a.rigel.speaking) return T('sta parlando', 'speaking');
     if (this.calma) return si ? T('racconta le tappe', 'tells the stops') : T('spenta', 'off');
+    if (this.nascita) return si ? T('racconta i film', 'tells the films') : T('spenta nei film', 'off in films');
     if (a.tours.tour) return si ? T('racconta il viaggio', 'tells the journey') : T('spenta', 'off');
     return si ? T('racconta i viaggi', 'tells the journeys') : T('spenta nei viaggi', 'off in journeys');
   }
@@ -105,7 +107,7 @@ export class Mixer {
     this._moto();
     if (!this.aperto) return;
     this.box.setAttribute('aria-label', this.tab.title);
-    const righe = [['musica', T('Musica', 'Music'), mus ? T('accesa', 'on') : T('spenta', 'off'), ICONS.note, ICONS.noteOff, +so.S.soundVol, true], ['voce', T('Voce di Rigel', 'Rigel’s voice'), this._statoVoce(), ICONS.volume, ICONS.soundOff, rg.cfg.vol, rg.supported && !(a.inizio && a.inizio.attivo)]];       // nei film sulla nascita dell'universo Rigel non parla: la riga non serve
+    const righe = [['musica', T('Musica', 'Music'), mus ? T('accesa', 'on') : T('spenta', 'off'), ICONS.note, ICONS.noteOff, +so.S.soundVol, true], ['voce', T('Voce di Rigel', 'Rigel’s voice'), this._statoVoce(), ICONS.volume, ICONS.soundOff, rg.cfg.vol, rg.supported]];
     for (const [k, nome, stato, ic, icNo, vol, ce] of righe) {
       const r = this.r[k], si = this.acceso(k), v = si ? vol : 0; r.box.hidden = !ce; if (!ce) continue;
       r.nome.textContent = nome; r.stato.textContent = stato; r.sw.innerHTML = si ? ic : icNo; r.sw.setAttribute('aria-checked', String(si)); r.sw.setAttribute('aria-label', nome);
