@@ -16,7 +16,7 @@ async function pagina(b, nome, o, fai) {
   try {
     if (prima) await prima(p); await p.goto(`http://127.0.0.1:${srv.address().port}/?nointro&nocoach&nosw${coda}`); await p.waitForFunction('window.__k && window.__k.ready', null, { timeout: 90000 });
     await p.evaluate(() => {
-      window.A = window.__k.app; window.I = A.inizio; window.attesa = (ms) => new Promise((y) => setTimeout(y, ms)); window.finche = async (f, ms = 25000) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await attesa(40); return !!f(); };
+      window.A = window.__k.app; window.I = A.inizio; window.attesa = (ms) => new Promise((y) => setTimeout(y, ms)); window.finche = async (f, ms = 90000) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await attesa(40); return !!f(); };
       window.leggera = () => { A.setQuality('essenziale'); A.R.autoScale = 0.5; A.R.resize(true); };                                    // l'interfaccia si prova con il disegno rimpicciolito: qui non c'è una scheda grafica
       const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
       window.guarda = (w = 90, h = 195) => { cv.width = w; cv.height = h; cx.drawImage(A.canvas, 0, 0, w, h); const q = cx.getImageData(0, 0, w, h).data, o = new Float32Array(w * h); let bianchi = 0; for (let i = 0; i < o.length; i++) { o[i] = 0.3 * q[4 * i] + 0.59 * q[4 * i + 1] + 0.11 * q[4 * i + 2]; if (Math.min(q[4 * i], q[4 * i + 1], q[4 * i + 2]) > 250) bianchi++; } o.bianchi = bianchi / o.length; return o; };
@@ -101,12 +101,12 @@ const strade = async (p, ok) => {
   ok(r.penrose.includes('Eone dopo eone') && r.marte[0] === 'Marte' && !r.marte.some((x) => /universo|Big/.test(x)) && r.bang.includes('Il Big Bang') && r.cerca === 'bigbang', 'dalla ricerca, per nome e per autore', r);
   ok(JSON.stringify(r.schede) === JSON.stringify({ universe: 'bigbang: Prima di tutto', cmb: 'bigbang: La prima luce', cosmicweb: 'bigbang: Le galassie', momz14: 'bigbang: Le prime stelle', multiverso: 'multi: ' + r.schede.multiverso.slice(7) }) && r.senza, 'dalle schede dell’universo, ognuna al suo capitolo', r.schede); ok(/#nascita=\w+$/.test(r.link), 'ogni teoria ha il suo link', r.link);
 };
-const link = async (p, ok) => { const r = await p.evaluate(async () => { const su = await finche(() => I.attivo && !I.root.classList.contains('carica')); return { su, id: I.t.id, film: I.inFilm, hash: location.hash, intro: !!A.intro.active }; }); ok(r.su && r.id === 'eoni' && !r.film && !r.hash && !r.intro, 'il link apre la teoria giusta, senza passare dall’apertura', r); };
+const link = async (p, ok) => { const r = await p.evaluate(async () => { const t0 = performance.now(), su = await finche(() => I.attivo && !I.root.classList.contains('carica')); return { su, id: I.t.id, film: I.inFilm, hash: location.hash, intro: !!A.intro.active, s: Math.round((performance.now() - t0) / 100) / 10 }; }); ok(r.su && r.id === 'eoni' && !r.film && !r.hash && !r.intro, `il link apre la teoria giusta, senza passare dall’apertura (${r.s} s)`, r); };
 
 // chi chiude mentre la prima teoria si prepara e ne apre subito un'altra, trova quella; chi chiude e basta, resta nel cielo
 const fretta = async (p, ok) => {
-  const r = await p.evaluate(async () => { const out = {}, prep = () => finche(() => I.root && I.root.classList.contains('carica')); I.apri('bigbang', true); await prep(); await attesa(60); I.chiudi(); out.presto = !I.attivo; I.apri('strappo', true); await finche(() => I.attivo && I.inFilm && I.t.id === 'strappo'); out.id = I.t.id; out.film = I.inFilm; out.pila = pile(); I.chiudi(); await attesa(600); out.dopo = [I.attivo, pile(), I.root.hidden]; return out; });
-  ok(r.presto && r.id === 'strappo' && r.film && r.pila === 'inizio>inizio-film' && !r.dopo[0] && !r.dopo[1] && r.dopo[2], 'chiudere mentre si prepara e aprirne un’altra: il tocco non si perde', r);
+  const r = await p.evaluate(async () => { const out = {}, t0 = performance.now(), prep = () => finche(() => I.root && I.root.classList.contains('carica')); I.apri('bigbang', true); await prep(); await attesa(60); I.chiudi(); out.presto = !I.attivo; I.apri('strappo', true); await finche(() => I.attivo && I.inFilm && I.t.id === 'strappo'); out.s = Math.round((performance.now() - t0) / 100) / 10; out.id = I.t.id; out.film = I.inFilm; out.pila = pile(); I.chiudi(); await attesa(600); out.dopo = [I.attivo, pile(), I.root.hidden]; return out; });
+  ok(r.presto && r.id === 'strappo' && r.film && r.pila === 'inizio>inizio-film' && !r.dopo[0] && !r.dopo[1] && r.dopo[2], `chiudere mentre si prepara e aprirne un’altra: il tocco non si perde (${r.s} s)`, r);
 };
 
 // ------------------------------------------------------------------------------------------------ senza rete, qualità, movimento ridotto
