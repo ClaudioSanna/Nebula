@@ -3,7 +3,7 @@
 import { pickAudio, prepare, silence, encodeAudio, sovrapponi, PREROLL, AUDIO_SR } from './studioaudio.js';
 
 export const puoFilmare = () => typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined';
-// Il file si costruisce a pezzi che il browser può spostare sul disco: due minuti e mezzo di film pesano 160 MB e non devono stare tutti nella memoria del telefono.
+// Il file si costruisce a pezzi che il browser può spostare sul disco: tre minuti di film pesano 180 MB e non devono stare tutti nella memoria del telefono.
 // In testa resta lo spazio per l'indice, che si scrive per ultimo: così il video parte subito anche quando lo si riceve da qualcuno.
 class Deposito {
   constructor(testa) { this.testa = new Uint8Array(testa); this.fine = testa; this.max = 0; this.pezzi = []; this.ora = []; this.peso = 0; }

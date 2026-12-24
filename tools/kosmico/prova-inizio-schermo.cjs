@@ -140,7 +140,7 @@ const salti = (ids) => async (p, ok) => {
     for (const id of ids) {
       if (id !== I.t.id) { I.galleria(); I.scegli(id); await attesa(60); I.gioca(); } A.paused = true; I.va = false; await attesa(700); const D = I.m.durata, d = [], l = []; let q0 = null;
       for (let i = 0; i < D * FPS; i++) { I.x = Math.min(D, i / FPS); I.passo(1 / FPS); const q = guarda(45, 98); d.push(q0 ? diff(q0, q) : 0); l.push(I.m.stato(I.x).s.lampo); q0 = q; n++; if (i % 25 === 0) await attesa(0); }
-      for (let i = 2; i < d.length; i++) { const v = [...d.slice(Math.max(1, i - 6), i), ...d.slice(i + 1, i + 7)].sort((a, b) => a - b), m = v[v.length >> 1]; if (d[i] > 3 + 3.5 * m && Math.max(l[i], l[i - 1]) < 0.02 && !(id === 'vuoto' && Math.abs(i / FPS - 21.4) < 0.3)) out.push(`${id} a ${(i / FPS).toFixed(1)} s (${I.m.cap[I.m.stato(i / FPS).i].c.it}): ${d[i].toFixed(1)}, vicini ${m.toFixed(1)}`); }
+      for (let i = 2; i < d.length; i++) { const v = [...d.slice(Math.max(1, i - 6), i), ...d.slice(i + 1, i + 7)].sort((a, b) => a - b), m = v[v.length >> 1]; if (d[i] > 3 + 3.5 * m && Math.max(l[i], l[i - 1]) < 0.02 && !(id === 'vuoto' && I.m.stato(i / FPS).i === 2 && Math.abs(I.m.stato(i / FPS).u - 0.34) < 0.03)) out.push(`${id} a ${(i / FPS).toFixed(1)} s (${I.m.cap[I.m.stato(i / FPS).i].c.it}): ${d[i].toFixed(1)}, vicini ${m.toFixed(1)}`); }
     } return { n, out, gl: gl() };
   }, ids);
   ok(!r.gl && r.n > 100 && !r.out.length, `${r.n} fotogrammi di fila, l’immagine non salta mai`, r.out.length ? r.out.slice(0, 12) : r);
