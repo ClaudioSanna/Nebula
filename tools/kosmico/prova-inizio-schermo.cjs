@@ -58,10 +58,10 @@ const testi = async (p, ok) => {
   ok(r.n === 81 && !r.male.length, `gli ${r.n} capitoli e le quindici schede: ogni scritta è intera e non ne copre un’altra`, [r.male.length, ...r.male.slice(0, 7)]); ok(!r.misto, `una lingua sola (${r.it})`);
 };
 
-// ------------------------------------------------------------------------------------------------ le immagini: un istante per ogni capitolo
+// ------------------------------------------------------------------------------------------------ le immagini: due istanti per ogni capitolo, lontano dai lampi (che sono bianchi apposta)
 const immagini = (ids) => async (p, ok) => {
   const r = await p.evaluate(async (ids) => {
-    A.setQuality('equilibrata'); A.R.forceSize = { w: 180, h: 390 }; A.R.resize(true); await apri(ids[0], true); const out = []; for (const id of ids) { if (id !== I.t.id) { I.galleria(); I.scegli(id); await attesa(60); I.gioca(); } A.paused = true; await attesa(700); let prima = null; for (const c of I.m.cap) { const m = (u) => { a(c.t0 + c.d * u); return guarda(); }, q = m(0.35), z = m(0.75); out.push({ id, c: c.c.it, m: +media(q).toFixed(1), m2: +media(z).toFixed(1), b: Math.max(q.bianchi, z.bianchi), mosso: +diff(q, z).toFixed(2), taglio: prima ? +diff(prima, q).toFixed(2) : 9 }); prima = z; await attesa(0); } } return { out, gl: gl() };
+    A.setQuality('equilibrata'); A.R.forceSize = { w: 180, h: 390 }; A.R.resize(true); await apri(ids[0], true); const out = []; for (const id of ids) { if (id !== I.t.id) { I.galleria(); I.scegli(id); await attesa(60); I.gioca(); } A.paused = true; await attesa(700); let prima = null; for (const c of I.m.cap) { const m = (u) => { while (u < 0.95 && I.m.stato(c.t0 + c.d * u).s.lampo > 0.2) u += 0.02; a(c.t0 + c.d * u); return guarda(); }, q = m(0.35), z = m(0.75); out.push({ id, c: c.c.it, m: +media(q).toFixed(1), m2: +media(z).toFixed(1), b: Math.max(q.bianchi, z.bianchi), mosso: +diff(q, z).toFixed(2), taglio: prima ? +diff(prima, q).toFixed(2) : 9 }); prima = z; await attesa(0); } } return { out, gl: gl() };
   }, ids);
   const L = r.out.map((x) => Math.max(x.m, x.m2)); ok(!r.gl && r.out.every((x) => Math.max(x.m, x.m2) > 0.8 && Math.max(x.m, x.m2) < 200 && x.b < 0.12), `${r.out.length} capitoli, nessuno nero né bruciato (luminosità da ${Math.min(...L)} a ${Math.max(...L)})`, [r.gl, r.out.filter((x) => Math.max(x.m, x.m2) <= 0.8 || Math.max(x.m, x.m2) >= 200 || x.b >= 0.12)]);
   ok(r.out.every((x) => x.mosso > 0.15), 'tutti si muovono', r.out.filter((x) => x.mosso <= 0.15));

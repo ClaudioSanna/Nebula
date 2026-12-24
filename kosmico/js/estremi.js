@@ -134,7 +134,7 @@ export const ALTRI = {
     testi(it, k) { return Q[k](it, this.vel); },
     parti(an, it, view) {
       const m = it.strato, D = m.D, v = vscale(m.v, 1 / PC_KM), n = it.ax.n, c = vscale(v, -1 / D), P = [], metti = (k, p) => P.push([k, vadd(v, p)]), su = vdot(n, c) < 0 ? vscale(n, -1) : n, lato = vnorm(vcross(su, c)), via = vnorm(vsub(vscale(su, vdot(su, c)), c)), kpx = view.proj[1] * view.height / 2 / D;      // su: il getto che viene verso chi guarda; via: nel piano, lontano da noi
-      const z = Math.min(0.42 * D, 40); if (Math.abs(vdot(n, c)) < 0.98) { metti('getto', vscale(su, z)); metti('contro', vscale(su, -0.8 * z)); }
+      const z = Math.min(0.17 * D, 40); if (Math.abs(vdot(n, c)) < 0.98) { metti('getto', vscale(su, z)); metti('contro', vscale(su, -1.25 * z)); }      // quello che viene verso di noi, per la prospettiva, sullo schermo si allunga di più
       if (D > 0.9) metti('toro', vadd(vscale(lato, -0.95), vscale(via, 0.35))); if (D < 5 && m.coperto < 0.7) metti('nubi', vadd(vscale(lato, 0.13), vscale(su, 0.02))); if (D < 1.4) metti('disco', vscale(via, Math.min(0.012, 0.05 * D)));
       return { centro: v, px: D > 1 ? 0.75 * kpx : D > 0.25 ? 0.14 * kpx : 0.02 * kpx, P };
     },

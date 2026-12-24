@@ -162,7 +162,6 @@ body.studio-on #audio-box, body.intro #audio-box { display: none; }
 .bh-riga { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; } .bh-riga .pill { height: 34px; padding: 0 8px; font-size: .74rem; } .bh-riga .pill[hidden] { display: none; }
 @media (max-width: 480px) { #chip-bh { order: 0; margin-top: -6px; } .bh-riga { gap: 5px; } .bh-riga .pill { flex: 1 1 auto; justify-content: center; } .bh-riga.uno .pill { flex: 0 0 auto; padding: 0 18px; } }
 @media (max-height: 600px) { .bh-nota { display: none; } .bh-riga { margin-top: 0; } }
-@media (max-height: 560px) and (orientation: landscape) { .chip.bh { gap: 8px; padding-top: 9px; padding-bottom: 9px; } .chip.bh .chip-kind { display: none; } }
 .bh-card { --t: hsl(var(--hue) 90% 62%); width: 100%; display: flex; align-items: center; gap: 14px; margin: 0 0 10px; padding: 12px; text-align: left; border-radius: var(--r); border: 1px solid var(--line2); background: linear-gradient(100deg, hsl(var(--hue) 55% 30% / .28), rgba(255, 255, 255, .02) 70%); transition: border-color .2s, transform .2s; }
 .bh-card:hover { border-color: hsl(var(--hue) 70% 62% / .75); } .bh-card:active { transform: scale(.985); }
 .bh-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; } .bh-tx b { font-family: var(--f-disp); font-size: 1.12rem; font-weight: var(--disp-w); line-height: 1.15; } .bh-tx span { font-size: .8rem; color: var(--ink2); line-height: 1.4; } .bh-va { flex: none; color: var(--ink3); } .bh-va svg { display: block; width: 18px; height: 18px; }
@@ -184,6 +183,11 @@ body.studio-on #audio-box, body.intro #audio-box { display: none; }
 /* la riga del tempo della supernova, sotto la nota */
 .sn-tempo { margin: 4px 0 0; } .sn-tempo[hidden] { display: none; } .sn-quando { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; font-size: .8rem; } .sn-quando b { font-family: var(--f-disp); font-weight: var(--disp-w); font-size: 1rem; } .sn-quando span { color: var(--ink2); font-variant-numeric: tabular-nums; }
 .sn-tempo .sl-range { height: 30px; } .sn-tempo .sl-range::-webkit-slider-runnable-track { height: 8px; } .sn-tempo .sl-range::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -8px; border-width: 3px; }
+/* coricato c'è poco cielo: i tasti stanno accanto al nome, e il tempo della supernova su una riga sola */
+@media (max-height: 560px) and (orientation: landscape) {
+  .chip.bh { gap: 6px 8px; padding-top: 8px; padding-bottom: 8px; } .chip.bh .chip-kind { display: none; } .chip.bh .chip-main { flex: 0 1 auto; } .chip.bh .chip-name { margin: 0; padding-bottom: .12em; }
+  #chip-bh:not([hidden]) { display: contents; } .chip.bh .bh-riga { order: 1; flex: 1 1 auto; margin: 0; gap: 4px; } .chip.bh .chip-act { order: 2; margin-left: auto; } .chip.bh .sn-tempo:not([hidden]) { order: 3; flex: 1 0 100%; margin: 0; display: flex; align-items: center; gap: 14px; } .sn-tempo .sn-quando { flex: 0 0 206px; }
+}
 
 /* ------------------------------------------------------------------ barra del tempo */
 #timebar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 8px); width: min(calc(100% - 2 * var(--gut) - var(--safe-l) - var(--safe-r)), 640px); height: var(--tb-h); padding: 6px 8px; border-radius: var(--r); display: flex; align-items: center; gap: 6px; background: var(--panel); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); border: 1px solid var(--line); }
