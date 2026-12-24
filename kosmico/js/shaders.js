@@ -177,13 +177,14 @@ uniform vec3 uCam;
 uniform mat3 uView;
 uniform vec2 uProj;
 uniform float uHalfH, uPix, uMaxPoint, uFade;
+uniform vec4 uVicino;   // l'oggetto a cui si sta girando attorno: posizione rispetto a chi guarda (pc) e numero; a migliaia di parsec la differenza fra due posizioni grandi sbaglierebbe di miliardi di km
 out vec4 vCol;
 out vec4 vGeo;     // asse maggiore sullo schermo (xy), rapporto degli assi, seme
 out vec2 vInt;     // intensità, diametro dello sprite in pixel
 out mat2 vMi;      // schermo → piano del disco (per i bracci)
 out vec2 vC;       // coordinate dentro lo sprite, −1…1
 void main(){
-  vec3 p = aPos.xyz - uCam;
+  vec3 p = gl_VertexID / 4 == int(uVicino.w) ? uVicino.xyz : aPos.xyz - uCam;
   float r = max(length(p), 1e-9);
   vec3 v = uView * p;
   float phys = 2.0 * aPos.w / r * uProj.y * uHalfH;           // diametro reale in pixel dispositivo
@@ -818,6 +819,7 @@ uniform mat3 uViewFromEq;    // equatoriale → vista
 uniform vec2 uProj;
 uniform float uDays;         // giorni dal J2000
 uniform float uPix, uMaxPoint;
+uniform float uPxR;          // pixel per radiante
 uniform float uMu;
 uniform float uWarp;         // 0..1 compressione delle distanze
 uniform float uGain;
@@ -851,8 +853,11 @@ void main(){
   float rr = length(pq);
   pq *= warpR(rr) / max(rr, 1.0);
   vec3 v = uViewFromEq * pq + uCamRel;
-  vCol = vec4(uColor * (0.5 + aEl1.w), uGain);
-  gl_PointSize = clamp(aEl1.z * uPix, 1.0, uMaxPoint);
+  // un puntino di un pixel si accende e si spegne secondo dove cade fra un pixel e l'altro. Sparsi non si nota; da lontano, raccolti a migliaia attorno al Sole, pulserebbero tutti insieme:
+  // lì diventano più larghi e sfumati, con la stessa luce in tutto
+  float s0 = clamp(aEl1.z * uPix, 1.0, uMaxPoint), s = mix(max(3.0, s0), s0, smoothstep(20.0, 90.0, length(pq) * uPxR / max(-v.z, 1.0)));
+  vCol = vec4(uColor * (0.5 + aEl1.w), uGain * s0 * s0 / (s * s));
+  gl_PointSize = s;
   if (v.z >= -1e-3){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
 }`;

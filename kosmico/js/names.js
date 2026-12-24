@@ -87,9 +87,10 @@ export class Names {
   // ------------------------------------------------------------------------------------- azioni su una stella
   fly(r) {
     const app = this.app; if (this.panel) this.panel.close();
+    if (app.sky && app.sky.active) app.sky.exit(true);
+    if (r.name === 'Cygnus X-1') { app.ui.goEntity(app.catalog.get('cygx1')); return; }      // è il nome del buco nero, non della stella che gli gira accanto
     const id = 's:' + r.i, obj = app.catalog.ensure(id), ent = app.catalog.get(id);
     if (!obj) return;
-    if (app.sky && app.sky.active) app.sky.exit(true);
     app.ui.select(obj, ent); app.ui.go(obj);
   }
   // stasera, dal tuo luogo: il cielo si apre all'ora giusta e una freccia indica la stella (se sta sotto l'orizzonte dice a che ora sorge)

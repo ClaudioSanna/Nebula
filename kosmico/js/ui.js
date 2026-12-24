@@ -1,10 +1,12 @@
 // Interfaccia di Kosmico: nomi sul cielo, tocco per scegliere, cartiglio, scheda, percorso, riga della scala, barra del tempo, ricerca, impostazioni.
+import { Lati } from './lati.js';
 import { PC, LY, AU, DEG, J2000, jdFromMs, msFromJd, vlen, vsub, clamp, smoothstep, fmtDist, fmtDate, setNumLang, el } from './util.js';
 import { t, tr, getLang, setLang, onLang, conName, DICT } from './i18n.js';
 import { ICONS, LOGO_SVG } from './icons.js';
 import { norm } from './catalog.js';
 import { composeCard, renderCard } from './cards.js';
 import { canSky } from './sky.js';
+import { Anatomia } from './anatomia.js';
 import { QUALITY, QUALITY_ORDER } from './render.js';
 import { SUONO_DEFAULT } from './sound.js';
 
@@ -64,7 +66,7 @@ export class UI {
     this._resizeLabels();
     window.addEventListener('keydown', (e) => this._key(e));
     this.hud.hidden = false;
-    this.updateFabs();
+    this.updateFabs(); this.lati = new Lati(this); this.anat = new Anatomia(this);
   }
 
   _load() {
@@ -163,18 +165,19 @@ export class UI {
     this.rlMin = -1.7; this.rlMax = 26.08;
     this._buildRulerTicks();
     const track = this.ruler.querySelector('.rl-track');
-    const setFrom = (e) => {
-      const r = track.getBoundingClientRect();
-      const f = clamp((e.clientY - r.top) / r.height, 0, 1);
-      const v = this.rlMax - f * (this.rlMax - this.rlMin);
+    // un tocco porta lì con dolcezza (su un nome, proprio a quella scala); trascinando si va insieme al dito
+    const setFrom = (e, tocco) => {
+      const r = track.getBoundingClientRect(), passo = r.height / (this.rlMax - this.rlMin);
+      let v = this.rlMax - clamp((e.clientY - r.top) / r.height, 0, 1) * (this.rlMax - this.rlMin);
+      if (tocco) { const m = this.rlMarks.filter((x) => !x.el.classList.contains('muta')).reduce((a, b) => (Math.abs(b.v - v) < Math.abs(a.v - v) ? b : a)); if (Math.abs(m.v - v) * passo < 9) v = m.v; }
       this.nav.cancelFlight && this.nav.cancelFlight();
-      this.nav.logDistT = v * LN10; this.nav.logDist = this.nav.logDistT;
+      this.nav.logDistT = v * LN10; if (!tocco) this.nav.logDist = this.nav.logDistT;
       this.ruler.classList.add('open');
     };
-    let drag = false;
-    this.ruler.addEventListener('pointerdown', (e) => { drag = true; this.ruler.setPointerCapture(e.pointerId); setFrom(e); e.preventDefault(); });
-    this.ruler.addEventListener('pointermove', (e) => { if (drag) setFrom(e); });
-    const up = () => { drag = false; clearTimeout(this._rt); this._rt = setTimeout(() => this.ruler.classList.remove('open'), 1400); };
+    let drag = null;
+    this.ruler.addEventListener('pointerdown', (e) => { drag = { y: e.clientY, via: false }; this.ruler.setPointerCapture(e.pointerId); setFrom(e, true); e.preventDefault(); });
+    this.ruler.addEventListener('pointermove', (e) => { if (!drag) return; if (!drag.via && Math.abs(e.clientY - drag.y) < 5) return; drag.via = true; setFrom(e); });
+    const up = () => { drag = null; clearTimeout(this._rt); this._rt = setTimeout(() => this.ruler.classList.remove('open'), 1400); };
     this.ruler.addEventListener('pointerup', up); this.ruler.addEventListener('pointercancel', up);
     this.ruler.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp') this.nav.logDistT += 0.5; else if (e.key === 'ArrowDown') this.nav.logDistT -= 0.5; });
   }
@@ -182,20 +185,26 @@ export class UI {
     const box = $('#rl-ticks'); if (!box) return;
     box.innerHTML = '';
     const stops = DICT[getLang()].scaleStops;
-    const marks = [[-1, stops.surface], [3.8, stops.planet], [9.7, stops.system], [13.3, stops.oort], [14.6, stops.stars], [16.6, stops.arm], [18.0, stops.galaxy], [19.6, stops.group], [21.3, stops.cluster], [22.6, stops.web], [24.0, stops.universe], [25.7, stops.theory]];
+    // [log10 della distanza in km, nome, importanza: se la scala è corta restano i primi]
+    const marks = [[-1, stops.surface, 5], [3.8, stops.planet, 3], [9.7, stops.system, 1], [13.3, stops.oort, 10], [14.6, stops.stars, 6], [16.6, stops.arm, 9], [18.0, stops.galaxy, 0], [19.6, stops.group, 7], [21.3, stops.cluster, 11], [22.6, stops.web, 8], [24.0, stops.universe, 2], [25.7, stops.theory, 4]];
+    this.rlMarks = []; this.rlQui = null;
     const pos = (v) => (1 - (v - this.rlMin) / (this.rlMax - this.rlMin)) * 100;
     for (let d = Math.ceil(this.rlMin); d <= Math.floor(this.rlMax); d++) {
       const tk = el('div', { class: 'rl-tk' }); tk.style.top = pos(d) + '%'; box.append(tk);
     }
-    for (const [v, label] of marks) {
+    for (const [v, label, p] of marks) {
       if (!label) continue;
-      const tk = el('div', { class: 'rl-tk major' }, el('span', {}, label)); tk.style.top = pos(v) + '%'; box.append(tk);
+      const tk = el('div', { class: 'rl-tk major' }, el('span', {}, label)); tk.style.top = pos(v) + '%'; box.append(tk); this.rlMarks.push({ v, p, el: tk });
     }
   }
   _updateRuler() {
     const v = this.nav.logDist / LN10;
     const f = 1 - (clamp(v, this.rlMin, this.rlMax) - this.rlMin) / (this.rlMax - this.rlMin);
-    $('#rl-thumb').style.top = (f * 100) + '%';
+    if (!this.lati.via('scala')) {
+      $('#rl-thumb').style.top = (f * 100) + '%';
+      const qui = this.rlMarks.reduce((a, b) => (Math.abs(b.v - v) < Math.abs(a.v - v) ? b : a));       // il nome della scala in cui sei
+      if (qui !== this.rlQui) { if (this.rlQui) this.rlQui.el.classList.remove('qui'); qui.el.classList.add('qui'); this.rlQui = qui; }
+    }
     // oltre l'orizzonte un numero di anni luce non misura più niente
     $('#rl-read').textContent = this.nav.logDist > Math.log(8e24) ? (getLang() === 'it' ? 'oltre l’orizzonte' : 'beyond the horizon') : fmtDist(Math.exp(this.nav.logDist));
   }
@@ -221,6 +230,7 @@ export class UI {
     const tid = target.id;
     const own = { id: tid, name: target.name, size: Math.max((target.drad || 1) * 3, 1), dist: cat.viewDistFor(target), goto: tid };
     if (tid === 'localgroup') return [LG];
+    if (tid === 'm87bh') { const g = cat.ensure('m87'); return [{ id: 'm87', name: g.name, size: g.sizeKm, dist: g.viewDist, goto: 'm87' }, own]; }
     if (target.deep && target.deep.far) return [{ ...own, size: target.sizeKm || own.size }];
     if (target.deep && target.deep.kind === 'galaxy' && target.deep.id !== 'milkyway') return [LG, { ...own, size: target.sizeKm || own.size }];
     if (target.deep) { out.push(MW); if ((target.deep.dLy || (target.deep.dPc || 0) * 3.26) < 3000) out.push(ARM); out.push({ ...own, size: target.sizeKm || own.size, dist: target.viewDist || own.dist }); return out; }
@@ -296,7 +306,7 @@ export class UI {
     const app = this.app;
     this.view = view;
     const intro = app.intro && app.intro.active;
-    this._updateRuler(); if (!intro) this._crumbs(); this.updateTime();
+    this._updateRuler(); if (!intro) this._crumbs(); this.updateTime(); this.lati.misura();
     this._updateSheetShift();
     const cx = this.cx;
     cx.clearRect(0, 0, this.W, this.H);
@@ -305,11 +315,11 @@ export class UI {
     const mk = intro ? 2 : app.fades ? (app.fades.dSun * PC < 5 * AU ? 9 : app.fades.dSun * PC < 60 * AU ? 3 : 2) : 9;
     const W = view.width, H = view.height;
     const itemOf = intro ? new Map(app.bodies.items.map((i) => [i.body, i])) : null;
-    const skyEarth = !!(app.sky && app.sky.onEarth);
+    const skyEarth = !!(app.sky && app.sky.onEarth), bn = app.buchi, bh = bn && bn.mix > 0.5 ? bn.attivo : null;      // accanto a un buco nero il cielo è deformato: i nomi del cielo vero sarebbero fuori posto
     // corpi del mondo
     for (const it of app.bodies.items) {
       const b = it.body;
-      if (!it.front || !b.visible || b.active === false) continue;
+      if (bh || !it.front || !b.visible || b.active === false) continue;
       if (it.sx < -40 || it.sx > W + 40 || it.sy < -20 || it.sy > H + 20) continue;
       if (skyEarth && !(b.id === 'sun' || b.id === 'moon' || b.kind === 'planet' || b.kind === 'star')) continue;      // dalla Terra, a occhio nudo: niente sonde, comete, lune di altri pianeti
       if (skyEarth && b.kind === 'star' && b.id !== 'sun' && app.sky.day > 0.5) continue;      // di giorno le stelle non si vedono: niente nomi
@@ -330,7 +340,7 @@ export class UI {
     if (app.layers.labels && !ciao) {
       for (const p of app.places.values()) {
         const home = p.id === 'milkyway';
-        if (!p.deep && !home) continue;
+        if ((!p.deep && !home) || (bh && p !== bh.place)) continue;
         if (p.id === 'multiverso') this._bubbleLabel(p, view);
         const sp = this._proj(p.labelPos || p.dpos, view); if (!sp) continue;
         if (sp.x < -260 || sp.x > W + 260 || sp.y < -160 || sp.y > H + 160) continue;               // oltre il bordo il nome si dissolve, non si taglia
@@ -345,13 +355,15 @@ export class UI {
         else if (p.deep.kind === 'extreme') show = p.importance <= 4 && dcam > 3e12 && dcam < 5e19;
         else show = ang > 0.004 && dcam > size * 0.3 && dcam < size * 3e4;
         if (p === this.sel) show = true;
+        if (bh) show = bn.px < 14;                                                              // da vicino lo si riconosce da sé, e il nome sta nel cartiglio
         if (sp.x < -40 || sp.x > W + 40 || sp.y < -20 || sp.y > H + 20) show = false;
         cands.push({ obj: p, d: dcam, x: sp.x, y: sp.y, r: Math.min(size / dcam * view.proj[1] * H / 2, p.labelPos || (p.deep && p.deep.lab) ? 9 : 400), pri: (p === this.sel ? 1000 : 0) + 70 - (p.importance || 5) * 7, show, kind: 'place' });
       }
     }
     // stelle con nome
     const starBodyIds = new Set();
-    if (app.fades && app.fades.starFade * (1 - ((skyEarth && app.sky.day) || 0)) > 0.1 && app.layers.labels && !(intro && app.intro.e < 15.8)) this._starCands(view, cands, !!intro);
+    if (bh && bn.stella && !this.anat.on && !intro) { const s = bn.stella, p = s.da.map((x, i) => x - bn.v[i]), L = Math.hypot(...p), da = bn.D < 2e4 ? bn.direzione(p.map((x) => x / L), L / bh.rs).map((x) => x * s.lon) : s.da, sp = this._proj([0, 1, 2].map((i) => view.cam[i] + da[i]), view), r = s.R / s.lon * view.proj[1] * H / 2; if (sp && r < 60) cands.push({ obj: { id: 'compagna', name: bh.d.stella.nome ? { it: bh.d.stella.nome, en: bh.d.stella.nome } : { it: 'la sua stella', en: 'its star' } }, d: s.lon, x: sp.x, y: sp.y, r, pri: 60, show: r > 14 || L / s.lon * view.proj[1] * H / 2 > 12, kind: 'muto', sopra: true }); }
+    if (!bh && app.fades && app.fades.starFade * (1 - ((skyEarth && app.sky.day) || 0)) > 0.1 && app.layers.labels && !(intro && app.intro.e < 15.8)) this._starCands(view, cands, !!intro);
     for (const b of app.world.bodies) if (b.kind === 'star' && b.hyg !== undefined) starBodyIds.add('s:' + b.hyg);
     // una stella che è anche un corpo nel mondo si etichetta una volta sola (con il corpo)
     for (let i = cands.length - 1; i >= 0; i--) if (cands[i].kind === 'star' && starBodyIds.has('s:' + cands[i].starIndex)) cands.splice(i, 1);
@@ -380,6 +392,7 @@ export class UI {
     this.items = cands;
     // disegno con collisioni
     this._drawLabels(cands, view, dt);
+    this.anat.frame(view, dt);
   }
 
   // «Multiverso» sta accanto a una bolla qualunque fra le più grandi: la tiene finché resta in vista, poi ne sceglie un'altra
@@ -509,7 +522,7 @@ export class UI {
       if (p && p.x > -50 && p.x < W + 50) {
         const r = Math.max(14, Math.min(p.r + 10, Math.max(W, H)));
         const acc = css.getPropertyValue('--accent').trim() || '#e8c46a';
-        cx.strokeStyle = acc; cx.lineWidth = 1.4; cx.globalAlpha = 0.9 * (this.sel.ahead ? 1 - smoothstep(26, 60, p.r) : 1);      // la Stazione Spaziale da vicino si vede da sé: il cerchio la coprirebbe
+        cx.strokeStyle = acc; cx.lineWidth = 1.4; cx.globalAlpha = 0.9 * (this.sel.ahead ? 1 - smoothstep(26, 60, p.r) : this.sel.bh ? 1 - smoothstep(5, 14, p.r) : 1);      // la Stazione Spaziale e un buco nero da vicino si vedono da sé: il cerchio li coprirebbe
         cx.beginPath(); cx.arc(p.x, p.y, r, 0, Math.PI * 2); cx.stroke();
         if (cx.globalAlpha > 0) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; cx.beginPath(); cx.moveTo(p.x + Math.cos(a) * (r + 3), p.y + Math.sin(a) * (r + 3)); cx.lineTo(p.x + Math.cos(a) * (r + 9), p.y + Math.sin(a) * (r + 9)); cx.stroke(); }
         cx.globalAlpha = 1;
@@ -535,7 +548,7 @@ export class UI {
     const view = this.view, app = this.app;
     let best = null, bd = 1e9;
     for (const c of this.items) {
-      if (!c.show && c.kind !== 'body') continue;
+      if (c.kind === 'muto' || (!c.show && c.kind !== 'body')) continue;
       if (c.kind === 'body' && !c.show && c.r < 6) continue;
       const d = Math.hypot(c.x - x, c.y - y);
       const reach = Math.max(c.r, 22);
@@ -643,13 +656,13 @@ export class UI {
       if (!drag) return;
       const dy = e.clientY - drag.y0;
       const now = performance.now(); drag.v = (e.clientY - drag.last) / Math.max(1, now - drag.lt); drag.last = e.clientY; drag.lt = now;
-      sheet.style.transform = `translateY(${clamp(drag.base + dy, 0, H())}px)`;
+      sheet.style.setProperty('--giu', clamp(drag.base + dy, 0, H()) + 'px');
     });
     const end = (e) => {
       if (!drag) return;
       sheet.classList.remove('dragging');
       const cur = clamp(drag.base + (e.clientY - drag.y0), 0, H());
-      sheet.style.transform = '';
+      sheet.style.removeProperty('--giu');
       const h = H();
       const pts = [['full', 0], ['half', h * 0.46], ['peek', h - 210], ['mini', h - 64], ['closed', h + 6]];
       let target = pts.reduce((a, b) => (Math.abs(b[1] - (cur + drag.v * 140)) < Math.abs(a[1] - (cur + drag.v * 140)) ? b : a))[0];
@@ -669,11 +682,12 @@ export class UI {
   }
   _updateSheetShift(force) {
     // con la scheda aperta il bersaglio si sposta al centro della parte di schermo che resta libera
-    const wide = window.innerWidth >= 900, st = this.sheetState;
-    const key = `${st}|${window.innerWidth}x${window.innerHeight}`;
+    const wide = window.innerWidth >= 900, st = this.sheetState, bh = st === 'closed' && this.anat && this.anat.it ? $('#chip').offsetTop : 0;       // un buco nero sta in mezzo fra il percorso in alto e il cartiglio, e fra la scala e i bottoni se sono fuori
+    const c = this.hud.classList, lato = bh > 0 && !wide && this.lati ? [c.contains('no-scala') || this.lati.via('scala') ? 0 : c.contains('scala-stretta') ? 44 : this.lati.larg + 12, c.contains('no-bottoni') || c.contains('lati-riga') || this.lati.via('bottoni') ? 0 : this.lati.fabs.classList.contains('due') ? 112 : 70] : [0, 0];
+    const key = `${st}|${window.innerWidth}x${window.innerHeight}|${bh}|${lato}`;
     if (!force && key === this._shiftKey) return;
     this._shiftKey = key;
-    let sx = 0, sy = 0;
+    let sx = (lato[1] - lato[0]) / 2 / window.innerWidth, sy = bh > 0 ? clamp(0.5 - (86 + bh) / 2 / window.innerHeight, 0, 0.2) : 0;
     if (st !== 'closed') {
       const sheet = $('#sheet'), W = window.innerWidth, H = window.innerHeight;
       if (wide) sx = st === 'mini' ? 0 : Math.min(0.3, ((sheet.offsetWidth + 14) / 2) / W);
@@ -683,7 +697,7 @@ export class UI {
         sy = Math.max(0, 0.5 - top / (2 * H));
       }
     }
-    this.nav.shiftT = [sx, sy];
+    this.nav.shiftT = [sx, sy]; if (this.lati) this.lati.misura(true);
   }
   async openSheet() {
     if (!this.selEnt) return;
@@ -877,7 +891,7 @@ export class UI {
     const lays = [['orbits', 'lOrbits'], ['labels', 'lLabels'], ['constellations', 'lConst'], ['belts', 'lBelts'], ['markers', 'lMarkers'], ['smallOrbits', 'lSmall'], ['gravity', 'lGravity']];
     box.append(grp(t('layers'), ...lays.map(([k, lab]) => toggle(t(lab), !!app.layers[k], (v) => { app.layers[k] = v; s.layers[k] = v; this._save(); this._buildSettings(); }))));
     // identità
-    box.append(grp(t('identity'), seg([['A', t('idA')], ['B', t('idB')], ['C', t('idC')]], s.identity, (k) => { s.identity = k; document.documentElement.dataset.identity = k; this._save(); this._buildSettings(); })));
+    box.append(grp(t('identity'), seg([['A', t('idA')], ['B', t('idB')], ['C', t('idC')]], s.identity, (k) => { s.identity = k; document.documentElement.dataset.identity = k; this._save(); this._buildSettings(); this.lati.larghezza(); })));
     // schermo intero e installazione
     const act = el('div', { class: 'seg' });
     act.append(el('button', { onclick: () => this._fullscreen() }, t('fullscreen')));

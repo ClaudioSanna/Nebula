@@ -28,8 +28,15 @@ export function intentOf(q) {
   return null;
 }
 
-// concetti generali che non hanno una scheda a nome loro: Rigel li racconta con la scheda di un esempio
+// concetti generali che non hanno una scheda a nome loro: Rigel li racconta con la scheda di un esempio.
+// [parole, schede, come si chiama, sezione]: con la sezione, la risposta sta lì (e queste espressioni si cercano prima dei nomi: «l'anello di Einstein» non è la nebulosa Anello)
+const BN = "buc[oh]i? ner[oi]";
 export const CONCETTI = [
+  [/\borizzonte degli eventi\b/, ['cygx1'], 'l’orizzonte degli eventi', 'etym'], [/\banell\w* di fotoni\b/, ['sgra'], 'l’anello di fotoni', 'shape'], [/\bdisc\w* di accrescimento\b|\bdisco\b.*\bombra\b/, ['sgra'], 'il disco di accrescimento', 'shape'],
+  [/\banell\w* di einstein\b/, ['gaiabh3'], 'l’anello di Einstein', 'shape'], [/\beffetto doppler\b/, ['m87bh'], 'l’effetto Doppler', 'analogy'], [/\bfoton[ei]\b/, ['m87bh'], 'un fotone', 'etym'],
+  [new RegExp(`\\bdentro\\b.*\\b${BN}\\b|\\b${BN}\\b.*\\bdentro\\b`), ['m87bh'], 'che cosa c’è dentro un buco nero', 'thought'],
+  [new RegExp(`\\bombra\\b.*\\b${BN}\\b|\\b${BN}\\b.*\\bombra\\b`), ['sgra'], 'l’ombra di un buco nero', 'shape'], [new RegExp(`\\b(foto|immagine)\\w*\\b.*\\b${BN}\\b`), ['m87bh'], 'la foto di un buco nero', 'principle'],
+  [new RegExp(`\\b(chiama\\w*|nome|significa|scopert\\w*|scopri\\w*|inventat\\w*)\\b.*\\b${BN}\\b`), ['m87bh'], 'un buco nero', ''],
   [/\bbuc[oh]i? ner[oi]\b/, ['cygx1', 'sgra'], 'un buco nero'], [/\bpulsar\b/, ['psr1919', 'crab-pulsar'], 'una pulsar'], [/\bmagnetar\b/, ['sgr1806'], 'un magnetar'],
   [/\bsupernov\w*\b/, ['sn1604', 'sn1572'], 'una supernova'], [/\bcomet\w*\b/, ['halley', '67p'], 'una cometa'], [/\bnebulos\w*\b/, ['m42', 'm57'], 'una nebulosa'],
   [/\bammass\w* globular\w*\b/, ['m13'], 'un ammasso globulare'], [/\bmateria oscura\b/, ['darkhalo'], 'la materia oscura'], [/\bgalassi\w*\b/, ['milkyway', 'm31'], 'una galassia'],
@@ -59,22 +66,25 @@ export function keywords(q, subject = '') {
 const VOTE = (par, kws) => { const t = ' ' + norm(par).replace(/'/g, ' ') + ' '; let s = 0; for (const k of kws) if (t.includes(' ' + stem(k)) || (k.length > 5 && t.includes(stem(k)))) s++; return s; };
 
 // sceglie i paragrafi che rispondono. `nodes` = [{sec, text}] nell'ordine della scheda (title, lead, origin…).
-// Ritorna { kind: 'answer'|'weak'|'none', paras: [{sec,text}], why }
-export function pick(nodes, question, subject, intent) {
+// Ritorna { kind: 'answer'|'weak'|'none', paras: [{sec,text}], why }. Con `sec` si risponde da quella sezione (vedi CONCETTI).
+export function pick(nodes, question, subject, intent, sec = '') {
   const body = nodes.filter((x) => x.sec !== 'title');
   const lead = body.find((x) => x.sec === 'lead');
   const kws = keywords(question, subject);
   const inSec = (s) => body.filter((x) => x.sec === s);
+  // dentro una sezione, i paragrafi in ordine: prima quello con più parole in comune (di solito il primo)
+  // (di un'etimologia conta anche la parola che spiega: «che cosa significa Zarja?»)
+  const nq = ` ${norm(question).replace(/'/g, ' ')} `, sua = (x) => !!x.word && norm(x.word).split(' ').some((w) => w.length > 3 && nq.includes(` ${w} `));
+  const ordina = (s) => inSec(s).map((x, i) => ({ x, s: VOTE(x.text, kws) * 2 - i * 0.1 + (sua(x) ? 9 : 0) })).sort((a, b) => b.s - a.s);
+  if (sec && intent !== 'numbers' && inSec(sec).length) return { kind: 'answer', paras: [ordina(sec)[0].x], why: sec };
   if (intent === 'what' || (!intent && !kws.length)) {
     const more = inSec('principle')[0] || inSec('origin')[0];
     return { kind: 'answer', paras: [lead, more].filter(Boolean), why: 'what' };
   }
   if (intent && intent !== 'numbers' && inSec(intent).length) {
-    // dentro la sezione giusta, il paragrafo con più parole in comune (di solito il primo)
-    // (di un'etimologia conta anche la parola che spiega: «che cosa significa Zarja?»)
-    const nq = ` ${norm(question).replace(/'/g, ' ')} `, sua = (x) => !!x.word && norm(x.word).split(' ').some((w) => w.length > 3 && nq.includes(` ${w} `));
-    const ps = inSec(intent).map((x, i) => ({ x, s: VOTE(x.text, kws) * 2 - i * 0.1 + (sua(x) ? 9 : 0) })).sort((a, b) => b.s - a.s);
-    const first = ps[0].x, paras = [first];
+    const first = ordina(intent)[0].x, paras = [first];
+    // «che cosa stai vedendo» (buchi neri): se risponde meglio della sezione, risponde lei
+    const v = intent === 'principle' && ordina('shape')[0]; if (v && VOTE(v.x.text, kws) >= 2 && VOTE(v.x.text, kws) > VOTE(first.text, kws)) return { kind: 'answer', paras: [v.x], why: 'shape' };
     const nxt = inSec(intent).find((x) => x !== first && VOTE(x.text, kws) > 0); if (nxt && VOTE(first.text, kws) === 0) paras.push(nxt);
     return { kind: 'answer', paras, why: intent };
   }

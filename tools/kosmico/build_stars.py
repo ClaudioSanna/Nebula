@@ -77,6 +77,7 @@ def main(src):
         idx = len(buf) // 32
         buf += struct.pack("<8f", x, y, z, vx, vy, vz, absmag, ci)
         mag = num(r["mag"], 99)
+        if r["proper"] == "Cygnus X-1": r["proper"] = "HDE 226868"      # Cygnus X-1 è il buco nero (deepsky.js); questa è la supergigante che gli gira accanto
         if r["proper"] or mag <= 6.5 or dist <= 10:
             names.append([idx, r["proper"], r["bayer"], r["flam"], r["con"], r["hd"], r["hip"],
                           r["hr"], r["gl"], r["spect"], round(mag, 2)])

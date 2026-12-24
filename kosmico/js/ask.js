@@ -65,15 +65,15 @@ export class Ask {
 
   // trova il soggetto: prima un nome nel catalogo, poi un concetto, poi quello che hai davanti
   async subjectOf(q) {
-    const app = this.app, cat = app.catalog || app.cat;
+    const app = this.app, cat = app.catalog || app.cat, n = norm(q), concetto = (x) => { if (!x) return null; const ent = x[1].map((id) => cat.get(id)).find(Boolean); return ent ? { ent, name: '', via: 'concept', label: x[2], sec: x[3] || '' } : null; };
+    const preciso = concetto(CONCETTI.find((x) => x.length > 3 && x[0].test(n))); if (preciso) return preciso;
     for (const g of ngrams(q)) {
       for (const probe of [g, g.charAt(0).toUpperCase() + g.slice(1)]) {
         const hit = cat.search(probe, 6).find((e) => ((e.keys || []).includes(g) || norm(breve(tr(e.name))) === g) && e.kind !== 'constellation');
         if (hit) return { ent: hit, name: g, via: 'name' };
       }
     }
-    const n = norm(q);
-    for (const [re, ids, label] of CONCETTI) if (re.test(n)) { const ent = ids.map((id) => cat.get(id)).find(Boolean); if (ent) return { ent, name: '', via: 'concept', label }; }
+    const generale = concetto(CONCETTI.find((x) => x[0].test(n))); if (generale) return generale;
     const sel = app.ui && app.ui.selEnt; if (sel && /\b(e|lui|lei|questo|questa|qui|ci|suo|sua|esso)\b/.test(n + ' ')) return { ent: sel, name: '', via: 'selected' };
     if (sel && !ngrams(q).length) return { ent: sel, name: '', via: 'selected' };
     return null;
@@ -105,8 +105,9 @@ export class Ask {
       }
       const root = renderCard(card), rg = app.rigel;
       nodes = (rg ? rg.cardNodes(root) : []).map((x) => { const w = x.sec === 'etym' && x.n.closest('.etym'), b = w && w.querySelector('.etym-word b'); return { sec: x.sec, text: x.n.textContent.replace(/\s+/g, ' ').trim(), ...(b ? { word: b.textContent.trim() } : {}) }; });
+      if (card.shape && card.shape.title) for (const p of root.querySelectorAll('.sec[data-sec="shape"] p')) if (!p.querySelector('.badge')) nodes.push({ sec: 'shape', text: p.textContent.replace(/\s+/g, ' ').trim() });       // buchi neri: «Che cosa stai vedendo» risponde anche alle domande
     } catch (e) { say([el('p', {}, 'Non riesco ad aprire la scheda adesso. Riprova.')]); return; }
-    const name = tr(sub.ent.name); let r = pick(nodes, q, sub.name || name, intent);
+    const name = tr(sub.ent.name); let r = pick(nodes, q, sub.name || name, intent, sub.sec);
     const lead = sub.via === 'concept' ? [el('p', { class: 'ask-note' }, `${Maiu(sub.label)}? Te lo racconto ${con('con', name)}.`)] : [];
     if (r.kind === 'numbers') {
       // la grandezza chiesta, in una frase: prima dalle misure del corpo, poi dai dati chiave della scheda; se il numero non c'è, il paragrafo che ne parla

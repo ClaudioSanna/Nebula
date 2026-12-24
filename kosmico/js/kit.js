@@ -39,8 +39,14 @@ export class Panels {
     if (p) p.close();
   }
   closeTop() { const p = this.top; if (!p) return false; p.close(); return true; }
+  // via tutti i pannelli in un colpo (si torna al cielo): la cronologia torna indietro di altrettanti passi, o il tasto Indietro andrebbe premuto a vuoto
+  closeAll() {
+    const all = this.stack.splice(0), n = all.length; if (!n) return;
+    for (const p of all.reverse()) p.close();
+    if (history.state && history.state.kp) { this._quiet++; history.go(-n); clearTimeout(this._qt); this._qt = setTimeout(() => { this._quiet = 0; this._flush(); }, 600); }
+  }
 
-  // pannello con intestazione: {id, title, sub, icon, hue, build(body, panel), onClose, cls}
+  // pannello con intestazione: {id, title, sub, icon, hue, build(body, panel), foot(piede, panel), onClose, cls}; il piede resta fermo mentre il resto scorre
   open(spec) {
     const old = this.byId.get(spec.id); if (old) old.close();
     const box = el('section', { class: 'kp ' + (spec.cls || ''), role: 'dialog', 'aria-label': tr(spec.title) });
@@ -51,13 +57,14 @@ export class Panels {
       el('div', { class: 'kp-t' }, titleEl, subEl),
       el('button', { class: 'ib', html: ICONS.close, 'aria-label': getLang() === 'it' ? 'Chiudi' : 'Close', onclick: () => p.close() }));
     if (!spec.sub) subEl.hidden = true;
-    const body = el('div', { class: 'kp-b' });
-    inn.append(head, body); box.append(inn);
+    const body = el('div', { class: 'kp-b' }), foot = spec.foot ? el('footer', { class: 'kp-f' }) : null;
+    inn.append(head, body); if (foot) inn.append(foot); box.append(inn);
     box.addEventListener('pointerdown', (e) => { if (e.target === box) p.close(); });
     document.getElementById('app').append(box);
     let closed = false;
     const p = {
       id: spec.id, el: box, body, head,
+      look: (icon, hue) => { inn.style.setProperty('--hue', hue); const i = head.querySelector('.kp-i'); if (i) i.innerHTML = ICONS[icon] || ''; },      // simbolo e colore, dal vivo
       setTitle: (t, s) => { titleEl.textContent = tr(t); if (s !== undefined) { subEl.textContent = tr(s); subEl.hidden = !s; } },
       close: () => {
         if (closed) return; closed = true;
@@ -69,6 +76,7 @@ export class Panels {
     this.byId.set(spec.id, p);
     this.push(spec.id, () => p.close());
     spec.build && spec.build(body, p);
+    if (foot) spec.foot(foot, p);
     return p;
   }
   isOpen(id) { return this.byId.has(id); }
@@ -89,9 +97,13 @@ export class Panels {
     return b;
   }
 
-  toast(text, ms = 2600) {
-    const t = this.toastEl; t.textContent = tr(text); t.hidden = false; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
-    clearTimeout(this._tt); this._tt = setTimeout(() => { t.classList.remove('show'); setTimeout(() => { t.hidden = true; }, 250); }, ms);
+  // `act` ({label, run}) aggiunge un tasto: serve per «Annulla» dopo un'eliminazione
+  toast(text, ms = 2600, act = null) {
+    const t = this.toastEl, via = () => { t.classList.remove('show'); clearTimeout(this._tt); clearTimeout(this._th); this._th = setTimeout(() => { t.hidden = true; }, 250); };
+    t.textContent = ''; t.append(el('span', {}, tr(text))); t.classList.toggle('act', !!act);
+    if (act) t.append(el('button', { onclick: () => { via(); act.run(); } }, tr(act.label)));
+    clearTimeout(this._tt); clearTimeout(this._th); t.hidden = false; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+    this._tt = setTimeout(via, ms);
   }
 }
 

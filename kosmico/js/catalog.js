@@ -4,6 +4,7 @@ import { PC, LY, DEG, J2000, AU, starHDR, starTint } from './util.js';
 import * as A from './astro.js';
 import { DEEPSKY } from './deepsky.js';
 import { neb3d } from './nebulae.js';
+import { BUCHI } from './buchidati.js';
 import { tr, conName, conGen, GREEK, CONSTELLATIONS, getLang } from './i18n.js';
 import { Place } from './place.js';
 import { ExoSystems, starPhysics, hostDisp, planetDisp } from './exo.js';
@@ -310,6 +311,7 @@ export class Catalog {
     if (d.at) { const v = d.at.gal ? A.galToEqVec(d.at.gal[0], d.at.gal[1]) : d.at.dir, k = d.at.gal ? d.at.dLy * LY : PC; p.labelPos = [v[0] * k, v[1] * k, v[2] * k]; }   // il nome sta altrove rispetto al punto attorno a cui si gira
     const v3 = neb3d(d.id);                               // con una forma 3D la distanza segue le dimensioni vere del volume
     if (v3) { p.viewDist = v3.halfLy * LY * 3.5; p.drad = v3.halfLy * LY * 0.3; }
+    if (BUCHI[d.id]) app.buchi.aggiungi(p);               // un buco nero si vede com'è: ombra, disco che gira, cielo deformato (js/buconero.js)
     if (d.id === 'localbubble' || d.id === 'localcloud' || d.id === 'gouldbelt' || d.id === 'sunpath') p.getPos = () => [0, 0, 0];
     app.addPlace(p);
     return p;

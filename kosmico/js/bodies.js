@@ -213,7 +213,7 @@ class Belt {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.uniforms = {
       uLogFc: { value: 0 }, uCamRel: { value: new THREE.Vector3() }, uViewFromEq: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
-      uDays: { value: 0 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uMu: { value: GM_SUN }, uWarp: { value: 1 }, uGain: { value: gain },
+      uDays: { value: 0 }, uPix: { value: 1 }, uPxR: { value: 1 }, uMaxPoint: { value: 64 }, uMu: { value: GM_SUN }, uWarp: { value: 1 }, uGain: { value: gain },
       uColor: { value: new THREE.Color(color[0], color[1], color[2]) }, uPeri0: { value: AU },
     };
     this.mesh = new THREE.Points(g, matRaw(S.BELT_VERT, S.BELT_FRAG, this.uniforms, 'add'));
@@ -595,7 +595,7 @@ export class BodyRenderer {
       u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]);
       u.uCamRel.value.set(sunV[0], sunV[1], sunV[2]);
       u.uViewFromEq.value.copy(eq);
-      u.uDays.value = days; u.uPix.value = this.pix; u.uMaxPoint.value = this.maxPoint; u.uWarp.value = 1 - w.mix;
+      u.uDays.value = days; u.uPix.value = this.pix; u.uPxR.value = view.proj[1] * view.height * view.pix / 2; u.uMaxPoint.value = this.maxPoint; u.uWarp.value = 1 - w.mix;
       b.mesh.renderOrder = 3;
     }
   }
