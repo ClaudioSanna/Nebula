@@ -628,7 +628,7 @@ body.studio-on #labels { display: none; } body.studio-on #app { background: #000
 .rg-s { transition: color .25s, text-shadow .25s; }
 .rg-s.now { color: var(--ink); text-shadow: 0 0 14px rgba(140, 190, 255, .55); }
 .rg-live .rg-s { opacity: .6; transition: opacity .25s, color .25s, text-shadow .25s; } .rg-live .rg-s.now { opacity: 1; }
-.rg-read { background: linear-gradient(90deg, rgba(120, 170, 255, .16), rgba(120, 170, 255, 0)); box-shadow: inset 3px 0 0 var(--accent2); border-radius: 4px; transition: background .3s; }
+.rg-read.rg-read { margin-left: -9px; padding-left: 9px; background: linear-gradient(90deg, rgba(120, 170, 255, .16), rgba(120, 170, 255, 0)); box-shadow: inset 3px 0 0 var(--accent2); border-radius: 4px; transition: background .3s; }       /* la barretta sta nel margine: il testo non si sposta e non viene coperto */
 body.rg-talk .rigel-av { animation-duration: .85s; }
 .card-head > .btn { vertical-align: top; }      /* tasti con e senza icona sulla stessa riga: stessa altezza */
 .rg-listen { display: inline-flex; align-items: center; gap: 7px; } .rg-listen svg { width: 18px; height: 18px; }

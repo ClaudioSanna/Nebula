@@ -111,9 +111,9 @@ export function renderCard(card, opts = {}) {
     }
     root.append(g);
   }
-  const S = (k) => t('sec.' + k), vista = card.shape && card.shape.title;                 // con un titolo suo («Che cosa stai vedendo») questo blocco viene per primo
+  const S = (k) => t('sec.' + k), vista = card.shape && card.shape.title;                 // con un titolo suo («Che cosa stai vedendo») questo blocco viene per primo, e Rigel lo legge
   const out = [
-    vista ? section('shape', T(vista), shapeBlock(card.shape)) : null,
+    vista ? section('vista', T(vista), shapeBlock(card.shape)) : null,
     section('origin', S('origin'), para(card.origin, card.originMore)),
     section('principle', S('principle'), para(card.principle, card.principleMore)),
     section('rhythm', S('rhythm'), para(card.rhythm, card.rhythmMore)),

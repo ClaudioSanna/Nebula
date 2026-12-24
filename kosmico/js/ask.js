@@ -105,7 +105,6 @@ export class Ask {
       }
       const root = renderCard(card), rg = app.rigel;
       nodes = (rg ? rg.cardNodes(root) : []).map((x) => { const w = x.sec === 'etym' && x.n.closest('.etym'), b = w && w.querySelector('.etym-word b'); return { sec: x.sec, text: x.n.textContent.replace(/\s+/g, ' ').trim(), ...(b ? { word: b.textContent.trim() } : {}) }; });
-      if (card.shape && card.shape.title) for (const p of root.querySelectorAll('.sec[data-sec="shape"] p')) if (!p.querySelector('.badge')) nodes.push({ sec: 'shape', text: p.textContent.replace(/\s+/g, ' ').trim() });       // buchi neri: «Che cosa stai vedendo» risponde anche alle domande
     } catch (e) { say([el('p', {}, 'Non riesco ad aprire la scheda adesso. Riprova.')]); return; }
     const name = tr(sub.ent.name); let r = pick(nodes, q, sub.name || name, intent, sub.sec);
     const lead = sub.via === 'concept' ? [el('p', { class: 'ask-note' }, `${Maiu(sub.label)}? Te lo racconto ${con('con', name)}.`)] : [];

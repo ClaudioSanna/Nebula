@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Una ripresa sola: tutte le frasi che si ascoltano di seguito (una scheda intera, l'apertura) si registrano in UNA richiesta, così la voce è la stessa dall'inizio alla fine.
 //   node tools/kosmico/voce/ripresa.mjs --scheda iss lavoro.json       prepara il lavoro: i pezzi della scheda nell'ordine di lettura, con le chiavi dell'app (non chiama nessuno).
+//                                                                      Con --nuovi solo i pezzi che non hanno ancora la registrazione (un testo aggiunto a una scheda già registrata).
 //                                                                      Poi si ritocca a mano il campo `t`, che è ciò che la voce legge: numeri e date in lettere, accenti sui nomi stranieri («Zarià»). `k` non si tocca.
 //   node tools/kosmico/voce/ripresa.mjs lavoro.json voce.wav [--costo]  registra e scrive il WAV nel lavoro (con --costo dice solo quanto si spende)
 //   python3 tools/kosmico/voce/come-le-schede.py lavoro.json cartella --kbps 64       taglia, porta al timbro delle schede, salva gli MP3 e durate.json
@@ -14,7 +15,8 @@ const scheda = opz('scheda'), cart = opz('controlla'), file = scheda ? A[A.index
 if (!file) { console.log('uso: vedi in testa al file'); process.exit(1); }
 if (scheda) {
   const c = leggi(new URL('./schede.json', import.meta.url)).schede.find((x) => x.id === scheda); if (!c) { console.log('scheda non trovata in schede.json: ' + scheda); process.exit(1); }
-  const frasi = c.n.flatMap(([, t]) => blocchi(t)).map((p) => speakable(p, 'it')).map((t) => ({ k: chiave(t), t }));
+  const gia = A.includes('--nuovi') ? leggi(new URL('../../../kosmico/voce/indice-schede.json', import.meta.url)).clip.it : {};
+  const frasi = c.n.flatMap(([, t]) => blocchi(t)).map((p) => speakable(p, 'it')).map((t) => ({ k: chiave(t), t })).filter((f) => !(f.k in gia));
   fs.writeFileSync(file, JSON.stringify([{ frasi, ciak: [] }], null, 1)); console.log(`${frasi.length} pezzi → ${file}; da scrivere in lettere: ${(frasi.map((f) => f.t).join(' ').match(/\S*\d\S*/g) || []).join(' ') || 'niente'}`);
 } else if (cart !== null) {
   const solo = (opz('solo') || '').split(',').filter(Boolean), F = leggi(file).flatMap((g) => g.frasi).filter((f) => !solo.length || solo.includes(f.k)), par = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]+/g) || [];

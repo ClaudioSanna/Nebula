@@ -182,8 +182,9 @@ export class OriginScene {
     const fl = ss(0.54, 0.62, u) * (1 - ss(0.86, 0.9, u));
     if (fl > 0.01) {
       c.lineWidth = 1.3; c.strokeStyle = 'rgba(160,225,255,1)'; ring(FROST, 0.55 * fl, [4, 5]);
-      c.globalAlpha = A * 0.8 * fl; c.fillStyle = '#bfe6ff'; c.font = '600 10px system-ui, sans-serif'; c.textAlign = 'left';
-      tag(c, this.lang === 'en' ? 'frost line' : 'linea del ghiaccio', cx + FROST * Sc * 0.7, cy - FROST * Sc * sinE * 0.7 - 2, 0, W);
+      // il nome sta nell'angolo, come in una legenda: accanto alla linea ci passavano sopra Giove e Nettuno
+      c.globalAlpha = A * 0.8 * fl; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(14, H - 14); c.lineTo(32, H - 14); c.stroke(); c.setLineDash([]);
+      c.fillStyle = '#bfe6ff'; c.font = '600 10px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(this.lang === 'en' ? 'frost line' : 'linea del ghiaccio', 38, H - 10.5);
     }
     // i getti della stella giovane (lungo l'asse del disco)
     const jet = ss(0.34, 0.42, u) * (1 - ss(0.58, 0.66, u));

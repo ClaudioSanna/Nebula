@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /* I buchi neri ricostruiti, nell'app vera. L'immagine: l'ombra è grande quanto dice la relatività, il disco gira (e in pausa sta fermo), il lato che ci viene incontro è più luminoso (e senza Doppler no),
  * avvicinandosi da lontano niente salta, ogni qualità funziona. L'interfaccia, mentre l'app gira davvero: i nomi dell'anatomia non si coprono e non coprono niente, i pannelli laterali rientrano e tornano,
- * «Come nella foto» sfoca e poi rimette tutto com'era, nei viaggi e nella contemplazione i tasti non ci sono. Le parti girano insieme: circa un minuto. Serve Playwright.
- * Uso: node tools/kosmico/prova-buchineri.cjs [cartella di Kosmico] [immagine | schermo]
+ * «Come nella foto» sfoca e poi rimette tutto com'era, nei viaggi e nella contemplazione i tasti non ci sono. La voce: Rigel legge tutta la scheda, «Che cosa stai vedendo» compreso, e risponde
+ * alle domande sui buchi neri con la registrazione giusta. Le parti girano insieme: circa un minuto. Serve Playwright.
+ * Uso: node tools/kosmico/prova-buchineri.cjs [cartella di Kosmico] [immagine | schermo | voce]
  */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), url = require('url');
 const ROOT = path.resolve(process.argv[2] || path.resolve(__dirname, '../../kosmico')), solo = process.argv[3] || '';
@@ -113,10 +114,29 @@ const schermo = (extra) => async (p, ok) => {
   ok(v.viaggio && v.senzaTasti && v.calma && v.calmaTasti, 'nel viaggio e nella contemplazione il buco nero c’è, i tasti no', v);
 };
 
+// la voce: dal titolo all'ultima riga della scheda c'è sempre la registrazione, e ogni tasto fa partire quella del testo che si illumina
+const voce = async (p, ok) => {
+  const suoni = []; p.on('request', (r) => { const m = /voce\/it\/(\w+)\.mp3/.exec(r.url()); if (m) suoni.push(m[1]); });
+  await p.evaluate(async () => { A.draw = () => {}; window.finche = async (f, ms = 9000) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await new Promise((y) => setTimeout(y, 50)); return !!f(); }; const { blocchi, speakable, chiave } = await import(location.origin + '/js/voci.js'); window.K = (t) => chiave(speakable(blocchi(t)[0], 'it')); window.suona = (ms) => finche(() => A.rigel._speaking && A.rigel._live && A.rigel.audio.currentTime > 0.15, ms); });       // non basta che la lettura sia partita: il suono deve andare avanti
+  for (const id of ['sgra', 'm87bh', 'cygx1', 'gaiabh3']) {
+    const r = await p.evaluate(async (id) => {
+      const g = A.rigel, o = A.catalog.ensure(id); await g.cardsReady(); A.ui.select(o, A.catalog.get(id)); await A.ui.openSheet(); const c = document.querySelector('#sheet-body .card'), n = g.cardNodes(c), v = n.filter((x) => x.sec === 'vista').map((x) => x.n);
+      const tasto = await finche(() => c.querySelector('.sec[data-sec="vista"] .sec-listen')), out = { pezzi: n.length, letti: g._recRun(n), ordine: [...new Set(n.map((x) => x.sec))].slice(0, 3).join(), etichette: n.filter((x) => x.n.querySelector('.badge')).length, tasto, tutta: !document.querySelector('#sheet-body .card-head .rg-listen').hidden, muti: [...c.querySelectorAll('.sec')].filter((s) => n.some((x) => s.contains(x.n)) && !s.querySelector('.sec-listen')).length, k: K(v[0].textContent) };
+      c.querySelector('.sec[data-sec="vista"] .sec-listen').click(); out.parla = await suona() && v[0].classList.contains('rg-read'); g.stop(); A.ui.closeSheet(); return out;
+    }, id);
+    ok(r.letti[0] === 0 && r.letti[1] === r.pezzi && r.tutta && !r.muti, `${id}: Rigel legge tutta la scheda, ${r.pezzi} pezzi`, r); ok(r.ordine === 'title,lead,vista' && !r.etichette && r.tasto && r.parla && suoni.includes(r.k), `${id}: «Che cosa stai vedendo» si legge dopo il riassunto e ha il suo altoparlante`, { ...r, suoni: suoni.slice(-3) });
+  }
+  for (const [q, dice] of [['Che cos’è l’anello di fotoni?', 'anello di fotoni'], ['Che cos’è un anello di Einstein?', 'anello di Einstein'], ['Che cos’è l’effetto Doppler?', 'corno'], ['Che cosa c’è dentro un buco nero?', 'singolarità']]) {
+    const r = await p.evaluate(async ([q, dice]) => { A.ask.open(); await A.ask.ask(q); const t = [...document.querySelectorAll('.ask-a .ask-txt p:not(.ask-note)')].map((x) => x.textContent).find((x) => x.includes(dice)) || ''; const parla = await suona(4000); A.rigel.stop(); return { k: t && K(t), parla }; }, [q, dice]);
+    ok(r.k && r.parla && suoni.includes(r.k), `«${q}» Rigel risponde a voce`, { ...r, suoni: suoni.slice(-3) });
+  }
+};
+
 (async () => {
   await new Promise((y) => srv.listen(0, '127.0.0.1', y)); const t0 = Date.now(), out = [await conti()];
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  if (solo !== 'schermo') out.push(...await Promise.all([pagina(b, 'immagine', 360, 780, 'it-IT', immagine), pagina(b, 'da lontano', 360, 780, 'it-IT', zoom(['sgra', 'm87bh', 'cygx1'])), pagina(b, 'da lontano', 360, 780, 'it-IT', async (p, ok) => { await volo(p, ok); await zoom(['gaiabh3'])(p, ok); })]));
-  if (solo !== 'immagine') out.push(...await Promise.all([pagina(b, '360×780', 360, 780, 'it-IT', schermo(true)), pagina(b, '360×655 en', 360, 655, 'en-GB', schermo()), pagina(b, '780×360', 780, 360, 'it-IT', schermo()), pagina(b, '320×568', 320, 568, 'it-IT', schermo())]));
+  if (!solo || solo === 'immagine') out.push(...await Promise.all([pagina(b, 'immagine', 360, 780, 'it-IT', immagine), pagina(b, 'da lontano', 360, 780, 'it-IT', zoom(['sgra', 'm87bh', 'cygx1'])), pagina(b, 'da lontano', 360, 780, 'it-IT', async (p, ok) => { await volo(p, ok); await zoom(['gaiabh3'])(p, ok); })]));
+  if (!solo || solo === 'voce') out.push(await pagina(b, 'voce', 360, 780, 'it-IT', voce));
+  if (!solo || solo === 'schermo') out.push(...await Promise.all([pagina(b, '360×780', 360, 780, 'it-IT', schermo(true)), pagina(b, '360×655 en', 360, 655, 'en-GB', schermo()), pagina(b, '780×360', 780, 360, 'it-IT', schermo()), pagina(b, '320×568', 320, 568, 'it-IT', schermo())]));
   console.log(out.join('\n')); await b.close(); srv.close(); console.log((male ? `\n${male} cose non vanno` : '\ntutto a posto') + ` (${Math.round((Date.now() - t0) / 1000)} s)`); process.exit(male ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

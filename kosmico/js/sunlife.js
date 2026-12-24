@@ -325,7 +325,8 @@ export class SunLife {
         c.beginPath(); c.arc(cx, cy, ro, 0, TAU); c.arc(cx, cy, Math.max(0, ri), 0, TAU, true); c.fillStyle = 'rgba(90,230,150,.13)'; c.fill('evenodd');
         c.lineWidth = 1; c.strokeStyle = 'rgba(120,245,175,.4)'; c.setLineDash([2, 4]); c.beginPath(); c.arc(cx, cy, ri, 0, TAU); c.stroke(); c.beginPath(); c.arc(cx, cy, ro, 0, TAU); c.stroke(); c.setLineDash([]);
         c.restore();
-        if (W > 300 && ro < rad * 1.02 && ro - ri > 26) { c.fillStyle = 'rgba(150,250,190,.85)'; c.font = '600 10px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText(lang === 'en' ? 'habitable zone' : 'zona abitabile', cx, cy - (ri + ro) / 2 + 3); }
+        // il nome sta nell'angolo, come in una legenda: dentro l'anello la Terra ci passava sopra a ogni giro
+        if (W > 300 && ri < rad) { const y = areaH - 6; c.fillStyle = 'rgba(90,230,150,.2)'; c.fillRect(16, y - 8, 9, 9); c.strokeStyle = 'rgba(120,245,175,.6)'; c.setLineDash([2, 2]); c.strokeRect(16, y - 8, 9, 9); c.setLineDash([]); c.fillStyle = 'rgba(150,250,190,.85)'; c.font = '600 10px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(lang === 'en' ? 'habitable zone' : 'zona abitabile', 30, y); }
       }
     }
     // le orbite
@@ -339,14 +340,21 @@ export class SunLife {
     const Rpx = Math.max(st.rAU * k * pulse, st.ph === 'wd' ? 1.8 : 2.6);
     this._drawStar(c, cx, cy, Rpx, st, col, ts);
     // i pianeti
-    const alive = {};
+    const alive = {}, nomi = [];
     for (const p of D.PLANETS) {
       const a = D.planetA(p, st), r = a * k, al = D.alive(p, st.u); alive[p.id] = al;
       if (!al || r > rad * 1.03) continue;
       const th = 0.6 + D.PLANETS.indexOf(p) * 1.3 + ts * TAU / (9 * Math.pow(a, 1.5) / Math.sqrt(st.M)), x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r;
       c.fillStyle = `hsl(${p.hue},${p.sat}%,${p.lum}%)`; c.beginPath(); c.arc(x, y, p.px, 0, TAU); c.fill();
       c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(x - p.px * 0.3, y - p.px * 0.3, p.px * 0.4, 0, TAU); c.fill();
-      if (W > 300 && (p.id === 'earth' || p.id === 'mars' || p.id === 'jupiter' || r > 28)) { c.fillStyle = 'rgba(232,238,252,.85)'; c.font = '600 10px system-ui, sans-serif'; c.textAlign = 'left'; c.fillText(tr(p.name), x + p.px + 4, y - p.px - 2); }
+      if (W > 300 && (p.id === 'earth' || p.id === 'mars' || p.id === 'jupiter' || r > 28)) nomi.push([['earth', 'mars'].indexOf(p.id) + 1 || 3, p.id, tr(p.name), x + p.px + 4, y - p.px - 2]);
+    }
+    // i nomi: quando due si incontrano resta il più importante (la Terra, poi Marte) e l'altro si spegne finché è passato
+    const vivi = this._nomi || (this._nomi = {}), messi = []; c.font = '600 10px system-ui, sans-serif'; c.textAlign = 'left';
+    for (const [, id, t, x, y] of nomi.sort((a, b) => a[0] - b[0])) {
+      const q = [x - 5, y - 13, x + c.measureText(t).width + 5, y + 6], urta = messi.some((o) => o[0] < q[2] && o[2] > q[0] && o[1] < q[3] && o[3] > q[1]);
+      vivi[id] = clamp((vivi[id] ?? 1) + (urta ? -0.25 : 0.08), 0, 1); if (!urta) messi.push(q);
+      if (vivi[id] > 0) { c.fillStyle = `rgba(232,238,252,${0.85 * vivi[id]})`; c.fillText(t, x, y); }
     }
     // un lampo quando un pianeta viene inghiottito (solo se il cursore scorre piano: se si salta non ha senso)
     if (this.prevAlive && this._prevU !== undefined && Math.abs(st.u - this._prevU) < 0.02) {
@@ -392,7 +400,7 @@ export class SunLife {
     c.lineWidth = 1; c.strokeStyle = 'rgba(180,200,255,.3)'; c.beginPath(); c.moveTo(x0, ay); c.lineTo(x1, ay); c.stroke();
     c.font = '9.5px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(200,215,245,.6)';
     for (const [v, l] of [[0.01, '0,01'], [0.1, '0,1'], [1, '1'], [10, '10'], [100, '100']]) { c.beginPath(); c.moveTo(X(v), ay - 3); c.lineTo(X(v), ay + 3); c.stroke(); c.fillText(it ? l : l.replace(',', '.'), X(v), ay + 15); }
-    c.textAlign = 'left'; c.fillText(it ? 'raggio in R☉ (scala logaritmica)' : 'radius in R☉ (logarithmic scale)', x0, y0 + h + 1);
+    c.textAlign = 'left'; c.fillText(it ? 'raggio in R☉ (scala logaritmica)' : 'radius in R☉ (logarithmic scale)', x0, ay - 15);       // sopra la linea, a sinistra: sotto toccava i numeri e usciva dal disegno
     // le orbite dei pianeti (in raggi solari)
     for (const p of D.PLANETS) {
       const Ra = D.planetA(p, st) / D.AU_R; if (Ra > 700) continue; const x = X(Ra);

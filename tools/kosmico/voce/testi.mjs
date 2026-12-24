@@ -9,7 +9,7 @@ const JS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../
 export const PACCHETTI = { 1: ['contemplazione', 'viaggi', 'demo', 'sole', 'origine', 'apertura'], 2: ['schede', 'nomi'] };
 export const DESCRIZIONE = { nomi: 'atlante dei nomi (nome, significato e nota di ogni stella)', demo: 'frase di prova in Impostazioni', contemplazione: 'modalità contemplazione', viaggi: 'viaggi guidati', sole: 'Il Sole nel tempo (nomi e testi delle fasi)', origine: 'Origine del Sistema Solare (nomi e testi)', apertura: 'apertura da Monte d’Accoddi (la didascalia di ogni scala)', schede: 'schede dei corpi scritte a mano: titolo, riassunto e testo' };
 // le sezioni di una scheda, in tre tempi: prima ciò che si ascolta per primo, poi il resto (si registrano in quest'ordine)
-export const FASI = { title: 1, lead: 1, origin: 1, principle: 1, rhythm: 2, story: 2, analogy: 2, etym: 3, thought: 3 };
+export const FASI = { title: 1, lead: 1, vista: 1, origin: 1, principle: 1, rhythm: 2, story: 2, analogy: 2, etym: 3, thought: 3 };
 export const pacchettoDi = (g) => +Object.keys(PACCHETTI).find((p) => PACCHETTI[p].includes(g));
 
 // i moduli dei testi non toccano la pagina quando si caricano, ma importano cose che la nominano: si danno loro dei finti
