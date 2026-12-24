@@ -315,7 +315,7 @@ export class UI {
     const mk = intro ? 2 : app.fades ? (app.fades.dSun * PC < 5 * AU ? 9 : app.fades.dSun * PC < 60 * AU ? 3 : 2) : 9;
     const W = view.width, H = view.height;
     const itemOf = intro ? new Map(app.bodies.items.map((i) => [i.body, i])) : null;
-    const skyEarth = !!(app.sky && app.sky.onEarth), bn = app.buchi, bh = bn && bn.mix > 0.5 ? bn.attivo : null, vm = bh ? bn : (app.modelli || []).find((m) => m.attivo && m.pronto(true) && (m.vic ?? m.mix) > 0.5), vi = vm ? vm.attivo : null;      // accanto a un buco nero il cielo è deformato: i nomi del cielo vero sarebbero fuori posto. E accanto a stelle di neutroni, supernova e quasar coprirebbero ciò che si è venuti a vedere
+    const skyEarth = !!(app.sky && app.sky.onEarth), bn = app.buchi, bh = bn && bn.mix > 0.5 ? bn.attivo : null, vm = bh ? bn : (app.modelli || []).find((m) => m.attivo && m.pronto(true) && (m.vic ?? m.mix) > 0.5), vi = this._vicino = vm ? vm.attivo : null;      // accanto a un buco nero il cielo è deformato: i nomi del cielo vero sarebbero fuori posto. E accanto a stelle di neutroni, supernova e quasar coprirebbero ciò che si è venuti a vedere
     // corpi del mondo
     for (const it of app.bodies.items) {
       const b = it.body;
@@ -515,7 +515,7 @@ export class UI {
     }
     cx.globalAlpha = 1;
     // anello di selezione
-    if (this.sel && !this.sel.labelPos && !(vi && vi.place === this.sel)) {                      // un nome senza un corpo (la rete, le ipotesi) non si cerchia, e nemmeno ciò che da vicino si vede da sé
+    if (this.sel && !this.sel.labelPos && !(this._vicino && this._vicino.place === this.sel)) {                      // un nome senza un corpo (la rete, le ipotesi) non si cerchia, e nemmeno ciò che da vicino si vede da sé
       const c = cands.find((x) => x.obj === this.sel) || (this.selEnt && cands.find((x) => x.ent && x.ent.id === this.selEnt.id));
       let p = c && { x: c.x, y: c.y, r: c.r || 0 };
       if (!p && this.sel.dpos) { const sp = this._proj(this.sel.dpos, view); if (sp) p = { x: sp.x, y: sp.y, r: 0 }; }

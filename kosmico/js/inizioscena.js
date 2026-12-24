@@ -142,6 +142,7 @@ void main(){
     if (q > 2.5){ p = N; w = 0.021; k = b1; c = neu ? vec3(0.34, 0.5, 0.85) : vec3(1.0, 0.42, 0.3); tipo = 1.0; }
     else { float f = q * TAU / 3.0 + uF.y * 3.5 + m; vec3 u = normalize(h3(m + 5.0) - 0.5), t = normalize(cross(u, vec3(0.3, 1.0, 0.2))), e = cross(u, t); vec3 Q = giro(vola(id + 2000.0) - uC);
       p = N + giro(Q - N) * (1.0 - b1) + (t * cos(f) + e * sin(f)) * 0.0092 * b1; w = 0.0068; c = q < 0.5 ? vec3(1.0, 0.16, 0.12) : q < 1.5 ? vec3(0.12, 1.0, 0.28) : vec3(0.16, 0.36, 1.0); tipo = 0.0; }
+    if (uL.y < 0.0) k = 0.0;
   }
   vec3 v = uR * p; float z = -v.z, r = length(p); gl_Position = clip(v); float px = uPx * w * 2.0 / max(z, 0.004), s = clamp(px, 1.6, uMax); vec2 n = abs(gl_Position.xy / max(gl_Position.w, 1e-4)), b = s * uP.y / uPx * 0.5 * vec2(uP.x / uP.y, 1.0);
   k *= uL.x * smoothstep(0.5, 0.36, r) * smoothstep(0.03, 0.085, z) * smoothstep(1.0 + b.x * 0.1, 1.0 - b.x, n.x) * smoothstep(1.0 + b.y * 0.1, 1.0 - b.y, n.y) * min(1.0, px * px / (s * s));
@@ -327,7 +328,7 @@ export class Scena {
       const p = v.gl.getRenderTarget(); v.gl.setRenderTarget(this.mezza); v.gl.render(this.F, this.occhio); v.gl.setRenderTarget(p);
     }
     // particelle
-    this.fase += dt * 0.05 * s.pvel; this.giro += dt * Math.min(2, s.pvel); this.part.visible = s.part * lu > 0.003 || s.anti > 0.003; this.up.uL.value.set(s.part * lu, s.legq, s.legn, s.anti / Math.max(s.part, 0.01)); if (s.part < 0.01) this.up.uL.value.set(0.01, s.legq, s.legn, s.anti * 100); this.up.uF.value.set(this.fase % 512, this.giro % 1024); this.up.uC.value.set(...this.cam);
+    this.fase += dt * 0.05 * s.pvel; this.giro += dt * Math.min(2, s.pvel); this.part.visible = s.part * lu > 0.003 || s.anti > 0.003; this.up.uL.value.set(s.part * lu, s.legq, s.legn, s.anti / Math.max(s.part, 0.01)); if (s.part < 0.01) this.up.uL.value.set(0.01, -1, 0, s.anti * 100 * lu);      // -1: soltanto i lampi, senza particelle this.up.uF.value.set(this.fase % 512, this.giro % 1024); this.up.uC.value.set(...this.cam);
     // rete e galassie
     if (this.reteT) {
       const va = s.rete * lu > 0.003, vg = s.gal * lu > 0.003, vi = s.ion * lu > 0.003; this.reteT.visible = va; this.reteG.visible = vg; this.reteI.visible = vi;

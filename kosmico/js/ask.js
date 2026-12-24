@@ -139,7 +139,7 @@ export class Ask {
     let D; try { D = await import('./iniziodati.js'); } catch (e) { return false; }
     const t = D.teoria(id), par = pickNascita(t, q, da), cap = par.find((x) => x.i !== undefined), apri = (k, x) => { this.panel && this.panel.close(); setTimeout(() => this.app.inizio.apri(k, x), 60); }, tutto = [t.in, ...t.dice, ...t.pro, ...t.contro, t.stato].map((x) => x.it);
     const more = pill({ it: 'Spiegami meglio', en: 'Explain more' }, 'sparkle', () => { more.remove(); this._meglio(q, [...par.map((x) => x.text), ...tutto], wrap, null, say); });
-    say(par.map((x) => el('p', {}, x.text)), [el('div', { class: 'kp-row' }, pill(cap ? 'Guardalo nel film' : 'Guarda il film', 'play', () => apri(id, cap ? D.montaggio(t.film).cap[cap.i].t0 + 0.01 : true), 'primary'), more),
+    say(par.map((x) => el('p', {}, x.text)), [el('div', { class: 'kp-row' }, pill(cap ? 'Guardalo nel film' : 'Guarda il film', 'play', () => apri(id, cap ? [cap.i] : true), 'primary'), more),
       ...(altre.length ? [el('p', { class: 'ask-note' }, 'Oppure guarda:'), el('div', { class: 'kp-row' }, ...altre.map((k) => pill(tr(D.teoria(k).nome), 'inizio', () => apri(k, false))))] : [])]);
     return true;
   }

@@ -3,6 +3,18 @@
 import { pickAudio, prepare, silence, encodeAudio, PREROLL, AUDIO_SR } from './studioaudio.js';
 
 export const puoFilmare = () => typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined';
+// Il file si costruisce a pezzi che il browser può spostare sul disco: due minuti e mezzo di film pesano 160 MB e non devono stare tutti nella memoria del telefono.
+// In testa resta lo spazio per l'indice, che si scrive per ultimo: così il video parte subito anche quando lo si riceve da qualcuno.
+class Deposito {
+  constructor(testa) { this.testa = new Uint8Array(testa); this.fine = testa; this.max = 0; this.pezzi = []; this.ora = []; this.peso = 0; }
+  scrivi(d, dove) {
+    const n = Math.max(0, Math.min(d.length, this.testa.length - dove)); if (n) this.testa.set(d.subarray(0, n), dove); this.max = Math.max(this.max, dove + d.length); if (n === d.length) return;
+    if (dove + n !== this.fine) throw new Error('mp4'); this.ora.push(n ? d.subarray(n) : d); this.fine += d.length - n; this.peso += d.length - n; if (this.peso > 4e6) this._posa();
+  }
+  _posa() { if (this.ora.length) this.pezzi.push(new Blob(this.ora)); this.ora = []; this.peso = 0; }
+  blob() { this._posa(); return new Blob([this.testa.subarray(0, this.max), ...this.pezzi], { type: 'video/mp4' }); }
+}
+
 // H.264 se c'è (si apre ovunque), altrimenti VP9 o AV1
 const CODEC = [['avc1.640033', 'avc'], ['avc1.4d0033', 'avc'], ['vp09.00.40.08', 'vp9'], ['av01.0.08M.08', 'av1']], NOMI = { avc: 'H.264', vp9: 'VP9', av1: 'AV1' };
 
@@ -10,7 +22,7 @@ const CODEC = [['avc1.640033', 'avc'], ['avc1.4d0033', 'avc'], ['vp09.00.40.08',
 //      suono: il motore del suono (o niente, per un video muto), avanza('render'|'audio', da 0 a 1), aspetta(): una promessa, se bisogna fermarsi un momento, annullato() }
 // Ritorna null se è stato annullato, altrimenti { blob, video: 'H.264', audio: 'AAC'|'Opus'|'', silenzio: la musica non è riuscita }
 export async function filma(o) {
-  const { w, h, fps, secs } = o, N = Math.round(fps * secs), { Muxer, ArrayBufferTarget } = await import('../vendor/mp4-muxer/mp4-muxer.mjs');
+  const { w, h, fps, secs } = o, N = Math.round(fps * secs), { Muxer, StreamTarget } = await import('../vendor/mp4-muxer/mp4-muxer.mjs');
   let cfg = null, kind = null;
   for (const [codec, k] of CODEC) {
     const c = { codec, width: w, height: h, bitrate: o.bitrate, framerate: fps, ...(k === 'avc' ? { avc: { format: 'avc' } } : {}) };
@@ -21,7 +33,8 @@ export async function filma(o) {
   const snd = o.suono, A0 = snd ? await pickAudio() : null; let capOn = false, A = null, rec = null, silenzio = false, enc = null;
   try {
     if (A0) { capOn = snd.beginCapture(); if (capOn) A = A0; }
-    const target = new ArrayBufferTarget(), muxer = new Muxer({ target, video: { codec: kind, width: w, height: h }, ...(A ? { audio: { codec: A.kind, numberOfChannels: A.ch, sampleRate: A.sr } } : {}), fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+    const voci = { expectedVideoChunks: N + 8, expectedAudioChunks: A ? Math.ceil(secs * 60) + 64 : 0 }, dep = new Deposito(65536 + 30 * (N + 8 + voci.expectedAudioChunks));
+    const muxer = new Muxer({ target: new StreamTarget({ onData: (d, dove) => dep.scrivi(d, dove) }), video: { codec: kind, width: w, height: h }, ...(A ? { audio: { codec: A.kind, numberOfChannels: A.ch, sampleRate: A.sr } } : {}), fastStart: voci, firstTimestampBehavior: 'offset' });
     let err = null; enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { err = e; } }); enc.configure(cfg);
     if (o.comincia) o.comincia();
     for (let i = 0; i < N && !o.annullato() && !err; i++) {
@@ -39,6 +52,6 @@ export async function filma(o) {
       try { n = await encodeAudio(pcm, A, muxer, { onProgress: (f) => o.avanza('audio', f) }); } catch (e) { console.warn('audio', e); }
       if (!n) throw new Error('audio');
     }
-    muxer.finalize(); return { blob: new Blob([target.buffer], { type: 'video/mp4' }), video: NOMI[kind], audio: A ? (A.kind === 'aac' ? 'AAC' : 'Opus') : '', silenzio };
+    muxer.finalize(); return { blob: dep.blob(), video: NOMI[kind], audio: A ? (A.kind === 'aac' ? 'AAC' : 'Opus') : '', silenzio };
   } finally { if (capOn) snd.endCapture(); if (enc && enc.state !== 'closed') try { enc.close(); } catch (e) { /* già chiuso */ } }
 }

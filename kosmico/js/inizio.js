@@ -14,7 +14,7 @@ const attesa = () => new Promise((y) => requestAnimationFrame(() => y()));
 const minuti = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 // dalle schede: di quale film, e di quale capitolo, si parla partendo da lì
-export const DALLE_SCHEDE = { universe: ['bigbang', true], cmb: ['bigbang', 82.9], cosmicweb: ['bigbang', 120.3], momz14: ['bigbang', 107.3], multiverso: ['multi', true] };
+export const DALLE_SCHEDE = { universe: ['bigbang', true], cmb: ['bigbang', [7]], cosmicweb: ['bigbang', [10]], momz14: ['bigbang', [9]], multiverso: ['multi', true] };
 
 export class Inizio {
   constructor(app) {
@@ -138,7 +138,9 @@ export class Inizio {
 
   // ------------------------------------------------------------------------------------- il film
   _modo(film) { this.inFilm = film; this.root.classList.toggle('film', film); this.root.classList.remove('grande'); this.grande = false; this.sveglia(); this.d.tit.textContent = film ? tr(this.t.nome) : T('Come è nato l’universo?', 'How was the universe born?'); this._misura(); }
+  // da dove: un secondo del film, oppure [n], l'inizio del capitolo n
   gioca(x = 0) {
+    if (Array.isArray(x)) x = this.m.cap[x[0]].t0 + 0.01;
     const app = this.app; if (!this.attivo) return; const v = this.vista; v.fy = 0; v.fp = 0.06; v.fz = 1; v.gz = 1; v.vy = v.vp = 0; if (!this.inFilm) { this._modo(true); app.panels.push('inizio-film', () => this.galleria()); if (this.cfg.musica && !app.sound.on) { app.sound.enable(true); app.emit('audio'); } }
     this.va = true; this.vai(x); this._tasti(); const cose = [...new Set(this.t.film.flatMap((c) => c.og || []))]; const una = () => { const k = cose.shift(); if (k) { this._cosa(k); setTimeout(una, 120); } }; setTimeout(una, 500);
     if (this.povera) app.panels.toast(T('Senza rete: la rete delle galassie qui è solo disegnata.', 'Offline: the web of galaxies here is only drawn.'), 4000);

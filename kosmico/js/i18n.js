@@ -7,6 +7,8 @@ try {
   else lang = (navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en';
 } catch (e) { lang = (navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en'; }
 
+if (typeof document !== 'undefined') document.documentElement.lang = lang;      // chi legge lo schermo a voce alta usa la pronuncia giusta anche al primo avvio
+
 const listeners = [];
 export const getLang = () => lang;
 export function setLang(l) {
