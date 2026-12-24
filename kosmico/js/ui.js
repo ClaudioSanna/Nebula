@@ -4,6 +4,7 @@ import { PC, LY, AU, DEG, J2000, jdFromMs, msFromJd, vlen, vsub, clamp, smoothst
 import { t, tr, getLang, setLang, onLang, conName, DICT } from './i18n.js';
 import { ICONS, LOGO_SVG } from './icons.js';
 import { norm } from './catalog.js';
+import { DALLE_SCHEDE } from './inizio.js';
 import { composeCard, renderCard } from './cards.js';
 import { canSky } from './sky.js';
 import { Anatomia } from './anatomia.js';
@@ -514,7 +515,7 @@ export class UI {
     }
     cx.globalAlpha = 1;
     // anello di selezione
-    if (this.sel && !this.sel.labelPos) {                      // un nome senza un corpo (la rete, le ipotesi) non si cerchia
+    if (this.sel && !this.sel.labelPos && !(vi && vi.place === this.sel)) {                      // un nome senza un corpo (la rete, le ipotesi) non si cerchia, e nemmeno ciò che da vicino si vede da sé
       const c = cands.find((x) => x.obj === this.sel) || (this.selEnt && cands.find((x) => x.ent && x.ent.id === this.selEnt.id));
       let p = c && { x: c.x, y: c.y, r: c.r || 0 };
       if (!p && this.sel.dpos) { const sp = this._proj(this.sel.dpos, view); if (sp) p = { x: sp.x, y: sp.y, r: 0 }; }
@@ -721,12 +722,14 @@ export class UI {
     goBtn.onclick = () => this.go(this.sel);
     body.querySelector('.card-head').append(goBtn);
     if (this.app.features.studio) body.querySelector('.card-head').append(el('button', { class: 'btn', style: 'margin: 6px 0 22px 8px', onclick: () => { this.closeSheet(); this.app.studio.start({ move: 'scheda' }); } }, getLang() === 'it' ? 'Video' : 'Video'));
+    const film = this.app.inizio && DALLE_SCHEDE[this.selEnt.id];                                   // dall'universo, dalla prima luce o dalla rete delle galassie: il film di come sono nati
     // la voce di Rigel legge la scheda (il tasto compare solo se qualcosa è registrato: lo si sa quando arriva l'elenco)
     if (this.app.rigel && this.app.rigel.supported) {
       const lb = el('button', { class: 'btn rg-listen', hidden: true, style: 'margin: 6px 0 22px 8px', 'data-rg-listen': 'card', onclick: () => this.app.rigel.readCard(body.querySelector('.card'), 'card') });
       body.querySelector('.card-head').append(lb); this.app.rigel._syncButtons();
       this.app.rigel.decorateCard(body.querySelector('.card'), lb);                        // e un altoparlante accanto alle sezioni che hanno la voce registrata
     }
+    if (film) body.querySelector('.card-head').append(el('button', { class: 'btn da-film', html: ICONS.inizio + `<span>${getLang() === 'it' ? 'Guarda come è nato' : 'See how it was born'}</span>`, onclick: () => { this.closeSheet(); this.app.inizio.apri(...film); } }));
     const rel = this._relatives(this.sel);
     if (rel.length) {
       const row = el('div', { class: 'goto-row' }, el('h4', {}, t('goFrom')), el('div', { class: 'goto-chips' }, ...rel.map((o) => el('button', { onclick: () => { this.select(o); this.go(o); } }, tr(o.name)))));
@@ -821,7 +824,7 @@ export class UI {
     const exact = pick.ents.find((e) => norm(tr(e.name)) === norm(pick.c));
     if (exact || pick.ents.length === 1) this.goEntity(exact || pick.ents[0]);        // un nome preciso: ci si va subito; se è ambiguo resta l'elenco da toccare
   }
-  openSearch() { this._stopMic(); this._micStatus && this._micStatus(''); $('#search').hidden = false; this._hideSettings(); const q = $('#q'); q.value = ''; this._results(''); setTimeout(() => q.focus(), 30); this.app.panels.push('search', () => this._hideSearch()); }
+  openSearch() { if (this.app.inizio) import('./iniziodati.js').catch(() => {}); this._stopMic(); this._micStatus && this._micStatus(''); $('#search').hidden = false; this._hideSettings(); const q = $('#q'); q.value = ''; this._results(''); setTimeout(() => q.focus(), 30); this.app.panels.push('search', () => this._hideSearch()); }
   _hideSearch() { this._stopMic(); $('#search').hidden = true; $('#q').blur(); }
   closeSearch() { this._hideSearch(); this.app.panels.pop('search'); }
   _results(text) {
@@ -829,7 +832,7 @@ export class UI {
     let ents;
     if (!text.trim()) ents = ['earth', 'moon', 'saturn', 's:22576', 'sgra', 'm31', 'tarantula', 'jupiter'].map((id) => this.cat.get(id)).filter(Boolean).concat(this.cat.search('rigel', 1)).slice(0, 8);
     else ents = this.cat.search(text, 12);
-    $('#q-hint').hidden = !!text.trim();
+    $('#q-hint').hidden = !!text.trim(); ul.dataset.q = text; this._teorie(text, ul);
     if (text.trim() && !ents.length) { ul.append(el('li', {}, el('span', { class: 'rn' }, t('resultNone')))); return; }
     ents.forEach((e, i) => {
       const sub = e.sub ? tr(e.sub) : t('kind.' + e.kind);
@@ -837,6 +840,15 @@ export class UI {
       li.onclick = () => this.goEntity(e);
       ul.append(li);
     });
+  }
+  // anche le teorie sulla nascita dell'universo si trovano per nome, per autore o per parola: stanno in fondo ai risultati, o da sole se nel cielo non c'è niente con quel nome
+  async _teorie(text, ul) {
+    const app = this.app, n = norm(text); if (n.length < 3 || !app.inizio) return; let D; try { D = await import('./iniziodati.js'); } catch (e) { return; } if (ul.dataset.q !== text) return;
+    const w = n.split(' '), sta = (...v) => { const p = norm(v.join(' ')).split(' '); return w.every((x) => p.some((y) => y.startsWith(x))); }, voci = [];
+    if (sta('come è nato l universo nascita origine inizio cosmo creazione teorie how was the universe born origin birth theories')) voci.push([getLang() === 'it' ? 'Come è nato l’universo?' : 'How was the universe born?', getLang() === 'it' ? 'Il film e quindici teorie' : 'The film and fifteen theories', undefined, false]);
+    for (const t of D.TEORIE) if (sta(t.nome.it, t.nome.en, t.corto.it, t.corto.en, t.chi.it, t.id === 'bigbang' ? 'inflazione inflation' : t.id === 'multi' ? 'universi paralleli bolle' : t.id === 'corde' ? 'stringhe strings' : '')) voci.push([tr(t.nome), getLang() === 'it' ? 'Nascita dell’universo · film' : 'Birth of the universe · film', t.id, true]);
+    if (!voci.length) return; const vuoto = !this.cat.search(text, 1).length; if (vuoto) { ul.innerHTML = ''; this._micStatus && this._micStatus(''); }
+    voci.slice(0, 5).forEach(([nome, sub, id, film], i) => ul.append(el('li', { class: vuoto && !i ? 'on' : '', onclick: () => { this.closeSearch(); app.inizio.apri(id, film); } }, el('span', { class: 'rn' }, nome), el('span', { class: 'rs' }, sub))));
   }
   goEntity(e) {
     this.closeSearch();

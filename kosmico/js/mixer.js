@@ -105,7 +105,7 @@ export class Mixer {
     this._moto();
     if (!this.aperto) return;
     this.box.setAttribute('aria-label', this.tab.title);
-    const righe = [['musica', T('Musica', 'Music'), mus ? T('accesa', 'on') : T('spenta', 'off'), ICONS.note, ICONS.noteOff, +so.S.soundVol, true], ['voce', T('Voce di Rigel', 'Rigel’s voice'), this._statoVoce(), ICONS.volume, ICONS.soundOff, rg.cfg.vol, rg.supported]];
+    const righe = [['musica', T('Musica', 'Music'), mus ? T('accesa', 'on') : T('spenta', 'off'), ICONS.note, ICONS.noteOff, +so.S.soundVol, true], ['voce', T('Voce di Rigel', 'Rigel’s voice'), this._statoVoce(), ICONS.volume, ICONS.soundOff, rg.cfg.vol, rg.supported && !(a.inizio && a.inizio.attivo)]];       // nei film sulla nascita dell'universo Rigel non parla: la riga non serve
     for (const [k, nome, stato, ic, icNo, vol, ce] of righe) {
       const r = this.r[k], si = this.acceso(k), v = si ? vol : 0; r.box.hidden = !ce; if (!ce) continue;
       r.nome.textContent = nome; r.stato.textContent = stato; r.sw.innerHTML = si ? ic : icNo; r.sw.setAttribute('aria-checked', String(si)); r.sw.setAttribute('aria-label', nome);

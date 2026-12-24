@@ -24,7 +24,7 @@ const NOTA = {
   sgra: S('Un giro al bordo interno del disco dura 33 minuti. Qui, 9 secondi.', 'One turn at the inner edge of the disc takes 33 minutes. Here, 9 seconds.'),
   m87bh: S('Un giro al bordo interno del disco dura 34 giorni. Qui, 12 secondi.', 'One turn at the inner edge of the disc takes 34 days. Here, 12 seconds.'),
   cygx1: S('Un giro al bordo interno del disco dura 10 millesimi di secondo. Qui, 7 secondi.', 'One turn at the inner edge of the disc takes 10 thousandths of a second. Here, 7 seconds.'),
-  '3c273': S('Un giro al bordo interno del disco dura un giorno. Qui, 10 secondi. È questo il motore del quasar.', 'One turn at the inner edge of the disc takes a day. Here, 10 seconds. This is the engine of the quasar.'),
+  '3c273': S('Un giro al bordo interno del disco dura circa 17 ore. Qui, 10 secondi. È questo il motore del quasar.', 'One turn at the inner edge of the disc takes about 17 hours. Here, 10 seconds. This is the engine of the quasar.'),
   gaiabh3: S('Attorno non ha gas, quindi niente disco: si nota solo perché piega la luce delle stelle.', 'It has no gas around it, so no disc: you notice it only because it bends starlight.'),
 };
 const SENZA = S('Senza effetto Doppler i due lati sarebbero uguali. Nella realtà brilla di più il gas che ci viene incontro.', 'Without the Doppler effect the two sides would be alike. In reality the gas coming towards us shines brighter.');

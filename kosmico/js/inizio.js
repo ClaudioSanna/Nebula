@@ -13,19 +13,32 @@ const gira = (y, p) => { const a = Math.cos(y), b = Math.sin(y), c = Math.cos(p)
 const attesa = () => new Promise((y) => requestAnimationFrame(() => y()));
 const minuti = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
+// dalle schede: di quale film, e di quale capitolo, si parla partendo da lì
+export const DALLE_SCHEDE = { universe: ['bigbang', true], cmb: ['bigbang', 82.9], cosmicweb: ['bigbang', 120.3], momz14: ['bigbang', 107.3], multiverso: ['multi', true] };
+
 export class Inizio {
   constructor(app) {
     this.app = app; this.attivo = false; this.inFilm = false; this.x = 0; this.va = false; this.grande = false; this.g = 0; this.quieta = 0; this.vita = 0; this.forme = {}; this.cose = {}; this.r = null;
     this.vista = { gy: 0.4, gp: 0.2, gz: 1, fy: 0, fp: 0.06, fz: 1, vy: 0, vp: 0 };                       // orientamento e zoom della scultura (g) e di chi guarda il film (f); velocità residue (v)
+    this.lento = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { /* niente */ } this.cfg = Object.assign({ id: 'bigbang', musica: true, girata: false }, c);
     onLang(() => { if (this.attivo) this._testi(); });
+    window.addEventListener('hashchange', () => { const l = this.dalLink(location.hash); if (l) { app.share._clearHash(); this.apri(l); } });
+  }
+  // «#nascita=bigbang»: il link che porta un amico davanti a una teoria
+  dalLink(h) { const m = /^#?nascita=([a-z]+)$/.exec(h || ''); return m && m[1]; }
+  link() { return this.app.share.appLink() + '#nascita=' + this.t.id; }
+  async manda() {
+    const url = this.link(), nome = tr(this.t.nome); if (navigator.share) { try { await navigator.share({ title: 'Kosmico', text: T(`${nome}: guarda il film, su Kosmico`, `${nome}: watch the film, on Kosmico`), url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); this.app.panels.toast(T('Link copiato', 'Link copied')); } catch (e) { this.app.panels.toast(url, 8000); }
   }
   _salva() { try { localStorage.setItem(KEY, JSON.stringify(this.cfg)); } catch (e) { /* niente */ } }
   _moduli() { return this._M ||= Promise.all([import('./inizioscena.js'), import('./inizioforme.js'), import('./iniziodati.js')]).then(([a, b, c]) => { this.sc = a; this.fo = b; this.da = c; }).catch((e) => { this._M = null; throw e; }); }
 
   // ------------------------------------------------------------------------------------- entrare e uscire
+  // film: false apre la galleria, true il film dall'inizio, un numero il film da quel secondo
   async apri(id = this.cfg.id, film = false) {
-    const app = this.app, R = app.R; if (this.attivo) { if (id !== this.t.id) this.scegli(id); if (film) this.gioca(); return; } if (this._apro) return;
+    const app = this.app, R = app.R, x = film === true ? 0 : film; if (this.attivo) { if (id !== this.t.id) this.scegli(id); if (film !== false) this.gioca(x); return; } if (this._apro) return;
     if (app.paused) { app.panels.toast(T('Chiudi prima ciò che è aperto.', 'Close what is open first.')); return; }
     this._apro = true; try { await this._moduli(); } catch (e) { app.panels.toast(T('La prima volta questa parte va scaricata: serve la rete.', 'The first time, this part must be downloaded: you need a connection.'), 4200); this._apro = false; return; }
     if (app.tours && app.tours.active) app.tours.stop(true); if (app.sky && app.sky.active) app.sky.exit(true); app.ui.closeSheet(); app.ui.clearSel(); if (app.rigel) { app.rigel.hideBubble && app.rigel.hideBubble(); app.rigel.stop(); }
@@ -36,7 +49,7 @@ export class Inizio {
     this._sotto = { A: R.main.sceneA, B: R.main.sceneB, prima: R.main.prima }; R.main.sceneA = this.s.A; R.main.sceneB = this.s.B; R.main.prima = null; R.setBackdrop(0, 0, 0);
     this.s.scu.vuota = true; this.r = null; this.grande = false; this.g = 0; this.attivo = true; this._apro = false; this._scolpisci(this.t.id, true); this._testi(); this._modo(false);
     try { const b = R.gl.getRenderTarget(); R.gl.setRenderTarget(R.composer.readBuffer); const p = R.gl.compileAsync(this.s.B, R.camera); R.gl.setRenderTarget(b); await Promise.race([p, new Promise((y) => setTimeout(y, 3500))]); } catch (e) { /* si compilano al primo uso */ }
-    this.root.classList.remove('carica'); if (film && this.attivo) this.gioca();
+    this.root.classList.remove('carica'); if (film !== false && this.attivo) this.gioca(x);
   }
   chiudi() {
     if (!this.root || this.root.hidden) return; const app = this.app, R = app.R; if (this.inFilm) this.cfg.musica = app.sound.on; this._salva(); this._zitto();
@@ -61,7 +74,7 @@ export class Inizio {
     this.audio = this.app.mixer.tasto(); this.audio.className = 'calm-b au-k'; this.audio.addEventListener('click', () => this.sveglia());
     this.d = { tit: el('h2', { class: 'in-tit' }), nome: el('h3', { class: 'in-nome' }), chi: el('p', { class: 'in-chi' }), st: el('span', { class: 'in-st' }), gr: el('span', { class: 'in-gr' }), testo: el('p', { class: 'in-in' }), aiuto: el('p', { class: 'in-aiuto' }), chips: el('div', { class: 'in-chips' }),
       capN: el('p', { class: 'in-capn' }), capT: el('p', { class: 'in-capt', 'aria-live': 'polite' }), dati: el('dl', { class: 'in-dati' }), fine: el('div', { class: 'in-fine', hidden: true }), tacche: el('div', { class: 'in-tacche', 'aria-hidden': 'true' }), ora: el('span', { class: 'in-ora' }) };
-    this.cielo = el('div', { class: 'in-cielo' }); this.qui = el('div', { class: 'in-qui' }); this.segni = el('div', { class: 'in-segni', 'aria-hidden': 'true' });
+    this.cielo = el('div', { class: 'in-cielo' }); this.qui = el('div', { class: 'in-qui' }); this.segni = el('div', { class: 'in-segni via', 'aria-hidden': 'true' });
     this.mini = el('button', { class: 'in-mini', onclick: (e) => { e.stopPropagation(); this.sveglia(); this.grande = !this.grande; this.root.classList.toggle('grande', this.grande); this._misura(); } }, this.minicv = el('canvas', { width: 132, height: 132, 'aria-hidden': 'true' }));
     this.barra = el('input', { type: 'range', class: 'sl-range in-barra', min: 0, max: 1, step: 0.01, value: 0 });
     this.barra.addEventListener('input', () => { this.sveglia(); if (this._pr === undefined) this._pr = this.va; this.va = false; this.vai(+this.barra.value); }); for (const e of ['change', 'pointerup', 'pointercancel']) this.barra.addEventListener(e, () => { if (this._pr !== undefined) { this.va = this._pr && this.x < this.m.durata - 0.05; this._pr = undefined; this._tasti(); } });
@@ -111,7 +124,7 @@ export class Inizio {
   scegli(id) { if (id === this.t.id && !this.inFilm) return; this.t = this.da.teoria(id); this.cfg.id = id; this._salva(); this.vista.gz = 1; this._scolpisci(id); this._testi(); this.app.sound.cue('select'); }
   async _forma(id) { if (this.forme[id]) return this.forme[id]; const g = this.fo.scalpello(id, GRANI); let r; while (!(r = g.next()).done) await attesa(); return this.forme[id] = r.value; }
   async _scolpisci(id, subito) { const f = await this._forma(id); if (this.t.id !== id || !this.s) return; this.forma = f; this.s.cambia(this.s.scu, f, subito); this.vita = subito ? 0 : -1.2; this._segni(); this._misura(); const L = this.da.TEORIE, i = L.indexOf(this.t); setTimeout(() => { if (this.attivo && !this.inFilm) this._forma(L[(i + 1) % L.length].id); }, 1900); }
-  _segni() { this.segni.textContent = ''; this.S = this.forma.segni.map((q, i) => { const e = el('span', { class: 'in-s' + (i % 2 ? ' sx' : '') }, el('b', {}, tr(q))); this.segni.append(e); return { q, e, sx: i % 2 }; }); }
+  _segni() { this.segni.classList.add('via'); this.segni.textContent = ''; this.S = this.forma.segni.map((q, i) => { const e = el('span', { class: 'in-s' + (i % 2 ? ' sx' : '') }, el('b', {}, tr(q))); this.segni.append(e); return { q, e, sx: i % 2 }; }); }
   _testi() {
     const { STATI, GRUPPI, montaggio, METODO } = this.da, t = this.t, d = this.d, b = this.b, st = STATI[t.st]; this.root.setAttribute('aria-label', T('Come è nato l’universo?', 'How was the universe born?')); if (this._lin && this._lin !== getLang()) { this._chips(); if (this.forma) this._segni(); } this._lin = getLang(); this.m = montaggio(t.film);
     d.nome.textContent = tr(t.nome); d.chi.textContent = tr(t.chi).replace(/ (\d{4})/g, '\u00a0$1').replace(/ · /g, '\u00a0· '); d.st.textContent = tr(st); d.st.style.setProperty('--hue', st.h); d.gr.textContent = tr(GRUPPI.find((g) => g.id === t.g)); d.testo.textContent = tr(t.in); d.aiuto.textContent = T('In altezza il tempo, in larghezza lo spazio. Girala con il dito.', 'Height is time, width is space. Turn it with a finger.'); d.aiuto.classList.toggle('via', this.cfg.girata);
@@ -136,13 +149,19 @@ export class Inizio {
   pausa() { if (this.x >= this.m.durata - 0.05) { this.va = true; this.vai(0); } else this.va = !this.va; this._tasti(); }
   capitolo(v) { const C = this.m.cap, i = this.m.stato(this.x).i, k = v < 0 && this.x - C[i].t0 > 2.5 ? i : clamp(i + v, 0, C.length - 1); if (v > 0 && i === C.length - 1) { this.vai(this.m.durata); this.va = false; } else this.vai(C[k].t0); this._tasti(); }
   _tasti() { const fine = this.inFilm && this.x >= this.m.durata - 0.05, b = this.b.va; b.innerHTML = this.va ? ICONS.pause : fine ? ICONS.replay || ICONS.play : ICONS.play; b.setAttribute('aria-label', this.va ? T('Pausa', 'Pause') : fine ? T('Rivedi', 'Watch again') : T('Riprendi', 'Play'));
-    this.root.classList.toggle('finito', fine); if (fine === !this.d.fine.hidden) return; this.d.fine.hidden = !fine; this.d.dati.hidden = fine; if (fine) { const L = this.da.TEORIE, n = L[(L.indexOf(this.t) + 1) % L.length]; this.d.fine.textContent = ''; this.d.fine.append(pill(S('Che cosa la sostiene?', 'What supports it?'), 'book', () => this.scheda()), pill(S(`Poi: ${tr(n.nome)}`, `Next: ${tr(n.nome)}`), 'right', () => { this.scegli(n.id); this.d.fine.hidden = true; this.d.dati.hidden = false; this.gioca(); }, 'primary')); } }
+    this.root.classList.toggle('finito', fine); if (fine === !this.d.fine.hidden) return; this.d.fine.hidden = !fine; this.d.dati.hidden = fine; if (fine) { const L = this.da.TEORIE, n = L[(L.indexOf(this.t) + 1) % L.length]; this.d.fine.textContent = ''; this.d.fine.append(pill(S('Che cosa la sostiene?', 'What supports it?'), 'book', () => this.scheda()), this._tondo('download', T('Salva il film', 'Save the film'), () => this.salva()), this._tondo('share', T('Condividi', 'Share'), () => this.manda()), pill(S(`Poi: ${tr(n.nome)}`, `Next: ${tr(n.nome)}`), 'right', () => { this.scegli(n.id); this.d.fine.hidden = true; this.d.dati.hidden = false; this.gioca(); }, 'primary')); } }
+  _tondo(icona, nome, on) { return el('button', { class: 'pill in-ico', 'aria-label': nome, title: nome, html: ICONS[icona], onclick: on }); }
+  async salva() { if (this.va) this.pausa(); try { (await import('./iniziovideo.js')).salvaVideo(this); } catch (e) { this.app.panels.toast(T('Non riesco ad aprirlo adesso.', 'I cannot open it now.')); } }
   _didascalia(st) {
     const c = this.m.cap[st.i].c, d = this.d; if (this._cap !== st.i) { const prima = this._cap; this._cap = st.i; const metti = () => { d.capN.textContent = getLang() === 'it' ? c.it : c.en; d.capT.textContent = getLang() === 'it' ? c.tit : c.ten; this.fil.classList.remove('out'); this._misura(); }; clearTimeout(this._tc); if (prima < 0) metti(); else { this.fil.classList.add('out'); this._tc = setTimeout(metti, 260); if (this.va) this._accordo(st.i); } this._dt = 9; }
     this._dt = (this._dt || 0) + 1; if (this._dt < 6) return; this._dt = 0;                                   // i numeri si riscrivono dieci volte al secondo: bastano
+    const v = this._dati(c, st), k = JSON.stringify(v); if (k === this._kd) return; this._kd = k; d.dati.textContent = ''; for (const [a, b] of v) d.dati.append(el('div', {}, el('dt', {}, a), el('dd', {}, b)));
+  }
+  // i numeri di quel momento: età, temperatura, grandezza, o quelli che servono alla teoria
+  _dati(c, st) {
     const { scriviEta, scriviT, scriviL, storia, VISIBILE } = this.da, L = getLang(), v = [], ns = T('non si sa', 'unknown');
     if (c.eta) { const e = st.eta, h = storia(e), sa = e >= 1e-32; v.push([T('Età', 'Age'), scriviEta(e, L)]); if (c.conta) v.push([T('Raddoppi dello spazio', 'Doublings of space'), String(Math.round(lerp(...c.conta, st.u)))]); else v.push([T('Temperatura', 'Temperature'), sa ? scriviT(h.T, L) : ns]); v.push([T('Ciò che oggi vediamo era largo', 'What we see today was'), sa ? scriviL(h.a * VISIBILE, L) : ns]); }
-    for (const [a, b, q, w] of c.l || []) v.push([T(a, b), T(q, w)]); const k = JSON.stringify(v); if (k === this._kd) return; this._kd = k; d.dati.textContent = ''; for (const [a, b] of v) d.dati.append(el('div', {}, el('dt', {}, a), el('dd', {}, b)));
+    for (const [a, b, q, w] of c.l || []) v.push([T(a, b), T(q, w)]); return v;
   }
   _linea() { this.barra.value = this.x; this.d.ora.textContent = `${minuti(this.x)} / ${minuti(this.m.durata)}`; const c = this.m.cap[this.m.stato(this.x).i].c; this.barra.setAttribute('aria-valuetext', (getLang() === 'it' ? c.it : c.en)); }
   // la striscia del film: ogni tratto ha il colore di ciò che si vede in quel momento
@@ -159,12 +178,13 @@ export class Inizio {
       b.append(el('p', { class: 'in-stato' }, el('span', { class: 'in-st', style: `--hue:${st.h}` }, tr(st)), ' ', tr(t.stato)), el('h3', {}, T('Che cosa dice', 'What it says')), ...t.dice.map(P), el('h3', {}, T('Che cosa la sostiene', 'What supports it')), lista(t.pro, 'pro'), el('h3', {}, T('Che cosa non torna', 'What does not add up')), lista(t.contro, 'con'));
       b.append(el('h3', {}, T('La parola', 'The word')), el('p', { class: 'in-parola' }, el('b', {}, t.parola[0]), ' ', tr(t.parola[1])), el('h3', {}, T('Un’eco', 'An echo')), P(t.eco));
       b.append(el('h3', {}, T('Il film, capitolo per capitolo', 'The film, chapter by chapter')), el('ol', { class: 'in-cc' }, ...this.m.cap.map((c) => el('li', {}, el('button', { onclick: () => { p.close(); this.gioca(c.t0 + 0.01); } }, el('b', {}, getLang() === 'it' ? c.c.it : c.c.en), el('span', {}, minuti(c.t0)))))));
+      b.append(el('div', { class: 'kp-row in-porta' }, pill(S('Salva il film', 'Save the film'), 'download', () => { p.close(); this.salva(); }), pill(S('Condividi', 'Share'), 'share', () => this.manda())));
       b.append(el('p', { class: 'kp-note' }, tr(t.id === 'bigbang' ? METODO.film : METODO.idea)), el('p', { class: 'kp-note' }, tr(METODO.forma)), el('h3', {}, T('Per andare alla fonte', 'Go to the source')), el('ul', { class: 'src' }, ...t.fonti.map((f) => el('li', {}, el('a', { href: f.u, target: '_blank', rel: 'noopener' }, f.t)))));
     } });
   }
 
   // ------------------------------------------------------------------------------------- il suono: un accordo a ogni capitolo, una salita senza fine nell'inflazione, gli armonici nella nebbia
-  _accordo(i) { const s = this.app.sound; if (!s.on) return; const G = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3], f = TONICA * G[(i * 2) % 5]; [0, 2, 4].forEach((k, j) => setTimeout(() => s.nota(f * [1, 1.5, 2][j], 0.075, (j - 1) * 0.5), j * 110)); }
+  _accordo(i) { const s = this.app.sound; if (!s.on) return; const G = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3], f = TONICA * G[(i * 2) % 5]; [1, 1.5, 2].forEach((k, j) => s.nota(f * k, 0.075, (j - 1) * 0.5, j * 0.11)); }
   _voce(id, f, g) { const s = this.app.sound, k = 'n' + id; if (s.layers.has(k)) s._set(k, 0, f, g); else if (g > 0.0006) s._start(k, 0, f, g, { alto: 0.1 }); }
   _zitto() { const s = this.app.sound; for (const k of [...s.layers.keys()]) if (k[0] === 'n') s._stop(k); }
   _suona(st, dt) {
@@ -181,7 +201,7 @@ export class Inizio {
     this.vita += dt; this.g += ((this.inFilm && this.grande ? 1 : 0) - this.g) * (1 - Math.exp(-dt * 5));
     let st = null, q;
     if (this.inFilm) {
-      if (this.va && !document.hidden) { this.x += dt; if (this.x >= this.m.durata) { this.x = this.m.durata; this.va = false; this.sveglia(); this._tasti(); } this._linea(); } st = this.m.stato(this.x); this._didascalia(st); this._suona(st, dt); this._tm = (this._tm || 0) + dt; if (this._tm > 0.16) { this._tm = 0; const o = Math.round(st.tau * 400) / 400, k = this.t.id + o; if (k !== this._km) { this._km = k; this._icona(this.t.id, this.minicv, Math.min(o, 1.4)); } } q = st.s; q.buio = Math.max(q.buio, 0.86 * this.g);
+      if (this.ripresa) this._linea(); else if (this.va && !document.hidden) { this.x += dt; if (this.x >= this.m.durata) { this.x = this.m.durata; this.va = false; this.sveglia(); this._tasti(); } this._linea(); } st = this.m.stato(this.x); this._didascalia(st); this._suona(st, dt); this._tm = (this._tm || 0) + dt; if (this._tm > 0.16) { this._tm = 0; const o = Math.round(st.tau * 400) / 400, k = this.t.id + o; if (k !== this._km) { this._km = k; this._icona(this.t.id, this.minicv, Math.min(o, 1.4)); } } q = st.s; q.buio = Math.max(q.buio, 0.86 * this.g);
       if (st.og && st.og !== this._og) { const c = this._cosa(st.og); s.cambia(s.ogg, c, (this._lo || 0) < 0.02); this._og = st.og; } this._lo = q.ogg;
       this.quieta += this.va && !this.giu && !(app.mixer && app.mixer.aperto) && !app.panels.isOpen('inizio-scheda') ? dt : 0; if (!this.va) this.quieta = 0;
     } else { q = this._fermo ||= { ...this.sc.VUOTO, gal: 0.3, fondo: 0.4, S: 1.05, vel: 0.006 }; this._og = null; }
@@ -193,7 +213,7 @@ export class Inizio {
       const scala = Math.min(r.h / h * D / (py * alt * 1.08), r.w / w * D / (px * this.forma.raggio * 1.12)) * (this.inFilm && !this.grande ? 1 : v.gz); sc.posto = [2 * r.cx / w - 1, 1 - 2 * r.cy / h, scala, D]; sc.R = gira(v.gy, -v.gp); const onda = (this.vita % 9) / 6.5;
       sc.ora = st ? st.tau : this.vita < 0 ? 1.2 : onda; sc.futuro = st ? 0.16 : this.vita < 0 ? 1 : 0.6; sc.luce = 0.5 * (st ? this.g : 1); this._posaSegni(sc, px, py, w, h, st);
     }
-    s.passo(q, { R: gira(v.fy, v.fp), Ro: gira(v.fy * 1.2 + this.vita * 0.06, -0.52 - v.fp * 0.6), P: [px, py], h: h * R.pix, dt, q: R.quality === 'essenziale' ? 0 : 1, max: R.maxPointHW, gl: R.gl });
+    s.passo(q, { R: gira(v.fy, v.fp), Ro: gira(v.fy * 1.2 + this.vita * 0.06, -0.52 - v.fp * 0.6), P: [px, py], h: h * R.pix, dt, q: this.ripresa ? 2 : R.quality === 'essenziale' ? 0 : R.quality === 'equilibrata' ? 1 : 2, max: R.maxPointHW, alto: a > 1.25 && h < 520 ? 0.42 : a > 1 ? 0.12 : 0.15, calmo: this.lento, gl: R.gl });
     app.sound.frame(dt); R.render(0);
   }
   _posaSegni(sc, px, py, w, h, st) {

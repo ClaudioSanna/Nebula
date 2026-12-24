@@ -237,7 +237,7 @@ export class Sound {
     if (v) { for (const id of [...this.layers.keys()]) if (id[0] === 'o') this._stop(id); for (const x of this.voices) x.pad = false; }
   }
   // una nota qualunque appoggiata sulla scala (per il laboratorio delle orbite)
-  nota(f, gain = 0.12, pan = 0) { if (!this.on || !this.ctx) return; this._pluck(0, f, { gain, timbre: this.S.soundTimbre, pan }); }
+  nota(f, gain = 0.12, pan = 0, fra = 0) { if (!this.on || !this.ctx) return; this._pluck(fra, f, { gain, timbre: this.S.soundTimbre, pan }); }
 
   // ----------------------------------------------------------------------------------------- per il video
   get stream() { return this.on && this.rig && this.rig.tap ? this.rig.tap.stream : null; }
