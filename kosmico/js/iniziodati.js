@@ -43,12 +43,14 @@ function capitolo(c, u, d) {
   const s = { ...VUOTO, ...(c.s || {}) }; if (c.eta) { const h = storia(etaDi(c, u)); s.T = h.T; s.a = Math.max(0.02, h.a); s.S = 0.64 + 0.46 * Math.pow(Math.min(1, h.a), 0.7); if (c.s) Object.assign(s, c.s); }
   if (c.v) for (const k in c.v) s[k] = tappe(c.v[k], u, k === 'T'); if (c.p) for (const k in c.p) { const [q, w] = c.p[k]; s[k] = Math.max(s[k], Math.exp(-(((u - q) * d / w) ** 2))); } return s;
 }
+const tinge = (s) => s.neb >= 0.01 || s.cmb * s.cmbr > 0.01;            // qualcosa prende il colore dalla temperatura: la nebbia, o la mappa della prima luce prima dei colori forzati
+const dirada = (a, b, w) => Math.exp(lerp(Math.log(a + 0.004), Math.log(b + 0.004), w)) - 0.004;            // quanta nebbia: l'occhio vede i rapporti, non le differenze; in linea retta sparirebbe tutta alla fine
 export function montaggio(film) {
   let t = 0; const cap = film.map((c) => { const d = secondi(c), r = { c, t0: t, d }; t += d; return r; }), durata = t;
   const stato = (x) => {
     x = clamp(x, 0, durata - 1e-4); let i = cap.findIndex((k) => x < k.t0 + k.d); if (i < 0) i = cap.length - 1; const k = cap[i], u = (x - k.t0) / k.d, s = capitolo(k.c, u, k.d);
-    if (i && x - k.t0 < 1.7) { const p = cap[i - 1], w = smoothstep(0, 1.7, x - k.t0), a = capitolo(p.c, 1, p.d); if (s.neb < 0.01) s.T = a.T; else if (a.neb >= 0.01) s.T = Math.exp(lerp(Math.log(a.T), Math.log(s.T), w));      // la nebbia che se ne va tiene il suo colore
-      for (const n in s) if (n !== 'lampo' && n !== 'T') s[n] = lerp(a[n], s[n], w); }
+    if (i && x - k.t0 < 1.7) { const p = cap[i - 1], w = smoothstep(0, 1.7, x - k.t0), a = capitolo(p.c, 1 + (x - k.t0) / p.d, p.d); if (tinge(a)) s.T = tinge(s) ? Math.exp(lerp(Math.log(a.T), Math.log(s.T), w)) : a.T;      // la nebbia che se ne va tiene il suo colore
+      s.lampo = Math.max(s.lampo, a.lampo); for (const n in s) if (n !== 'lampo' && n !== 'T') s[n] = (n === 'neb' ? dirada : lerp)(a[n], s[n], w); }      // un lampo alla fine di un capitolo si spegne nel seguente
     const og = k.c.og || (i && cap[i - 1].c.og && x - k.t0 < 1.7 ? cap[i - 1].c.og.slice(-1) : null);
     return { i, u, s, eta: etaDi(k.c, u), tau: k.c.tau ? lerp(k.c.tau[0], k.c.tau[1], u) : 1, og: og ? og[Math.min(og.length - 1, Math.floor(u * og.length))] : null };
   };

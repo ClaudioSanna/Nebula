@@ -258,7 +258,7 @@ export function tinte(T) {
 
 export class Scena {
   constructor() {
-    this.A = new THREE.Scene(); this.B = new THREE.Scene(); this.pronta = false; this.fase = 0; this.giro = 0; this.cam = [0.31, 0.44, 0.52]; this.u = { uR: { value: new THREE.Matrix3() }, uP: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1000 }, uT: { value: 0 }, uMax: { value: 128 } };
+    this.A = new THREE.Scene(); this.B = new THREE.Scene(); this.pronta = false; this.fase = 0; this.giro = 0; this.cam = [0.31, 0.44, 0.52]; this.via = [...this.cam]; this.u = { uR: { value: new THREE.Matrix3() }, uP: { value: new THREE.Vector2(1, 1) }, uPx: { value: 1000 }, uT: { value: 0 }, uMax: { value: 128 } };
     this.scultura = { posto: [0, 0, 1, 4], luce: 1, ora: 1, futuro: 0.16, morf: 1 }; this._ist = -1;
   }
   _mat(vs, fs, u, tipo = LUCE) { return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: fs, uniforms: { ...this.u, ...u }, ...tipo, toneMapped: false }); }
@@ -318,9 +318,9 @@ export class Scena {
   // s: lo stato; v: { R: destra, su, indietro (9 numeri), P: [px, py], h: altezza in pixel veri, dt, q: qualità 0…3, max: punto più grande, alto: di quanto sale l'oggetto (il testo sta sotto), calmo: niente lampi }
   passo(s, v) {
     const dt = v.dt, u = this.u; u.uT.value = (u.uT.value + dt) % 3600; u.uR.value.set(...v.R); u.uP.value.set(...v.P); u.uPx.value = v.P[1] * v.h / 2; u.uMax.value = Math.min(v.max, 96 * v.h / 780);
-    const av = [-v.R[6], -v.R[7], -v.R[8]]; for (let i = 0; i < 3; i++) this.cam[i] = (this.cam[i] + av[i] * s.vel * dt / Math.max(s.S, 0.25) + 1) % 1;
+    const av = [-v.R[6], -v.R[7], -v.R[8]]; for (let i = 0; i < 3; i++) { const p = av[i] * s.vel * dt / Math.max(s.S, 0.25); this.via[i] += p; this.cam[i] = (this.cam[i] + p + 1) % 1; }      // la rete si ripete a ogni cubo e la telecamera può tornare da capo; la trama della nebbia no: per lei si usa la strada intera, se no salta
     // fondale
-    const f = this.uf, [c, e] = tinte(s.T), lu = 1 - s.buio; f.uCaldo.value.set(...c); f.uFreddo.value.set(...e); f.uCam.value.set(this.cam[0] * 4, this.cam[1] * 4, this.cam[2] * 4);
+    const f = this.uf, [c, e] = tinte(s.T), lu = 1 - s.buio; f.uCaldo.value.set(...c); f.uFreddo.value.set(...e); f.uCam.value.set(this.via[0] * 4, this.via[1] * 4, this.via[2] * 4);
     f.uNeb.value.set(s.neb * 4.5 * lu, 1.35, s.muro, 0.07); f.uOnda.value.set(s.onde, s.rs, 0, 0); f.uGonfia.value.set(s.inf * lu, s.zoom, s.trem, 0); f.uCmb.value.set(s.cmb * lu, s.cmbr, 0, 0); f.uLampo.value = s.lampo * 3 * lu * (v.calmo ? 0.2 : 1); f.uN.value = v.q > 0 ? 20 : 14;
     f.uFondo.value.set(0.012 * s.fondo * lu, 0.018 * s.fondo * lu, 0.055 * s.fondo * lu);
     if (v.gl) {
@@ -352,7 +352,7 @@ export class Scena {
     const B = this.us.uB.value, C = this.us.uBc.value;
     if (s.bolle > 0.003) { if (!this.sem) { const r = mulberry32(21); this.sem = Array.from({ length: 18 }, (_, i) => { const davanti = i < 13, a = davanti ? (r() - 0.5) * 1.3 : TAU * r(), e = davanti ? (r() - 0.5) * 1.5 : (r() - 0.5) * 2.4, k = Math.cos(e); return { d: i ? [k * Math.sin(a), Math.sin(e), -k * Math.cos(a)] : [0.05, -0.08, -1], r: i ? 1.2 + 3 * r() : 1.6, t: i * 0.05 * (0.7 + 0.6 * r()), h: i ? r() : 0.62, o: [r(), r(), r()], g: 0.35 + 0.45 * r() }; }).sort((x, y) => y.r - x.r); }
       this.sem.forEach((b, i) => { const e = Math.max(0, s.bolt - b.t), x = 1 + 1.7 * e, R = b.g * (1 - Math.exp(-3.2 * e)) * (0.35 + 0.9 * e); B[i].set(b.d[0] * b.r * x, b.d[1] * b.r * x, b.d[2] * b.r * x, e > 0 ? R : 0); C[i].set(b.h, ...b.o.slice(0, 2), s.bolle * lu * smoothstep(0, 0.05, e) * 0.9); }); } else for (const b of B) b.w = 0;
-    this.us.uM.value.set(s.brane * lu, Math.max(0.02, s.branh), clamp(1 - s.branh * 4, 0, 1), 1); this.us.uCam.value.set(this.cam[0] * 6, 0, this.cam[2] * 6); this.us.uV.value.set(s.vuo * lu, Math.max(0.001, s.vuor), 0, 0); this.us.uVc.value.set(0.35, 0.25, -3.2);
+    this.us.uM.value.set(s.brane * lu, Math.max(0.02, s.branh), clamp(1 - s.branh * 4, 0, 1), 1); this.us.uCam.value.set(this.via[0] * 6, 0, this.via[2] * 6); this.us.uV.value.set(s.vuo * lu, Math.max(0.001, s.vuor), 0, 0); this.us.uVc.value.set(0.35, 0.25, -3.2);
   }
 }
 

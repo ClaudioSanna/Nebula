@@ -30,14 +30,15 @@ console.log('I numeri scritti nel film del Big Bang');
 
 console.log('I film');
 {
-  // il colore della nebbia oltre i 40.000 gradi non cambia più
+  // il colore della nebbia oltre i 40.000 gradi non cambia più; lo prende dalla temperatura anche la mappa della prima luce, finché non ha i colori forzati. Un lampo può accendersi di colpo, non spegnersi.
+  // Della nebbia si guardano i rapporti: è fitta, e da 1 a 0,9 non cambia niente, da 0,1 a 0 tutto
   // quanto può cambiare, in un fotogramma (1/30 di secondo), ciò che si vede: le luci in mezzo secondo circa, le grandezze che corrono di più secondo la loro scala
-  const SCALA = { zoom: 0.6, muro: 0.2, vuor: 0.2, S: 0.12, oggd: 0.12 }, salti = [], strani = [], svelti = []; let fot = 0, tot = 0, capitoli = 0;
+  const SCALA = { neb: 0.16, zoom: 0.6, muro: 0.2, vuor: 0.2, S: 0.12, oggd: 0.12 }, salti = [], strani = [], svelti = []; let fot = 0, tot = 0, capitoli = 0;
   for (const t of TEORIE) {
     const m = montaggio(t.film); let p = null, sc = 0; tot += m.durata; capitoli += m.cap.length;
     for (let x = 0; x < m.durata; x += 1 / 30) {
       const q = m.stato(x); fot++; for (const k in q.s) if (!Number.isFinite(q.s[k]) || !(k in VUOTO)) strani.push([t.id, x.toFixed(1), k]);
-      if (p) { for (const k in q.s) if (k !== 'lampo' && k !== 'T' && Math.abs(q.s[k] - p.s[k]) > (SCALA[k] || 0.055)) salti.push([t.id, x.toFixed(2), k, p.s[k], q.s[k]]); const col = (s) => Math.log(Math.min(s.T, 4e4)); if (q.s.neb > 0.02 && Math.abs(col(q.s) - col(p.s)) > 0.25) salti.push([t.id, x.toFixed(2), 'T', p.s.T, q.s.T]); if (q.i < p.i || q.i > p.i + 1) salti.push([t.id, x, 'capitolo']); }
+      if (p) { const quanto = (k) => k === 'neb' ? Math.abs(Math.log((q.s.neb + 0.02) / (p.s.neb + 0.02))) : Math.abs(q.s[k] - p.s[k]); for (const k in q.s) if (k !== 'lampo' && k !== 'T' && quanto(k) > (SCALA[k] || 0.055)) salti.push([t.id, x.toFixed(2), k, p.s[k], q.s[k]]); const col = (s) => Math.log(Math.min(s.T, 4e4)); if ((q.s.neb > 0.02 || q.s.cmb * q.s.cmbr > 0.02) && Math.abs(col(q.s) - col(p.s)) > 0.25) salti.push([t.id, x.toFixed(2), 'T', p.s.T, q.s.T]); if (p.s.lampo - q.s.lampo > 0.15) salti.push([t.id, x.toFixed(2), 'lampo che si spegne di colpo', p.s.lampo, q.s.lampo]); if (q.i < p.i || q.i > p.i + 1) salti.push([t.id, x, 'capitolo']); }
       p = q; sc = Math.max(sc, q.i);
     }
     for (const c of m.cap) for (const L of ['tit', 'ten']) { const v = c.c[L].split(/\s+/).length / (c.d - 0.6); if (v > 3.2) svelti.push([t.id, c.c.it, L, v.toFixed(2)]); }

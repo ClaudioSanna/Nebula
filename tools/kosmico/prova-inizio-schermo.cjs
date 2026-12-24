@@ -124,6 +124,19 @@ const video = async (p, ok) => {
   await p.goBack(); const z = await p.evaluate(async () => { const giu = await finche(() => !I.ripresa, 15000); await attesa(200); return { giu, pila: pile(), ferma: A.paused, va: I.va }; }); ok(q.su === 'inizio>inizio-film>inizio-video' && q.s.length === 8 && q.gira[0] === 1080 && z.giu && z.pila === 'inizio>inizio-film' && !z.ferma, 'dal pannello: si sceglie, parte, e Indietro lo ferma', { q, z });
 };
 
+// ogni film dall'inizio alla fine, un fotogramma dopo l'altro: l'immagine non deve mai cambiare di colpo. Sono apposta soltanto i lampi e la parete della bolla che ci passa addosso in «Senza preavviso»
+const salti = (ids) => async (p, ok) => {
+  const r = await p.evaluate(async (ids) => {
+    A.setQuality('essenziale'); A.R.forceSize = { w: 90, h: 195 }; A.R.resize(true); await apri(ids[0], true); const FPS = 12, out = []; let n = 0;
+    for (const id of ids) {
+      if (id !== I.t.id) { I.galleria(); I.scegli(id); await attesa(60); I.gioca(); } A.paused = true; I.va = false; await attesa(700); const D = I.m.durata, d = [], l = []; let q0 = null;
+      for (let i = 0; i < D * FPS; i++) { I.x = Math.min(D, i / FPS); I.passo(1 / FPS); const q = guarda(45, 98); d.push(q0 ? diff(q0, q) : 0); l.push(I.m.stato(I.x).s.lampo); q0 = q; n++; if (i % 25 === 0) await attesa(0); }
+      for (let i = 2; i < d.length; i++) { const v = [...d.slice(Math.max(1, i - 6), i), ...d.slice(i + 1, i + 7)].sort((a, b) => a - b), m = v[v.length >> 1]; if (d[i] > 3 + 3.5 * m && Math.max(l[i], l[i - 1]) < 0.02 && !(id === 'vuoto' && Math.abs(i / FPS - 21.4) < 0.3)) out.push(`${id} a ${(i / FPS).toFixed(1)} s (${I.m.cap[I.m.stato(i / FPS).i].c.it}): ${d[i].toFixed(1)}, vicini ${m.toFixed(1)}`); }
+    } return { n, out, gl: gl() };
+  }, ids);
+  ok(!r.gl && r.n > 100 && !r.out.length, `${r.n} fotogrammi di fila, l’immagine non salta mai`, r.out.length ? r.out.slice(0, 12) : r);
+};
+
 // le scritte dentro i video: tutti i capitoli, nei quattro formati e in due lingue; ci sono tutte, stanno nel foglio e non si toccano
 const scritte = async (p, ok) => {
   const r = await p.evaluate(async () => {
@@ -145,7 +158,7 @@ const scritte = async (p, ok) => {
   ok(r.n === 2 * 4 * (81 + 15) && !r.m.length, `${r.n} pagine dei video, nei quattro formati e in due lingue: ogni scritta c’è, sta nel foglio e non ne tocca un’altra`, [r.n, r.m.length, ...r.m.slice(0, 8)]);
 };
 
-const PARTI = { galleria: [{}, galleria], immagini: [{}, immagini(['bigbang'])], 'immagini 2': [{}, immagini(['nulla', 'specchio', 'rimbalzo', 'ciclico', 'eoni', 'corde', 'bucomadre'])], 'immagini 3': [{}, immagini(['stazionario', 'statico', 'multi', 'gelo', 'strappo', 'crollo', 'vuoto'])], comandi: [{}, comandi], strade: [{}, strade], link: [{ coda: '#nascita=eoni' }, link], 'scritte dei video': [{}, scritte],
+const PARTI = { galleria: [{}, galleria], immagini: [{}, immagini(['bigbang'])], 'immagini 2': [{}, immagini(['nulla', 'specchio', 'rimbalzo', 'ciclico', 'eoni', 'corde', 'bucomadre'])], 'immagini 3': [{}, immagini(['stazionario', 'statico', 'multi', 'gelo', 'strappo', 'crollo', 'vuoto'])], comandi: [{}, comandi], strade: [{}, strade], link: [{ coda: '#nascita=eoni' }, link], 'scritte dei video': [{}, scritte], 'salti 1': [{}, salti(['bigbang'])], 'salti 2': [{}, salti(['nulla', 'specchio', 'rimbalzo', 'ciclico', 'eoni'])], 'salti 3': [{}, salti(['corde', 'bucomadre', 'stazionario', 'statico', 'multi'])], 'salti 4': [{}, salti(['gelo', 'strappo', 'crollo', 'vuoto'])],
   '360×780': [{}, testi], '320×568': [{ w: 320, h: 568 }, testi], '780×360': [{ w: 780, h: 360 }, testi], '360×780 en': [{ lang: 'en-GB' }, testi], 'senza rete': [{ zitti: /univ\/|ERR_FAILED/, prima: (p) => p.route(/assets\/univ\//, (r) => r.abort()) }, senzaRete], qualità: [{}, qualita], calmo: [{ cx: { reducedMotion: 'reduce' } }, calmo], video: [{}, video] };
 (async () => {
   await new Promise((y) => srv.listen(0, '127.0.0.1', y)); const t0 = Date.now(), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
