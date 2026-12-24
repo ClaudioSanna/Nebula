@@ -25,6 +25,8 @@ console.log('I numeri scritti nel film del Big Bang');
     ok(testo(n).includes(scritto) && dentro(n, s), `«${n}»: ${scritto} cade dentro il capitolo`, [testo(n), cap(n).c.eta.map((e) => D.scriviEta(e))]);
   const q = (n) => cap(n).c.eta.map((e) => storia(e).T); ok(testo('La prima luce').startsWith('A tremila gradi') && q('La prima luce')[0] > 2950 && q('La prima luce')[1] < 3050, '«La prima luce»: tremila gradi, dall’inizio alla fine', q('La prima luce'));
   ok(q('I primi nuclei')[1] > 1.5e7, '«I primi nuclei»: per tutto il capitolo è più caldo del cuore del Sole', q('I primi nuclei')); ok(testo('Oggi').startsWith('Tredici miliardi e ottocento milioni') && Math.abs(cap('Oggi').c.eta[1] / G - 13.8) < 0.05, '«Oggi»: 13,8 miliardi di anni', cap('Oggi').c.eta);
+  // come si leggono: mai «0,98 miliardi di gradi» o «1.000 milioni di km», che sono 980 milioni e un miliardo
+  const brutti = new Set(); for (let l = -32; l < 17.638; l += 0.004) for (const L of ['it', 'en']) { const h = storia(10 ** l); for (const n of [D.scriviEta(10 ** l, L), D.scriviT(h.T, L), D.scriviL(h.a * D.VISIBILE, L)]) if ((/^0[.,]/.test(n) && !/anni luce|light-years/.test(n)) || /^1[.,]000 (mil|bil|tril)/.test(n)) brutti.add(n); } ok(!brutti.size, 'i numeri si leggono bene, con l’unità giusta', [...brutti].slice(0, 9));
   let p = -1, giu = 0, buchi = 0; m.cap.forEach((c, i) => { if (i && c.c.eta[0] !== m.cap[i - 1].c.eta[1]) buchi++; }); for (let x = 0; x < m.durata; x += 0.1) { const e = m.stato(x).eta; if (e < p) giu++; p = e; } ok(!giu && !buchi, 'l’orologio va sempre avanti, senza buchi fra un capitolo e l’altro', [giu, buchi]);
 }
 

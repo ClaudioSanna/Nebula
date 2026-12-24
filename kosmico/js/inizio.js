@@ -160,8 +160,11 @@ export class Inizio {
     this._dt = (this._dt || 0) + 1; if (this._dt < 6) return; this._dt = 0;                                   // i numeri si riscrivono dieci volte al secondo: bastano
     const v = this._dati(c, st), k = JSON.stringify(v); if (k === this._kd) return; this._kd = k; d.dati.textContent = ''; for (const [a, b] of v) d.dati.append(el('div', {}, el('dt', {}, a), el('dd', {}, b)));
   }
-  // tutti i numeri che un capitolo farà vedere, e il posto che chiedono: si tiene da subito, così la didascalia non sale di colpo quando un valore va a capo
-  tuttiDati(i) { const c = this.m.cap[i], v = new Map(); for (let j = 0; j <= 48; j++) { const q = this._dati(c.c, this.m.stato(c.t0 + c.d * Math.min(0.9999, j / 48))); v.set(JSON.stringify(q), q); } return [...v.values()]; }
+  // i numeri più lunghi che ogni colonna farà vedere in un capitolo, e il posto che chiedono: si tiene da subito, così la didascalia non sale di colpo quando un valore va a capo
+  tuttiDati(i) {
+    const c = this.m.cap[i], C = []; for (let j = 0; j <= 240; j++) this._dati(c.c, this.m.stato(c.t0 + c.d * Math.min(0.9999, j / 240))).forEach(([a, b], k) => (C[k] = C[k] || [a, new Set()])[1].add(b));
+    const L = C.map((q) => [...q[1]].sort((x, y) => y.length - x.length)); return C.length ? [0, 1, 2, 3, 4, 5].map((n) => C.map((q, k) => [q[0], L[k][Math.min(n, L[k].length - 1)]])) : [];
+  }
   _posto() {
     const d = this.d.dati, w = d.clientWidth, k = [this.t.id, this._cap, getLang(), w, window.innerHeight].join(); if (!w || this._cap < 0 || k === this._kp) return; this._kp = k;
     const q = el('div', { style: `position:absolute;visibility:hidden;left:0;top:0;width:${w}px`, 'aria-hidden': 'true' }, ...this.tuttiDati(this._cap).map((v) => el('dl', { class: 'in-dati' }, ...v.map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b)))))); d.parentNode.append(q); const alto = Math.max(0, ...[...q.children].map((e) => e.offsetHeight)); q.remove(); d.style.minHeight = `${alto}px`;
