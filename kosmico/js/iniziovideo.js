@@ -13,7 +13,7 @@ const mbit = (w, h, secs) => (secs > 90 ? 8e6 : 12e6) * Math.max(0.6, w * h / (1
 
 const righe = (x, t, max) => { const out = []; let r = ''; for (const p of t.split(' ')) { const q = r ? r + ' ' + p : p; if (r && x.measureText(q).width > max) { out.push(r); r = p; } else r = q; } out.push(r); return out; };
 // righe della stessa lunghezza, più o meno: si stringe finché il loro numero non cambia
-const pari = (x, t, max) => { let v = righe(x, t, max), a = max * 0.45, b = max; const n = v.length; for (let i = 0; i < 8; i++) { const m = (a + b) / 2, q = righe(x, t, m); if (q.length > n) a = m; else { b = m; v = q; } } return v; };
+const pari = (x, t, max) => { let v = righe(x, t, max), a = max * 0.45, b = max; const n = v.length; if (n > 1) for (let i = 0; i < 8; i++) { const m = (a + b) / 2, q = righe(x, t, m); if (q.length > n) a = m; else { b = m; v = q; } } return v; };
 
 // la pagina: il fotogramma del film, il titolo con la forma del tempo in alto, il capitolo e i numeri in basso
 export class Pagina {
@@ -34,7 +34,7 @@ export class Pagina {
     const g = x.createLinearGradient(0, h * (largo ? 0.42 : 0.44), 0, h); g.addColorStop(0, 'rgba(2,3,10,0)'); g.addColorStop(0.5, 'rgba(2,3,10,.56)'); g.addColorStop(1, 'rgba(2,3,10,.86)'); x.globalAlpha = a0; x.shadowBlur = 0; x.fillStyle = g; x.fillRect(0, h * 0.4, w, h * 0.6);
     x.fillStyle = '#fff'; x.textAlign = 'center'; let y = h - mb;
     if (this.dati.length) {                                                                              // età, temperatura, grandezza: una colonna ciascuna
-      const n = this.dati.length, lc = Math.min((w - 2 * ml) / n, 400 * u), v = this.dati.map(([k, q]) => { this._f(500, 23 * u); const e = righe(x, k, lc - 26 * u); this._f(650, 31 * u); return [e, righe(x, q, lc - 22 * u)]; }), rv = Math.max(...v.map((q) => q[1].length), 1); x.shadowBlur = 14 * u; this.k.rv = Math.max(this.k.rv, rv); const base = y - (this.k.rv - 1) * 37 * u;
+      const n = this.dati.length, lc = Math.min((w - 2 * ml) / n, 400 * u), v = this.dati.map(([k, q]) => { this._f(500, 23 * u); const e = pari(x, k, lc - 26 * u); this._f(650, 31 * u); return [e, pari(x, q, lc - 22 * u)]; }), rv = Math.max(...v.map((q) => q[1].length), 1); x.shadowBlur = 14 * u; this.k.rv = Math.max(this.k.rv, rv); const base = y - (this.k.rv - 1) * 37 * u;
       v.forEach(([e, q], j) => { const cx = w / 2 + (j - (n - 1) / 2) * lc; this._f(500, 23 * u); e.forEach((r, z) => this._t(r, cx, base - 42 * u - (e.length - 1 - z) * 27 * u, 0.74 * a)); this._f(650, 31 * u); q.forEach((r, z) => this._t(r, cx, base + z * 37 * u, a)); }); y = base - (42 + 27 + 58) * u;
     }
     this._f(500, 40 * u); x.shadowBlur = 16 * u; const lh = 57 * u; this.k.r.forEach((r, z) => this._t(r, w / 2, y - (this.k.r.length - 1 - z) * lh, 0.96 * a)); y -= this.k.r.length * lh + 14 * u;
