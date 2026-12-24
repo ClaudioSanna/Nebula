@@ -5,6 +5,7 @@
 // L'arco sopra l'ombra, l'anello sottile e il cielo deformato non sono disegnati: escono da quella formula.
 import * as THREE from 'three';
 import { COMMON, SKY_VERT } from './shaders.js';
+import { CIELO, rumore, liscio, quadro, STRATO } from './lente.js';
 import * as A from './astro.js';
 import { AU, TAU, smoothstep, clamp, vnorm, vcross, vdot, vscale, vadd, vsub } from './util.js';
 import { BUCHI, R_SOLE, rs, assi, compagna, immagine } from './buchidati.js';
@@ -69,37 +70,7 @@ vec4 foglio(vec3 p, float u, float v, float b, float Lz, float cammino, float z,
   return vec4(c * luce * uLuce.y * al, al);
 }
 
-vec3 dirCubo(vec2 q, int f){ return normalize(f == 0 ? vec3(1.0, q) : f == 1 ? vec3(-1.0, q) : f == 2 ? vec3(q.x, 1.0, q.y) : f == 3 ? vec3(q.x, -1.0, q.y) : f == 4 ? vec3(q, 1.0) : vec3(q, -1.0)); }
-// una stella vista attraverso la lente resta un punto, ma più o meno luminosa: la si misura in pixel dello schermo, non sul cielo.
-// L'orma è il pezzetto di cielo che entra in un pixel (dx, dy) più la grandezza della stella, un quarto di pixel (p). Dove la lente ingrandirebbe all'infinito, cioè per una stella
-// che passa proprio dietro al buco nero, l'orma non si annulla: la stella si stira in un arco sottile lungo l'anello, invece di fare un lampo
-vec4 orma(vec3 d, vec3 dx, vec3 dy, float p, out vec3 a, out vec3 b){
-  a = normalize(cross(d, abs(d.z) < 0.8 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0))); b = cross(d, a);
-  vec2 x = vec2(dot(dx, a), dot(dx, b)), y = vec2(dot(dy, a), dot(dy, b)); vec3 m = vec3(x * x + y * y + p * p * 0.0625, x.x * x.y + y.x * y.y);
-  return vec4(m, max(m.x * m.y - m.z * m.z, 1e-30));
-}
-float punto(vec3 e, vec3 a, vec3 b, vec4 m, float k){ float x = dot(e, a), y = dot(e, b); return exp(-k * max(0.0, m.y * x * x - 2.0 * m.z * x * y + m.x * y * y) / m.w); }
-// quanto la lente può accendere in tutto una stella: vista esattamente dietro al buco nero sarebbe infinita per un punto, ma le stelle un punto non sono (st: seno dell'angolo dello sguardo dal buco nero; sb: della stella)
-float quieta(float st, float sb){ return 1.0 / (1.0 + 0.08 * max(0.0, st / max(sb, 1e-7) - 1.0)); }
-vec3 cielo(vec3 d, vec3 dx, vec3 dy, float giro, vec3 asse, float st){
-  vec3 a = abs(d), col = vec3(0.0); float m = max(a.x, max(a.y, a.z)); vec3 q = d / m;
-  int f = a.x == m ? (d.x > 0.0 ? 0 : 1) : a.y == m ? (d.y > 0.0 ? 2 : 3) : (d.z > 0.0 ? 4 : 5);
-  vec2 c = f < 2 ? q.yz : f < 4 ? q.xz : q.xy;
-  vec3 oa, ob; vec4 om = orma(d, dx, dy, uPxA, oa, ob); float mu = uPxA * uPxA / sqrt(om.w) * smoothstep(6.4, 5.2, giro), largo = 0.5 * (length(dx) + length(dy));
-  for (int l = 0; l < 4; l++){
-    float K = l == 0 ? 9.0 : l == 1 ? 23.0 : l == 2 ? 47.0 : 83.0; vec2 cc = floor((c * 0.5 + 0.5) * K); vec3 h = hash33(vec3(cc, float(f * 7 + l * 31) + 2.5)), h2 = hash33(vec3(cc + 91.7, float(f * 5 + l * 17) + 0.5));
-    float fitto = 1.0 - smoothstep(0.1, 0.34, largo * K); if (h.z > uCielo.x * (l == 0 ? 0.5 : 0.75) || fitto <= 0.0) continue;        // dove un pixel abbraccia troppo cielo le stelle non si distinguono più
-    vec3 s = dirCubo(((cc + 0.2 + 0.6 * h.xy) / K) * 2.0 - 1.0, f);
-    float fl = (l == 0 ? 0.9 : l == 1 ? 0.34 : 0.16) * (0.16 + 3.2 * pow(h2.x, 9.0)) * mu * fitto * quieta(st, length(cross(s, asse)));
-    vec3 tin = uCielo.w > 1.5 ? mix(vec3(1.0, 0.62, 0.36), vec3(1.0, 0.86, 0.66), h2.y) : bvColor(h2.y * h2.y * 1.9 - 0.25);
-    col += tin * uCielo.y * fl * (punto(s - d, oa, ob, om, 1.0) + 0.06 * min(fl, 3.0) * punto(s - d, oa, ob, om, 0.12));
-  }
-  // il chiarore diffuso della Via Lattea: dal Sole è una fascia con il centro da una parte sola; dal centro la fascia gira tutt'intorno; nel cuore di M87 il chiarore è dappertutto
-  float lon = atan(d.y, d.x), lat = asin(clamp(d.z, -1.0, 1.0)); if (uCielo.w > 0.5) lon = 0.42 * asin(sin(lon));
-  if (uCielo.w > 1.5) col += vec3(1.0, 0.66, 0.4) * 0.035 * uCielo.z * (0.45 + 1.1 * fbm3(d * 3.2 + 7.0));
-  else { float lo = atan(d.y, d.x) / TAU, la = lat / PI, gr = textureLod(uRum, vec2(lo * 3.0, la * 3.0), 0.0).b * 0.6 + textureLod(uRum, vec2(lo * 8.0 + 0.3, la * 8.0), 0.0).b * 0.4; col += textureLod(uSky, vec2(0.5 - lon / TAU, 0.5 + lat / PI), 0.0).rgb * uCielo.z * (0.2 + 1.9 * gr * gr); }
-  return col;
-}
+${CIELO}
 
 // segue un raggio: colore raccolto, quanta luce passa (T), verso che punto del cielo è fuggito (o) e dopo quanto giro (fine; −1 = caduto dentro)
 // Il disco ha uno spessore. Visto dall'alto bastano pochi fogli a latitudini fisse, nitidi, che scorrono uno sull'altro; di taglio il raggio resta dentro lo spessore e si raccoglie la luce a piccoli passi (taglio)
@@ -171,30 +142,16 @@ void main(){
   outColor = vec4(min(col, vec3(40.0)) * uMix, uMix);
 }`;
 
-// un disegno di filamenti che si ripete senza giunte: R = filamenti lunghi, G = grana più fine, B = nuvole
-function* rumore(W = 512, H = 256) {                   // si può calcolare tutto insieme o a pezzetti (a ogni yield ci si può fermare)
-  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, G = Array.from({ length: 65536 }, rnd), at = (x, y, px, py, o) => G[(((x % px + px) % px) * 73 + ((y % py + py) % py) * 9176 + o * 7919) & 65535];
-  const val = (x, y, px, py, o) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = f * f * f * (f * (f * 6 - 15) + 10), b = g * g * g * (g * (g * 6 - 15) + 10), p = at(i, j, px, py, o), q = at(i + 1, j, px, py, o), r = at(i, j + 1, px, py, o), t = at(i + 1, j + 1, px, py, o); return p + (q - p) * a + (r - p) * b + (p - q - r + t) * a * b; };
-  const out = new Uint8Array(W * H * 4), F = [0, 1, 2].map(() => new Float32Array(W * H));
-  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
-    const X = x / W, Y = y / H; let a = 0, b = 0, n = 0, k = 0.5;
-    const w = 0.035 * (val(X * 4, Y * 6, 4, 6, 9) - 0.5);
-    for (let o = 0; o < 5; o++) { const f = 1 << o; a += k * (1 - Math.abs(2 * val(X * 3 * f, (Y + w) * 11 * f, 3 * f, 11 * f, o) - 1)); b += k * val(X * 7 * f, Y * 13 * f, 7 * f, 13 * f, o + 20); n += k * val(X * 8 * f, Y * 4 * f, 8 * f, 4 * f, o + 40); k *= 0.55; }
-    F[0][i] = a; F[1][i] = b; F[2][i] = n; if (x === W - 1) yield;
-  }
-  for (let c = 0; c < 3; c++) { const f = F[c], v = Float32Array.from(f).sort(), lo = v[Math.floor(v.length * 0.01)], hi = v[Math.floor(v.length * 0.99)]; for (let i = 0; i < f.length; i++) out[4 * i + c] = 255 * clamp((f[i] - lo) / (hi - lo), 0, 1); yield; }
-  const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
-}
-
 export class BuchiNeri {
   constructor(scene, skyTex) {
-    this.scene = scene; this.skyTex = skyTex; this.items = []; this.mix = 0; this.attivo = null; this.t = 0; this.doppler = 1; this.foto = 0; this.v = [1, 0, 0]; this.stella = null; this.quality = 'equilibrata'; this.mesh = this.prep = null; this.entra = 1; this.ora = 0; this.bagliore = 0.5;
+    this.scene = scene; this.skyTex = skyTex; this.items = []; this.mix = 0; this.attivo = null; this.t = 0; this.doppler = 1; this.foto = 0; this.v = [1, 0, 0]; this.stella = null; this.quality = 'equilibrata'; this.mesh = this.prep = null; this.entra = 1; this.ora = 0; this.bagliore = 0.5; this.copre = true; this.maglie = [];
   }
+  pronto(era) { return this.px > (era ? 7 : 10); }                            // abbastanza vicino da mostrare i nomi e i tasti nel cartiglio
   // chiamato dal catalogo quando un buco nero diventa un luogo dello spazio
   aggiungi(place) {
     const d = BUCHI[place.id]; if (!d || this.items.some((i) => i.place === place)) return;
     const dir = vnorm(place.dpos), it = { id: place.id, place, d, rs: rs(place.id), ax: assi(dir, ...d.asse) };
-    this.items.push(it); place.bh = it; place.north = vdot(it.ax.n, A.GAL_NORTH) < 0 ? vscale(it.ax.n, -1) : it.ax.n;      // l'asse ha due versi: per la vista si prende quello più vicino al nord della Galassia, così allontanandosi non ci si capovolge
+    this.items.push(it); place.bh = place.mod = it; it.strato = this; it.tipo = 'buco'; it.vicino = 2; place.north = vdot(it.ax.n, A.GAL_NORTH) < 0 ? vscale(it.ax.n, -1) : it.ax.n;      // l'asse ha due versi: per la vista si prende quello più vicino al nord della Galassia, così allontanandosi non ci si capovolge
     place.drad = it.rs * 2.6; place.sizeKm = it.rs * 5.2; place.viewDist = it.rs * d.vista.k;
     it.sistema = d.stella ? d.stella.ua * (1 + d.stella.e) * AU + d.stella.R * R_SOLE : 0; it.lontano = Math.max(60 * place.drad, 2.5 * it.sistema);      // km: quanto è largo tutto (buco nero e stella compagna), e fin dove l'alto della vista è l'asse del disco
   }
@@ -223,17 +180,10 @@ export class BuchiNeri {
   }
   _crea(rum) {
     if (this.mesh) return; if (!rum) { const g = rumore(); let r; do r = g.next(); while (!r.done); rum = r.value; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('aCorner', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2)); g.setAttribute('position', g.getAttribute('aCorner')); g.setIndex([0, 1, 2, 0, 2, 3]); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     const V3 = () => ({ value: new THREE.Vector3() }), V4 = () => ({ value: new THREE.Vector4() });
     this.u = { uLogFc: { value: 0 }, uProj: { value: new THREE.Vector2() }, uC: V3(), uN: V3(), uX: V3(), uY: V3(), uGal: { value: new THREE.Matrix3() }, uU0: { value: 0 }, uMix: { value: 0 }, uDop: { value: 1 }, uPxA: { value: 0.001 }, uFoto: { value: 0 }, uFotoK: { value: 1 }, uDisco: V4(), uLuce: V4(), uEta: V4(),
-      uMacchie: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uStella: V4(), uStellaC: V4(), uStellaP: V4(), uScala: { value: new THREE.Vector2(1, 0) }, uPunto: V4(), uCielo: V4(), uFogli: { value: 3 }, uRum: { value: rum }, uSky: { value: this._liscio() } };
-    const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SKY_VERT, fragmentShader: FRAG, uniforms: this.u, transparent: true, depthTest: false, depthWrite: false,
-      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
-    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 50; this.mesh.visible = false; this.scene.add(this.mesh);
-  }
-  _liscio() {
-    const im = this.skyTex.image, cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d'); g.fillRect(0, 0, 512, 256); if (im && im.width) { g.imageSmoothingQuality = 'high'; g.filter = 'blur(1.6px)'; for (const x of [-512, 0, 512]) g.drawImage(im, x, 0, 512, 256); }        // tre copie affiancate: la sfocatura non lascia una giunta
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; return t;
+      uMacchie: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uStella: V4(), uStellaC: V4(), uStellaP: V4(), uScala: { value: new THREE.Vector2(1, 0) }, uPunto: V4(), uCielo: V4(), uFogli: { value: 3 }, uRum: { value: rum }, uSky: { value: liscio(this.skyTex) } };
+    this.mesh = new THREE.Mesh(quadro(), new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: SKY_VERT, fragmentShader: FRAG, uniforms: this.u, ...STRATO })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 50; this.mesh.visible = false; this.scene.add(this.mesh); this.maglie = [this.mesh];
   }
   // dt: secondi passati (0 se il tempo è in pausa). Restituisce quanto lo strato copre il resto del cielo
   update(view, dt, jd, viewGalInv) {
@@ -241,7 +191,7 @@ export class BuchiNeri {
     for (const it of this.items) {
       const v = view.da && view.da.t === it.place ? vscale(view.da.v, -1) : [it.place.dpos[0] - view.cam[0], it.place.dpos[1] - view.cam[1], it.place.dpos[2] - view.cam[2]], D = Math.hypot(...v), px = B_OMBRA * it.rs / D * kpx;
       // si vede da quando l'ombra è grande un pixel; se attorno c'è una stella, da quando si distinguono lei e il buco nero
-      const vicino = smoothstep(ln(0.3), ln(1.6), ln(px)), mix = Math.max(vicino, it.sistema ? smoothstep(ln(8), ln(24), ln(it.sistema / D * kpx)) : 0);
+      const ap = it.d.appare || [0.3, 1.6], vicino = smoothstep(ln(ap[0]), ln(ap[1]), ln(px)), mix = Math.max(vicino, it.sistema ? smoothstep(ln(8), ln(24), ln(it.sistema / D * kpx)) : 0);
       if (!best || mix > best.mix || (mix === best.mix && px > best.px)) best = { it, v, D, px, mix, vicino };
     }
     const ora = performance.now(), passo = Math.min(0.1, (ora - this.ora) / 1000) || 0; this.ora = ora; if (this.prep && ora - this.prep.t > 6000) this.prep = null;

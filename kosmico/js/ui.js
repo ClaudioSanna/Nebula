@@ -314,11 +314,11 @@ export class UI {
     const mk = intro ? 2 : app.fades ? (app.fades.dSun * PC < 5 * AU ? 9 : app.fades.dSun * PC < 60 * AU ? 3 : 2) : 9;
     const W = view.width, H = view.height;
     const itemOf = intro ? new Map(app.bodies.items.map((i) => [i.body, i])) : null;
-    const skyEarth = !!(app.sky && app.sky.onEarth), bn = app.buchi, bh = bn && bn.mix > 0.5 ? bn.attivo : null;      // accanto a un buco nero il cielo è deformato: i nomi del cielo vero sarebbero fuori posto
+    const skyEarth = !!(app.sky && app.sky.onEarth), bn = app.buchi, bh = bn && bn.mix > 0.5 ? bn.attivo : null, vm = bh ? bn : (app.modelli || []).find((m) => m.attivo && m.pronto(true) && (m.vic ?? m.mix) > 0.5), vi = vm ? vm.attivo : null;      // accanto a un buco nero il cielo è deformato: i nomi del cielo vero sarebbero fuori posto. E accanto a stelle di neutroni, supernova e quasar coprirebbero ciò che si è venuti a vedere
     // corpi del mondo
     for (const it of app.bodies.items) {
       const b = it.body;
-      if (bh || !it.front || !b.visible || b.active === false) continue;
+      if (vi || !it.front || !b.visible || b.active === false) continue;
       if (it.sx < -40 || it.sx > W + 40 || it.sy < -20 || it.sy > H + 20) continue;
       if (skyEarth && !(b.id === 'sun' || b.id === 'moon' || b.kind === 'planet' || b.kind === 'star')) continue;      // dalla Terra, a occhio nudo: niente sonde, comete, lune di altri pianeti
       if (skyEarth && b.kind === 'star' && b.id !== 'sun' && app.sky.day > 0.5) continue;      // di giorno le stelle non si vedono: niente nomi
@@ -339,7 +339,7 @@ export class UI {
     if (app.layers.labels && !ciao) {
       for (const p of app.places.values()) {
         const home = p.id === 'milkyway';
-        if ((!p.deep && !home) || (bh && p !== bh.place)) continue;
+        if ((!p.deep && !home) || (vi && p !== vi.place)) continue;
         if (p.id === 'multiverso') this._bubbleLabel(p, view);
         const sp = this._proj(p.labelPos || p.dpos, view); if (!sp) continue;
         if (sp.x < -260 || sp.x > W + 260 || sp.y < -160 || sp.y > H + 160) continue;               // oltre il bordo il nome si dissolve, non si taglia
@@ -354,7 +354,7 @@ export class UI {
         else if (p.deep.kind === 'extreme') show = p.importance <= 4 && dcam > 3e12 && dcam < 5e19;
         else show = ang > 0.004 && dcam > size * 0.3 && dcam < size * 3e4;
         if (p === this.sel) show = true;
-        if (bh) show = bn.px < 14;                                                              // da vicino lo si riconosce da sé, e il nome sta nel cartiglio
+        if (vi) show = vm.px < 14;                                                              // da vicino lo si riconosce da sé, e il nome sta nel cartiglio
         if (sp.x < -40 || sp.x > W + 40 || sp.y < -20 || sp.y > H + 20) show = false;
         cands.push({ obj: p, d: dcam, x: sp.x, y: sp.y, r: Math.min(size / dcam * view.proj[1] * H / 2, p.labelPos || (p.deep && p.deep.lab) ? 9 : 400), pri: (p === this.sel ? 1000 : 0) + 70 - (p.importance || 5) * 7, show, kind: 'place' });
       }
@@ -362,7 +362,7 @@ export class UI {
     // stelle con nome
     const starBodyIds = new Set();
     if (bh && bn.stella && !this.anat.on && !intro) { const s = bn.stella, p = s.da.map((x, i) => x - bn.v[i]), L = Math.hypot(...p), da = bn.D < 2e4 ? bn.direzione(p.map((x) => x / L), L / bh.rs).map((x) => x * s.lon) : s.da, sp = this._proj([0, 1, 2].map((i) => view.cam[i] + da[i]), view), r = s.R / s.lon * view.proj[1] * H / 2; if (sp && r < 60) cands.push({ obj: { id: 'compagna', name: bh.d.stella.nome ? { it: bh.d.stella.nome, en: bh.d.stella.nome } : { it: 'la sua stella', en: 'its star' } }, d: s.lon, x: sp.x, y: sp.y, r, pri: 60, show: r > 14 || L / s.lon * view.proj[1] * H / 2 > 12, kind: 'muto', sopra: true }); }
-    if (!bh && app.fades && app.fades.starFade * (1 - ((skyEarth && app.sky.day) || 0)) > 0.1 && app.layers.labels && !(intro && app.intro.e < 15.8)) this._starCands(view, cands, !!intro);
+    if (!vi && app.fades && app.fades.starFade * (1 - ((skyEarth && app.sky.day) || 0)) > 0.1 && app.layers.labels && !(intro && app.intro.e < 15.8)) this._starCands(view, cands, !!intro);
     for (const b of app.world.bodies) if (b.kind === 'star' && b.hyg !== undefined) starBodyIds.add('s:' + b.hyg);
     // una stella che è anche un corpo nel mondo si etichetta una volta sola (con il corpo)
     for (let i = cands.length - 1; i >= 0; i--) if (cands[i].kind === 'star' && starBodyIds.has('s:' + cands[i].starIndex)) cands.splice(i, 1);
@@ -521,7 +521,7 @@ export class UI {
       if (p && p.x > -50 && p.x < W + 50) {
         const r = Math.max(14, Math.min(p.r + 10, Math.max(W, H)));
         const acc = css.getPropertyValue('--accent').trim() || '#e8c46a';
-        cx.strokeStyle = acc; cx.lineWidth = 1.4; cx.globalAlpha = 0.9 * (this.sel.ahead ? 1 - smoothstep(26, 60, p.r) : this.sel.bh ? 1 - smoothstep(5, 14, p.r) : 1);      // la Stazione Spaziale e un buco nero da vicino si vedono da sé: il cerchio li coprirebbe
+        cx.strokeStyle = acc; cx.lineWidth = 1.4; cx.globalAlpha = 0.9 * (this.sel.ahead ? 1 - smoothstep(26, 60, p.r) : this.sel.mod ? 1 - smoothstep(5, 14, p.r) : 1);      // la Stazione Spaziale e un buco nero da vicino si vedono da sé: il cerchio li coprirebbe
         cx.beginPath(); cx.arc(p.x, p.y, r, 0, Math.PI * 2); cx.stroke();
         if (cx.globalAlpha > 0) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; cx.beginPath(); cx.moveTo(p.x + Math.cos(a) * (r + 3), p.y + Math.sin(a) * (r + 3)); cx.lineTo(p.x + Math.cos(a) * (r + 9), p.y + Math.sin(a) * (r + 9)); cx.stroke(); }
         cx.globalAlpha = 1;

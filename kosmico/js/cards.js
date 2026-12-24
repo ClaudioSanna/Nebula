@@ -10,7 +10,7 @@ import { neb3d, LEVEL } from './nebulae.js';
 const GROUPS = {
   solar: [() => import('./cards/solar.js'), () => import('./cards/solar-earth.js'), () => import('./cards/solar-outer.js'), () => import('./cards/solar-moons.js'), () => import('./cards/solar-small.js'), () => import('./cards/solar-saturn-minor.js'), () => import('./cards/solar-uranus-moons.js'), () => import('./cards/solar-far-moons.js'), () => import('./cards/solar-minor.js'), () => import('./cards/solar-comets.js'), () => import('./cards/solar-probes.js')],
   stars: [() => import('./cards/stars.js'), () => import('./cards/exo.js')],
-  deep: [() => import('./cards/deep.js'), () => import('./cards/cosmo.js'), () => import('./cards/buchi.js')],
+  deep: [() => import('./cards/deep.js'), () => import('./cards/cosmo.js'), () => import('./cards/buchi.js'), () => import('./cards/estremi.js')],
   galaxy: [() => import('./cards/galaxy.js')],
 };
 const loaded = {};

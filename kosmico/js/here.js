@@ -234,7 +234,7 @@ export class Here {
 
   // ----------------------------------------------------------------------------------- entrare nel cielo
   // il cielo di un'altra data non deve lasciare l'orologio dell'app là: all'uscita si rimette com'era (adesso, se andava in tempo reale)
-  _rememberTime() { if (this.prev) return; const a = this.app; this.prev = { live: a.playing && a.speed === 1 && Math.abs(a.jd - jdNow()) < 300 / 86400, jd: a.jd, speed: a.speed, playing: a.playing }; }
+  _rememberTime() { if (this.prev) return; const a = this.app; if (a.supernova) a.supernova.lascia(); this.prev = { live: a.playing && a.speed === 1 && Math.abs(a.jd - jdNow()) < 300 / 86400, jd: a.jd, speed: a.speed, playing: a.playing }; }
   _restoreTime(quiet) {
     const p = this.prev; this.prev = null; if (!p) return;
     const a = this.app, target = p.live ? jdNow() : p.jd, changed = Math.abs(a.jd - target) > 120 / 86400;

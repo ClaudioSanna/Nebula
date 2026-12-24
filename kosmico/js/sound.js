@@ -9,7 +9,7 @@ import { el } from './util.js';
 import { armonia, fedele, griglia, nomeNota, risonanze, TONICA, SCALE } from './harmony.js';
 import { creaRig, LiveSink, LogSink, riproduci, rng } from './synth.js';
 
-const PULSARS = { 'vela-pulsar': 11.19, 'crab-pulsar': 29.6, 'psr1919': 0.7483, 'psr1748ad': 716 };   // giri al secondo
+const PULSARS = { 'vela-pulsar': 11.19, 'crab-pulsar': 29.6, 'psr1919': 0.7478, 'psr1748ad': 716.36, j0030: 205.53, sgr1806: 0.1325, geminga: 4.218 };   // giri al secondo
 export const SUONO_DEFAULT = { sound: false, soundAtm: true, soundOrb: true, soundCue: true, soundTune: 'armonica', soundColor: 'luminoso', soundTimbre: 'arpa', soundVol: 0.8 };
 export const noteOf = (f) => nomeNota(f, getLang());
 
@@ -210,7 +210,11 @@ export class Sound {
   }
 
   _pulsar(dt) {
-    this.pT -= dt;
+    // da vicino la stella di neutroni si vede girare: il colpo cade quando il fascio passa da noi, ed è più forte se ci prende in pieno
+    const n = this.app.neutroni; if (n && n.attivo && n.attivo.id === this.hostId && n.px > 7) {
+      if (n.colpi !== this.pC) { if (this.pC !== undefined) this._pluck(0, TONICA * (n.polo ? 1.5 : 1), { gain: 0.05 + 0.13 * n.forza, timbre: 'pura', dur: 1.1 }); this.pC = n.colpi; } this.pT = 0.4; return;
+    }
+    this.pC = undefined; this.pT -= dt;
     while (this.pT <= 0) {
       this.pT += this.pInt || 0.7;
       const f = TONICA * (this.pAlt++ % 2 ? 1.5 : 1);               // tonica e quinta, come un battito: tum-tà
@@ -296,7 +300,8 @@ export class Sound {
       out.push(row);
     } else if (this.items.length) {
       const it = this.items[0];
-      out.push(el('div', { class: 'snd-n' }, el('span', {}, `${it.f < 100 ? it.f.toFixed(1) : Math.round(it.f)} ${tr({ it: 'giri/s', en: 'turns/s' })} → ${it.rate.toFixed(2)} ${tr({ it: 'battiti/s (÷', en: 'beats/s (÷' })}${Math.round(it.div)})`)));
+      const n = this.app.neutroni, vicina = n && n.attivo && n.attivo.id === this.hostId && n.px > 7, giri = `${it.f < 1 ? it.f.toFixed(2) : it.f < 100 ? it.f.toFixed(1) : Math.round(it.f)} ${tr({ it: 'giri/s', en: 'turns/s' })}`;
+      out.push(el('div', { class: 'snd-n' }, el('span', {}, vicina ? `${giri} · ${tr({ it: 'qui, un colpo a ogni passaggio del fascio', en: 'here, one beat every time the beam sweeps by' })}` : `${giri} → ${it.rate.toFixed(2)} ${tr({ it: 'battiti/s', en: 'beats/s' })} (${it.div >= 1 ? '÷' + Math.round(it.div) : '×' + Math.round(1 / it.div)})`)));
     }
     if (this.res && this.res.length) {
       const nm = (n) => n[lang] || n.it || n;

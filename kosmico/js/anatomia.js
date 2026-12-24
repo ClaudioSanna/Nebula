@@ -6,6 +6,7 @@ import { el, clamp, smoothstep, vcross, vdot, vscale, vsub, vnorm } from './util
 import { tr, onLang } from './i18n.js';
 import { ICONS } from './icons.js';
 import { BUCHI } from './buchidati.js';
+import { ALTRI, testoGiu, giu } from './estremi.js';
 
 const $ = (s) => document.querySelector(s), S = (it, en) => ({ it, en });
 const PARTI = {
@@ -23,6 +24,7 @@ const NOTA = {
   sgra: S('Un giro al bordo interno del disco dura 33 minuti. Qui, 9 secondi.', 'One turn at the inner edge of the disc takes 33 minutes. Here, 9 seconds.'),
   m87bh: S('Un giro al bordo interno del disco dura 34 giorni. Qui, 12 secondi.', 'One turn at the inner edge of the disc takes 34 days. Here, 12 seconds.'),
   cygx1: S('Un giro al bordo interno del disco dura 10 millesimi di secondo. Qui, 7 secondi.', 'One turn at the inner edge of the disc takes 10 thousandths of a second. Here, 7 seconds.'),
+  '3c273': S('Un giro al bordo interno del disco dura un giorno. Qui, 10 secondi. È questo il motore del quasar.', 'One turn at the inner edge of the disc takes a day. Here, 10 seconds. This is the engine of the quasar.'),
   gaiabh3: S('Attorno non ha gas, quindi niente disco: si nota solo perché piega la luce delle stelle.', 'It has no gas around it, so no disc: you notice it only because it bends starlight.'),
 };
 const SENZA = S('Senza effetto Doppler i due lati sarebbero uguali. Nella realtà brilla di più il gas che ci viene incontro.', 'Without the Doppler effect the two sides would be alike. In reality the gas coming towards us shines brighter.');
@@ -39,6 +41,7 @@ export class Anatomia {
     this.b = { nomi: b('nomi', this.T.nomi, () => this.nomi(!this.on)), senza: b('senza', this.T.senza, () => { this.senza = !this.senza; if (this.senza && this.foto) this.scatta(false); }), foto: b('foto', this.T.foto, () => this.scatta(!this.foto)) };
     this.nota = el('p', { class: 'bh-nota' }); this.riga = el('div', { class: 'bh-riga' }, this.b.nomi, this.b.senza, this.b.foto);
     this.box = el('div', { id: 'chip-bh', hidden: true }, this.nota, this.riga); $('#chip .chip-act').before(this.box);
+    for (const t in ALTRI) this.riga.append(...ALTRI[t].crea(this));                 // stelle di neutroni, supernove, quasar: i loro tasti e le loro note stanno in estremi.js
     onLang(() => { for (const k in this.b) this.b[k].textContent = tr(this.T[k]); this.k = ''; });
   }
   nomi(si) { this.on = si; if (si && this.foto) this.scatta(false); }
@@ -51,8 +54,11 @@ export class Anatomia {
 
   frame(view, dt) {
     const app = this.app, bn = app.buchi, ui = this.ui, c = document.body.classList, tour = app.tours && app.tours.tour;
-    const via = c.contains('studio-on') || c.contains('calm-on') || c.contains('intro') || !!tour, it = bn.attivo && ui.sel === bn.attivo.place && bn.px > (this.it ? 7 : 10) && !via ? bn.attivo : null;
-    if (it !== this.it) { this.spegni(); this.it = it; if (it) this.b.foto.hidden = !FOTO[it.id]; this.b.senza.hidden = !it || !it.d.disco; this.riga.classList.toggle('uno', this.b.senza.hidden); }
+    const via = c.contains('studio-on') || c.contains('calm-on') || c.contains('intro') || !!tour, mod = via ? null : app.modelli.find((m) => m.attivo && ui.sel === m.attivo.place && m.pronto(this.it === m.attivo)), it = mod ? mod.attivo : null, tipo = it ? it.tipo : '', buco = tipo === 'buco', altro = ALTRI[tipo];
+    if (it !== this.it) {
+      const era = this.it && ALTRI[this.it.tipo]; if (era) era.esci(); const nomi = this.on && it && this.it && it.place === this.it.place; this.spegni(); this.on = !!nomi; this.it = it; this.b.foto.hidden = !buco || !FOTO[it.id]; this.b.senza.hidden = !buco || !it.d.disco;       // scendendo dal quasar al suo buco nero, i nomi restano accesi
+      for (const t in ALTRI) for (const b of ALTRI[t].b) b.hidden = t !== tipo; if (buco && it.place.mod !== it) { ALTRI.quasar.b[1].hidden = false; } ALTRI.quasar.b[1].textContent = testoGiu(this); if (altro && altro.entra) altro.entra(this, it); this.riga.classList.toggle('uno', buco && this.b.senza.hidden); this.box.dataset.tipo = tipo;
+    }
     // se in «Come nella foto» si gira o si zooma, si torna nitidi e si resta dove si è
     const nav = app.nav; if (this.foto && !nav.flight) { const q = [nav.yaw, nav.pitch, Math.log(nav.dist)]; if (!this.fermo) this.fermo = q; else if (q.some((x, i) => Math.abs(x - this.fermo[i]) > 0.03)) this.foto = false; }
     ui.lati.libera(this.on || this.foto);                                  // i nomi (e la foto) hanno bisogno di posto: la scala e i bottoni rientrano, e poi tornano
@@ -61,11 +67,12 @@ export class Anatomia {
     bn.doppler = verso(bn.doppler, !this.senza, 0.7); bn.foto = this.f * this.f * (3 - 2 * this.f);
     // la sfocatura: il telescopio distingue 20 milionesimi di secondo d'arco, e l'anello ne misura circa 50
     const sf = bn.foto > 0 ? (0.33 * bn.px * bn.foto).toFixed(1) : 0; if (sf !== this.sf) { this.sf = sf; $('#c').style.filter = sf > 0 ? `blur(${sf}px)` : ''; }
-    const k = it ? it.id + this.on + this.senza + this.foto : ''; if (k !== this.k || (it && this.box.hidden)) {
+    for (const m of app.modelli) if (m !== mod && m.attivo && ALTRI[m.attivo.tipo]) ALTRI[m.attivo.tipo].riposa(m, verso); if (altro) altro.stato(this, it, dt, verso);
+    const nota = altro ? altro.nota(this, it) : '', k = it ? it.id + tipo + this.on + this.senza + this.foto + nota : ''; if (k !== this.k || (it && this.box.hidden)) {
       this.k = k; this.box.hidden = !it; $('#chip').classList.toggle('bh', !!it);
-      if (it) { this.nota.textContent = tr(this.foto ? FOTO[it.id] : this.senza ? SENZA : NOTA[it.id]); for (const [n, v] of [['nomi', this.on], ['senza', this.senza], ['foto', this.foto]]) { this.b[n].classList.toggle('on', v); this.b[n].setAttribute('aria-pressed', String(v)); } }
+      if (it) { this.nota.textContent = altro ? nota : tr(this.foto ? FOTO[it.id] : this.senza ? SENZA : NOTA[it.id]); for (const [n, v] of [['nomi', this.on], ['senza', this.senza], ['foto', this.foto]]) { this.b[n].classList.toggle('on', v); this.b[n].setAttribute('aria-pressed', String(v)); } }
     }
-    this.dt = dt; if (it && this.a > 0) this._disegna(view, it); else this.y = null;
+    this.dt = dt; if (it && this.a > 0) (altro ? this._altri(view, it, altro) : this._disegna(view, it)); else this.y = null;
   }
 
   // dove si vede ciascuna parte: [nome, direzione vista dalla camera]
@@ -84,12 +91,9 @@ export class Anatomia {
   }
 
   _disegna(view, it) {
-    const ui = this.ui, cx = ui.cx, W = ui.W, H = ui.H, bn = this.app.buchi, css = getComputedStyle(document.documentElement), fUi = css.getPropertyValue('--f-ui').trim() || 'sans-serif', acc = css.getPropertyValue('--accent').trim() || '#e8c46a', maiu = css.getPropertyValue('--cap').trim() === 'uppercase', targa = css.getPropertyValue('--panel').trim() || 'rgba(10,12,24,.7)', orloT = css.getPropertyValue('--line2').trim() || 'rgba(255,255,255,.12)', raggio = parseFloat(css.getPropertyValue('--r-sm')) || 0;
-    const pr = (d) => { const z = vdot(d, view.back); return z >= -0.02 ? null : [(vdot(d, view.right) * view.proj[0] / -z * 0.5 + 0.5) * W, (0.5 - vdot(d, view.up) * view.proj[1] / -z * 0.5) * H]; };
+    const bn = this.app.buchi, ui = this.ui, pr = this._pr(view, ui.W, ui.H);
     const P = new Map(this._parti(it, bn.D).map(([k, d]) => [k, pr(d)])), o = P.get('ombra'); if (!o) return;
-    const px = bn.px, chip = $('#chip'), cr = $('#crumbs'), top = (cr && cr.offsetHeight ? cr.offsetTop + cr.offsetHeight : 60) + 14, base = chip.offsetHeight ? chip.offsetTop : H - 80, su = o[1] - top, corto = su < 150;
-    const fine = (x0, l) => Math.min(base, ...Object.values(ui.lati.tab).filter((e) => e.offsetHeight && x0 < e.offsetLeft + e.offsetWidth + 4 && x0 + l > e.offsetLeft - 4).map((e) => e.offsetTop)) - 12;      // fin dove può scendere una targhetta: il cartiglio, o la freccetta se le sta proprio sotto
-    const xs = Math.max(14, o[0] - 3.4 * px - 170), xd = Math.min(W - 14, o[0] + 3.4 * px + 170), capo = Math.sign((P.get('dietro') || [0, o[1] - 1])[1] - o[1]) || -1, giu = [fine(xs - 8, 90), fine(xd - 90, 90)].map((y) => y - o[1]), alt = (a, b, destra) => (b * capo < 0 ? o[1] - Math.min(a, su * 0.96) : o[1] + Math.min(a, giu[destra ? 1 : 0] * 0.9));      // capo: da che parte si vede piegato il retro del disco (sopra, o sotto se si guarda da sotto)
+    const px = bn.px, F = this._foglio(view, o, px), { cx, W, H, fUi, maiu, top, base, su, corto, fine, xs, xd } = F, capo = Math.sign((P.get('dietro') || [0, o[1] - 1])[1] - o[1]) || -1, giu = [fine(xs - 8, 90), fine(xd - 90, 90)].map((y) => y - o[1]), alt = (a, b, destra) => (b * capo < 0 ? o[1] - Math.min(a, su * 0.96) : o[1] + Math.min(a, giu[destra ? 1 : 0] * 0.9));      // capo: da che parte si vede piegato il retro del disco (sopra, o sotto se si guarda da sotto)
     const dx = (k) => (P.get(k) ? P.get(k)[0] > o[0] : false), posti = [];
     const metti = (k, destra, y) => { if (typeof y === 'function') y = y(destra); const p = P.get(k); if (p && p[0] > 4 && p[0] < W - 4 && p[1] > top - 10 && p[1] < base - 4) posti.push({ k, p, destra, y }); };
     // in ordine di importanza: se in una colonna non c'è posto per tutti, rinunciano gli ultimi
@@ -97,9 +101,15 @@ export class Anatomia {
     metti('anello', dx('anello'), (d) => alt(Math.max(124, 1.75 * px), 1, d)); metti('dietro', !dx('anello'), (d) => alt(Math.max(178, 2.5 * px), 1, d));
     for (const [k, a] of [['stella', 1], ['stella2', -1]]) { const p = P.get(k); if (p) metti(k, p[0] > o[0], (d) => (it.d.disco ? alt(a > 0 ? Math.max(196, 2.7 * px) : Math.max(160, 2.3 * px), a, d) : p[1] + (p[1] < o[1] ? -46 : 46))); }
     metti('davanti', posti.some((q) => q.k === 'stella2') ? !dx('stella2') : !dx('anello'), (d) => alt(Math.max(104, 1.5 * px), -1, d)); metti('sotto', dx('anello'), (d) => alt(Math.max(150, 2.2 * px), -1, d));
+    const testo = this._targhe(posti, F, (k) => { let [t, s] = PARTI[k].map((x) => (x ? tr(x) : '')); if (this.senza && (k === 'viene' || k === 'va')) s = ''; if (k === 'stella') t = it.d.stella.nome || t; if (k === 'anello' && !it.d.disco) s = tr(S('luce di stelle che gli ha girato attorno', 'starlight that circled around it')); return [t, s]; });
+    if (px > 26) { let [t, s] = PARTI.ombra.map(tr); if (maiu) t = t.toUpperCase(); const ce = (a, f, y, col) => { cx.font = f; testo(a, o[0] - cx.measureText(a).width / 2, y, f, col, 1); }; const due = px > 78, yo = o[1] + (it.d.disco ? capo * 0.34 * px * (1 - smoothstep(0.15, 0.9, this.alto)) : 0); ce(t, `600 12.5px ${fUi}`, yo - (due ? 9 : 0.01), '#fff'); if (due) ce(s, `400 11px ${fUi}`, yo + 8, 'rgba(232,236,248,.9)'); }      // con il disco davanti, dell'ombra si vede soprattutto la metà lontana
+    cx.globalAlpha = 1;
+  }
+  // le targhette con i nomi: posti = [{ k, p: dove punta la linea, destra, y }], in ordine di importanza; testi(k) = [nome, riga sotto]
+  _targhe(posti, { cx, fUi, acc, maiu, targa, orloT, raggio, top, corto, fine, xs, xd }, testi) {
     cx.textBaseline = 'middle'; cx.lineJoin = 'round'; const al = this.a * this.a * (3 - 2 * this.a), testo = (t, x, y, f, col, k) => { cx.font = f; cx.globalAlpha = al * k; cx.strokeStyle = 'rgba(3,5,12,.82)'; cx.lineWidth = 3.4; cx.strokeText(t, x, y); cx.fillStyle = col; cx.fillText(t, x, y); }, T = [];
     posti.forEach((q, i) => { q.i = i; }); for (const q of posti.sort((a, b) => (corto ? a.p[1] - b.p[1] : a.y - b.y))) {
-      let [t, s] = PARTI[q.k].map((x) => (x ? tr(x) : '')); if (this.senza && (q.k === 'viene' || q.k === 'va')) s = ''; if (q.k === 'stella') t = it.d.stella.nome || t; if (q.k === 'anello' && !it.d.disco) s = tr(S('luce di stelle che gli ha girato attorno', 'starlight that circled around it')); if (maiu) t = t.toUpperCase(); if (corto) s = '';
+      let [t, s] = testi(q.k); if (maiu) t = t.toUpperCase(); if (corto) s = '';
       // il nome sta in una targhetta (x0, y0, l, h), come tutto il resto dell'interfaccia: sul cielo pieno di luce le sole lettere si confonderebbero
       cx.font = `600 12.5px ${fUi}`; const w1 = cx.measureText(t).width; cx.font = `400 11px ${fUi}`; const w = Math.max(w1, s ? cx.measureText(s).width : 0), l = w + 16, h = s ? 37 : 23, x0 = q.destra ? xd - w - 8 : xs - 8, dentro = q.p[0] > x0 - 6 && q.p[0] < x0 + l + 6;
       const bot = fine(x0, l); let y0 = clamp(q.y - 12, top - 4, bot - h); if (dentro && q.p[1] > y0 - 9 && q.p[1] < y0 + h + 9) y0 = q.p[1] - h - 12 > top - 4 ? q.p[1] - h - 12 : q.p[1] + 12;      // mai sopra il punto che indica
@@ -122,8 +132,25 @@ export class Anatomia {
       cx.globalAlpha = al; cx.fillStyle = targa; cx.strokeStyle = orloT; cx.lineWidth = 1; cx.beginPath(); if (cx.roundRect) cx.roundRect(x0, y0, l, h, raggio); else cx.rect(x0, y0, l, h); cx.fill(); cx.stroke();
       const xt = (m) => (q.destra ? xd - m : xs); testo(t, xt(w1), y, `600 12.5px ${fUi}`, '#fff', 1); if (s) { cx.font = `400 11px ${fUi}`; testo(s, xt(cx.measureText(s).width), y + 15, `400 11px ${fUi}`, 'rgba(232,236,248,.96)', 1); }
     }
-    if (px > 26) { let [t, s] = PARTI.ombra.map(tr); if (maiu) t = t.toUpperCase(); const ce = (a, f, y, col) => { cx.font = f; testo(a, o[0] - cx.measureText(a).width / 2, y, f, col, 1); }; const due = px > 78, yo = o[1] + (it.d.disco ? capo * 0.34 * px * (1 - smoothstep(0.15, 0.9, this.alto)) : 0); ce(t, `600 12.5px ${fUi}`, yo - (due ? 9 : 0.01), '#fff'); if (due) ce(s, `400 11px ${fUi}`, yo + 8, 'rgba(232,236,248,.9)'); }      // con il disco davanti, dell'ombra si vede soprattutto la metà lontana
-    cx.globalAlpha = 1;
+    return testo;
+  }
+  // il foglio su cui si scrive: colori del tema, fin dove si può scendere, e da che parte stanno le due colonne di nomi
+  _foglio(view, o, px) {
+    const ui = this.ui, cx = ui.cx, W = ui.W, H = ui.H, css = getComputedStyle(document.documentElement), fUi = css.getPropertyValue('--f-ui').trim() || 'sans-serif', acc = css.getPropertyValue('--accent').trim() || '#e8c46a', maiu = css.getPropertyValue('--cap').trim() === 'uppercase', targa = css.getPropertyValue('--panel').trim() || 'rgba(10,12,24,.7)', orloT = css.getPropertyValue('--line2').trim() || 'rgba(255,255,255,.12)', raggio = parseFloat(css.getPropertyValue('--r-sm')) || 0;
+    const chip = $('#chip'), cr = $('#crumbs'), top = (cr && cr.offsetHeight ? cr.offsetTop + cr.offsetHeight : 60) + 14, base = chip.offsetHeight ? chip.offsetTop : H - 80, su = o[1] - top, corto = su < 150;
+    const fine = (x0, l) => Math.min(base, ...Object.values(ui.lati.tab).filter((e) => e.offsetHeight && x0 < e.offsetLeft + e.offsetWidth + 4 && x0 + l > e.offsetLeft - 4).map((e) => e.offsetTop)) - 12;      // fin dove può scendere una targhetta: il cartiglio, o la freccetta se le sta proprio sotto
+    const xs = Math.max(14, o[0] - 3.4 * px - 170), xd = Math.min(W - 14, o[0] + 3.4 * px + 170);
+    return { cx, W, H, fUi, acc, maiu, targa, orloT, raggio, top, base, su, corto, fine, xs, xd };
+  }
+  _pr(view, W, H) { return (d) => { const z = vdot(d, view.back); return z >= -0.02 * Math.hypot(...d) ? null : [(vdot(d, view.right) * view.proj[0] / -z * 0.5 + 0.5) * W, (0.5 - vdot(d, view.up) * view.proj[1] / -z * 0.5) * H]; }; }
+  // stelle di neutroni, supernove, quasar: ogni parte ha la sua direzione (parti() in estremi.js), e il nome le sta accanto, dalla parte dove c'è posto
+  _altri(view, it, altro) {
+    const ui = this.ui, pr = this._pr(view, ui.W, ui.H), { centro, px, P } = altro.parti(this, it, view), o = pr(centro); if (!o) return; const F = this._foglio(view, o, clamp(px, 20, 90)), { W, top, base } = F, dt = this.dt, viva = this.viva || (this.viva = {}), posti = [];
+    const ora = {}; for (const [k, d] of P) { const p = pr(d); if (p && p[0] > 4 && p[0] < W - 4 && p[1] > top - 10 && p[1] < base - 4) ora[k] = p; }
+    const pari = Object.keys(ora).sort((a, b) => ora[a][1] - ora[b][1]); let sx = 0, dx = 0;
+    for (const k of pari) { const p = ora[k], era = viva[k]; let destra = p[0] > o[0] + (era === undefined ? (sx > dx ? -24 : 24) : era ? -16 : 16); if (Math.abs(p[0] - o[0]) < 24 && era === undefined) destra = sx > dx; viva[k] = destra; if (destra) dx++; else sx++; posti.push({ k, p, destra, y: p[1] + (p[1] < o[1] ? -58 : 58) }); }
+    for (const k in viva) if (!ora[k]) delete viva[k];
+    this._targhe(posti, F, (k) => altro.testi(it, k).map((x) => (x ? tr(x) : ''))); F.cx.globalAlpha = 1;
   }
 }
 

@@ -59,7 +59,7 @@ export class Nav {
     // un pianeta o una luna con la mappa fotografica non si avvicina sotto 1,2 raggi: più vicino la mappa è così ingrandita che
     // un solo colore (una nuvola, un prato) riempie lo schermo, e sul telefono sembrava un lampo bianco o verde
     this.rFin = (t) => (t && t.drad) || 0;      // il raggio che un corpo avrà quando la scala avrà finito di cambiare (main.js lo sa calcolare)
-    this.minDistOf = (t, r = t && t.drad) => (r ? r * (t.ahead ? 1.35 : t.bh ? 2 : t.app && t.app.tex && t.kind !== 'star' ? 1.2 : 1.004) + (t.ahead ? 0 : 0.02) : 1);   // attorno alla Stazione Spaziale si gira appena fuori dalle ali; più vicino a un buco nero la sua ombra riempirebbe tutto lo schermo
+    this.minDistOf = (t, r = t && t.drad) => (r ? r * (t.ahead ? 1.35 : t.mod ? t.mod.vicino : t.app && t.app.tex && t.kind !== 'star' ? 1.2 : 1.004) + (t.ahead ? 0 : 0.02) : 1);   // attorno alla Stazione Spaziale si gira appena fuori dalle ali; più vicino a un buco nero la sua ombra riempirebbe tutto lo schermo
   }
 
   on(ev, fn) { (this.listeners[ev] ||= []).push(fn); }
@@ -107,10 +107,10 @@ export class Nav {
       let ref = vadd(vscale(t.ahead, w), vscale(f.ref, 1 - w)); ref = vsub(ref, vscale(up, vdot(ref, up)));
       return { up, ref: vnorm(vlen(ref) < 1e-6 ? vcross(up, [0, 0, 1]) : ref) };
     }
-    // un buco nero: da vicino l'alto è l'asse del suo disco, da lontano quello della Galassia
-    if (t && t.bh && !this.lockUp) {
-      const w = 1 - smoothstep(Math.log(t.bh.lontano), Math.log(t.bh.lontano * 100), ld), up = vnorm(vadd(vscale(t.bh.foto ? [0, 0, 1] : t.north, w), vscale(GAL_NORTH, 1 - w)));           // in «Come nella foto» l'alto è il nord del cielo, come nelle immagini pubblicate
-      let ref = vadd(vscale(t.bh.ax.x, w), vscale(GAL_CENTER_DIR, 1 - w)); ref = vsub(ref, vscale(up, vdot(ref, up)));
+    // un buco nero (o una stella di neutroni, o un quasar): da vicino l'alto è l'asse del suo disco, da lontano quello della Galassia
+    if (t && t.mod && !this.lockUp) {
+      const w = 1 - smoothstep(Math.log(t.mod.lontano), Math.log(t.mod.lontano * 100), ld), up = vnorm(vadd(vscale(t.mod.foto ? [0, 0, 1] : t.north, w), vscale(GAL_NORTH, 1 - w)));           // in «Come nella foto» l'alto è il nord del cielo, come nelle immagini pubblicate
+      let ref = vadd(vscale(t.mod.ax.x, w), vscale(GAL_CENTER_DIR, 1 - w)); ref = vsub(ref, vscale(up, vdot(ref, up)));
       return { up, ref: vnorm(vlen(ref) < 1e-6 ? vcross(up, [0, 0, 1]) : ref) };
     }
     // pesi

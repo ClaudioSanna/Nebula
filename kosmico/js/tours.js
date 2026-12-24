@@ -209,7 +209,7 @@ export class Tours {
     if (this.tour) this.stop(true);
     if (app.ui && app.ui.closeSheet) app.ui.closeSheet();
     this.tour = T; this.i = 0; this.auto = true;
-    this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing, tru: !!(app.ui && app.ui.s.scaleTrue), tav: !!app.nav.tavola };
+    if (app.supernova) app.supernova.lascia(); this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing, tru: !!(app.ui && app.ui.s.scaleTrue), tav: !!app.nav.tavola };
     this._touched = false;
     this._suono = T.sound && app.sound ? app.sound.prestito() : null; if (this._suono) app.sound.enable(true);
     this.bar.hidden = false; document.getElementById('hud').classList.add('touring');

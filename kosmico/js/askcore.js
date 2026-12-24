@@ -38,7 +38,7 @@ export const CONCETTI = [
   [new RegExp(`\\bombra\\b.*\\b${BN}\\b|\\b${BN}\\b.*\\bombra\\b`), ['sgra'], 'l’ombra di un buco nero', 'vista'], [new RegExp(`\\b(foto|immagine)\\w*\\b.*\\b${BN}\\b`), ['m87bh'], 'la foto di un buco nero', 'principle'],
   [new RegExp(`\\b(chiama\\w*|nome|significa|scopert\\w*|scopri\\w*|inventat\\w*)\\b.*\\b${BN}\\b`), ['m87bh'], 'un buco nero', ''],
   [/\bbuc[oh]i? ner[oi]\b/, ['cygx1', 'sgra'], 'un buco nero'], [/\bpulsar\b/, ['psr1919', 'crab-pulsar'], 'una pulsar'], [/\bmagnetar\b/, ['sgr1806'], 'un magnetar'],
-  [/\bsupernov\w*\b/, ['sn1604', 'sn1572'], 'una supernova'], [/\bcomet\w*\b/, ['halley', '67p'], 'una cometa'], [/\bnebulos\w*\b/, ['m42', 'm57'], 'una nebulosa'],
+  [/\bstell\w* di neutroni\b/, ['j0030', 'crab-pulsar'], 'una stella di neutroni'], [/\bneutrin[oi]\b/, ['sn1987a'], 'un neutrino', 'principle'], [/\bsupernov\w*\b/, ['sn1987a', 'sn1604'], 'una supernova'], [/\bquasar\b/, ['3c273'], 'un quasar'], [/\bcomet\w*\b/, ['halley', '67p'], 'una cometa'], [/\bnebulos\w*\b/, ['m42', 'm57'], 'una nebulosa'],
   [/\bammass\w* globular\w*\b/, ['m13'], 'un ammasso globulare'], [/\bmateria oscura\b/, ['darkhalo'], 'la materia oscura'], [/\bgalassi\w*\b/, ['milkyway', 'm31'], 'una galassia'],
   [/\b(astronaut\w*|cosmonaut\w*|galleggia\w*|microgravita|assenza di (gravita|peso)|passeggiat\w* spazial\w*)\b/, ['iss'], 'la vita nello spazio'],
   [/\b(esopianet\w*|pianet\w* extrasolar\w*)\b/, ['exop:Proxima Cen b', 'exop:TRAPPIST-1 e'], 'un esopianeta'], [/\bvia lattea\b/, ['milkyway'], 'la Via Lattea'],
