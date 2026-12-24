@@ -66,7 +66,8 @@ def taglia(x, frasi):
         else:
             if r >= 22: P.append((k - r / 2, r * 10))
             r = 0
-    P.append((b, 0)); n, m = len(P), len(frasi); at = np.array([f.get('ms') or len(f['t']) * 72 for f in frasi], float); at *= (b - a) / at.sum()
+    P.append((b, 0)); P += [(100 * f['da'], 0) for f in frasi if f.get('da') and min(abs(q[0] / 100 - f['da']) for q in P) > 0.25]; P.sort()      # un respiro troppo breve per essere una pausa: vale il punto scritto a mano
+    n, m = len(P), len(frasi); at = np.array([f.get('ms') or len(f['t']) * 72 for f in frasi], float); at *= (b - a) / at.sum()
     fissi = {i: int(np.argmin([abs(q[0] / 100 - f['da']) for q in P])) for i, f in enumerate(frasi) if f.get('da')}; C = np.full((m + 1, n), np.inf); D = np.zeros((m + 1, n), int); C[0, 0] = 0
     for i in range(1, m + 1):
         for j in [fissi[i]] if i in fissi else range(i, n):
