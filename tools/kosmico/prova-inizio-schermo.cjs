@@ -53,7 +53,8 @@ const galleria = async (p, ok) => {
 const testi = async (p, ok) => {
   const r = await p.evaluate(async () => {
     leggera(); await apri('bigbang', true); A.R.render = () => {}; const male = []; let n = 0; I.root.style.transition = 'none'; A.paused = true;
-    for (const t of I.da.TEORIE) { if (I.inFilm) I.galleria(); I.scegli(t.id); await attesa(20); male.push(...scritte('gal').map((x) => `${t.id}: ${x}`)); I.gioca(); await attesa(20); I.sveglia(); for (const c of I.m.cap) { a(c.t0 + c.d * 0.6); male.push(...scritte('film').map((x) => `${t.id}/${c.c.it}: ${x}`)); n++; } a(I.m.durata); I._tasti(); male.push(...scritte('film').map((x) => `${t.id}/fine: ${x}`)); }
+    for (const t of I.da.TEORIE) { if (I.inFilm) I.galleria(); I.scegli(t.id); await attesa(20); male.push(...scritte('gal').map((x) => `${t.id}: ${x}`)); I.gioca(); await attesa(20); I.sveglia(); for (const c of I.m.cap) { a(c.t0 + c.d * 0.6); male.push(...scritte('film').map((x) => `${t.id}/${c.c.it}: ${x}`)); n++;
+      const Y = c.c.eta ? [0.02, 0.12, 0.22, 0.32, 0.42, 0.52, 0.62, 0.72, 0.82, 0.92, 0.99].map((u) => { a(c.t0 + c.d * u); return Math.round(I.d.capN.getBoundingClientRect().top); }) : [0]; if (Math.max(...Y) - Math.min(...Y) > 1) male.push(`${t.id}/${c.c.it}: la didascalia si sposta (${Y})`); } a(I.m.durata); I._tasti(); male.push(...scritte('film').map((x) => `${t.id}/fine: ${x}`)); }
     const T = I.root.textContent; return { n, male, it: document.documentElement.lang, misto: document.documentElement.lang === 'en' ? /\b(Guarda|Approfondisci|Età|Temperatura|miliardi|gradi|Che cosa)\b/.test(T) : /\b(Watch|Learn|Age|billion|degrees)\b/.test(T) };
   });
   ok(r.n === 81 && !r.male.length, `gli ${r.n} capitoli e le quindici schede: ogni scritta è intera e non ne copre un’altra`, [r.male.length, ...r.male.slice(0, 7)]); ok(!r.misto, `una lingua sola (${r.it})`);
@@ -101,6 +102,12 @@ const strade = async (p, ok) => {
   ok(JSON.stringify(r.schede) === JSON.stringify({ universe: 'bigbang: Prima di tutto', cmb: 'bigbang: La prima luce', cosmicweb: 'bigbang: Le galassie', momz14: 'bigbang: Le prime stelle', multiverso: 'multi: ' + r.schede.multiverso.slice(7) }) && r.senza, 'dalle schede dell’universo, ognuna al suo capitolo', r.schede); ok(/#nascita=\w+$/.test(r.link), 'ogni teoria ha il suo link', r.link);
 };
 const link = async (p, ok) => { const r = await p.evaluate(async () => { const su = await finche(() => I.attivo && !I.root.classList.contains('carica')); return { su, id: I.t.id, film: I.inFilm, hash: location.hash, intro: !!A.intro.active }; }); ok(r.su && r.id === 'eoni' && !r.film && !r.hash && !r.intro, 'il link apre la teoria giusta, senza passare dall’apertura', r); };
+
+// chi chiude mentre la prima teoria si prepara e ne apre subito un'altra, trova quella; chi chiude e basta, resta nel cielo
+const fretta = async (p, ok) => {
+  const r = await p.evaluate(async () => { const out = {}, prep = () => finche(() => I.root && I.root.classList.contains('carica')); I.apri('bigbang', true); await prep(); await attesa(60); I.chiudi(); out.presto = !I.attivo; I.apri('strappo', true); await finche(() => I.attivo && I.inFilm && I.t.id === 'strappo'); out.id = I.t.id; out.film = I.inFilm; out.pila = pile(); I.chiudi(); await attesa(600); out.dopo = [I.attivo, pile(), I.root.hidden]; return out; });
+  ok(r.presto && r.id === 'strappo' && r.film && r.pila === 'inizio>inizio-film' && !r.dopo[0] && !r.dopo[1] && r.dopo[2], 'chiudere mentre si prepara e aprirne un’altra: il tocco non si perde', r);
+};
 
 // ------------------------------------------------------------------------------------------------ senza rete, qualità, movimento ridotto
 const senzaRete = async (p, ok) => { const r = await p.evaluate(async () => { leggera(); await apri('bigbang', [10]); const t = document.querySelector('.toast, #toast'), out = { povera: I.povera, film: I.inFilm, avviso: t ? t.textContent : '' }; A.paused = true; a(I.x + 5); out.m = media(guarda()); a(I.m.cap[8].t0 + 3); out.m2 = media(guarda()); out.gl = gl(); return out; }); ok(r.povera && r.film && r.m > 1 && r.m2 > 0.5 && !r.gl, 'senza i dati della rete cosmica il film si vede lo stesso', r); };
@@ -151,6 +158,7 @@ const scritte = async (p, ok) => {
           const x = c ? c.t0 + c.d * 0.45 : D + 2; I.x = Math.min(x, D); log = []; pg.disegna(gl, Math.round(x * 30), 30); const S = log.filter((e) => e.a > 0.02 || !Number.isFinite(e.y)), dove = `${L} ${te.id} ${k} ${c ? c.c.it : 'firma'}`; log = null; n++;
           if (S.some((e) => !Number.isFinite(e.s) || !Number.isFinite(e.y))) male.push(dove + ': posizione che non è un numero'); if (S.some((e) => e.s < 0.02 * w || e.d > 0.98 * w || e.y - e.f < 0 || e.y > 0.985 * h)) male.push(dove + ': fuori dal foglio');
           S.forEach((e, i) => S.slice(i + 1).forEach((o) => { if (e.s < o.d - 1 && o.s < e.d - 1 && Math.abs(e.y - o.y) < 0.8 * Math.max(e.f, o.f)) male.push(`${dove}: «${e.t}» e «${o.t}»`); }));
+          if (c && c.c.eta) { const Y = [0.1, 0.2, 0.3, 0.45, 0.6, 0.7, 0.8, 0.9].map((v) => { I.x = c.t0 + c.d * v; log = []; pg.disegna(gl, Math.round(I.x * 30 / 3) * 3, 30); const q = log.find((e) => e.t === (L === 'it' ? c.c.it : c.c.en)); log = null; return Math.round(q ? q.y : -1); }); if (Math.max(...Y) !== Math.min(...Y)) male.push(`${dove}: la didascalia si sposta (${Y})`); }
           const tutto = S.map((e) => e.t).join(' '); if (c ? !tutto.includes(L === 'it' ? c.c.it : c.c.en) || !tutto.includes(L === 'it' ? c.c.tit : c.c.ten) : !tutto.includes('Illùminati')) male.push(dove + ': manca qualcosa');
         }
       }
@@ -159,7 +167,7 @@ const scritte = async (p, ok) => {
   ok(r.n === 2 * 4 * (81 + 15) && !r.m.length, `${r.n} pagine dei video, nei quattro formati e in due lingue: ogni scritta c’è, sta nel foglio e non ne tocca un’altra`, [r.n, r.m.length, ...r.m.slice(0, 8)]);
 };
 
-const PARTI = { galleria: [{}, galleria], immagini: [{}, immagini(['bigbang'])], 'immagini 2': [{}, immagini(['nulla', 'specchio', 'rimbalzo', 'ciclico', 'eoni', 'corde', 'bucomadre'])], 'immagini 3': [{}, immagini(['stazionario', 'statico', 'multi', 'gelo', 'strappo', 'crollo', 'vuoto'])], comandi: [{}, comandi], strade: [{}, strade], link: [{ coda: '#nascita=eoni' }, link], 'scritte dei video': [{}, scritte], 'salti 1': [{}, salti(['bigbang'])], 'salti 2': [{}, salti(['nulla', 'specchio', 'rimbalzo', 'ciclico', 'eoni'])], 'salti 3': [{}, salti(['corde', 'bucomadre', 'stazionario', 'statico', 'multi'])], 'salti 4': [{}, salti(['gelo', 'strappo', 'crollo', 'vuoto'])],
+const PARTI = { galleria: [{}, galleria], immagini: [{}, immagini(['bigbang'])], 'immagini 2': [{}, immagini(['nulla', 'specchio', 'rimbalzo', 'ciclico', 'eoni', 'corde', 'bucomadre'])], 'immagini 3': [{}, immagini(['stazionario', 'statico', 'multi', 'gelo', 'strappo', 'crollo', 'vuoto'])], comandi: [{}, comandi], strade: [{}, strade], link: [{ coda: '#nascita=eoni' }, link], fretta: [{}, fretta], 'scritte dei video': [{}, scritte], 'salti 1': [{}, salti(['bigbang'])], 'salti 2': [{}, salti(['nulla', 'specchio', 'rimbalzo', 'ciclico', 'eoni'])], 'salti 3': [{}, salti(['corde', 'bucomadre', 'stazionario', 'statico', 'multi'])], 'salti 4': [{}, salti(['gelo', 'strappo', 'crollo', 'vuoto'])],
   '360×780': [{}, testi], '320×568': [{ w: 320, h: 568 }, testi], '780×360': [{ w: 780, h: 360 }, testi], '360×780 en': [{ lang: 'en-GB' }, testi], 'senza rete': [{ zitti: /univ\/|ERR_FAILED/, prima: (p) => p.route(/assets\/univ\//, (r) => r.abort()) }, senzaRete], qualità: [{}, qualita], calmo: [{ cx: { reducedMotion: 'reduce' } }, calmo], video: [{}, video] };
 (async () => {
   await new Promise((y) => srv.listen(0, '127.0.0.1', y)); const t0 = Date.now(), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });

@@ -29,7 +29,7 @@ export class Pagina {
     const largo = w > h, [ma, mb, ml] = [this.m[0] * h, this.m[1] * h, this.m[2] * w], a0 = 1 - smoothstep(0, 0.22, fine), max = Math.min(w - 2 * ml, (largo ? 1240 : 960) * u); x.shadowColor = 'rgba(0,0,0,.85)'; x.textBaseline = 'alphabetic';
     // in basso il capitolo: entra ed esce con il suo tempo
     const dentro = ini.x - cap.t0, a = smoothstep(0.05, 0.55, dentro) * (st.i < ini.m.cap.length - 1 ? 1 - smoothstep(cap.d - 0.4, cap.d - 0.05, dentro) : 1) * a0;
-    if (this.k.i !== st.i) { this._f(500, 40 * u); this.k = { i: st.i, rv: 1, r: pari(x, getLang() === 'it' ? cap.c.tit : cap.c.ten, max), t: getLang() === 'it' ? cap.c.it : cap.c.en }; }
+    if (this.k.i !== st.i) { const N = ini.tuttiDati(st.i), n = Math.max(1, ...N.map((v) => v.length)), lc = Math.min((w - 2 * ml) / n, 400 * u); this._f(650, 31 * u); const rv = Math.max(1, ...N.flatMap((v) => v.map(([, q]) => pari(x, q, lc - 22 * u).length))); this._f(500, 40 * u); this.k = { i: st.i, rv, r: pari(x, getLang() === 'it' ? cap.c.tit : cap.c.ten, max), t: getLang() === 'it' ? cap.c.it : cap.c.en }; }
     if (!this.dati || i % 3 === 0) this.dati = ini._dati(cap.c, st);
     const g = x.createLinearGradient(0, h * (largo ? 0.42 : 0.44), 0, h); g.addColorStop(0, 'rgba(2,3,10,0)'); g.addColorStop(0.5, 'rgba(2,3,10,.56)'); g.addColorStop(1, 'rgba(2,3,10,.86)'); x.globalAlpha = a0; x.shadowBlur = 0; x.fillStyle = g; x.fillRect(0, h * 0.4, w, h * 0.6);
     x.fillStyle = '#fff'; x.textAlign = 'center'; let y = h - mb;

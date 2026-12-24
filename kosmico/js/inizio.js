@@ -38,21 +38,21 @@ export class Inizio {
   // ------------------------------------------------------------------------------------- entrare e uscire
   // film: false apre la galleria, true il film dall'inizio, un numero il film da quel secondo
   async apri(id = this.cfg.id, film = false) {
-    const app = this.app, R = app.R, x = film === true ? 0 : film; if (this.attivo) { if (id !== this.t.id) this.scegli(id); if (film !== false) this.gioca(x); return; } if (this._apro) return;
+    const app = this.app, R = app.R, x = film === true ? 0 : film; if (this.attivo) { if (id !== this.t.id) this.scegli(id); if (film !== false) this.gioca(x); return; } if (this._apro) { this._poi = [id, film]; return; }      // ci si sta ancora preparando: si apre subito dopo, senza perdere il tocco
     if (app.paused) { app.panels.toast(T('Chiudi prima ciò che è aperto.', 'Close what is open first.')); return; }
-    this._apro = true; try { await this._moduli(); } catch (e) { app.panels.toast(T('La prima volta questa parte va scaricata: serve la rete.', 'The first time, this part must be downloaded: you need a connection.'), 4200); this._apro = false; return; }
+    this._apro = true; try { await this._moduli(); } catch (e) { app.panels.toast(T('La prima volta questa parte va scaricata: serve la rete.', 'The first time, this part must be downloaded: you need a connection.'), 4200); this._apro = false; this._poi = null; return; }
     if (app.tours && app.tours.active) app.tours.stop(true); if (app.sky && app.sky.active) app.sky.exit(true); app.ui.closeSheet(); app.ui.clearSel(); if (app.rigel) { app.rigel.hideBubble && app.rigel.hideBubble(); app.rigel.stop(); }
     if (!this.root) this._build(); this.t = this.da.teoria(id); this._suono = app.sound.prestito(); app.sound.setQuiet(true);
     document.body.classList.add('inizio-on'); this.root.hidden = false; void this.root.offsetWidth; this.root.className = 'on carica'; awake.hold('inizio'); app.panels.push('inizio', () => this.chiudi());
     if (!this.s) { const s = new this.sc.Scena(); for (const g = s.crea(); !g.next().done;) await attesa(); this.s = s; this._scarica(); }
-    if (!this.root.classList.contains('on')) { this._apro = false; return; }                             // chiuso mentre si preparava
+    if (!this.root.classList.contains('on')) { this._apro = false; const q = this._poi; this._poi = null; return q && this.apri(...q); }       // chiuso mentre si preparava
     this._sotto = { A: R.main.sceneA, B: R.main.sceneB, prima: R.main.prima }; R.main.sceneA = this.s.A; R.main.sceneB = this.s.B; R.main.prima = null; R.setBackdrop(0, 0, 0);
     this.s.scu.vuota = true; this.r = null; this.grande = false; this.g = 0; this.attivo = true; this._apro = false; this._scolpisci(this.t.id, true); this._testi(); this._modo(false);
     try { const b = R.gl.getRenderTarget(); R.gl.setRenderTarget(R.composer.readBuffer); const p = R.gl.compileAsync(this.s.B, R.camera); R.gl.setRenderTarget(b); await Promise.race([p, new Promise((y) => setTimeout(y, 3500))]); } catch (e) { /* si compilano al primo uso */ }
-    this.root.classList.remove('carica'); if (film !== false && this.attivo) this.gioca(x);
+    this.root.classList.remove('carica'); this._poi = null; if (film !== false && this.attivo) this.gioca(x);
   }
   chiudi() {
-    if (!this.root || this.root.hidden) return; const app = this.app, R = app.R; if (this.inFilm) this.cfg.musica = app.sound.on; this._salva(); this._zitto();
+    this._poi = null; if (!this.root || this.root.hidden) return; const app = this.app, R = app.R; if (this.inFilm) this.cfg.musica = app.sound.on; this._salva(); this._zitto();
     if (this.attivo) { R.main.sceneA = this._sotto.A; R.main.sceneB = this._sotto.B; R.main.prima = this._sotto.prima; } this.attivo = false; this.inFilm = false; this.va = false;
     app.sound.setQuiet(false); if (this._suono) this._suono(); this._suono = null; awake.release('inizio'); document.body.classList.remove('inizio-on'); this.root.classList.remove('on'); app.panels.pop('inizio-film'); app.panels.pop('inizio');
     clearTimeout(this._via); this._via = setTimeout(() => { if (!this.root.classList.contains('on')) this.root.hidden = true; }, 420); app.emit('audio');
@@ -134,7 +134,7 @@ export class Inizio {
     d.tit.textContent = this.inFilm ? tr(t.nome) : T('Come è nato l’universo?', 'How was the universe born?'); this.barra.max = this.m.durata; this._striscia(); this._cap = -1; if (this.inFilm) this._didascalia(this.m.stato(this.x)); this._tasti(); this._misura();
   }
   // dove può stare la scultura: lo spazio libero nella galleria, l'angolo nel film
-  _misura() { if (this._mis) return; this._mis = requestAnimationFrame(() => { this._mis = 0; const m = (e) => { const r = e.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }; }; this.rQui = m(this.qui); this.rMini = m(this.mini); if (!this.r) this.r = { ...(this.inFilm ? this.rMini : this.rQui) }; }); }
+  _misura() { if (this._mis) return; this._mis = requestAnimationFrame(() => { this._mis = 0; if (this.inFilm) this._posto(); const m = (e) => { const r = e.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }; }; this.rQui = m(this.qui); this.rMini = m(this.mini); if (!this.r) this.r = { ...(this.inFilm ? this.rMini : this.rQui) }; }); }
 
   // ------------------------------------------------------------------------------------- il film
   _modo(film) { this.inFilm = film; this.root.classList.toggle('film', film); this.root.classList.remove('grande'); this.grande = false; this.sveglia(); this.d.tit.textContent = film ? tr(this.t.nome) : T('Come è nato l’universo?', 'How was the universe born?'); this._misura(); }
@@ -155,9 +155,16 @@ export class Inizio {
   _tondo(icona, nome, on) { return el('button', { class: 'pill in-ico', 'aria-label': nome, title: nome, html: ICONS[icona], onclick: on }); }
   async salva() { if (this.va) this.pausa(); try { (await import('./iniziovideo.js')).salvaVideo(this); } catch (e) { this.app.panels.toast(T('Non riesco ad aprirlo adesso.', 'I cannot open it now.')); } }
   _didascalia(st) {
-    const c = this.m.cap[st.i].c, d = this.d; if (this._cap !== st.i) { const prima = this._cap; this._cap = st.i; const metti = () => { d.capN.textContent = getLang() === 'it' ? c.it : c.en; d.capT.textContent = getLang() === 'it' ? c.tit : c.ten; this.fil.classList.remove('out'); this._misura(); }; clearTimeout(this._tc); if (prima < 0) metti(); else { this.fil.classList.add('out'); this._tc = setTimeout(metti, 260); if (this.va) this._accordo(st.i); } this._dt = 9; }
+    const c = this.m.cap[st.i].c, d = this.d; if (this._cap !== st.i) { const prima = this._cap; this._cap = st.i; const metti = () => { d.capN.textContent = getLang() === 'it' ? c.it : c.en; d.capT.textContent = getLang() === 'it' ? c.tit : c.ten; this._posto(); this.fil.classList.remove('out'); this._misura(); this._dt = 9; }; clearTimeout(this._tc); if (prima < 0) metti(); else { if (!this.fil.classList.contains('out')) this._te = performance.now() + 280; this.fil.classList.add('out'); this._tc = setTimeout(metti, 260); if (this.va) this._accordo(st.i); } }
+    if (this.fil.classList.contains('out') && performance.now() < this._te) return;                          // i numeri nuovi entrano con la didascalia nuova
     this._dt = (this._dt || 0) + 1; if (this._dt < 6) return; this._dt = 0;                                   // i numeri si riscrivono dieci volte al secondo: bastano
     const v = this._dati(c, st), k = JSON.stringify(v); if (k === this._kd) return; this._kd = k; d.dati.textContent = ''; for (const [a, b] of v) d.dati.append(el('div', {}, el('dt', {}, a), el('dd', {}, b)));
+  }
+  // tutti i numeri che un capitolo farà vedere, e il posto che chiedono: si tiene da subito, così la didascalia non sale di colpo quando un valore va a capo
+  tuttiDati(i) { const c = this.m.cap[i], v = new Map(); for (let j = 0; j <= 48; j++) { const q = this._dati(c.c, this.m.stato(c.t0 + c.d * Math.min(0.9999, j / 48))); v.set(JSON.stringify(q), q); } return [...v.values()]; }
+  _posto() {
+    const d = this.d.dati, w = d.clientWidth, k = [this.t.id, this._cap, getLang(), w, window.innerHeight].join(); if (!w || this._cap < 0 || k === this._kp) return; this._kp = k;
+    const q = el('div', { style: `position:absolute;visibility:hidden;left:0;top:0;width:${w}px`, 'aria-hidden': 'true' }, ...this.tuttiDati(this._cap).map((v) => el('dl', { class: 'in-dati' }, ...v.map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b)))))); d.parentNode.append(q); const alto = Math.max(0, ...[...q.children].map((e) => e.offsetHeight)); q.remove(); d.style.minHeight = `${alto}px`;
   }
   // i numeri di quel momento: età, temperatura, grandezza, o quelli che servono alla teoria
   _dati(c, st) {
