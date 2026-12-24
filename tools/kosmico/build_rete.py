@@ -9,21 +9,62 @@ Dalle particelle se ne scelgono poche decine di migliaia: la trama (a caso, un p
 Quando si accende ogni galassia NON lo dice la simulazione, che le prime stelle non può vederle: si mettono in fila i picchi, dal più denso, e si segue la storia della formazione
 delle stelle misurata dai telescopi (Madau e Dickinson 2014). Nell'app è dichiarato.
 
-Uso: python3 build_rete.py uscita.bin [N] [lato in Mpc/h]      (serve numpy e scipy; con N = 256 circa 10 minuti su quattro processori)
+Uso: 1) python3 build_rete.py simulazione [N] [lato in Mpc/h]      (serve numpy, scipy e gcc; con N = 256 circa 10 minuti su quattro processori: scrive simulazione.npz, 2 GB)
+     2) python3 build_rete.py --scegli simulazione.npz kosmico/assets/univ/rete.bin      (un minuto: sceglie i punti e li impacchetta)
 
 Formato (little endian): «RETE», versione u8, numero di istanti u8, riservato u16, punti della trama u32, galassie u32, lato in Mpc f32; per ogni istante a f32 e scala degli spostamenti f32;
-poi posizioni finali u16×3 per tutti i punti (prima la trama, poi le galassie); poi, dall'ultimo istante all'indietro, gli spostamenti i8×3; infine per ogni galassia: fattore di scala a cui
-si accende u8 (a×255), luce u8, tipo u8 (0 spirale … 255 ellittica), seme u8.
+poi posizioni finali u16×3 per tutti i punti (prima la trama, poi le galassie); poi, dall'ultimo istante all'indietro, gli spostamenti i8×3; poi per ogni punto della trama la luce u8 (quanta
+materia rappresenta) e quanto è fitta la materia intorno, alla fine, u8 (logaritmo); infine per ogni galassia: fattore di scala a cui si accende u8 (a×255), luce u8, tipo u8 (0 spirale … 255 ellittica), seme u8.
 """
-import sys, struct, time
+import sys, struct, time, os
 import numpy as np
 from scipy import fft as sf
 
 T0 = time.time(); say = lambda *a: print(f'[{time.time() - T0:6.1f}s]', *a, flush=True)
-OUT = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 256; L = float(sys.argv[3]) if len(sys.argv) > 3 else 110.0
 OM, OL, H, S8, NS, OB, TCMB = 0.311, 0.689, 0.677, 0.81, 0.965, 0.049, 2.7255
+ISTANTI = [0.02, 0.06, 0.11, 0.17, 0.25, 0.34, 0.45, 0.6, 0.78, 1.0]
+
+
+# ================================================================ secondo passo: scegliere i punti e impacchettarli
+def scegli(npz, out, NT=72000, NG=8000):
+    from scipy.spatial import cKDTree
+    Z = np.load(npz); L, N = float(Z['L']), int(Z['N']); F = Z['s9']; lin = Z['lin']; rng = np.random.default_rng(1927); M = N; tot = len(F)
+    c = np.minimum((F * (M / L)).astype(np.int32), M - 1); idx = (c[:, 0] * M + c[:, 1]) * M + c[:, 2]; conta = np.bincount(idx, minlength=M**3).astype(np.float32).reshape(M, M, M)
+    den = sf.irfftn(sf.rfftn(conta, workers=4) * np.exp(-0.5 * ((np.fft.fftfreq(M)[:, None, None]**2 + np.fft.fftfreq(M)[None, :, None]**2 + (np.arange(M // 2 + 1) / M)[None, None, :]**2) * (2 * np.pi * 0.8)**2)), s=(M, M, M), workers=4).ravel()[idx]
+    den = np.maximum(den, 0.02).astype(np.float32); say('densità finale: mediana', float(np.median(den)), ' 99%', float(np.percentile(den, 99)))
+    # la trama: dei nuclei degli ammassi bastano pochi punti, più luminosi; dei fili ne servono di più, meno luminosi. Così la luce totale resta proporzionale alla materia
+    p = np.interp(np.log10(den), [-1.5, -0.3, 0.3, 1.0, 1.7, 2.5, 3.5], [0.8, 0.9, 1.5, 1.9, 1.2, 0.45, 0.2]); p /= p.mean(); u = rng.random(tot) < p * NT / tot * 1.02
+    tr = rng.permutation(np.nonzero(u)[0])[:NT]; peso = 1 / p[tr]; say('trama:', len(tr), 'peso da', float(peso.min()), 'a', float(peso.max()))
+    # le galassie: dove la materia è fitta, una per volta, mai due troppo vicine
+    cand = np.nonzero(den > 14)[0]; cand = cand[np.argsort(-(np.log(den[cand]) + rng.gumbel(size=len(cand)) * 1.15))][:400000]; T = cKDTree(F[cand] % L, boxsize=L); presa = np.ones(len(cand), bool); ga = []
+    for i in range(len(cand)):
+        if not presa[i]: continue
+        ga.append(cand[i]); presa[T.query_ball_point(F[cand[i]] % L, 0.62)] = False
+        if len(ga) == NG: break
+    ga = np.array(ga); say('galassie:', len(ga))
+    r = np.empty(len(ga)); r[np.argsort(-(lin[ga] + 0.35 * lin.std() * rng.standard_normal(len(ga))))] = (np.arange(len(ga)) + 0.5) / len(ga)       # in fila, dal picco più alto
+    # a che età si accende ogni frazione delle galassie (miliardi di anni), seguendo Madau e Dickinson 2014; poi dall'età al fattore di scala
+    eta = np.interp(r, [0, 0.01, 0.04, 0.10, 0.25, 0.50, 0.80, 1.0], [0.10, 0.19, 0.32, 0.55, 1.2, 2.6, 5.2, 9.5])
+    x = np.geomspace(1e-4, 1, 6000); t = np.concatenate([[0], np.cumsum(np.diff(x) * 0.5 * (1 / (x[1:] * np.sqrt(OM / x[1:]**3 + OL)) + 1 / (x[:-1] * np.sqrt(OM / x[:-1]**3 + OL))))]) * 977.8 / (H * 100) ; acc = np.interp(eta, t, x)
+    luce = np.clip(0.16 + 0.5 * rng.exponential(0.45, len(ga)) + 0.10 * np.log10(den[ga] / 14), 0.12, 1); tipo = np.clip((np.log10(den[ga]) - 1.75) * 1.1 + 0.33 * rng.standard_normal(len(ga)), 0, 1); seme = rng.integers(0, 256, len(ga))
+    o = np.argsort(-luce + 0.9 * rng.random(len(ga))); ga, acc, luce, tipo, seme = ga[o], acc[o], luce[o], tipo[o], seme[o]                       # in un ordine quasi casuale, le luminose un po' prima: se ne può disegnare una parte
+    sc = np.concatenate([tr, ga]); R = [np.asarray(Z[f's{j}'][sc]) / L % 1 for j in range(len(ISTANTI))]; say('letti gli istanti')
+    fin = np.round(R[-1] * 65536).astype(np.int64) % 65536; cur = fin / 65536; pac, scale = [], [0.0] * len(ISTANTI); errm = 0
+    for j in range(len(ISTANTI) - 2, -1, -1):                                  # si torna indietro, partendo ogni volta da ciò che l'app avrà davvero: gli arrotondamenti non si sommano
+        d = R[j] - cur; d -= np.round(d); q = float(np.percentile(np.abs(d).max(1), 99.97)) / 127; i8 = np.clip(np.round(d / q), -127, 127).astype(np.int8); cur = (cur + i8 * q) % 1; scale[j] = q; pac.append(i8); e = R[j] - cur; e -= np.round(e); errm = max(errm, float(np.percentile(np.abs(e), 99.9)))
+    say('errore (Mpc/h, 99,9%):', errm * L)
+    with open(out, 'wb') as f:
+        f.write(b'RETE' + struct.pack('<BBHIIf', 1, len(ISTANTI), 0, len(tr), len(ga), L / H)); f.write(b''.join(struct.pack('<ff', a, q) for a, q in zip(ISTANTI, scale)))
+        f.write(fin.astype('<u2').tobytes()); [f.write(b.tobytes()) for b in pac]
+        f.write(np.clip(np.round(peso / 6 * 255), 1, 255).astype(np.uint8).tobytes()); f.write(np.clip(np.round((np.log10(den[tr]) + 1.5) / 5 * 255), 0, 255).astype(np.uint8).tobytes())
+        for v in (acc * 255, luce * 255, tipo * 255, seme): f.write(np.clip(np.round(v), 0, 255).astype(np.uint8).tobytes())
+    say('scritto', out, os.path.getsize(out), 'byte')
+
+
+if sys.argv[1] == '--scegli': scegli(sys.argv[2], sys.argv[3]); sys.exit()
+OUT = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 256; L = float(sys.argv[3]) if len(sys.argv) > 3 else 110.0
 W = 4; rng = np.random.default_rng(1927)                                    # 1927: l'anno in cui Lemaître pubblicò l'espansione
-A0, ISTANTI = 1 / 50, [0.02, 0.06, 0.11, 0.17, 0.25, 0.34, 0.45, 0.6, 0.78, 1.0]
+A0 = 1 / 50
 rfft, irfft = (lambda x: sf.rfftn(x, workers=W)), (lambda x, n: sf.irfftn(x, s=(n, n, n), workers=W))
 
 # ---------------------------------------------------------------- cosmologia
