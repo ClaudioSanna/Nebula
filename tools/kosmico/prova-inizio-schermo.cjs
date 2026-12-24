@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* «Come è nato l'universo», nell'app vera. La galleria delle quindici teorie e i film: ogni capitolo si vede, non è nero né bruciato, e le scritte stanno dentro lo schermo senza coprirsi, in tre misure e in inglese.
  * Il tasto Indietro di Android torna di un passo alla volta; chiudendo, il cielo e l'audio sono come prima; i comandi si nascondono e tornano; le strade per arrivarci (Scopri, Rigel, ricerca, schede, link);
- * senza rete si apre lo stesso; le quattro qualità; «riduci movimento»; il film salvato come video è un MP4 intero e si può annullare. Le parti girano insieme: circa un minuto e mezzo. Serve Playwright.
+ * senza rete si apre lo stesso; le quattro qualità; «riduci movimento»; il film salvato come video è un MP4 intero e si può annullare. Le parti girano a quattro a quattro: circa tre minuti in tutto. Serve Playwright.
  * Uso: node tools/kosmico/prova-inizio-schermo.cjs [cartella di Kosmico] [nomi delle parti, separati da virgole]
  */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
@@ -61,7 +61,7 @@ const testi = async (p, ok) => {
 // ------------------------------------------------------------------------------------------------ le immagini: due istanti per ogni capitolo, lontano dai lampi (che sono bianchi apposta)
 const immagini = (ids) => async (p, ok) => {
   const r = await p.evaluate(async (ids) => {
-    A.setQuality('equilibrata'); A.R.forceSize = { w: 180, h: 390 }; A.R.resize(true); await apri(ids[0], true); const out = []; for (const id of ids) { if (id !== I.t.id) { I.galleria(); I.scegli(id); await attesa(60); I.gioca(); } A.paused = true; await attesa(700); let prima = null; for (const c of I.m.cap) { const m = (u) => { while (u < 0.95 && I.m.stato(c.t0 + c.d * u).s.lampo > 0.2) u += 0.02; a(c.t0 + c.d * u); return guarda(); }, q = m(0.35), z = m(0.75); out.push({ id, c: c.c.it, m: +media(q).toFixed(1), m2: +media(z).toFixed(1), b: Math.max(q.bianchi, z.bianchi), mosso: +diff(q, z).toFixed(2), taglio: prima ? +diff(prima, q).toFixed(2) : 9 }); prima = z; await attesa(0); } } return { out, gl: gl() };
+    A.setQuality('equilibrata'); A.R.forceSize = { w: 180, h: 390 }; A.R.resize(true); await apri(ids[0], true); const out = []; for (const id of ids) { if (id !== I.t.id) { I.galleria(); I.scegli(id); await attesa(60); I.gioca(); } A.paused = true; await attesa(700); let prima = null; for (const c of I.m.cap) { const m = (u) => { while (u < 0.95 && I.m.stato(c.t0 + c.d * u).s.lampo > 0.02) u += 0.02; a(c.t0 + c.d * u); return guarda(); }, q = m(0.35), z = m(0.75); out.push({ id, c: c.c.it, m: +media(q).toFixed(1), m2: +media(z).toFixed(1), b: Math.max(q.bianchi, z.bianchi), mosso: +diff(q, z).toFixed(2), taglio: prima ? +diff(prima, q).toFixed(2) : 9 }); prima = z; await attesa(0); } } return { out, gl: gl() };
   }, ids);
   const L = r.out.map((x) => Math.max(x.m, x.m2)); ok(!r.gl && r.out.every((x) => Math.max(x.m, x.m2) > 0.8 && Math.max(x.m, x.m2) < 200 && x.b < 0.12), `${r.out.length} capitoli, nessuno nero né bruciato (luminosità da ${Math.min(...L)} a ${Math.max(...L)})`, [r.gl, r.out.filter((x) => Math.max(x.m, x.m2) <= 0.8 || Math.max(x.m, x.m2) >= 200 || x.b >= 0.12)]);
   ok(r.out.every((x) => x.mosso > 0.15), 'tutti si muovono', r.out.filter((x) => x.mosso <= 0.15));
@@ -124,7 +124,28 @@ const video = async (p, ok) => {
   await p.goBack(); const z = await p.evaluate(async () => { const giu = await finche(() => !I.ripresa, 15000); await attesa(200); return { giu, pila: pile(), ferma: A.paused, va: I.va }; }); ok(q.su === 'inizio>inizio-film>inizio-video' && q.s.length === 8 && q.gira[0] === 1080 && z.giu && z.pila === 'inizio>inizio-film' && !z.ferma, 'dal pannello: si sceglie, parte, e Indietro lo ferma', { q, z });
 };
 
-const PARTI = { galleria: [{}, galleria], immagini: [{}, immagini(['bigbang'])], 'immagini 2': [{}, immagini(['nulla', 'specchio', 'rimbalzo', 'ciclico', 'eoni', 'corde', 'bucomadre'])], 'immagini 3': [{}, immagini(['stazionario', 'statico', 'multi', 'gelo', 'strappo', 'crollo', 'vuoto'])], comandi: [{}, comandi], strade: [{}, strade], link: [{ coda: '#nascita=eoni' }, link],
+// le scritte dentro i video: tutti i capitoli, nei quattro formati e in due lingue; ci sono tutte, stanno nel foglio e non si toccano
+const scritte = async (p, ok) => {
+  const r = await p.evaluate(async () => {
+    leggera(); await apri('bigbang', true); I.pausa(); const V = await import('/js/iniziovideo.js'), { TEORIE } = await import('/js/iniziodati.js'), { setLang } = await import('/js/i18n.js'), gl = document.createElement('canvas'), P = CanvasRenderingContext2D.prototype, F = P.fillText, male = []; let n = 0, log = null; gl.width = gl.height = 8;
+    P.fillText = function (t, x, y) { if (log) { const l = this.measureText(t).width, s = this.textAlign === 'center' ? x - l / 2 : x; log.push({ t, s, d: s + l, y, a: this.globalAlpha, f: +/(\d+)px/.exec(this.font)[1] }); } return F.call(this, t, x, y); };
+    for (const L of ['it', 'en']) { setLang(L); for (const te of TEORIE) {
+      if (te.id !== I.t.id) { I.galleria(); I.scegli(te.id); await attesa(20); I.gioca(); I.pausa(); } const D = I.m.durata;
+      for (const [k, q] of Object.entries(V.FORMATI)) {
+        const w = q.w / 2, h = q.h / 2, pg = new V.Pagina(I, w, h, q.m, true); await pg.pronto;
+        for (const [j, c] of [...I.m.cap, null].entries()) {
+          const x = c ? c.t0 + c.d * 0.45 : D + 2; I.x = Math.min(x, D); log = []; pg.disegna(gl, Math.round(x * 30), 30); const S = log.filter((e) => e.a > 0.02 || !Number.isFinite(e.y)), dove = `${L} ${te.id} ${k} ${c ? c.c.it : 'firma'}`; log = null; n++;
+          if (S.some((e) => !Number.isFinite(e.s) || !Number.isFinite(e.y))) male.push(dove + ': posizione che non è un numero'); if (S.some((e) => e.s < 0.02 * w || e.d > 0.98 * w || e.y - e.f < 0 || e.y > 0.985 * h)) male.push(dove + ': fuori dal foglio');
+          S.forEach((e, i) => S.slice(i + 1).forEach((o) => { if (e.s < o.d - 1 && o.s < e.d - 1 && Math.abs(e.y - o.y) < 0.8 * Math.max(e.f, o.f)) male.push(`${dove}: «${e.t}» e «${o.t}»`); }));
+          const tutto = S.map((e) => e.t).join(' '); if (c ? !tutto.includes(L === 'it' ? c.c.it : c.c.en) || !tutto.includes(L === 'it' ? c.c.tit : c.c.ten) : !tutto.includes('Illùminati')) male.push(dove + ': manca qualcosa');
+        }
+      }
+    } } P.fillText = F; setLang('it'); return { n, m: [...new Set(male)] };
+  });
+  ok(r.n === 2 * 4 * (81 + 15) && !r.m.length, `${r.n} pagine dei video, nei quattro formati e in due lingue: ogni scritta c’è, sta nel foglio e non ne tocca un’altra`, [r.n, r.m.length, ...r.m.slice(0, 8)]);
+};
+
+const PARTI = { galleria: [{}, galleria], immagini: [{}, immagini(['bigbang'])], 'immagini 2': [{}, immagini(['nulla', 'specchio', 'rimbalzo', 'ciclico', 'eoni', 'corde', 'bucomadre'])], 'immagini 3': [{}, immagini(['stazionario', 'statico', 'multi', 'gelo', 'strappo', 'crollo', 'vuoto'])], comandi: [{}, comandi], strade: [{}, strade], link: [{ coda: '#nascita=eoni' }, link], 'scritte dei video': [{}, scritte],
   '360×780': [{}, testi], '320×568': [{ w: 320, h: 568 }, testi], '780×360': [{ w: 780, h: 360 }, testi], '360×780 en': [{ lang: 'en-GB' }, testi], 'senza rete': [{ zitti: /univ\/|ERR_FAILED/, prima: (p) => p.route(/assets\/univ\//, (r) => r.abort()) }, senzaRete], qualità: [{}, qualita], calmo: [{ cx: { reducedMotion: 'reduce' } }, calmo], video: [{}, video] };
 (async () => {
   await new Promise((y) => srv.listen(0, '127.0.0.1', y)); const t0 = Date.now(), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });

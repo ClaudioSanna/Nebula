@@ -8,7 +8,7 @@ import { filma, puoFilmare } from './filmato.js';
 
 const S = (it, en) => ({ it, en }), T = (it, en) => (getLang() === 'it' ? it : en), CODA = 3;                      // CODA: i secondi della firma, alla fine
 // misure e margini (alto, basso, lati): in verticale si lascia libera la zona che Instagram e TikTok coprono con i loro tasti
-const FORMATI = { '9:16': { w: 1080, h: 1920, m: [0.135, 0.205, 0.06], n: S('Reel', 'Reel') }, '4:5': { w: 1080, h: 1350, m: [0.045, 0.05, 0.06], n: S('Post', 'Post') }, '1:1': { w: 1080, h: 1080, m: [0.045, 0.05, 0.06], n: S('Quadrato', 'Square') }, '16:9': { w: 1920, h: 1080, m: [0.055, 0.06, 0.05], n: S('Orizzontale', 'Landscape') } };
+export const FORMATI = { '9:16': { w: 1080, h: 1920, m: [0.135, 0.205, 0.06], n: S('Reel', 'Reel') }, '4:5': { w: 1080, h: 1350, m: [0.045, 0.05, 0.06], n: S('Post', 'Post') }, '1:1': { w: 1080, h: 1080, m: [0.045, 0.05, 0.06], n: S('Quadrato', 'Square') }, '16:9': { w: 1920, h: 1080, m: [0.055, 0.06, 0.05], n: S('Orizzontale', 'Landscape') } };
 const mbit = (w, h, secs) => (secs > 90 ? 8e6 : 12e6) * Math.max(0.6, w * h / (1080 * 1920));
 
 const righe = (x, t, max) => { const out = []; let r = ''; for (const p of t.split(' ')) { const q = r ? r + ' ' + p : p; if (r && x.measureText(q).width > max) { out.push(r); r = p; } else r = q; } out.push(r); return out; };
@@ -16,7 +16,7 @@ const righe = (x, t, max) => { const out = []; let r = ''; for (const p of t.spl
 const pari = (x, t, max) => { let v = righe(x, t, max), a = max * 0.45, b = max; const n = v.length; for (let i = 0; i < 8; i++) { const m = (a + b) / 2, q = righe(x, t, m); if (q.length > n) a = m; else { b = m; v = q; } } return v; };
 
 // la pagina: il fotogramma del film, il titolo con la forma del tempo in alto, il capitolo e i numeri in basso
-class Pagina {
+export class Pagina {
   constructor(ini, w, h, m, testi) {
     this.ini = ini; this.w = w; this.h = h; this.m = m; this.testi = testi; this.u = Math.min(w, h) / 1080; this.tela = el('canvas', { width: w, height: h }); this.x = this.tela.getContext('2d', { alpha: false }); this.k = {};
     const g = getComputedStyle(document.documentElement), f = (n, d) => (g.getPropertyValue(n) || d).trim(); this.fd = f('--f-disp', 'sans-serif'); this.fu = f('--f-ui', 'sans-serif'); this.pd = f('--disp-w', '650'); this.mini = el('canvas', { width: 132, height: 132 });
@@ -29,12 +29,12 @@ class Pagina {
     const largo = w > h, [ma, mb, ml] = [this.m[0] * h, this.m[1] * h, this.m[2] * w], a0 = 1 - smoothstep(0, 0.22, fine), max = Math.min(w - 2 * ml, (largo ? 1240 : 960) * u); x.shadowColor = 'rgba(0,0,0,.85)'; x.textBaseline = 'alphabetic';
     // in basso il capitolo: entra ed esce con il suo tempo
     const dentro = ini.x - cap.t0, a = smoothstep(0.05, 0.55, dentro) * (st.i < ini.m.cap.length - 1 ? 1 - smoothstep(cap.d - 0.4, cap.d - 0.05, dentro) : 1) * a0;
-    if (this.k.i !== st.i) { this._f(500, 40 * u); this.k = { i: st.i, r: pari(x, getLang() === 'it' ? cap.c.tit : cap.c.ten, max), t: getLang() === 'it' ? cap.c.it : cap.c.en }; }
+    if (this.k.i !== st.i) { this._f(500, 40 * u); this.k = { i: st.i, rv: 1, r: pari(x, getLang() === 'it' ? cap.c.tit : cap.c.ten, max), t: getLang() === 'it' ? cap.c.it : cap.c.en }; }
     if (!this.dati || i % 3 === 0) this.dati = ini._dati(cap.c, st);
     const g = x.createLinearGradient(0, h * (largo ? 0.42 : 0.44), 0, h); g.addColorStop(0, 'rgba(2,3,10,0)'); g.addColorStop(0.5, 'rgba(2,3,10,.56)'); g.addColorStop(1, 'rgba(2,3,10,.86)'); x.globalAlpha = a0; x.shadowBlur = 0; x.fillStyle = g; x.fillRect(0, h * 0.4, w, h * 0.6);
     x.fillStyle = '#fff'; x.textAlign = 'center'; let y = h - mb;
     if (this.dati.length) {                                                                              // età, temperatura, grandezza: una colonna ciascuna
-      const n = this.dati.length, lc = Math.min((w - 2 * ml) / n, 400 * u), v = this.dati.map(([k, q]) => { this._f(500, 23 * u); const e = righe(x, k, lc - 26 * u); this._f(650, 31 * u); return [e, righe(x, q, lc - 22 * u)]; }), rv = Math.max(...v.map((q) => q[1].length), 1); x.shadowBlur = 14 * u; if (rv > (this.k.rv || 1)) this.k.rv = rv; const base = y - (this.k.rv - 1) * 37 * u;
+      const n = this.dati.length, lc = Math.min((w - 2 * ml) / n, 400 * u), v = this.dati.map(([k, q]) => { this._f(500, 23 * u); const e = righe(x, k, lc - 26 * u); this._f(650, 31 * u); return [e, righe(x, q, lc - 22 * u)]; }), rv = Math.max(...v.map((q) => q[1].length), 1); x.shadowBlur = 14 * u; this.k.rv = Math.max(this.k.rv, rv); const base = y - (this.k.rv - 1) * 37 * u;
       v.forEach(([e, q], j) => { const cx = w / 2 + (j - (n - 1) / 2) * lc; this._f(500, 23 * u); e.forEach((r, z) => this._t(r, cx, base - 42 * u - (e.length - 1 - z) * 27 * u, 0.74 * a)); this._f(650, 31 * u); q.forEach((r, z) => this._t(r, cx, base + z * 37 * u, a)); }); y = base - (42 + 27 + 58) * u;
     }
     this._f(500, 40 * u); x.shadowBlur = 16 * u; const lh = 57 * u; this.k.r.forEach((r, z) => this._t(r, w / 2, y - (this.k.r.length - 1 - z) * lh, 0.96 * a)); y -= this.k.r.length * lh + 14 * u;
