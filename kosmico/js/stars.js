@@ -43,10 +43,11 @@ export class StarField {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.uniforms = {
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
-      uYears: { value: 0 }, uExposure: { value: 6.8 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uStep: { value: 0 }, uHero: { value: -1 }, uOcc: { value: [new THREE.Vector4(), new THREE.Vector4()] },
+      uYears: { value: 0 }, uExposure: { value: 6.8 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uStep: { value: 0 }, uCorsa: { value: new THREE.Vector3() }, uGira: { value: new THREE.Vector3() }, uHero: { value: -1 }, uOcc: { value: [new THREE.Vector4(), new THREE.Vector4()] },
       uSkipI: { value: new THREE.Vector4(-1, -1, -1, -1) }, uSkipF: { value: new THREE.Vector4(1, 1, 1, 1) },
     };
     const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.STARS_VERT, fragmentShader: S.STARS_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
+    this._corsa = { v: [0, 0, 0], s: 0 }; this._gira = { v: [0, 0, 0], s: 0 };
     this.points = new THREE.Points(g, m);
     this.points.frustumCulled = false;
     this.points.renderOrder = 3;
@@ -72,13 +73,20 @@ export class StarField {
 
   // skips: stelle che sono anche corpi disegnati a parte [{i, keep}]: keep = quanto del punto resta (0 nulla, 1 tutto)
   // discs: dischi che coprono le stelle [{dir (mondo), ang}]
-  update(view, exposure, fade, skips = [], discs = []) {
+  update(view, exposure, fade, skips = [], discs = [], dt = 0) {
     const u = this.uniforms, R = view.right, U = view.up, B = view.back;
     u.uOcc.value.forEach((o, i) => { const q = discs[i]; if (!q) { o.set(0, 0, 0, 0); return; } const a = q.dir, dot = (b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; o.set(dot(R), dot(U), dot(B), q.ang); });
     u.uLogFc.value = 0;
     // passo della camera: conta solo se dura più di un fotogramma (un salto istantaneo non spegne le stelle vicine) e cala per gradi
     const c = [view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC], b = this._cam || c, d = Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]);
     this._cam = c; u.uStep.value = Math.max(Math.min(d, (this._d || 0) * 1.5), u.uStep.value * 0.85 - 1e-6); this._d = d;
+    // a che velocità si sposta e gira la camera (media degli ultimi centesimi di secondo): serve a spegnere piano le stelle che escono dallo schermo di corsa
+    if (dt > 1e-4) {
+      const e = view.viewFromEq.elements, o = this._vista || e, m = (i, j) => e[i] * o[j] + e[i + 3] * o[j + 3] + e[i + 6] * o[j + 6], w = [m(2, 1) - m(1, 2), m(0, 2) - m(2, 0), m(1, 0) - m(0, 1)].map((x) => x / 2), a = 1 - Math.exp(-dt / 0.05);
+      const media = (q, x) => { const s = Math.hypot(...x) / dt, k = Math.min(1, 1.5 * q.s / Math.max(s, 1e-300)) * 0.125 / dt; q.s = s; q.v = q.v.map((y, i) => y + (x[i] * k - y) * a); return q.v; };      // un salto di un fotogramma solo non conta
+      const p = media(this._corsa, [c[0] - b[0], c[1] - b[1], c[2] - b[2]]); u.uGira.value.set(...media(this._gira, w)); this._vista = e.slice();
+      u.uCorsa.value.set(e[0] * p[0] + e[3] * p[1] + e[6] * p[2], e[1] * p[0] + e[4] * p[1] + e[7] * p[2], e[2] * p[0] + e[5] * p[1] + e[8] * p[2]);
+    }
     u.uCam.value.set(view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC);
     u.uView.value.copy(view.viewFromEq);
     u.uProj.value.set(view.proj[0], view.proj[1]);

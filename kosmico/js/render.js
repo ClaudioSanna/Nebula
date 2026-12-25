@@ -52,7 +52,14 @@ export class Renderer {
     this.composer = new EffectComposer(gl);
     this.main = new TwoScenePass(this.sceneA, this.sceneB, this.camera);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(64, 64), 0.5, 0.65, 0.9);
+    // L'alone ai bordi dello schermo. La sfocatura, oltre il bordo, ripeteva all'infinito l'ultimo pixel: una luce forte che lo toccava (il Sole in volo, una stella che esce) raddoppiava il bagliore per un
+    // fotogramma, un lampo. Fuori dallo schermo è buio. E in una striscia lungo il bordo le luci danno meno alone, così quello di chi entra (il centro della Galassia) cresce, invece di accendersi tutto insieme
+    const cambia = (m, coppie) => { for (const [a, b] of coppie) { if (!m.fragmentShader.includes(a)) console.warn('alone: three.js è cambiato', a); m.fragmentShader = m.fragmentShader.split(a).join(b); } };
+    for (const m of this.bloom.separableBlurMaterials) cambia(m, [['texture2D( colorTexture, vUv + uvOffset ).rgb', 'luce( vUv + uvOffset )'], ['texture2D( colorTexture, vUv - uvOffset ).rgb', 'luce( vUv - uvOffset )'],
+      ['void main()', 'vec3 luce( vec2 p ) { vec2 d = step( vec2( 0.0 ), p ) * step( p, vec2( 1.0 ) ); return texture2D( colorTexture, p ).rgb * d.x * d.y; }\n void main()']]);
+    cambia(this.bloom.materialHighPassFilter, [['mix( outputColor, texel, alpha );', 'mix( outputColor, texel, alpha ); vec2 b = smoothstep( vec2( 0.0 ), vec2( 0.1 ), min( vUv, 1.0 - vUv ) ); gl_FragColor *= b.x * b.y;']]);
     this.out = new OutputPass();
+    cambia(this.out.material, [['gl_FragColor = texture2D( tDiffuse, vUv );', 'gl_FragColor = vec4( texture2D( tDiffuse, vUv ).rgb, 1.0 );']]);     // niente trasparenze: le lasciava la polvere della Galassia, e le foto dello Studio uscivano bucate lungo i bracci
     this.composer.addPass(this.main);
     this.composer.addPass(this.bloom);
     this.composer.addPass(this.out);

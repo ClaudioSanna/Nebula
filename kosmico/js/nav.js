@@ -3,6 +3,8 @@ import { AU, PC, DEG, TAU, clamp, lerp, smoothstep, vadd, vsub, vscale, vdot, vc
 import { ECL_NORTH, GAL_NORTH, GAL_CENTER_DIR } from './astro.js';
 
 const easeLong = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
+// da fermi a passo costante, e di nuovo fermi: ogni capo prende il 7% del tempo
+const dolce = (t) => { const r = 0.07, q = (x) => r * (x * x * x - x * x * x * x / 2), v = 1 / (1 - r); return v * (t < r ? q(t / r) : t > 1 - r ? 1 - r - q((1 - t) / r) : t - r / 2); };
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);          // cubica
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const wrapAngle = (a) => { a = ((a + Math.PI) % TAU + TAU) % TAU - Math.PI; return a; };
@@ -179,12 +181,14 @@ export class Nav {
     // L'arco è in scala logaritmica (lo zoom si distribuisce su tutto il volo) con la cima piatta (radice del seno).
     const l0 = Math.log(d0), l1 = Math.log(d1), arc = opts.arc ?? 1, lm = Math.max(l0, l1), first = 0.55 * arc * Math.log(1 + L / Math.max(d0, d1, 1)), top = L > 0 && arc > 0 ? Math.log(0.6 * arc * L) : -1e9;
     const bump = Math.max(first, top - lerp(l0, l1, 0.5), 0);
+    let passo = opts.ease || (long ? (t) => easeLong(dolce(t)) : ease);                              // con quest'arco il volo lungo corre a passo costante: senza «dolce» partiva e si fermava di colpo, già a piena velocità
     let ldAt = (s) => lerp(l0, l1, s) + bump * Math.sqrt(Math.max(0, Math.sin(Math.PI * clamp(s, 0, 1))));
     let lref = lm; for (let i = 1; i < 40; i++) lref = Math.max(lref, ldAt(i / 40));               // il punto più lontano del volo
     // Se una delle due distanze è immensamente più grande dell'altra, quell'arco porta la camera molto più in là del necessario: dalla Galassia alla Terra si allontanava
     // 46 volte, e poi tornava indietro. Allora si sale solo fin dove il tragitto si vede intero (se non lo si vede già), lassù si scivola, e poi si scende
     if (lref - Math.max(top, lm + first) > 0.6) {
       const cima = Math.max(top + 0.9, lm + first), a = cima - l0, b = cima - l1, m = (a + 3) / (a + b + 6), g = (x) => Math.pow(Math.sin(Math.PI / 2 * clamp(x, 0, 1)), 0.75);
+      if (long && !opts.ease) passo = easeLong;
       ldAt = (s) => (s < m ? cima - a * (1 - g(s / m)) : cima - b * (1 - g((1 - s) / (1 - m)))); lref = cima;
     }
     // quanta strada ha fatto il centro (prog) e quanta gliene resta (rest): somme esatte tratto per tratto, e il resto contato dalla fine, perché negli ultimi chilometri
@@ -199,7 +203,7 @@ export class Nav {
     this.glide = this.segui = null;
     this.flight = {
       t: 0, u: 0, duration, p0, d0, d1, L, arc, ldAt, prog, rest, target, from: this.target, F0, F1, giro: fra(F0, F1), R0: this._disco(this.target, d0), R1: 0,
-      yaw0: this.yaw, pitch0: this.pitch, yaw1, pitch1: clamp(pitch1, -1.5, 1.5), onDone: opts.onDone, easeFn: opts.ease || (long ? easeLong : ease),
+      yaw0: this.yaw, pitch0: this.pitch, yaw1, pitch1: clamp(pitch1, -1.5, 1.5), onDone: opts.onDone, easeFn: passo,
       fov0: this.fovScale, fov1: opts.fovScale ?? 1,
       guida: !!opts.guida, rientra: !!opts.rientra, dy: 0, dp: 0, dz: 0, dzT: 0, base: l0,                              // guida: è un racconto a volare (un viaggio, la contemplazione), nemmeno un tocco lo ferma. rientra: ha le sue inquadrature, e ci torna da solo. dy, dp, dz: angoli e distanza (in log) che ha aggiunto il dito
     };

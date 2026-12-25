@@ -197,8 +197,8 @@ export function generateGalaxy(N = 300000, seed = 42) {
     const z = 240 * expo() * (rnd() < 0.5 ? -1 : 1) * (1 + R / 16000);
     const young = rnd() < 0.55;
     const c = young ? [0.68 + 0.1 * rnd(), 0.80 + 0.08 * rnd(), 1.0] : [1.0, 0.92, 0.78];
-    // la densità cala con il raggio
-    if (rnd() > Math.exp(-(R - 3200) / 9500)) { i--; continue; }
+    // la densità cala con il raggio, fino a zero: senza, i bracci finivano tagliati di netto lungo una linea retta
+    if (rnd() > Math.exp(-(R - 3200) / 9500) * (1 - smoothstep(10500, 15800, R))) { i--; continue; }
     put(Rp * Math.cos(phi), Rp * Math.sin(phi), z, 70 + 120 * rnd(), c[0], c[1], c[2], (young ? 0.95 : 0.6) * lum());
   }
   // alone
@@ -212,7 +212,7 @@ export function generateGalaxy(N = 300000, seed = 42) {
   const nH = nYoung;
   for (let i = 0; i < nH; i++) {
     const arm = Math.floor(rnd() * 4);
-    const R = 4200 + 10000 * Math.pow(rnd(), 1.3);
+    const R = 4200 + 10000 * Math.pow(rnd(), 1.3); if (rnd() < smoothstep(9500, 14200, R)) { i--; continue; }
     const rpi = ARM_R_PI * Math.exp(K_ARM * Math.PI / 2 * arm);
     const phi = Math.PI + Math.log(R / rpi) / K_ARM;
     const Rp = R + gauss(rnd) * (230 + 0.04 * R);
@@ -227,7 +227,7 @@ export function generateGalaxy(N = 300000, seed = 42) {
     let x, y, z, a;
     if (rnd() < 0.55) {
       const arm = Math.floor(rnd() * 4);
-      const R = 3300 + 11000 * Math.pow(rnd(), 1.2);
+      const R = 3300 + 11000 * Math.pow(rnd(), 1.2); if (rnd() < smoothstep(9500, 14300, R)) { i--; continue; }
       const rpi = ARM_R_PI * Math.exp(K_ARM * Math.PI / 2 * arm);
       const phi = Math.PI + Math.log(R / rpi) / K_ARM;
       const Rp = R - 150 - Math.abs(gauss(rnd)) * (160 + 0.02 * R) + gauss(rnd) * 120;
@@ -242,7 +242,7 @@ export function generateGalaxy(N = 300000, seed = 42) {
     dpos[4 * i] = x; dpos[4 * i + 1] = y; dpos[4 * i + 2] = z; dpos[4 * i + 3] = 130 + 330 * rnd();
     dop[i] = a;
   }
-  return { count: n, pos, col, dust: { count: nDust, pos: dpos, op: dop } };
+  return { count: n, nucleo: nBulge, pos, col, dust: { count: nDust, pos: dpos, op: dop } };
 }
 
 // posizione del Sole nel frame galattico al tempo t (milioni di anni), orbita circolare (+ oscillazione verticale)

@@ -9,12 +9,15 @@
 // (introtesti.js: i tratti e i testi). Il browser lascia parlare solo dopo un tocco: se non c'è ancora stato, l'apertura aspetta un «Tocca per cominciare».
 // Senza registrazione (inglese, voce spenta, file che non arriva) il volo è quello di sempre, muto.
 // Prima del volo Rigel si presenta (il saluto): nello schermo c'è Orione visto dal Sole, si raggiunge la sua stella e da lì si scende sulla Sardegna, fino all'altare.
+// Arrivati, la pianta disegnata sulla mappa diventa pietra: è la ricostruzione in tre dimensioni di com'era l'altare (introaltare.js), che poi torna a essere una carta.
 import { clamp, lerp, smoothstep, vscale, vsub, vadd, vnorm, vdot, vcross, vlen, vrot, DEG, PC } from './util.js';
 import { tr, getLang, t, onLang } from './i18n.js';
 import { parts } from './voci.js';
 import { ICONS } from './icons.js';
 import { Place } from './place.js';
 import { CAP, SEGS, SALUTO, segAt, narrazione, saluto, E0, E_END } from './introtesti.js';
+import { AltareApertura } from './introaltare.js';
+import { BASE, RAMPA_O, RAMPA_E, GRADONI, SCALA, SALA, ASSE, contorno } from './accoddipianta.js';
 
 export const SITE = { lat: 40.7911, lon: 8.4489 };          // Monte d'Accoddi, 40°47′28″ N 8°26′56″ E
 const RE = 6371008.8;                                          // raggio medio della Terra (m)
@@ -25,7 +28,7 @@ const FINAL = { yaw: 0.9, pitch: 0.62 };                        // inquadratura 
 export const STORE_SEEN = 'kosmico.introSeen';
 const STELLA = 's:22576';                                      // Rigel, il piede di Orione: 860 anni luce
 const E_SARD = 5.75;                                           // la Sardegna intera nello schermo: da qui si scende sull'altare
-const ISS_VOLTE = 25000, ISS_E0 = 6.4, ISS_E = 7.06, ISS_E1 = 8.9, ISS_PAUSA = 3;       // il passaggio della Stazione Spaziale: quanto è ingrandita, fra quali scale, a quale scala sta sopra il sito, e i secondi di silenzio per guardarla
+const ISS_VOLTE = 25000, ISS_E0 = 6.4, ISS_E = 7.06, ISS_E1 = 8.9, ISS_PAUSA = 3, ALTARE_PAUSA = 3;       // il passaggio della Stazione Spaziale: quanto è ingrandita, fra quali scale, a quale scala sta sopra il sito, e i secondi di silenzio per guardarla
 
 // velocità del volo (decadi al secondo): piano sull'altare, spedita dove la mappa è vuota, di nuovo piano in vista della galassia
 const rate = (e) => {
@@ -115,12 +118,13 @@ export class Intro {
     this.m = this._fermo();                      // ciò che il dito ha aggiunto alla vista (vedi `_mano`)
     this.ciao = null; this.orione = null;        // il saluto di Rigel, finché dura; e la figura di Orione che si disegna nel cielo (la legge main.js)
     this._nar = null; this._narTok = 0;          // la voce: null = volo muto; altrimenti { i: tratto in corso, busy: sta parlando, free: da quando si può passare oltre, D: secondi del tratto, tok }
+    this.alt = new AltareApertura(app);          // l'altare com'era, in tre dimensioni, sotto la mappa
     this._buildDom();
     onLang(() => { if (this.active) { this._texts(); this._caption(true); if (this._nar && getLang() !== 'it') this._noNar(); } });
   }
 
   // ----------------------------------------------------------------------------------------- la mano
-  // Il dito esplora e il viaggio continua, con la voce. Sulla mappa la si trascina e la si ingrandisce; dal globo in poi si gira attorno a ciò che c'è nello schermo e lo si avvicina.
+  // Il dito esplora e il viaggio continua, con la voce. Sulla mappa la si trascina e la si ingrandisce; attorno all'altare si gira; dal globo in poi si gira attorno a ciò che c'è nello schermo e lo si avvicina.
   // Quando il dito si alza la vista resta lì un poco, poi torna con calma a quella della regia. A fermare è il tasto «Pausa»; da lì, oltre la mappa, si può anche restare («Resta qui»).
   // m: oy, op = angoli; x, y = di quanto è spostata la mappa (pixel); zo = zoom, in potenze di dieci (zoT: dove sta andando)
   _fermo() { return { oy: 0, op: 0, x: 0, y: 0, zo: 0, zoT: 0 }; }
@@ -129,7 +133,7 @@ export class Intro {
     const m = this.m, nav = this.app.nav, ev = this.ev; if (this.mode === 'wait') return;
     this._toccata = true;
     if (this.ciao) { const w = this.ciao.vicino || 0; m.oy += a * w; m.op = clamp(m.op + b * w, -1.2, 1.2); return; }          // nel saluto, solo quando si è arrivati alla stella
-    if (this.e < E_OUT0) { const k = nav.passoDito(); m.x += a / k * (nav.invertX ? 1 : -1); m.y += b / k; } else { const w = smoothstep(7, E_OUT1 + 0.02, ev), p = this._angles(ev).pitch; m.oy += a * w; m.op = clamp(p + m.op + b * w, -1.5, 1.5) - p; }
+    if (this.e < E_OUT0) { const k = nav.passoDito(), w = this.alt.w; m.oy += a / k * 0.0052 * w; m.op += b / k * 0.0052 * w; m.x += a / k * (nav.invertX ? 1 : -1) * (1 - w); m.y += b / k * (1 - w); } else { const w = smoothstep(7, E_OUT1 + 0.02, ev), p = this._angles(ev).pitch; m.oy += a * w; m.op = clamp(p + m.op + b * w, -1.5, 1.5) - p; }
     m.zoT += q / LN10;
   }
   // fino a dove arriva lo zoom: sulla mappa, dall'altare al Mediterraneo; mentre la mappa diventa il globo, niente (le due immagini devono combaciare); poi tre potenze di dieci in qua o in là
@@ -140,6 +144,7 @@ export class Intro {
       const k = Math.exp(-dt * 1.2 * smoothstep(2.5, 4, Math.min(nav.fermoDa, (performance.now() - this._daT) / 1000)));
       m.oy = Math.atan2(Math.sin(m.oy), Math.cos(m.oy)) * k; m.op *= k; m.x *= k; m.y *= k; m.zoT *= k;
     }
+    if (this.e < E_OUT0 && !this.alt.w && (m.oy || m.op)) { const k = Math.exp(-dt * 3); m.oy *= k; m.op *= k; }          // sulla carta non si gira
     m.zoT = clamp(m.zoT, lo, hi); m.zo = clamp(m.zo + (m.zoT - m.zo) * (1 - Math.exp(-dt * 14)), lo, hi);
     const land = this.W > this.H, r = 0.45 * Math.min(this.W, this.H) * (1 - smoothstep(land ? 5.6 : 6, land ? 6.2 : 6.45, this.ev)), d = Math.hypot(m.x, m.y); if (d > r) { const k = d ? r / d : 0; m.x *= k; m.y *= k; }
   }
@@ -204,7 +209,7 @@ export class Intro {
     this.mctx = this.map.getContext('2d');
     const ui = document.createElement('div'); ui.id = 'intro-ui'; ui.hidden = true;
     ui.innerHTML = `
-      <div id="is-top"><div id="is-exp" aria-hidden="true"></div><div id="is-unit"></div></div>
+      <div id="is-top"><div id="is-exp" aria-hidden="true"></div><div id="is-unit"></div><div id="is-ric"></div></div>
       <div id="is-cap" aria-live="polite"><div id="is-title"></div><p id="is-text"></p></div>
       <div id="is-hint"></div>
       <div id="is-btns"><button id="is-qui" class="btn" hidden></button><button id="is-voice" class="btn" hidden></button><button id="is-pausa" class="btn" hidden></button><button id="is-skip" class="btn"></button></div>
@@ -215,7 +220,10 @@ export class Intro {
     this.$ = (s) => ui.querySelector(s);
     this.$('#is-skip').onclick = () => this.finish('skip');
     this.$('#is-pausa').onclick = () => (this.mode === 'hold' ? this.resume() : this.hold());
-    this.$('#is-qui').onclick = () => this.finish('user');
+    this.$('#is-qui').onclick = () => {
+      if (!this._davanti()) { this.finish('user'); return; } const q = this.alt.cedi(); this.finish('skip');                    // nella ricostruzione completa si entra senza stacco: le scritte svaniscono, l'altare resta dov'è
+      ui.hidden = false; ui.classList.add('via'); setTimeout(() => { ui.classList.remove('via'); ui.hidden = !this.active; }, 420); this.app.altare.apri(null, q);
+    };
     this.$('#is-voice').onclick = () => this._toggleVoice();
     this.$('#is-go').onclick = () => this._goVoice(true);
     this.$('#is-nogo').onclick = () => this._goVoice(false);
@@ -225,13 +233,16 @@ export class Intro {
     this.$('#is-skip').textContent = t('skipIntro') + ' ›';
     const fermo = this.mode === 'hold', pb = this.$('#is-pausa'), nome = t(fermo ? 'introResume' : 'introPause');
     pb.hidden = !!this.ciao || this.mode === 'wait'; pb.classList.toggle('primary', fermo); pb.innerHTML = fermo ? ICONS.play : ICONS.pause; pb.setAttribute('aria-label', nome); pb.title = nome;
-    this.$('#is-qui').hidden = !(fermo && this.e > E_OUT1 + 0.05); this.$('#is-qui').textContent = t('introStay');
+    const dav = this._davanti(); this.$('#is-qui').hidden = !(fermo && (this.e > E_OUT1 + 0.05 || dav)); this.$('#is-qui').textContent = dav ? tr({ it: 'Esplora l’altare', en: 'Explore the altar' }) : t('introStay');
+    this.$('#is-ric').textContent = tr({ it: 'Ricostruzione, circa 2800 a.C.', en: 'Reconstruction, about 2800 BC' });
     this.$('#is-hint').textContent = this.mode === 'wait' || this.ciao || !this.$('#is-qui').hidden ? '' : t('introHint');
     this.$('#is-gate .gate-t').textContent = 'Kosmico'; this.$('#is-gate .gate-s').textContent = t('introGoSub');
     this.$('#is-go').textContent = t('introGo') + ' ▶'; this.$('#is-nogo').textContent = t('introNoVoice');
     this._voiceBtn();
     if (this.active) this._measure();
   }
+
+  _davanti() { return this.alt.k > 0.9 && this.alt.w > 0.3; }              // si è davanti all'altare ricostruito
 
   _resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -268,7 +279,7 @@ export class Intro {
     app.speed = 1; app.playing = true;
     this._pickDaylight();
     this._setupHandoff();
-    this._ciaoSetup();
+    this._ciaoSetup(); if (this.alt.su) this.alt.smonta(); this.alt.prepara();
     this.m = this._fermo(); this._daT = 0; this._toccata = this._ridetto = false; app.nav.yawV = app.nav.pitchV = 0; app.nav.presa = (a, b, q) => this._mano(a, b, q);
     this._texts();
     this._caption(true);
@@ -329,7 +340,7 @@ export class Intro {
     this.mapAlpha = smoothstep(2.04, 2.3, u);
     document.body.classList.toggle('map-on', this.mapAlpha > 0.35);
     this.map.style.opacity = this.mapAlpha > 0.003 ? String(this.mapAlpha) : '0';
-    if (this.mapAlpha > 0.003) this._drawMap(e, 0);
+    if (this.mapAlpha > 0.003) this._carta(dt, e, 0);
     this._caption(false);
   }
 
@@ -394,7 +405,7 @@ export class Intro {
       this._startVoice(i); i = segAt(this.e);
     }
     const sg = SEGS[nv.i];
-    if (nv.D > 0) step = Math.min(step, (sg.to - sg.from) / (nv.D + 0.5 + (sg.id === 7 ? ISS_PAUSA : 0)) * dt);       // il tratto dura quanto la voce (più mezzo secondo di respiro, e una pausa quando passa la Stazione Spaziale)
+    if (nv.D > 0) step = Math.min(step, (sg.to - sg.from) / (nv.D + 0.5 + (sg.id === 7 ? ISS_PAUSA : sg.id === 'start' && this.alt.su ? ALTARE_PAUSA : 0)) * dt);       // il tratto dura quanto la voce (più mezzo secondo di respiro, e una pausa davanti all'altare e quando passa la Stazione Spaziale)
     if (nv.busy) step = Math.min(step, Math.max(0, sg.to - 1e-4 - this.e));          // finché parla, da questo tratto non si esce
     return step;
   }
@@ -460,7 +471,7 @@ export class Intro {
   finish(how) {
     if (!this.active) return;
     const app = this.app, nav = app.nav, m = this.m, e = this.ev;
-    this.active = false; this.mode = 'idle'; nav.presa = null; this.m = this._fermo();
+    this.active = false; this.mode = 'idle'; nav.presa = null; this.m = this._fermo(); this.alt.smonta();
     this._narTok++; this._stopVoice(); this._nar = null; this._ciaoOff(); this.$('#is-gate').hidden = true;
     this._conIss = !!this.iss; this.iss = null; if (how !== 'user' && app.bodies.stazione) app.bodies.stazione.volte = 1;
     this._endT = performance.now(); this._endBy = how;
@@ -528,7 +539,7 @@ export class Intro {
     this._resize();
     if (this.ciao) { this._ciaoStep(dt); return; }
     // avanzamento della scala
-    if (this.mode === 'play') this.e += this._nar ? this._pace(rate(this.e) * dt, dt) : rate(this.e) * (1 - 0.5 * smoothstep(6.6, 6.8, this.e) * (1 - smoothstep(7.4, 7.6, this.e))) * dt;       // in silenzio si rallenta mentre passa la Stazione
+    if (this.mode === 'play') this.e += this._nar ? this._pace(rate(this.e) * dt, dt) : rate(this.e) * (1 - 0.5 * smoothstep(6.6, 6.8, this.e) * (1 - smoothstep(7.4, 7.6, this.e))) * (this.alt.su ? lerp(0.26, 1, smoothstep(2.85, 3.35, this.e)) : 1) * dt;       // in silenzio si rallenta davanti all'altare e mentre passa la Stazione
     if (this.e >= E_END) { this.e = E_END; this.finish('end'); return; }
     this._manoStep(dt);
     const e = this.ev;                              // ciò che si vede: la scala del racconto più lo zoom del dito
@@ -547,7 +558,7 @@ export class Intro {
     const on = this.mapAlpha > 0.003;
     document.body.classList.toggle('map-on', this.mapAlpha > 0.35);
     this.map.style.opacity = on ? String(this.mapAlpha) : '0';
-    if (on) this._drawMap(e, this.theta * smoothstep(2.0, 6.4, e));
+    if (on) this._carta(dt, e, this.theta * smoothstep(2.0, 6.4, e));
     // testi
     this._caption(false);
     this.$('#is-bar').firstElementChild.style.width = (100 * (this.e - E0) / (E_END - E0)).toFixed(2) + '%';
@@ -582,7 +593,7 @@ export class Intro {
     }
     const k = clamp(Math.round(e), 2, 21);                              // l'ordine di grandezza che si legge in alto
     const mode = e < 2.7 ? 'start' : e > E_END - 0.55 ? 'end' : 'mid';
-    const key = k + mode + lang, kv = Math.abs(this.m.zo) > 0.3 ? clamp(Math.round(this.ev), 1, 21) : k;           // il numero dice la scala di ciò che si vede, anche se il dito l'ha cambiata; le parole seguono il racconto
+    const key = (mode === 'mid' ? k : mode) + lang, kv = this.alt.w > 0.02 ? clamp(Math.round(this.alt.scala), 1, 21) : Math.abs(this.m.zo) > 0.3 ? clamp(Math.round(this.ev), 1, 21) : k;           // il numero dice la scala di ciò che si vede, anche se il dito l'ha cambiata o se si è davanti all'altare; le parole seguono il racconto
     if (force || kv !== this._kv || key !== this._k) { this._kv = kv; this.$('#is-exp').innerHTML = `10<sup>${kv}</sup> m`; this.$('#is-unit').textContent = UNIT[lang][kv] || ''; }
     if (!force && key === this._k) return;
     this._k = key;
@@ -621,13 +632,23 @@ export class Intro {
     return L[i];
   }
 
+  // la carta e, sotto, l'altare ricostruito: finché lui la sostituisce la carta svanisce, ma la pianta resta disegnata sul terreno (alt.linee) e le pietre salgono da lì
+  _carta(dt, e, rot) {
+    const g = this.mctx, W = this.W, H = this.H, al = this.alt, prima = al.k; al.passo(dt, { e: this.ciao ? e : this.e, ev: e, rot, ...this._centro(e), opaca: this.mapAlpha > 0.995, saluto: !!this.ciao, m: this.m, libera: this._libera(), W, H });
+    const k = al.k, li = al.linee, dav = this._davanti(); if (k < 1) this._drawMap(e, rot); else if (li > 0.003 || prima < 1 || !this._vuota) g.clearRect(0, 0, W, H); this._vuota = k >= 1 && li <= 0.003;
+    if (k > 0 && k < 1) { g.save(); g.globalCompositeOperation = 'destination-in'; g.fillStyle = rgba([0, 0, 0], 1 - k); g.fillRect(0, 0, W, H); g.restore(); }
+    if (li > 0.003) this._pianta(g, (x, y) => al.punto(x, y), H / Math.pow(10, e), li, this.colors, 0.55);
+    if (dav !== this._dav) { this._dav = dav; this._texts(); } this.$('#is-ric').classList.toggle('on', al.k > 0.6 && !this.ciao);
+  }
+  // dove sta il centro della carta. Sui primi metri è l'insieme altare + rampa (che va da +15 a −57 m) a stare al centro dello schermo, non il suo punto zero; salendo, il sito va al centro esatto: è lì che lo tiene il globo
+  _centro(e) { return { cx: this.W / 2 + this.m.x, cy: this.H * lerp(0.46, 0.5, smoothstep(3.2, 6.2, e)) + this.m.y, oy: -21 * (1 - smoothstep(2.6, 4.2, e)) }; }
+  // la parte di schermo libera dalle scritte: [sinistra, alto, destra, basso]
+  _libera() { const W = this.W, H = this.H, [su, giu] = this.reserved || []; if (W > H * 1.1) return [giu ? Math.min(W * 0.42, (giu.x + giu.w) * 0.7) : 0, 0, W, H]; return [0, su ? su.y + su.h : 0, W, giu ? Math.max(H * 0.5, giu.y + 14) : H]; }
+
   _drawMap(e, rot) {
     const g = this.mctx, W = this.W, H = this.H, C = this.colors;
-    const h = Math.pow(10, e), mpp = h / H;
-    const cx0 = W / 2, cy0 = H * lerp(0.46, 0.5, smoothstep(3.2, 6.2, e)), cx = cx0 + this.m.x, cy = cy0 + this.m.y;      // salendo, il sito va al centro esatto dello schermo: è lì che lo tiene il globo
+    const h = Math.pow(10, e), mpp = h / H, { cx, cy, oy } = this._centro(e), cx0 = cx - this.m.x, cy0 = cy - this.m.y;
     const cr = Math.cos(rot), sr = Math.sin(rot);
-    // sui primi metri è l'insieme altare + rampa (che va da +15 a −57 m) a stare al centro dello schermo, non il suo punto zero
-    const oy = -21 * (1 - smoothstep(2.6, 4.2, e));
     // da lontano la Terra è una sfera vista in prospettiva: le distanze dal sito si accorciano come sul globo, e in dissolvenza le coste combaciano (q: distanza al quadrato, in raggi terrestri)
     const RD = 6371 / this._dist(e), K = e < 4.5 ? () => 1 : (m2) => { const q = m2 / 4.0589641e13; return (1 - q / 6 + q * q / 120) / (1 + RD * (q / 2 - q * q / 24 + q * q * q / 720)); };
     const X = (mx, my) => { const k = K(mx * mx + my * my) / mpp, sx = mx * k, sy = -(my - oy) * k; return cx + sx * cr + sy * sr; };
@@ -729,28 +750,24 @@ export class Intro {
     g.restore();
   }
 
+  // la pianta sulla carta: il monumento è girato di tredici gradi rispetto al nord, e il segnaposto sta al centro della piattaforma
   _altar(g, cx, cy, mpp, cr, sr, C) {
-    const ppm = 1 / mpp;                           // pixel per metro
-    if (ppm < 0.3 || ppm > 60) return;
-    const lang = getLang();
-    const P = (mx, my) => { const sx = mx * ppm, sy = -my * ppm; return [cx + sx * cr + sy * sr, cy - sx * sr + sy * cr]; };
-    // schema: piattaforma 37 × 30 m e rampa lunga 42 m (le misure sono quelle note; la disposizione è indicativa)
-    const plat = [[-18.5, -15], [18.5, -15], [18.5, 15], [-18.5, 15]];
-    const ramp = [[-6, -15], [6, -15], [6, -57], [-6, -57]];
-    const fade = smoothstep(0.3, 1.0, ppm) * (1 - smoothstep(30, 60, ppm));
-    g.save();
-    g.globalAlpha = fade;
-    const poly = (pts) => { g.beginPath(); pts.forEach((p, i) => { const q = P(p[0], p[1]); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); };
-    poly(ramp); g.fillStyle = rgba(C.acc, 0.10); g.fill(); g.strokeStyle = rgba(C.acc, 0.85); g.lineWidth = 1.2; g.stroke();
-    // gradini della rampa
-    for (let k = 1; k < 8; k++) { const a = P(-6, -15 - k * 42 / 8), b = P(6, -15 - k * 42 / 8); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = rgba(C.acc, 0.28); g.lineWidth = 0.8; g.stroke(); }
-    poly(plat); g.fillStyle = rgba(C.acc, 0.16); g.fill(); g.strokeStyle = rgba(C.acc, 0.95); g.lineWidth = 1.6; g.stroke();
-    // terrazza superiore (tratteggio)
-    const top = [[-12, -9], [12, -9], [12, 9], [-12, 9]]; poly(top); g.setLineDash([3, 4]); g.strokeStyle = rgba(C.acc, 0.5); g.lineWidth = 1; g.stroke(); g.setLineDash([]);
-    // quote, e la nota che è uno schema
+    const ppm = 1 / mpp, c = Math.cos(ASSE * DEG), s = Math.sin(ASSE * DEG); if (ppm < 0.3 || ppm > 60) return;
+    this._pianta(g, (x, y) => { const sx = (x * c + (y - 15) * s) * ppm, sy = (x * s - (y - 15) * c) * ppm; return [cx + sx * cr + sy * sr, cy - sx * sr + sy * cr]; }, ppm, smoothstep(0.3, 1.0, ppm) * (1 - smoothstep(30, 60, ppm)), C, 1);
+  }
+  // P: da un punto del monumento (metri) allo schermo; ppm: pixel per metro; a: quanto si vede; pieno: quanto è campita
+  _pianta(g, P, ppm, a, C, pieno) {
+    const D = this._disegno ||= { base: contorno(BASE, true), rampa: [...contorno(RAMPA_O), ...contorno(RAMPA_E)], su: [...GRADONI, SALA].map(({ x, y }) => [[x[1], y[0]], [x[1], y[1]], [x[0], y[1]], [x[0], y[0]]]), scala: [SCALA.x0, SCALA.x1].map((x) => [[x, SCALA.y0], [x, SCALA.y0 + SCALA.n * SCALA.pedata]]) };
+    g.save(); g.globalAlpha = a; g.lineJoin = 'round';
+    const linea = (L, chiusa = true) => { g.beginPath(); L.forEach((p, i) => { const q = P(p[0], p[1]); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); if (chiusa) g.closePath(); };
+    linea(D.rampa); g.fillStyle = rgba(C.acc, 0.10 * pieno); g.fill(); g.strokeStyle = rgba(C.acc, 0.85); g.lineWidth = 1.2; g.stroke();
+    linea(D.base); g.fillStyle = rgba(C.acc, 0.16 * pieno); g.fill(); g.strokeStyle = rgba(C.acc, 0.95); g.lineWidth = 1.6; g.stroke();
+    // ciò che stava sopra lo dice il disegno degli archeologi: a tratteggio
+    g.setLineDash([3, 4]); g.lineWidth = 1; D.su.forEach((q, i) => { linea(q); g.strokeStyle = rgba(C.acc, i === D.su.length - 1 ? 0.7 : 0.42); g.stroke(); }); for (const q of D.scala) { linea(q, false); g.strokeStyle = rgba(C.acc, 0.5); g.stroke(); } g.setLineDash([]);
+    // le quote
     const dimA = smoothstep(3.5, 6, ppm);
     if (dimA > 0.01) {
-      g.globalAlpha = fade * dimA;
+      g.globalAlpha = a * dimA;
       const dim = (a, b, off, label) => {
         // linea di quota tra due punti (metri) spostata di 'off' metri sul lato (normale a sinistra di a→b)
         const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
@@ -762,11 +779,11 @@ export class Intro {
         const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, tw = g.measureText(label).width + 10;
         g.fillStyle = rgba(C.sea, 0.92); g.fillRect(mx - tw / 2, my - 8, tw, 16); g.fillStyle = rgba(C.ink, 0.98); g.fillText(label, mx, my + 0.5);
       };
-      dim([-18.5, 15], [18.5, 15], 5, '37 m');
-      dim([18.5, 15], [18.5, -15], -4.5, '30 m');
-      dim([-6, -15], [-6, -57], -6, '42 m');
+      dim([-18.4, 31.4], [18.9, 30.5], 4.5, '37 m');
+      dim([18.9, 30.5], [17.8, 0], 4.5, '30 m');
+      dim([-4.6, -41.4], [-6.3, 0], 5, '42 m');
       g.font = `500 10px ${C.fMono}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = rgba(C.ink2, 0.9);
-      const q = P(-17.4, 12.6); g.fillText(lang === 'it' ? 'schema indicativo' : 'indicative sketch', q[0], q[1]);
+      const q = P(9, -10); (getLang() === 'it' ? ['tratteggio:', 'ricostruzione'] : ['dashed:', 'reconstruction']).forEach((x, i) => g.fillText(x, q[0], q[1] + i * 13));
     }
     g.restore();
   }
