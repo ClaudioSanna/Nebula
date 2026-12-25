@@ -37,6 +37,8 @@ const look = () => page.evaluate(async () => ({ err: document.querySelector('.ms
 const until = async (f, ms = 40000) => { let s; for (const t = Date.now(); Date.now() - t < ms;) { s = await look(); if (s && f(s)) return s; await page.waitForTimeout(500); } return { scaduto: true, ...s }; };
 const open = () => page.goto(U, { waitUntil: 'commit' }).catch(() => {});
 const good = (s) => s.ready && !s.err;
+// la versione nuova è scaricata per intero e aspetta. (Non con waitForFunction: a una funzione `async` non dà retta, torna subito, e ogni tanto si riapriva a scaricamento in corso)
+const scaricata = async (ms = 60000) => { for (const t = Date.now(); Date.now() - t < ms; await page.waitForTimeout(300)) if (await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state === 'installed').catch(() => false)) return true; return false; };
 
 if (prev) {
   state.dir = path.resolve(prev); await open(); let s = await until((x) => x.ready || x.err); console.log('     versione precedente:', JSON.stringify(s));
@@ -49,11 +51,7 @@ if (prev) {
   await page.evaluate(async () => { (await navigator.serviceWorker.getRegistration()).update(); }).catch(() => {});     // il controllo che il browser fa da solo, prima o poi
   // fino alla 13 la nuova si installa e ricarica la pagina da sola; dalla 14 in poi aspetta, e parte alla riapertura (vedi sw.js)
   const daSola = +(/VERSION = 'kosmico-(\d+)'/.exec(fs.readFileSync(path.join(path.resolve(prev), 'sw.js'), 'utf8')) || [0, 0])[1] < 14;
-  if (!daSola) {
-    const pronta = () => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state === 'installed').catch(() => false);
-    let si = false; for (const t = Date.now(); !(si = await pronta()) && Date.now() - t < 60000;) await page.waitForTimeout(300);
-    ok(si, 'la versione nuova si scarica tutta mentre si usa la precedente'); await open();
-  }
+  if (!daSola) { ok(await scaricata(), 'la versione nuova si scarica tutta mentre si usa la precedente'); await open(); }
   s = await until((x) => good(x) && x.build === V && x.caches.length === 1 && x.caches[0] === V); ok(!s.scaduto, 'dalla versione precedente a questa, ' + (daSola ? 'senza toccare nulla' : 'alla riapertura'), JSON.stringify(s));
   const v = await page.evaluate(async (ks) => { const c = await caches.open('kosmico-voce'), o = []; for (const k of ks) { const h = await c.match(new URL(`voce/it/${k}.mp3`, location.href).href.split('?')[0]); o.push(h ? (await h.text()).slice(0, 7) : null); } return o; }, voci);
   ok(v[0] !== 'vecchia' && v[1] === 'vecchia', 'la voce rifatta si butta, le altre restano', JSON.stringify(v));
@@ -62,8 +60,7 @@ await page.evaluate(() => navigator.serviceWorker.ready); await open(); await un
 
 state.bump = true; await open(); let s = await until((x) => good(x));
 ok(good(s) && s.nuova === (s.build === next), 'esce una versione nuova: pagina e codice restano della stessa', JSON.stringify(s));
-await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration()).waiting, null, { timeout: 60000 }).catch(() => {});
-await open(); s = await until((x) => good(x) && x.build === next && x.nuova); ok(!s.scaduto, 'all’apertura successiva parte tutta la nuova', JSON.stringify(s));
+ok(await scaricata(), 'intanto la nuova si scarica tutta'); await open(); s = await until((x) => good(x) && x.build === next && x.nuova); ok(!s.scaduto, 'all’apertura successiva parte tutta la nuova', JSON.stringify(s));
 
 // copia salvata rovinata: una pagina senza un pulsante, com'è successo sul telefono
 await page.evaluate(async (v) => { const c = await caches.open(v), k = new URL('./', location.href).href.split('?')[0], t = await (await c.match(k)).text(); await c.put(k, new Response(t.replace('id="sheet-min"', 'id="altro"'), { headers: { 'content-type': 'text/html' } })); }, next);

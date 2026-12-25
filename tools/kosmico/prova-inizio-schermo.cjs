@@ -14,6 +14,7 @@ let male = 0;
 async function pagina(b, nome, o, fai) {
   const { w = 360, h = 780, lang = 'it-IT', cx: extra = {}, coda = '', prima = null, zitti = null } = o, righe = [], ok = (c, m, nota = '') => { if (!c) male++; righe.push(`${c ? '  ok  ' : '  NO  '}${nome}: ${m}${c ? '' : '  → ' + (typeof nota === 'string' ? nota : JSON.stringify(nota)).slice(0, 600)}`); };
   const cx = await b.newContext({ viewport: { width: w, height: h }, locale: lang, hasTouch: true, isMobile: true, ...extra }), p = await cx.newPage(), errori = []; p.on('pageerror', (e) => errori.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !(zitti && zitti.test(m.text() + m.location().url))) errori.push(m.text()); });
+  const vive = new Set(); p.on('request', (q) => vive.add(q)); for (const n of ['requestfinished', 'requestfailed']) p.on(n, (q) => vive.delete(q));
   try {
     if (prima) await prima(p); await p.goto(`http://127.0.0.1:${srv.address().port}/?nointro&nocoach&nosw${coda}`, { timeout: 90000 }); await p.waitForFunction('window.__k && window.__k.ready', null, { timeout: 90000 });
     await p.evaluate(() => {
@@ -35,7 +36,10 @@ async function pagina(b, nome, o, fai) {
         for (const e of I.root.querySelectorAll('button, input')) { const k = r(e); if (k && !e.closest('.in-chips') && (k[3] - k[1] < 26 || k[2] - k[0] < 30)) out.push(`tasto piccolo ${e.className} ${Math.round(k[2] - k[0])}×${Math.round(k[3] - k[1])}`); } return out; };
     });
     await fai(p, ok);
-  } catch (e) { ok(false, 'la prova si è fermata', String(e).slice(0, 420)); }
+  } catch (e) {          // si dice anche che cosa stava facendo la pagina: un file che non arriva, o la pagina ferma
+    const st = await Promise.race([p.evaluate(() => `${document.readyState}, ${window.__app ? (window.__app.ready ? 'pronta' : 'in avvio') : 'senza app'}`), new Promise((y) => setTimeout(() => y('non risponde'), 5000))]).catch((x) => String(x).slice(0, 60));
+    ok(false, 'la prova si è fermata', `${String(e).slice(0, 200)} · pagina: ${st} · in sospeso: ${[...vive].map((q) => q.url().split('/').slice(3).join('/')).slice(0, 6).join(' ') || 'niente'}`);
+  }
   ok(!errori.length, 'nessun errore', errori.slice(0, 3)); await cx.close(); return righe.join('\n');
 }
 
