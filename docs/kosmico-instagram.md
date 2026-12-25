@@ -22,17 +22,20 @@ Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazion
 
 ## I video
 
-Li gira `tools/kosmico/reel/` direttamente dall’app: 1080×1920, 30 fotogrammi al secondo, voce, musica dell’app, sottotitoli.
+Li gira `tools/kosmico/reel/` direttamente dall’app: 1080×1920, 30 fotogrammi al secondo, voce, musica dell’app, sottotitoli. Servono `node`, il Chromium di Playwright e `ffmpeg` (se manca: `apt-get install -y ffmpeg`).
 
 ```
 export NODE_PATH=$(npm root -g)
 node tools/kosmico/reel/gira.cjs provini <reel> 8 --fuori <cartella>    # un foglio con otto fotogrammi: da guardare sempre prima
 node tools/kosmico/reel/gira.cjs tutto <reel> --fuori <cartella>        # il video finito (da 10 a 40 minuti, in secondo piano)
+node tools/kosmico/reel/guarda.mjs <reel> --fuori <cartella>            # misure, salti, e il foglio con otto fotogrammi: da guardare sempre dopo
 node tools/kosmico/reel/piano.mjs <reel>                                # testo, crediti, etichette e descrizione pronti
+node tools/kosmico/reel/voci.mjs <parole>                               # le frasi di Rigel già registrate, con chiave e durata
 ```
 
 - `reel.mjs`: i copioni (scena, camera, voce, titolo). `piano.mjs`: ordine di uscita e testi. `testi.mjs`: scritte e sottotitoli. `regia.mjs`: camera, tempi, suono.
-- Un reel nuovo: si cerca una frase già registrata (`tools/kosmico/voce/testi.mjs` le elenca tutte), si scrive il copione, si guardano i provini, si gira, si guardano almeno sei fotogrammi del video finito a grandezza vera.
+- Un reel nuovo: si cerca una frase già registrata (`voci.mjs`), si scrive il copione, si guardano i provini, si gira, si passa il video finito sotto `guarda.mjs` e se ne guarda il foglio.
+- `guarda.mjs` segnala anche i salti voluti (il lampo della supernova in «disastro»): quelli si guardano fotogramma per fotogramma. Un salto non voluto quasi sempre è un difetto dell'app: si corregge lì, poi si rigira solo quel pezzo.
 - I provini vanno a scatti (tre passi al secondo): dove qualcosa si trasforma (pietre, epoche, esplosioni) si guardano con `--passi 20 --a <secondi, separati da virgole>`, che dura alcuni minuti ma mostra i tempi veri.
 - Se da rifare è un pezzo solo: `gira <reel> --solo 8,3 --fuori <cartella>` e poi `monta <reel> --fuori <cartella>`.
 - `--radice <cartella>` gira da un'altra copia di `kosmico/`: con una copia ferma si può continuare a lavorare sull'app mentre i video girano (se i file cambiano a metà, i pezzi non combaciano). Un lavoro in sottofondo si ferma dopo due ore: due o tre reel per volta.

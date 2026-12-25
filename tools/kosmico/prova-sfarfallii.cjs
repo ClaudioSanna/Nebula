@@ -29,6 +29,8 @@ const PROVE = {
   // arrivare a una stella: il bagliore del punto passa la mano all'alone e al disco (fino alla versione 31 crollava di colpo a un puntino)
   'zoom-sole': zoom('sun', VD('sun') + '*900', VD('sun'), 260), 'zoom-betelgeuse': zoom('s:25821', VD('s:25821') + '*900', VD('s:25821'), 260), 'volo-terra-rigel': volo('earth', 25000, 's:22576', 420),
   'volo-saturno-sole': volo('saturn', 400000, 'sun', 420), 'volo-sole-galassia': volo('sun', 4e6, 'galcenter', 560),
+  // la supernova, dal giorno dopo l'esplosione a oggi (il lampo dell'esplosione è voluto: si comincia dopo)
+  'tempo-supernova': [`k.goto('sn1987a', ${VD('sn1987a')}, 0.4, 0.3); k.app.supernova.vai(0.2)`, 600, `k.app.supernova.vai(0.2 + 0.8 * i / n)`],
   'tempo-giove': [`k.goto('jupiter', 2.5e6, 0.6, 0.3); k.setSpeed(86400 / 4)`, 120, ''], 'tempo-sistema': [`k.goto('sun', 1.5e9, 0.6, 0.7); k.setSpeed(86400 * 10)`, 150, ''], 'tempo-terra': [`k.goto('earth', 25000, 0.6, 0.3); k.setSpeed(7200)`, 120, ''],
   // fuori dalla Via Lattea: galassie, rete cosmica, orizzonte, ipotesi (js/cosmos.js)
   'zoom-galassia-rete': zoom('milkyway', 2e18, 2e22, 460), 'zoom-rete-universo': zoom('milkyway', 2e22, 3e24, 360), 'zoom-universo-ipotesi': zoom('milkyway', 3e24, 1.15e26, 220), 'ritorno-universo': zoom('milkyway', 1.1e26, 2e22, 520), 'ritorno-galassia': zoom('milkyway', 2e22, 2e18, 460),
