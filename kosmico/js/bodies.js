@@ -440,19 +440,21 @@ export class BodyRenderer {
     const w = this.world;
     for (const g of this.glowPool.values()) g.mesh.visible = false;
     const skips = [];
-    let glare = 0;                                              // quanto una stella vicina riempie lo schermo (0..1): il bagliore del bloom si attenua
+    let glare = 0;                                              // quanto una stella vicina abbaglia (0..1): il bagliore del bloom si attenua
+    const mezzo = Math.atan(Math.hypot(1 / view.proj[0], 1 / view.proj[1]));                    // dal centro dello schermo a un angolo
     for (const s of w.stars) {
       if (s.visible === false || s.active === false) continue;
       const c = s === w.sun ? sunV : toView(s.dpos);
-      if (c[2] >= 0) continue;
       const d = Math.hypot(c[0], c[1], c[2]);
       const ang = s.drad / d;                                   // raggio angolare
+      // Abbaglia finché è in vista, e fuori dallo schermo sempre meno: contava invece tutta finché stava davanti e niente appena dietro, e quando il Sole passava quel confine, lontano dai bordi, tutto il cielo cambiava luce di colpo
+      if (ang > 0.003) glare = Math.max(glare, smoothstep(0.003, 0.03, ang) * (1 - smoothstep(0, 0.6, Math.acos(Math.max(-1, Math.min(1, -c[2] / d))) - mezzo - Math.asin(Math.min(1, ang)))));
+      if (c[2] >= 0) continue;
       // con il telo acceso la stella scende nel pozzo: il suo punto del catalogo resterebbe sul piano, quindi da lontano la disegna l'alone
       const body = Math.max(smoothstep(0.0006, 0.005, ang), G ? G.g : 0);
       const idx = s === w.sun ? this.sunIndex : s.hyg;
       if (idx !== undefined && idx >= 0 && body > 0) skips.push({ i: idx, keep: 1 - body });
       if (body <= 0.003) continue;
-      glare = Math.max(glare, smoothstep(0.003, 0.03, ang));
       const g = this._glowFor(s.id);
       const size = Math.max(s.drad * 3.0, d * (G ? 0.03 : 0.012));
       const closeFade = smoothstep(1.03, 3.0, d / s.drad);     // da vicino l'alone lascia vedere la superficie

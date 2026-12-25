@@ -2,13 +2,14 @@
 /* Caccia agli sfarfallii: percorre l'app a 60 fotogrammi al secondo simulati, un fotogramma alla volta, e segnala quelli che non stanno fra il precedente
  * e il successivo (lampi, sparizioni) o i salti improvvisi. Serve Playwright.
  * Uso: node tools/kosmico/prova-sfarfallii.cjs [--solo nome,nome] [--foto cartella] [--da fotogramma da cui salvare le foto] [--soglia 9]
+ *      [--data 2026-06-21T12:00:00Z]  la data del cielo: è fissa, perché l'esito non dipenda dall'ora in cui si fa la prova (con un'altra si esplora un altro cielo)
  *      [--tra 60-90,220-230]  disegna e controlla solo quei fotogrammi (gli altri si percorrono senza disegnarli: per guardare in fretta un punto preciso)
  */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
-const ROOT = path.resolve(__dirname, '../../kosmico'), SOLO = (arg('solo', '') || '').split(',').filter(Boolean), FOTO = arg('foto', ''), DA = +arg('da', 0), SOGLIA = +arg('soglia', 9), TRA = (arg('tra', '') || '').split(',').filter(Boolean).map((x) => x.split('-').map(Number));
+const ROOT = path.resolve(__dirname, '../../kosmico'), SOLO = (arg('solo', '') || '').split(',').filter(Boolean), FOTO = arg('foto', ''), DA = +arg('da', 0), SOGLIA = +arg('soglia', 9), JD = Date.parse(arg('data', '2026-06-21T12:00:00Z')) / 864e5 + 2440587.5, TRA = (arg('tra', '') || '').split(',').filter(Boolean).map((x) => x.split('-').map(Number));
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
-// [nome, preparazione, fotogrammi, cosa succede a ogni fotogramma (i, n)]
+// [nome, preparazione, fotogrammi, cosa succede a ogni fotogramma (i, n)] · uno zoom parte con l'oggetto tutto nello schermo: da più vicino della distanza minima (attorno alla Terra ingrandita, 153 000 km) la camera starebbe ferma al suo limite e poi scatterebbe
 const giro = (id, d, da = 0.012, p = 0.3) => [`k.goto(${JSON.stringify(id)}, ${d}, 0.4, ${p})`, 90, `k.app.nav.yaw += ${da}`];
 const zoom = (id, a, b, n = 200) => [`k.goto(${JSON.stringify(id)}, ${a}, 0.7, 0.35)`, n, `k.app.nav.dist = Math.exp(Math.log(${a}) + (Math.log(${b}) - Math.log(${a})) * i / n)`];
 const volo = (da, d, a, n = 330) => [`k.goto(${JSON.stringify(da)}, ${d}, 0.6, 0.3)`, n, `if (i === 2) k.fly(${JSON.stringify(a)})`];
@@ -16,7 +17,7 @@ const VD = (id) => `k.app.find(${JSON.stringify(id)}).viewDist`;
 const PROVE = {
   'giro-terra': giro('earth', 25000), 'giro-saturno': giro('saturn', 400000), 'giro-luna': giro('moon', 7000), 'giro-sole': giro('sun', 4e6), 'giro-sistema': giro('sun', 4e9), 'giro-galassia': giro('sun', 9e17, 0.012, 0.6),
   'giro-orione': giro('m42', VD('m42')), 'giro-aquila': giro('m16', VD('m16') + '*0.4', 0.035), 'giro-pilastri': giro('pillars', VD('pillars')), 'giro-granchio': giro('m1', VD('m1')), 'dentro-orione': giro('m42', VD('m42') + '*0.25'),
-  'zoom-terra-galassia': zoom('earth', 9000, 1e19, 420), 'zoom-orione': zoom('m42', VD('m42') + '*40', VD('m42') + '*0.15', 260), 'zoom-pilastri': zoom('pillars', VD('pillars') + '*40', VD('pillars') + '*0.3', 240),
+  'zoom-terra-galassia': zoom('earth', 4e5, 1e19, 420), 'zoom-orione': zoom('m42', VD('m42') + '*40', VD('m42') + '*0.15', 260), 'zoom-pilastri': zoom('pillars', VD('pillars') + '*40', VD('pillars') + '*0.3', 240),
   'volo-terra-orione': volo('earth', 25000, 'm42', 560), 'volo-orione-pilastri': volo('m42', VD('m42'), 'pillars', 480), 'volo-orione-cavallo': volo('m42', VD('m42'), 'b33', 400), 'volo-terra-saturno': volo('earth', 25000, 'saturn', 420),
   'volo-saturno-sole': volo('saturn', 400000, 'sun', 420), 'volo-sole-galassia': volo('sun', 4e6, 'galcenter', 560),
   'tempo-giove': [`k.goto('jupiter', 2.5e6, 0.6, 0.3); k.setSpeed(86400 / 4)`, 120, ''], 'tempo-sistema': [`k.goto('sun', 1.5e9, 0.6, 0.7); k.setSpeed(86400 * 10)`, 150, ''], 'tempo-terra': [`k.goto('earth', 25000, 0.6, 0.3); k.setSpeed(7200)`, 120, ''],
@@ -52,12 +53,30 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     });
     for (const r of R) { if (!r.ok) tot++; console.log(`${r.ok ? 'ok  ' : 'FAIL'} rotta ${r.da} → ${r.a}  ${r.s} s, passo massimo ${r.max} a ${r.dove} km`); }
   }
+  // luce: solo numeri, senza disegnare. Un giro intero attorno a ogni corpo del Sistema Solare: il Sole passa davanti, di lato e alle spalle, e il bagliore di tutto il cielo non deve
+  // accorgersene di colpo (prima di Kosmico 30 cambiava anche del 38% in un fotogramma, col Sole lontano dai bordi dello schermo)
+  if (!SOLO.length || SOLO.includes('luce')) {
+    const R = await page.evaluate((jd) => {
+      const k = window.__k, app = k.app, G = app.R.gl, disegna = G.render, out = []; k.pause(true); k.setSpeed(1); app.nav.cancelFlight(); app.jd = jd; app.step(1e-3); G.render = () => {};
+      for (const id of [...app.world.bodies].map((x) => x.id)) {
+        const T = app.find(id), v = T && app.ui.cat.viewDistFor(T); if (!v) continue;
+        for (const [m, p] of [[1, 0.3], [5, -0.4]]) {
+          k.goto(id, v * m, 0, p); app.updatePlaces(); for (let i = 0; i < 3; i++) app.step(1 / 60);
+          let prima = null, max = 0, dove = 0; for (let i = 0; i < 160; i++) { app.nav.yaw = i * 0.04; app.step(1 / 60); const s = app.R.bloom.strength; if (prima !== null && Math.abs(s - prima) > max) { max = Math.abs(s - prima); dove = i * 0.04; } prima = s; }
+          out.push({ id, m, max: +max.toFixed(3), dove: +dove.toFixed(2) });
+        }
+      }
+      G.render = disegna; return out;
+    }, JD);
+    const no = R.filter((r) => !(r.max < 0.05)); tot += no.length; console.log(`${no.length ? 'FAIL' : 'ok  '} luce  un giro intero attorno a ${R.length / 2} corpi, il cambio più brusco del bagliore è ${Math.max(...R.map((r) => r.max))} su 0,85`);
+    for (const r of no.slice(0, 12)) console.log('     ', JSON.stringify(r));
+  }
   for (const [nome, [prep, n, passo]] of Object.entries(PROVE)) {
     if (SOLO.length && !SOLO.includes(nome)) continue;
     const t0 = Date.now();
-    const { out: res, sbalzi, salti } = await page.evaluate(async ({ prep, n, passo, foto, da, soglia, tra }) => {
+    const { out: res, sbalzi, salti } = await page.evaluate(async ({ prep, n, passo, foto, da, soglia, tra, jd }) => {
       const k = window.__k, app = k.app, W = 60, H = 120, GX = 5, GY = 10, src = document.getElementById('c'), lab = document.getElementById('labels');
-      k.pause(true); k.setSpeed(1); app.nav.cancelFlight();
+      k.pause(true); k.setSpeed(1); app.nav.cancelFlight(); app.jd = jd; app.step(1e-3);
       const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
       const hi = [], keep = (i) => { const c = Object.assign(document.createElement('canvas'), { width: 300, height: 600 }), x = c.getContext('2d'); x.drawImage(src, 0, 0, 300, 600); x.drawImage(lab, 0, 0, 300, 600); hi.push([i, c]); if (hi.length > 4) hi.shift(); };
       const grid = () => { g.drawImage(src, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data, o = new Float32Array(GX * GY), L = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = (y * W + x) * 4, l = L[y * W + x] = d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11; o[Math.floor(y / 12) * GX + Math.floor(x / 12)] += l / 144; } return [o, sfoca(L)]; };
@@ -91,7 +110,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
       // Un riquadro intero che lampeggia di 9 si vede anche nella veduta sfocata (almeno 1,3); se è la grana della nebbia che scorre, no (0,3). Dove la scena corre (un volo) deve anche spiccare rispetto a quanto cambia di suo in quel tratto
       const media = (r, k) => { const v = tutti.slice(Math.max(0, r.n - 12), r.n + 13).map((x) => x[k]).sort((x, y) => x - y); return v[v.length >> 1]; };
       return { out: out.filter((r) => { r.limite = +(1.6 + 3 * media(r, 1)).toFixed(1); const ferma = media(r, 0) < 1.5; delete r.n; return r.sfocato > (ferma ? 0.8 : r.limite); }), sbalzi, salti };
-    }, { prep, n, passo, foto: !!FOTO, da: DA, soglia: SOGLIA, tra: TRA });
+    }, { prep, n, passo, foto: !!FOTO, da: DA, soglia: SOGLIA, tra: TRA, jd: JD });
     tot += res.length + sbalzi;
     console.log(`${res.length || sbalzi ? 'FAIL' : 'ok  '} ${nome}  ${n} fotogrammi, ${((Date.now() - t0) / 1000).toFixed(0)} s, nomi che saltano: ${sbalzi} ${salti.slice(0, 6).join(' ')}`);
     for (const [i, r] of res.slice(0, 12).entries()) { if (r.img && FOTO && i < 6) { fs.mkdirSync(FOTO, { recursive: true }); fs.writeFileSync(path.join(FOTO, `${nome}-${r.f}.jpg`), Buffer.from(r.img.split(',')[1], 'base64')); } delete r.img; console.log('     ', JSON.stringify(r)); }

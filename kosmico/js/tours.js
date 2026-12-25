@@ -123,7 +123,7 @@ export const TOURS = [
     blurb: S('Un giro attorno al centro dura 230 milioni di anni.', 'One turn around the centre takes 230 million years.'), steps: [
       { to: 'sun', k: 1.6, it: 'Il Sole non sta fermo: si muove attorno al centro della Via Lattea a circa 230 chilometri al secondo.', en: 'The Sun does not stand still: it moves around the centre of the Milky Way at about 230 kilometres per second.' },
       { to: 'sunpath', k: 1, it: 'Il suo percorso non è un cerchio perfetto: sale e scende attraverso il disco, e si sposta rispetto ai bracci.', en: 'Its path is not a perfect circle: it rises and falls through the disc, and drifts with respect to the arms.' },
-      { to: 'milkyway', k: 1, pitch: 1.15, speed: 3.15576e14, it: 'Dalla nascita, il Sole ha compiuto circa venti giri. All’epoca dei dinosauri era in un’altra parte della sua orbita.', en: 'Since its birth the Sun has made about twenty turns. In the age of the dinosaurs it was in another part of its orbit.' },
+      { to: 'milkyway', k: 1, pitch: 1.15, speed: -3.15576e14, it: 'Dalla nascita, il Sole ha compiuto circa venti giri. All’epoca dei dinosauri era in un’altra parte della sua orbita.', en: 'Since its birth the Sun has made about twenty turns. In the age of the dinosaurs it was in another part of its orbit.' },
       { to: 'galcenter', k: 1, speed: 1, it: 'Il centro attorno al quale tutto ruota è un buco nero supermassiccio, circondato da milioni di stelle.', en: 'The centre around which everything turns is a supermassive black hole, surrounded by millions of stars.' },
     ] },
 ];
