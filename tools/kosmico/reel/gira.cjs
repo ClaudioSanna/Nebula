@@ -1,6 +1,6 @@
 // La fabbrica dei reel. Uso:
 //   node tools/kosmico/reel/gira.cjs provini <reel> [quanti]      un foglio con i fotogrammi piccoli, scritte comprese (mezzo minuto)
-//   node tools/kosmico/reel/gira.cjs gira <reel> [--pezzi 3]      le immagini pulite e la musica: il video si divide in pezzi, girati insieme da processi diversi
+//   node tools/kosmico/reel/gira.cjs gira <reel> [--pezzi 9] [--insieme 3]   le immagini pulite e la musica: il video si divide in pezzi, e tre processi se li dividono (quelli pesanti non fanno aspettare gli altri)
 //   node tools/kosmico/reel/gira.cjs monta <reel>                 scritte, voce, musica, volume: esce il video pronto (un paio di minuti)
 //   node tools/kosmico/reel/gira.cjs tutto <reel>                 le due cose di fila
 // Dove: --fuori <cartella> (se no, la cartella temporanea del sistema). I video non vanno nel repository: pesano.
@@ -23,15 +23,19 @@ const srv = http.createServer(async (q, r) => {
 const RGBA = ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '1080x1920', '-r', '30'], COL = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 const avvia = (a, p = 0) => { const f = ff[p] = spawn('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...a], { stdio: ['pipe', 'inherit', 'inherit'] }); f.stdin.on('error', () => {}); return new Promise((si, no) => f.on('close', (c) => (c ? no(new Error('ffmpeg ' + c)) : si()))); }, chiudi = async (p, fine) => { ff[p].stdin.end(); await fine; };
 const chiama = (pg, che, x) => pg.evaluate(([c, i, n]) => window.__reel[c](i, n), [che, id, x]), dove = (pg) => pg.evaluate(() => window.__passo).catch(() => '');
-async function lavora(pagine, che) {
-  const pezzo = (p) => path.join(LAV, `pezzo${p}.mp4`), elenco = path.join(LAV, 'pezzi.txt'), muto = path.join(LAV, 'muto.mp4'), out = path.join(FUORI, id + '.mp4'), t0 = Date.now(), t = setInterval(async () => console.log(id, che, ((Date.now() - t0) / 60000).toFixed(0) + ' min', (await Promise.all(pagine.map(dove))).join('  ')), 180000); let r;
-  if (che === 'provini') r = await chiama(pagine[0], che, { n: +quanti || 12, tempiFissi: arg('a') ? arg('a').split(',').map(Number) : null });
+async function lavora(B, che) {
+  const pezzo = (p) => path.join(LAV, `pezzo${p}.mp4`), elenco = path.join(LAV, 'pezzi.txt'), muto = path.join(LAV, 'muto.mp4'), out = path.join(FUORI, id + '.mp4'), t0 = Date.now(), aperte = new Map(); let r, fatti = 0;
+  const t = setInterval(async () => console.log(id, che, ((Date.now() - t0) / 60000).toFixed(0) + ' min', che === 'gira' ? `pezzi finiti ${fatti}` : '', (await Promise.all([...aperte].map(async ([p, pg]) => `${p}: ${await dove(pg)}`))).join('  ')), 180000);
+  if (che === 'provini') r = await chiama(await pagina(B[0]), che, { n: +quanti || 12, tempiFissi: arg('a') ? arg('a').split(',').map(Number) : null });
   if (che === 'gira') {
-    r = await Promise.all(pagine.map(async (pg, p) => { const fine = avvia([...RGBA, '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '7', '-threads', '1', '-pix_fmt', 'yuv420p', ...COL, pezzo(p)], p), x = await chiama(pg, che, { p, pezzi: pagine.length, da: +arg('da', 0), a: +arg('fino', 0) }); await chiudi(p, fine); return x; }));
-    fs.writeFileSync(elenco, pagine.map((_, p) => `file 'pezzo${p}.mp4'`).join('\n'));
+    const N = +arg('pezzi', 9), coda = [N - 1, ...Array(N - 1).keys()]; r = [];      // l'ultimo pezzo per primo: attraversa tutto il video e registra la musica
+    await Promise.all(B.map(async (b) => {
+      while (coda.length) { const p = coda.shift(), pg = await pagina(b); aperte.set(p, pg); const fine = avvia([...RGBA, '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '7', '-threads', '1', '-pix_fmt', 'yuv420p', ...COL, pezzo(p)], p); r[p] = await chiama(pg, che, { p, pezzi: N, da: +arg('da', 0), a: +arg('fino', 0) }); await chiudi(p, fine); aperte.delete(p); await pg.context().close(); fatti++; }
+    }));
+    fs.writeFileSync(elenco, r.map((_, p) => `file 'pezzo${p}.mp4'`).join('\n'));
   }
   if (che === 'monta') {
-    const fine = avvia(['-f', 'concat', '-safe', '0', '-i', elenco, ...RGBA, '-i', '-', '-filter_complex', '[1:v]scale=in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuva420p[t];[0:v][t]overlay=shortest=1:format=yuv420,noise=c0s=3:c0f=t+u[v]', '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-maxrate', '20M', '-bufsize', '40M', '-x264-params', 'aq-mode=3:deblock=-1,-1', '-pix_fmt', 'yuv420p', ...COL, muto]); r = await chiama(pagine[0], che, {}); await chiudi(0, fine);
+    const fine = avvia(['-f', 'concat', '-safe', '0', '-i', elenco, ...RGBA, '-i', '-', '-filter_complex', '[1:v]scale=in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuva420p[t];[0:v][t]overlay=shortest=1:format=yuv420,noise=c0s=3:c0f=t+u[v]', '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-maxrate', '20M', '-bufsize', '40M', '-x264-params', 'aq-mode=3:deblock=-1,-1', '-pix_fmt', 'yuv420p', ...COL, muto]); r = await chiama(await pagina(B[0]), che, {}); await chiudi(0, fine);
     const wav = path.join(LAV, 'mix.wav32'), A = ['-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', wav], m = JSON.parse(/\{[^{}]*"input_i"[^{}]*\}/.exec(spawnSync('ffmpeg', ['-hide_banner', ...A, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-']).stderr.toString())[0]);
     execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', muto, ...A, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', out]);
     execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-ss', '0.9', '-i', out, '-frames:v', '1', '-q:v', '2', path.join(FUORI, id + '.jpg')]); console.log(out, (fs.statSync(out).size / 1e6).toFixed(1) + ' MB', 'volume prima', m.input_i, 'LUFS');
@@ -39,13 +43,14 @@ async function lavora(pagine, che) {
   clearInterval(t); console.log(che, ((Date.now() - t0) / 60000).toFixed(1) + ' min', JSON.stringify(r, null, 1));
 }
 async function pagina(b) {
-  const pg = await b.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, locale: 'it-IT', serviceWorkers: 'block' }); pg.on('pageerror', (e) => console.log('ERRORE', e.message)); pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GL Driver|GPU stall|swiftshader|KHR_parallel/i.test(m.text())) console.log(m.type(), m.text().slice(0, 300)); });
+  const pg = await (await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, locale: 'it-IT', serviceWorkers: 'block' })).newPage(); pg.on('pageerror', (e) => console.log('ERRORE', e.message)); pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GL Driver|GPU stall|swiftshader|KHR_parallel/i.test(m.text())) console.log(m.type(), m.text().slice(0, 300)); });
   await pg.goto(`http://127.0.0.1:${srv.address().port}/kosmico/?v=earth`); await pg.waitForFunction(() => window.__k && window.__k.ready, null, { timeout: 90000 }); await pg.addScriptTag({ type: 'module', url: '/tools/kosmico/reel/regia.mjs' }); await pg.waitForFunction(() => window.__reel, null, { timeout: 30000 }); return pg;
 }
 (async () => {
   const { raccogli } = await import('../voce/testi.mjs'); voci = JSON.stringify(Object.fromEntries((await raccogli('it', 'tutti')).items.map((x) => [x.key, x.base])));
+  while (fs.existsSync(path.join(FUORI, 'ferma'))) await new Promise((y) => setTimeout(y, 5000));      // un file di nome «ferma» nella cartella dei video mette in attesa il reel successivo
   // un processo per pezzo: senza scheda grafica ognuno usa un solo processore
-  const avv = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), n = cosa === 'gira' || cosa === 'tutto' ? +arg('pezzi', 3) : 1, B = []; let ok = true;
-  try { for (let i = 0; i < n; i++) B.push(await avv()); const P = await Promise.all(B.map(pagina)); for (const c of cosa === 'tutto' ? ['gira', 'monta'] : [cosa]) await lavora(P, c); } catch (e) { ok = false; console.log('NON RIUSCITO:', e.message); }
+  const avv = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), n = cosa === 'gira' || cosa === 'tutto' ? Math.min(+arg('insieme', 3), +arg('pezzi', 9)) : 1, B = []; let ok = true;
+  try { for (let i = 0; i < n; i++) B.push(await avv()); for (const c of cosa === 'tutto' ? ['gira', 'monta'] : [cosa]) await lavora(B, c); } catch (e) { ok = false; console.log('NON RIUSCITO:', e.message); }
   await Promise.all(B.map((b) => b.close().catch(() => {}))); srv.close(); process.exit(ok ? 0 : 1);
 })();
