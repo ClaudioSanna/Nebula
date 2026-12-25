@@ -41,6 +41,8 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* è già scura: senza dirlo, i browser con il «tema scuro per i siti» (Samsung Internet, Chrome) ne ricolorano i pezzi chiari: le scritte sui tasti dorati, il cuore della stella di Rigel */
+html { color-scheme: dark; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--f-ui); overflow: hidden; overscroll-behavior: none; -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -652,6 +654,8 @@ body.studio-on #labels { display: none; } body.studio-on #app { background: #000
 .nm-t b { display: block; font-size: 1rem; line-height: 1.25; }
 .nm-s { font-size: .76rem; line-height: 1.35; color: var(--ink2); margin-top: 2px; }
 .nm-orig { flex: none; max-width: 36%; font-size: 1.05rem; line-height: 1.2; color: var(--c); opacity: .95; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* schermi strettissimi, o caratteri grandi scelti in Android: il nome nella sua scrittura va sotto, a tutta larghezza; e nelle Impostazioni le quattro qualità vanno a capo («Ultra» restava fuori) */
+@media (max-width: 335px) { .nm-row { flex-wrap: wrap; row-gap: 6px; } .nm-orig { order: 9; flex: 1 0 100%; max-width: none; padding-left: 52px; } #settings .seg { flex-wrap: wrap; } #settings .seg button { flex: 1 1 40%; } }
 .nm-card.open .cal-chev { transform: rotate(180deg); }
 .nm-more-box { padding: 0 14px 14px; }
 .nm-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 2px 0 6px; }
@@ -976,3 +980,5 @@ body.altare-on #hud * { pointer-events: none !important; }
 @media (orientation: landscape) and (max-height: 560px) { .ac-pan { position: absolute; right: 0; top: 0; bottom: 0; width: 46%; overflow-y: auto; padding-top: calc(var(--safe-t) + 12px); border-radius: 20px 0 0 20px; } #altare.solo .ac-pan { transform: translateX(102%); } .ac-top { margin-right: 46%; } .ac-lato { right: calc(46% + 10px); } .ac-testo { min-height: 0; } .ac-aiuto { margin: auto 50% 10px 20px; } }
 @media (orientation: landscape) and (min-height: 561px) and (min-width: 860px) { .ac-pan { position: absolute; right: 18px; bottom: 18px; width: 400px; padding: 18px; border-radius: 22px; } }
 body.studio-on #altare { display: none !important; }
+/* gli stessi schermi strettissimi: i tasti del viaggio stanno nella barra, nel film «Approfondisci» si legge intero, i tasti dell'altare non si toccano */
+@media (max-width: 335px) { .brand .wm { font-size: 1.1rem; } .tour-btns { gap: 1px; } .tour-btns .ib { width: 37px; } .tour-btns .btn { padding-left: 10px; padding-right: 10px; } .in-ora { display: none; } .ac-lato { top: calc(var(--safe-t) + 78px); gap: 4px; } }

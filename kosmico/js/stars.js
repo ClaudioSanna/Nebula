@@ -79,7 +79,9 @@ export class StarField {
     u.uLogFc.value = 0;
     // passo della camera: conta solo se dura più di un fotogramma (un salto istantaneo non spegne le stelle vicine) e cala per gradi
     const c = [view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC], b = this._cam || c, d = Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]);
-    this._cam = c; u.uStep.value = Math.max(Math.min(d, (this._d || 0) * 1.5), u.uStep.value * 0.85 - 1e-6); this._d = d;
+    // (uno spostamento di netto, molto più lungo dell'ultimo passo, è un altro posto: lì la corsa di prima non c'entra; prima le stelle vicine e il Sole restavano spenti due secondi e poi si accendevano di colpo)
+    const passo = Math.max(this._d || 0, u.uStep.value), altrove = d > 8 * passo;
+    this._cam = c; u.uStep.value = altrove ? 0 : Math.max(Math.min(d, (this._d || 0) * 1.5), u.uStep.value * 0.85 - 1e-6); this._d = d;
     // a che velocità si sposta e gira la camera (media degli ultimi centesimi di secondo): serve a spegnere piano le stelle che escono dallo schermo di corsa
     if (dt > 1e-4) {
       const e = view.viewFromEq.elements, o = this._vista || e, m = (i, j) => e[i] * o[j] + e[i + 3] * o[j + 3] + e[i + 6] * o[j + 6], w = [m(2, 1) - m(1, 2), m(0, 2) - m(2, 0), m(1, 0) - m(0, 1)].map((x) => x / 2), a = 1 - Math.exp(-dt / 0.05);

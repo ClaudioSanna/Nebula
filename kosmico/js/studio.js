@@ -243,7 +243,7 @@ export class Studio {
     }
     for (const t of aTracks) stream.addTrack(t);
     const talks = !!tap;
-    const unhush = this._setRigel(talks);
+    const unhush = this._setRigel(talks); let vis = null, uscito = false;
     try {
       // con la musica; se il registratore la rifiuta (alcuni browser sono schizzinosi) si ripiega sul solo video, come prima
       let withAudio = aTracks.length > 0, pick = null, rec = null;
@@ -262,7 +262,13 @@ export class Studio {
       if (isTour) { tour = app.tours; app.tours.start(st.move.slice(5)); }
       else this._startMove(m, dur);
       if (m.kind === 'scheda') { this._said = ''; setTimeout(() => { if (talks) app.rigel.say(m.script.list, { id: 'studio', hl: (i) => { this._said = i >= 0 ? m.script.list[i] : ''; } }); }, 700); }
-      const t0 = performance.now(); rec.start(500);
+      let t0 = performance.now(), via = 0; rec.start(500);
+      // Si esce dall'app a metà: la registrazione aspetta, e al rientro riprende da dov'era. Prima il video finiva lì, troncato. Se Rigel stava leggendo una scheda non si può riprendere a metà frase: si annulla, e lo si dice
+      vis = () => {
+        if (!document.hidden) { if (via) { t0 += performance.now() - via; via = 0; if (rec.state === 'paused') rec.resume(); } return; }
+        if (via) return; via = performance.now(); if (talks && m.kind === 'scheda') cancelled = uscito = true; else if (rec.state === 'recording') rec.pause();
+      };
+      document.addEventListener('visibilitychange', vis);
       let off = null;
       if (isTour || m.kind === 'scheda') off = () => { const ctx = cap.getContext('2d'); ctx.drawImage(this.canvas, 0, 0, cap.width, cap.height); this._caption(ctx, cap, m); };
       await new Promise((res) => {
@@ -279,10 +285,10 @@ export class Studio {
       if (isTour && tour.active) tour.stop(true);
       rec.stop(); await done;
       this._unforce();
-      if (cancelled) { this.say(u('cancel'), 1500); return; }
+      if (cancelled) { if (uscito) this.say(getLang() === 'it' ? 'Registrazione interrotta: sei uscito dall’app mentre Rigel parlava.' : 'Recording stopped: you left the app while Rigel was speaking.', 6000); else this.say(u('cancel'), 1500); return; }
       this._download(new Blob(chunks, { type: mime.split(';')[0] }), mime.startsWith('video/mp4') ? 'mp4' : 'webm', (claim ? ` · ${talks ? u('withVoiceDone') + (wantAudio ? ' + ' : '') : ''}${wantAudio || !talks ? u('withAudio') : ''}` : '') + (claim ? (mime.includes('mp4a') ? ' · AAC' : ` · Opus ⚠ ${u('noAac')}`) : ''));
     } finally {
-      unhush(); if (tap) tap.stop(); stream.getTracks().forEach((x) => x.stop());
+      if (vis) document.removeEventListener('visibilitychange', vis); unhush(); if (tap) tap.stop(); stream.getTracks().forEach((x) => x.stop());
     }
   }
 

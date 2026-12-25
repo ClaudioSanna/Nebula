@@ -2,7 +2,7 @@
 /* I comandi dell'audio sullo schermo (mixer.js) e il suono che finisce con ciò che l'ha acceso, come li usa un telefono (360×780).
  *  · la musica accesa da un'attività (Contemplazione, laboratorio, Sole nel tempo, un viaggio) si spegne chiudendola; se era già accesa resta accesa
  *  · la linguetta apre il mixer, che rientra da solo, toccando il cielo o con Indietro; interruttori e volumi valgono per la musica e per la voce, ovunque
- *  · con l'app in secondo piano nessuno parla e nessuno va avanti (viaggi, Contemplazione); tornando la voce riprende, e la musica torna anche dopo un'assenza brevissima
+ *  · con l'app in secondo piano nessuno parla e nessuno va avanti (viaggi, Contemplazione); tornando la voce riprende, la musica torna anche dopo un'assenza brevissima, e un video a metà riprende da dov'era
  *  · se il telefono ferma la voce (una chiamata) l'apertura non resta ferma ad aspettarla; accendere e spegnere la voce a metà tappa non fa saltare tappe
  * Le parti girano insieme: meno di un minuto. Serve Playwright. Non si ascolta niente: si guarda che cosa suona e a che volume.
  * Uso: node tools/kosmico/prova-audio.cjs [cartella di Kosmico]
@@ -42,6 +42,11 @@ const PARTI = [async ({ p, di, ok }) => {
   di('l’app in secondo piano, nella Contemplazione'); await p.evaluate(SFONDO);
   const q = await p.evaluate(async () => { const C = A.calm, rg = A.rigel; await rg.cardsReady(); Object.assign(C.cfg, { voice: true, music: true }); C._begin(); const via = await finche(parla, 30000), i = C.i; fuori(true); const voce = await finche(() => rg.speaking || !rg.audio.paused, 24000), dopo = C.i, ferma = A.sound.ctx.state; fuori(false); const r = { via, voce, i, dopo, ferma, torna: await finche(parla, 4000), qui: C.i, musica: await finche(() => A.sound.ctx.state === 'running' && A.sound.rig.out.gain.value > 0.1, 3000) }; C.exit(); return r; });
   ok(q.via && !q.voce && q.dopo === q.i && q.ferma === 'suspended', 'Rigel e la musica tacciono, e la tappa aspetta', q); ok(q.torna && q.qui === q.i && q.musica, 'tornando riprendono tutti e due', q);
+}, async ({ p, di, ok }) => {
+  di('uscire dall’app mentre lo Studio registra'); await p.evaluate(SFONDO); await p.touchscreen.tap(180, 300);
+  const q = await p.evaluate(async () => { delete A.draw; A.setQuality('essenziale'); A.R.autoScale = 0.4; A.R.resize(true); const S = A.studio, mossa = [], muovi = S._applyMove; let video = null; S.start({ move: 'orbit' }); await pausa(400); S.st.dur = 4; S.st.mode = 'real'; S.outSize = () => ({ w: 180, h: 320 }); S._download = (b) => { video = b; }; S._applyMove = function (m, f) { mossa.push(f); return muovi.call(this, m, f); };
+    const fine = S.video(); await finche(() => mossa.length && mossa.at(-1) > 0.4, 20000); fuori(true); await pausa(3000); fuori(false); await fine; let salto = 0; for (let i = 1; i < mossa.length; i++) salto = Math.max(salto, mossa[i] - mossa[i - 1]); return { byte: video && video.size, salto: +salto.toFixed(2), fine: +(mossa.at(-1) || 0).toFixed(2) }; });
+  ok(q.byte > 1000 && q.salto < 0.35 && q.fine >= 1, 'il video riprende da dov’era, senza buchi', q);
 }, async ({ p, di, ok }) => {
   di('un’assenza brevissima'); await p.evaluate(SFONDO); await p.touchscreen.tap(180, 300);
   const m = await p.evaluate(async () => { const S = A.sound, o = []; S.enable(true); await finche(() => S.rig.out.gain.value > 0.1, 4000); for (const ms of [40, 200, 380, 420, 600]) { fuori(true); await pausa(ms); fuori(false); o.push([ms, await finche(() => S.ctx.state === 'running' && S.rig.out.gain.value > 0.1, 2500)]); await pausa(500); o[o.length - 1].push(S.ctx.state === 'running' && S.rig.out.gain.value > 0.1); } S.enable(false); return o; });

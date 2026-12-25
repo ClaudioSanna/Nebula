@@ -420,11 +420,11 @@ export class Intro {
     const rg = this.app.rigel, nv = this._nar, list = parts(narrazione(SEGS[i].id, 'it')), ms = rg.planMs(list, 'it'), tok = ++nv.tok;
     nv.i = i; nv.D = ms / 1000; nv.busy = false;
     if (!ms) return;                                                          // questo tratto non ha la registrazione: si va avanti in silenzio, al passo di sempre
-    nv.busy = true;
-    rg.say(list, { id: 'intro' }).then(() => { if (nv.tok === tok) { nv.busy = false; nv.free = performance.now() + 350; } });
+    nv.busy = true; nv.muta = false;
+    rg.say(list, { id: 'intro' }).then((ok) => { if (nv.tok === tok) { nv.busy = false; nv.muta = !ok; nv.free = performance.now() + 350; } });
   }
-  // si torna nell'app dopo esserne usciti: la voce, che si era fermata, riprende la frase del saluto o il tratto in corso
-  _rientra() { const rg = this.app.rigel; if (!this.active || this.mode !== 'play' || !this._nar || rg.speaking) return; if (this.ciao) { if (!this.ciao.fine) this.ciao.on = false; } else { this._nar.i = -1; this._nar.free = 0; } }
+  // si torna nell'app dopo esserne usciti: se la voce era stata interrotta, riprende la frase del saluto o il tratto in corso
+  _rientra() { const rg = this.app.rigel; if (!this.active || this.mode !== 'play' || !this._nar || rg.speaking) return; if (this.ciao) { if (!this.ciao.fine) this.ciao.on = false; } else if (this._nar.muta) { this._nar.i = -1; this._nar.free = 0; } }
   // fermi o finiti: la voce tace
   _stopVoice() { const rg = this.app.rigel; if (rg && rg._cur && rg._cur.id === 'intro') rg.stop(); if (this._nar) this._nar.busy = false; }
 
