@@ -2,8 +2,8 @@
 // Si apre da «Scopri → Diagnostica», tenendo premuto il logo, oppure con ?diag nell'indirizzo (che mostra anche un contatore di fps sempre acceso).
 import { el, clamp, BUILD } from './util.js';
 import { ICONS } from './icons.js';
-import { getLang } from './i18n.js';
-import { pill } from './kit.js';
+import { getLang, t } from './i18n.js';
+import { pill, awake } from './kit.js';
 import { pickRecorderType } from './studioaudio.js';
 
 const T = (it, en) => (getLang() === 'it' ? it : en);
@@ -56,7 +56,7 @@ export class Diag {
       list: [
         ['WebGL 2', !!gl2], [T('Lettore audio (voce di Rigel)', 'Audio player (Rigel’s voice)'), !!(rg && rg.audio)],
         [T('Voce registrata (Rigel)', 'Recorded voice (Rigel)'), !!(rg && rg.hasRecordings && rg.hasRecordings('it'))],
-        [T('Sensori di orientamento', 'Orientation sensors'), 'DeviceOrientationEvent' in w], [T('Schermo sempre acceso', 'Screen wake lock'), !!(navigator.wakeLock)],
+        [T('Sensori di orientamento', 'Orientation sensors'), 'DeviceOrientationEvent' in w], [T('Schermo sempre acceso', 'Screen kept on') + (awake.lock ? T(' · attivo adesso', ' · on now') : !navigator.wakeLock ? '' : awake.who.size ? T(' · il telefono ora non lo concede', ' · the phone is not granting it now') : T(' · spento nelle Impostazioni', ' · off in Settings')), !!navigator.wakeLock && (!!awake.lock || !awake.who.size)],
         [T('Posizione (GPS)', 'Location (GPS)'), !!navigator.geolocation], [T('Condivisione', 'Share sheet'), !!navigator.share], [T('Appunti', 'Clipboard'), !!(navigator.clipboard && navigator.clipboard.writeText)],
         [T('Audio (Web Audio)', 'Audio (Web Audio)'), !!(w.AudioContext || w.webkitAudioContext)], [T('Registrazione video', 'Video recording'), !!w.MediaRecorder],
         [T('Codifica video (WebCodecs)', 'Video encoding (WebCodecs)'), typeof VideoEncoder !== 'undefined'],
@@ -136,7 +136,7 @@ export class Diag {
       this._res = this.top.querySelector('.dg-res');
     }
     this._big.textContent = s.fps.toFixed(0); this._big.className = 'dg-fps ' + tone;
-    this._sub.textContent = it ? `Qualità «${q}» · fotogramma medio ${s.avg.toFixed(1)} ms · il 5% peggiore ${s.worst.toFixed(1)} ms` : `Quality “${q}” · average frame ${s.avg.toFixed(1)} ms · worst 5% ${s.worst.toFixed(1)} ms`;
+    this._sub.textContent = it ? `Qualità «${t('q_' + q)}» · fotogramma medio ${s.avg.toFixed(1)} ms · il 5% peggiore ${s.worst.toFixed(1)} ms` : `Quality “${t('q_' + q)}” · average frame ${s.avg.toFixed(1)} ms · worst 5% ${s.worst.toFixed(1)} ms`;
     this._res.innerHTML = '';
     if (this.bench) this._res.append(el('p', { class: 'dg-msg' }, it ? `Sto misurando… ${Math.max(0, Math.ceil((this.bench.ms - (performance.now() - this.bench.t0)) / 1000))} s` : `Measuring… ${Math.max(0, Math.ceil((this.bench.ms - (performance.now() - this.bench.t0)) / 1000))} s`));
     else if (this.result) {

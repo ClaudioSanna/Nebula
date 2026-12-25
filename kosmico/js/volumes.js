@@ -112,7 +112,7 @@ export class Volumes {
       const dir = A.raDecToVec(d.eq[0], d.eq[1]), dist = d.dLy * LY_PC;
       const east = unit(cross([0, 0, 1], dir)), north = cross(dir, east), c = Math.cos((m.pa || 0) * DEG), s = Math.sin((m.pa || 0) * DEG);
       const up = [0, 1, 2].map((k) => north[k] * c + east[k] * s), right = [0, 1, 2].map((k) => north[k] * s - east[k] * c);
-      return { ...m, half: m.halfLy * LY_PC, pos: dir.map((x) => x * dist), axes: [right, up, dir.map((x) => -x)], state: 'none', used: 0, mix: 0 };
+      const pos = dir.map((x) => x * dist), axes = [right, up, dir.map((x) => -x)]; return { ...m, half: m.halfLy * LY_PC, pos, axes, oggi: { pos, axes }, disco: A.nelDisco(d, dist), state: 'none', used: 0, mix: 0 };
     }).filter(Boolean);
     // chi sta dentro chi: i Pilastri nell'Aquila, Orione e la Testa di Cavallo nell'Anello di Barnard (serve per l'ordine di disegno)
     for (const a of this.items) a.dentro = this.items.filter((b) => b.half < a.half && Math.hypot(a.pos[0] - b.pos[0], a.pos[1] - b.pos[1], a.pos[2] - b.pos[2]) < a.half);
@@ -137,7 +137,8 @@ export class Volumes {
 
   // targetId: dove sta andando (o guardando) la navigazione, per scaricare in anticipo
   update(view, targetId, dt = 0.016) {
-    const now = performance.now();
+    const now = performance.now(), G = A.galassia(view.jd);
+    if (G || this.altrove) { this.altrove = !!G; for (const it of this.items) { const o = it.oggi; it.pos = !G ? o.pos : it.disco ? G.gira(o.pos) : o.pos.map((x, i) => x + G.centro[i]); it.axes = G && it.disco ? o.axes.map(G.gira) : o.axes; } }
     const cam = [view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC], ready = [];
     for (const it of this.items) {
       const rel = [it.pos[0] - cam[0], it.pos[1] - cam[1], it.pos[2] - cam[2]], r = Math.hypot(...rel);

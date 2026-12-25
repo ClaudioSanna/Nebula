@@ -266,6 +266,8 @@ export class Intro {
   async start() {
     const app = this.app;
     if (!this._loaded) await this.load();
+    if (app.studio) app.studio.lascia();
+    if (app.ready) app.panels.push('apertura', () => this.finish('skip'), true);          // rivista dall'elenco: Indietro la salta (la prima volta è la prima schermata, e Indietro esce)
     this._resize();
     this.colors = this._colors();
     this.active = true; this.mode = this._wantVoice() ? 'wait' : 'play'; this.e = E0; this._k = null;       // 'wait': il volo parte quando si sa se la voce può parlare
@@ -470,7 +472,7 @@ export class Intro {
   // fine del viaggio: 'end' (arrivato), 'skip' (salta alla galassia), 'user' (resta dov'è)
   finish(how) {
     if (!this.active) return;
-    const app = this.app, nav = app.nav, m = this.m, e = this.ev;
+    const app = this.app, nav = app.nav, m = this.m, e = this.ev; app.panels.pop('apertura');
     this.active = false; this.mode = 'idle'; nav.presa = null; this.m = this._fermo(); this.alt.smonta();
     this._narTok++; this._stopVoice(); this._nar = null; this._ciaoOff(); this.$('#is-gate').hidden = true;
     this._conIss = !!this.iss; this.iss = null; if (how !== 'user' && app.bodies.stazione) app.bodies.stazione.volte = 1;

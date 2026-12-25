@@ -66,17 +66,19 @@ export class Studio {
     if (this.app.intro && this.app.intro.active) return;
     if (this.app.tours && this.app.tours.active) this.app.tours.stop(true);
     if (opts.move) { this.st.move = opts.move; if (opts.move === 'scheda' || opts.move.startsWith('tour:')) this.st.mode = 'real'; }
-    this.open = true; this.hud.classList.add('studio'); document.body.classList.add('studio-on');
+    this.open = true; this.hud.classList.add('studio'); document.body.classList.add('studio-on'); this.app.panels.push('studio', () => this.end(), true);
     this._build(); this.panel.hidden = false;
     requestAnimationFrame(() => this.layout());
   }
   end() {
     if (!this.open || this.busy) return;
-    this.open = false; this.hud.classList.remove('studio'); document.body.classList.remove('studio-on');
+    this.open = false; this.hud.classList.remove('studio'); document.body.classList.remove('studio-on'); this.app.panels.pop('studio');
     this.panel.hidden = true; this.guide.hidden = true; this.toast.hidden = true;
     const c = this.canvas.style; c.inset = ''; c.left = c.top = c.width = c.height = '';
     this.app.R.forceSize = null; this.app.R.resize(true);
   }
+  // comincia qualcosa che vuole tutto lo schermo (un viaggio, l'altare, un film…): lo Studio si fa da parte, o gli resterebbe sopra. Se è lui a registrare, resta
+  lascia() { if (!this.busy) this.end(); }
 
   // ----------------------------------------------------------------------------------------- pannello
   _build() {
@@ -205,12 +207,12 @@ export class Studio {
       if (!m.script.list.length) { this.say(u('noScript')); return; }
       m.name = card.title ? (card.title[getLang()] || card.title.it || String(card.title)) : '';
     }
-    this.busy = true; this.lock.hidden = false;
+    this.busy = true; this.lock.hidden = false; app.panels.push('studio-video', () => { if (this._annulla) this._annulla(); }, true);      // Indietro, mentre si registra, annulla
     try {
       if (st.mode === 'perfect' && !isTour && m.kind !== 'scheda') await this._perfect(m);
       else await this._real(m, isTour);
     } catch (e) { console.warn(e); this.say(u('fail') + (e.message || e), 7000); }
-    this.lock.hidden = true; this.busy = false; this._unforce();
+    this.lock.hidden = true; this.busy = false; this._annulla = null; app.panels.pop('studio-video'); this._unforce();
     if (!isTour) this._endMove(m);
     app.paused = false;
   }
@@ -254,7 +256,7 @@ export class Studio {
       const mime = pick.mime, claim = withAudio && pick.audio;          // si dichiara «con musica» solo se il tipo scelto la porta di sicuro
       const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
       const done = new Promise((res) => { rec.onstop = res; });
-      let cancelled = false; const cancel = () => { cancelled = true; };
+      let cancelled = false; const cancel = this._annulla = () => { cancelled = true; };
       const dur = m.kind === 'scheda' ? m.script.ms / 1000 + 3.4 : st.dur;
       let tour = null;
       if (isTour) { tour = app.tours; app.tours.start(st.move.slice(5)); }
@@ -315,7 +317,7 @@ export class Studio {
   }
 
   async _perfect(m) {
-    const app = this.app, R = app.R, st = this.st, { w, h } = this.outSize('video'), fps = st.fps, dur = st.dur; let annullato = false; const cancel = () => { annullato = true; };
+    const app = this.app, R = app.R, st = this.st, { w, h } = this.outSize('video'), fps = st.fps, dur = st.dur; let annullato = false; const cancel = this._annulla = () => { annullato = true; };
     const v = await filma({ w, h, fps, secs: dur, bitrate: st.size === '4k' ? 40e6 : 20e6, tela: R.canvas, suono: this._wantAudio() ? app.sound : null, annullato: () => annullato,
       comincia: () => { this._force(w, h); app.paused = true; this._startMove(m, dur); }, disegna: (i) => { this._applyMove(m, i / Math.round(fps * dur)); app.step(1 / fps); },
       avanza: (fase, f) => (fase === 'render' ? this._progress(u('rendering'), f, cancel) : this._progress(u('audioRender'), f)) });

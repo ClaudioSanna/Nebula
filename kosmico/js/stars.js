@@ -1,7 +1,16 @@
 // Stelle reali (catalogo HYG v4.1, CC BY-SA 4.0) e costellazioni (d3-celestial, BSD-3), disegnate nel passaggio A (parsec).
 import * as THREE from 'three';
 import * as S from './shaders.js';
-import { PC, DEG, J2000, YEAR_D, clamp, smoothstep } from './util.js';
+import { PC, DEG, J2000, YEAR_D, clamp, smoothstep, prendi } from './util.js';
+// quanti anni di moto proprio hanno le stelle: oltre un milione e mezzo si fermano (in linea retta se ne andrebbero tutte, mentre in realtà girano con noi attorno alla Galassia)
+const veri = (jd) => clamp((jd - J2000) / YEAR_D, -1.5e6, 1.5e6), corsa = { anni: null, luce: 1 };
+export const anniStelle = (jd) => corsa.anni ?? veri(jd);
+// A un milione di anni al secondo salterebbero a ogni fotogramma: ne scorrono al massimo cinquantamila al secondo. Quando il tempo rallenta si spengono, cambiano posto al buio e si riaccendono
+export function scorriStelle(dt, passo, jd) {            // passo: anni al secondo; jd: la data prima di questo passo
+  if (Math.abs(passo) > 5e4) { corsa.anni = clamp((corsa.anni ?? veri(jd)) + Math.sign(passo) * 5e4 * dt, -1.5e6, 1.5e6); corsa.luce = Math.min(1, corsa.luce + dt / 0.4); }
+  else if (corsa.anni !== null) { if ((corsa.luce -= dt / 0.3) <= 0) { corsa.luce = 0; corsa.anni = null; } }
+  else if (corsa.luce < 1) corsa.luce = Math.min(1, corsa.luce + dt / 0.4);
+}
 import * as A from './astro.js';
 
 const ADD = (m) => { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; return m; };
@@ -15,12 +24,12 @@ export async function loadStarData(base = './data/') {
       for (let i = 0; i < bs.length; i++) u[i] = bs.charCodeAt(i);
       return u.buffer;
     }
-    return fetch(base + 'stars.bin').then((r) => r.arrayBuffer());
+    return prendi(base + 'stars.bin', 'arrayBuffer');
   };
   const [bin, names, meta] = await Promise.all([
     readBin(),
-    fetch(base + 'stars-names.json').then((r) => r.json()),
-    fetch(base + 'stars.meta.json').then((r) => r.json()),
+    prendi(base + 'stars-names.json'),
+    prendi(base + 'stars.meta.json'),
   ]);
   const f0 = new Float32Array(bin);
   // il catalogo HYG non contiene il Sole: si aggiunge come ultimo record, così da lontano resta una stella tra le altre
@@ -90,13 +99,13 @@ export class StarField {
     u.uCam.value.set(view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC);
     u.uView.value.copy(view.viewFromEq);
     u.uProj.value.set(view.proj[0], view.proj[1]);
-    u.uYears.value = (view.jd - J2000) / YEAR_D;
-    u.uExposure.value = exposure; u.uFade.value = fade;
+    u.uYears.value = anniStelle(view.jd);
+    u.uExposure.value = exposure; u.uFade.value = fade * corsa.luce;
     const si = u.uSkipI.value, sf = u.uSkipF.value;
     si.set(-1, -1, -1, -1); sf.set(1, 1, 1, 1);
     for (let k = 0; k < 4 && k < skips.length; k++) { si.setComponent(k, skips[k].i); sf.setComponent(k, skips[k].keep); }
     u.uPix.value = view.pix; u.uMaxPoint.value = view.maxPoint;
-    this.points.visible = fade > 0.005;
+    this.points.visible = u.uFade.value > 0.005;
   }
 }
 

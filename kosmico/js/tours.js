@@ -123,8 +123,8 @@ export const TOURS = [
     blurb: S('Un giro attorno al centro dura 230 milioni di anni.', 'One turn around the centre takes 230 million years.'), steps: [
       { to: 'sun', k: 1.6, it: 'Il Sole non sta fermo: si muove attorno al centro della Via Lattea a circa 230 chilometri al secondo.', en: 'The Sun does not stand still: it moves around the centre of the Milky Way at about 230 kilometres per second.' },
       { to: 'sunpath', k: 1, it: 'Il suo percorso non è un cerchio perfetto: sale e scende attraverso il disco, e si sposta rispetto ai bracci.', en: 'Its path is not a perfect circle: it rises and falls through the disc, and drifts with respect to the arms.' },
-      { to: 'milkyway', k: 1, pitch: 1.15, it: 'Dalla nascita, il Sole ha compiuto circa venti giri. All’epoca dei dinosauri era in un’altra parte della sua orbita.', en: 'Since its birth the Sun has made about twenty turns. In the age of the dinosaurs it was in another part of its orbit.' },
-      { to: 'galcenter', k: 1, it: 'Il centro attorno al quale tutto ruota è un buco nero supermassiccio, circondato da milioni di stelle.', en: 'The centre around which everything turns is a supermassive black hole, surrounded by millions of stars.' },
+      { to: 'milkyway', k: 1, pitch: 1.15, speed: 3.15576e14, it: 'Dalla nascita, il Sole ha compiuto circa venti giri. All’epoca dei dinosauri era in un’altra parte della sua orbita.', en: 'Since its birth the Sun has made about twenty turns. In the age of the dinosaurs it was in another part of its orbit.' },
+      { to: 'galcenter', k: 1, speed: 1, it: 'Il centro attorno al quale tutto ruota è un buco nero supermassiccio, circondato da milioni di stelle.', en: 'The centre around which everything turns is a supermassive black hole, surrounded by millions of stars.' },
     ] },
 ];
 
@@ -207,12 +207,14 @@ export class Tours {
     const app = this.app;
     if (T.intro) { if (this.tour) this.stop(); app.intro.start(); return; }
     if (this.tour) this.stop(true);
+    if (app.studio) app.studio.lascia();
     if (app.ui && app.ui.closeSheet) app.ui.closeSheet();
     this.tour = T; this.i = 0; this.auto = true;
     if (app.supernova) app.supernova.lascia(); this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing, tru: !!(app.ui && app.ui.s.scaleTrue), tav: !!app.nav.tavola };
     this._touched = false;
     this._suono = T.sound && app.sound ? app.sound.prestito() : null; if (this._suono) app.sound.enable(true);
     this.bar.hidden = false; document.getElementById('hud').classList.add('touring');
+    if (!(app.studio && app.studio.busy)) app.panels.push('viaggio', () => this.stop(), true);      // mentre lo Studio lo registra, Indietro annulla la registrazione
     this._go(0);
   }
   stop(silent) {
@@ -220,7 +222,7 @@ export class Tours {
     if (!this.tour) return;
     const T = this.tour; this.tour = null; this._said = null; this._ent = null; this._cap(null); app.nav.lascia(true);
     if (app.rigel) app.rigel.stop();
-    this.bar.hidden = true; document.getElementById('hud').classList.remove('touring');
+    this.bar.hidden = true; document.getElementById('hud').classList.remove('touring'); app.panels.pop('viaggio');
     if (this._saved) {
       Object.assign(app.layers, { constellations: this._saved.layers.constellations });
       app.jd = jdFromMs(Date.now()); app.speed = 1; app.playing = true;

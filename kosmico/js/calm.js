@@ -109,6 +109,7 @@ export class Calm {
   _begin() {
     const app = this.app; if (this.on) return;
     if (this.pn) this.pn.close();
+    if (app.studio) app.studio.lascia();
     if (app.tours && app.tours.active) app.tours.stop(true);
     if (app.sky && app.sky.active) app.sky.exit(true);
     if (app.ui && app.ui.closeSheet) app.ui.closeSheet();

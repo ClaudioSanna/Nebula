@@ -114,30 +114,29 @@ void main(){
 
 // ------------------------------------------------------------------------------------------ punti generici (galassia, fasce)
 export const GALAXY_VERT = /* glsl */ `${COMMON}
-in vec4 aPos;      // x,y,z in pc (frame galattico centrato sul centro), w: raggio fisico in pc
+in vec4 aPos;      // x,y,z in pc (frame galattico centrato sul centro), w: raggio fisico in pc (negativo per le stelle del disco liscio)
 in vec4 aCol;      // rgb + luminosità
 uniform vec3 uCam;          // pc, nel frame galattico (centro galattico = origine)
 uniform mat3 uView;         // frame galattico → vista
 uniform vec2 uProj;
 uniform float uLato;        // 0: tutti i punti · −1: solo quelli più lontani del centro della Galassia · 1: solo i più vicini
 uniform float uHalfH;       // metà altezza dello schermo in pixel dispositivo
-uniform float uMinPx, uRefPx, uMaxPoint, uFade, uGain, uTime;  // uTime: Myr
+uniform float uMinPx, uRefPx, uMaxPoint, uFade, uGain, uTime, uGiro;  // uTime: milioni di anni; uGiro: di quanto sono girati i bracci
 uniform vec3 uHideC;        // regione del Sole da attenuare (pc, frame galattico)
 uniform float uHideR;
 out vec4 vCol;
 void main(){
   vec3 q = aPos.xyz;
-  // rotazione differenziale (curva piatta a 220 km/s)
-  float R = length(q.xy);
-  float om = 0.2250 / max(R, 400.0);          // rad/Myr  (220 km/s = 0,225 kpc/Myr)
-  float a = -om * uTime;                      // orario visto dal polo nord galattico
+  // Bracci, barra e polvere sono onde: girano tutti insieme, e così non si arrotolano mai. Le stelle del disco vanno ciascuna al suo passo, 220 km/s (225 parsec ogni milione di anni):
+  // più vicine al centro, più svelte dei bracci. In senso orario, viste dal polo nord galattico
+  float a = aPos.w < 0.0 ? -225.0 * uTime / max(length(q.xy), 400.0) : uGiro;
   float c = cos(a), s = sin(a);
   q.xy = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
   vec3 p = q - uCam;
   vec3 v = uView * p;
   float r = max(length(p), 1.0);
   float near = smoothstep(uHideR * 0.5, uHideR, length(q - uHideC));
-  float szRaw = 2.0 * aPos.w / r * uProj.y * uHalfH;
+  float szRaw = 2.0 * abs(aPos.w) / r * uProj.y * uHalfH;
   float sz0 = clamp(szRaw, uMinPx, uMaxPoint), sz = max(sz0, 3.0);          // mai meno di tre pixel veri: con uno solo, vista da lontano, il centro della Galassia si accendeva e si spegneva a ogni fotogramma
   float k = uRefPx / max(sz0, uRefPx) * sz0 / sz;          // conserva il flusso: gli sprite grandi, o allargati, sono più tenui
   float big = 1.0 - smoothstep(0.16 * uHalfH, 0.44 * uHalfH, szRaw);   // gli sprite vicinissimi, enormi sullo schermo, svaniscono: niente "bolle"
@@ -177,12 +176,13 @@ in vec4 aPos;     // pc (equatoriale, eliocentrico); w = raggio fisico in pc
 in vec4 aCol;     // tinta rgb; a = stile
 in vec4 aE1;      // asse maggiore del disco (equatoriale); w = seme
 in vec4 aE2;      // asse minore del disco (equatoriale); w = luminosità
-in vec4 aMisc;    // x: puntiforme (1) o esteso (0); y: disco inclinato (1)
+in vec4 aMisc;    // x: puntiforme (1) o esteso (0); y: disco inclinato (1); z: sta nel disco della nostra Galassia (1)
 uniform vec3 uCam;
 uniform mat3 uView;
 uniform vec2 uProj;
 uniform float uHalfH, uPix, uMaxPoint, uFade;
 uniform vec3 uCorsa, uGira;   // come per le stelle: spostamento e giro della camera in un ottavo di secondo
+uniform mat3 uGiro; uniform vec3 uSu, uCentro;     // fra milioni di anni: ciò che sta nel disco è girato con il Sole, il resto è fermo rispetto al centro della Galassia
 uniform vec4 uVicino;   // l'oggetto a cui si sta girando attorno: posizione rispetto a chi guarda (pc) e numero; a migliaia di parsec la differenza fra due posizioni grandi sbaglierebbe di miliardi di km
 out vec4 vCol;
 out vec4 vGeo;     // asse maggiore sullo schermo (xy), rapporto degli assi, seme
@@ -190,7 +190,7 @@ out vec2 vInt;     // intensità, diametro dello sprite in pixel
 out mat2 vMi;      // schermo → piano del disco (per i bracci)
 out vec2 vC;       // coordinate dentro lo sprite, −1…1
 void main(){
-  vec3 p = gl_VertexID / 4 == int(uVicino.w) ? uVicino.xyz : aPos.xyz - uCam;
+  vec3 p = gl_VertexID / 4 == int(uVicino.w) ? uVicino.xyz : (aMisc.z > 0.5 ? uGiro * aPos.xyz + uSu * smoothstep(500.0, 5000.0, length(aPos.xyz)) : aPos.xyz + uCentro) - uCam;
   float r = max(length(p), 1e-9);
   vec3 v = uView * p;
   float phys = 2.0 * aPos.w / r * uProj.y * uHalfH;           // diametro reale in pixel dispositivo
@@ -828,6 +828,7 @@ uniform vec3 uCamRel;        // posizione del Sole rispetto alla camera (vista, 
 uniform mat3 uViewFromEq;    // equatoriale → vista
 uniform vec2 uProj;
 uniform float uDays;         // giorni dal J2000
+uniform float uGiri;         // i Troiani: tutti con lo stesso passo, i giri fatti da Giove dal J2000 (-1: ognuno con il suo)
 uniform float uPix, uMaxPoint;
 uniform float uPxR;          // pixel per radiante
 uniform float uMu;
@@ -848,7 +849,7 @@ float warpR(float r){
 void main(){
   float a = aEl0.x, e = aEl0.y, inc = aEl0.z, Om = aEl0.w, w = aEl1.x;
   float n = sqrt(uMu / (a * a * a));
-  float M = aEl1.y + n * uDays * 86400.0;
+  float M = aEl1.y + (uGiri > -1.0 ? TAU * uGiri : n * uDays * 86400.0);
   M = mod(M, TAU);
   float E = M;
   for (int k = 0; k < 6; k++) E -= (E - e * sin(E) - M) / (1.0 - e * cos(E));

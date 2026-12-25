@@ -19,7 +19,7 @@ export class Accoddi {
     this.app = app; this.attivo = this.pronto = false; this.epoca = 'grande'; this.m = null; this.solo = false; this.nomi = false; this.corre = false; this.fretta = 13; this.quieto = 0; this.fatti = 0; this.cen = [0, 0]; this.tan = 0.7;
     this.v = { tipo: 'gira', g: [0, 4, -4], yaw: 0, pit: 0.1, r: 80, p: [0, 2, 60], a: 0, b: 0, z: 1, vy: 0, vp: 0, s: 0, t: 0 };
     this.lento = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches; let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { /* niente */ } this.cfg = c;
-    onLang(() => { if (this.attivo && this.pronto) this._testi(true); }); window.addEventListener('hashchange', () => { const l = this.dalLink(location.hash); if (l) { app.share._clearHash(); this.apri(l); } });
+    onLang(() => { if (this.attivo && this.pronto) this._testi(true); }); app.R.canvas.addEventListener('webglcontextrestored', () => this._rinasce()); window.addEventListener('hashchange', () => { const l = this.dalLink(location.hash); if (l) { app.share._clearHash(); this.apri(l); } });
   }
   // «#altare» o «#altare=grande.croce»: il link che porta un amico davanti all'altare, a quell'ora e da quel punto
   dalLink(h) { const m = /^#?altare(?:=([a-z]+)(?:\.([a-z]+))?)?$/.exec(h || ''); return m && [m[1] || 'grande', m[2]]; }
@@ -41,13 +41,20 @@ export class Accoddi {
   // se nel frattempo è cambiata la qualità dell'immagine, si ricomincia con quella nuova
   giusta() { if (this.s && !this.attivo && !this._sotto && this.s.q !== this.app.R.quality) this._butta(); }
   scena() {
-    return this._S ||= this._coda(async () => {
+    if (this._S) return this._S; const io = this._io = { via: false };          // `via`: buttata, anche se stava ancora nascendo
+    return (this._S = this._coda(async () => {
       await this._moduli(); const [orizzonte, rilievo] = await this._carte(), s = new this.sc.Altare(this.app.R.quality); s.gal = [galToEqVec(0, 0), galToEqVec(90, 0), galToEqVec(0, 90)];
-      await this._fai(s.prepara({ stelle: this.app.stars.data.f, orizzonte, rilievo, nubi: this.nubi(), tinta: (bv) => starTint(bvToTemp(bv)) })); await this._fai(s.invia(this.app.R.gl)); return (this.s = s);
-    }).catch((e) => { this._S = null; throw e; });
+      await this._fai(s.prepara({ stelle: this.app.stars.data.f, orizzonte, rilievo, nubi: this.nubi(), tinta: (bv) => starTint(bvToTemp(bv)) }), io); await this._fai(s.invia(this.app.R.gl), io); if (io.via) { s.via = true; s.libera(); return s; } return (this.s = s);
+    }).catch((e) => { if (this._io === io) this._S = null; throw e; }));
   }
-  pietre(id) { return (this._P ||= {})[id] ||= this.scena().then((s) => this._coda(async () => { await this._fai(s.costruisci(id), s); if (!s.via) await this._fai(s.invia(this.app.R.gl), s); })).catch((e) => { this._P[id] = null; throw e; }); }
-  _butta() { if (this.s) { this.s.via = true; this.s.libera(); } this.s = this._S = null; this._P = {}; }
+  pietre(id) { const P = (this._P ||= {}); return P[id] ||= this.scena().then((s) => this._coda(async () => { if (s.via) return; await this._fai(s.costruisci(id), s); if (!s.via) await this._fai(s.invia(this.app.R.gl), s); })).catch((e) => { P[id] = null; throw e; }); }
+  _butta() { if (this._io) this._io.via = true; if (this.s) { this.s.via = true; this.s.libera(); } this.s = this._S = this._io = null; this._P = {}; }
+  // Android, quando l'app resta in fondo, può riprendersi la memoria grafica. Al ritorno le altre immagini si rimandano da sole; delle pietre invece non si tiene la copia (_geo in accoddiscena.js):
+  // l'altare si costruisce di nuovo, e si torna dov'eravamo, alla stessa ora. Nell'apertura torna la carta con la pianta, finché le pietre non sono pronte: il racconto non aspetta
+  _rinasce() {
+    if (!this._S) return; const ap = this.app.intro && this.app.intro.active ? this.app.intro.alt : null, s = this.s, torna = this.pronto && s ? { ora: s.ora, st: s.stagione } : null, dove = this.pronto ? [this.epoca, this.m.id] : this._dove;
+    const serve = ap && !ap.finito && !this.attivo; this.pronto = false; if (ap && ap.su) ap.smonta(); this.smonta(); this._butta(); if (serve) ap.prepara(); if (this.attivo && !this._esce) this._entra(...dove, null, torna);
+  }
   // i programmi della scheda grafica si preparano prima di far vedere qualcosa
   async compila() { const R = this.app.R, s = this.s, b = R.gl.getRenderTarget(); try { R.gl.setRenderTarget(R.composer.readBuffer); const p = [s.A, s.B].map((x) => R.gl.compileAsync(x, s.cam)); R.gl.setRenderTarget(s.rt); p.push(R.gl.compileAsync(s.O, s.oc)); R.gl.setRenderTarget(b); await Promise.race([Promise.all(p), new Promise((y) => setTimeout(y, 4000))]); } catch (e) { R.gl.setRenderTarget(b); } }
   // la scena prende (o restituisce) lo schermo; i bordi delle pietre si levigano con quattro campioni per punto
@@ -59,13 +66,17 @@ export class Accoddi {
   async apri(dove = null, da = null) {
     const app = this.app, R = app.R, [ep, mo] = dove || ['grande']; if (this.attivo) { if (this.pronto) this.vaiA(ep, mo); return; }
     if (app.paused) { if (da) this.smonta(); app.panels.toast(T('Chiudi prima ciò che è aperto.', 'Close what is open first.')); return; }
-    if (app.inizio && app.inizio.attivo) app.inizio.chiudi(); if (app.tours && app.tours.active) app.tours.stop(true); if (app.sky && app.sky.active) app.sky.exit(true); app.ui.closeSheet(); app.ui.clearSel(); if (app.rigel) { app.rigel.hideBubble && app.rigel.hideBubble(); app.rigel.stop(); }
-    if (!this.root) this._build(); this.giusta(); clearTimeout(this._via); const giro = this._giro = {}; this.attivo = true; this.pronto = false; this._suono = app.sound.prestito(); app.sound.setQuiet(true); this.d.tit.textContent = 'Monte d’Accoddi'; this.d.sub.textContent = ''; this._fila2 = null;
-    document.body.classList.add('altare-on'); this.root.hidden = false; void this.root.offsetWidth; this.root.className = da ? 'on' : 'on carica'; awake.hold('altare'); app.panels.push('altare', () => this.chiudi()); this.fretta = 14; this._posa0(); app.emit('audio');
+    if (app.studio) app.studio.lascia(); if (app.inizio && app.inizio.attivo) app.inizio.chiudi(); if (app.tours && app.tours.active) app.tours.stop(true); if (app.sky && app.sky.active) app.sky.exit(true); app.ui.closeSheet(); app.ui.clearSel(); if (app.rigel) { app.rigel.hideBubble && app.rigel.hideBubble(); app.rigel.stop(); }
+    if (!this.root) this._build(); this.giusta(); clearTimeout(this._via); this.attivo = true; this._suono = app.sound.prestito(); app.sound.setQuiet(true); document.body.classList.add('altare-on'); this.root.hidden = false; void this.root.offsetWidth; awake.hold('altare'); app.panels.push('altare', () => this.chiudi()); app.emit('audio');
+    return this._entra(ep, mo, da);
+  }
+  // torna: si rientra dove si era (stessa ora, l'altare già in piedi) dopo che la grafica si era persa
+  async _entra(ep, mo, da = null, torna = null) {
+    const app = this.app, giro = this._giro = {}; this._dove = [ep, mo]; this.pronto = false; this.d.tit.textContent = 'Monte d’Accoddi'; this.d.sub.textContent = ''; this.root.className = (da ? 'on' : 'on carica') + (this.solo && torna ? ' solo' : ''); this.fretta = 14; this._posa0();
     try { await this._moduli(); const E = this.da.EPOCHE.some((e) => e.id === ep) ? ep : 'grande', f0 = this.fatti; this._conta = () => (this.fatti - f0) / 640; await this.pietre(E); if (this._giro !== giro) return; await this.compila(); if (this._giro !== giro) return; this.epoca = E; }
     catch (e) { if (this._giro === giro) { console.warn('altare', e); app.panels.toast(T('La prima volta questa parte va scaricata: serve la rete.', 'The first time, this part must be downloaded: you need a connection.'), 4200); this.chiudi(); } return; }
-    const s = this.s, M = this.da.MOMENTI[this.epoca], m = M.find((q) => q.id === mo) || M[0], arrivo = m === M[0]; if (!this._sotto) this.monta(); s.dentro = 0; s.vuole = false; s.fuoco = 1; s.u.uScia.value = 0; s.epoca(this.da.EPOCHE.find((e) => e.id === this.epoca).anno); if (da) s.cambia = s.stati[this.epoca].cresci < 1; else { s.luce(m.ora, m.st); s.mostra(this.epoca, true); }
-    this.pronto = true; this.volo = null; this.tm = null; this.corre = false; this.solo = false; this._chips(); this._misura(true); this._prova0 = 0; this._prima = null; if (da) { this.cen = da.cen; this.tanK = da.tanK; this.qui = da; } this.vai(m.id, { subito: !da }); if (da) this._sfumatura();
+    const s = this.s, M = this.da.MOMENTI[this.epoca], m = M.find((q) => q.id === mo) || M[0], arrivo = m === M[0] && !torna; if (!this._sotto) this.monta(); s.dentro = 0; s.vuole = false; s.fuoco = 1; s.u.uScia.value = 0; s.epoca(this.da.EPOCHE.find((e) => e.id === this.epoca).anno); if (da) s.cambia = s.stati[this.epoca].cresci < 1; else { s.luce(m.ora, m.st); s.mostra(this.epoca, true); }
+    this.pronto = true; this.volo = null; this.tm = null; this.annoV = null; this.corre = false; if (!torna) this.solo = false; this._chips(); this._misura(true); this._prova0 = 0; this._prima = null; if (da) { this.cen = da.cen; this.tanK = da.tanK; this.qui = da; } this.vai(m.id, { subito: !da }); if (da) this._sfumatura(); if (torna && m.tipo !== 'sali') { this._ora(torna.ora, torna.st); this._sfumatura(); }
     if (arrivo && !this.lento && !da) { s.stati[this.epoca].cresci = 0; s.cambia = true; s._scrivi(); const v = this.v; this.volo = { A: this._posa({ ...v, r: v.r * 1.22, pit: v.pit + 0.13, yaw: v.yaw - 0.42 }), t: 0, d: 5.2, calmo: true }; }       // si arriva mentre l'altare si costruisce da solo, pietra dopo pietra
     this._disegna(0); this._disegna(0); requestAnimationFrame(() => { if (this._giro === giro) this.root.classList.remove('carica'); });
   }

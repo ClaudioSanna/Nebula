@@ -1,7 +1,7 @@
 // Disegno dei corpi del Sistema Solare (passaggio B): sfere ray-traced, aloni, orbite, fasce, marcatori.
 import * as THREE from 'three';
 import * as S from './shaders.js';
-import { AU, DEG, TAU, mulberry32, clamp, lerp, smoothstep, vsub, vlen, vnorm, starTint } from './util.js';
+import { AU, DEG, TAU, J2000, mulberry32, clamp, lerp, smoothstep, vsub, vlen, vnorm, starTint } from './util.js';
 import { GM_SUN, warpVec, warpR } from './world.js';
 import * as A from './astro.js';
 import { Stazione } from './stazione.js';
@@ -213,7 +213,7 @@ class Belt {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.uniforms = {
       uLogFc: { value: 0 }, uCamRel: { value: new THREE.Vector3() }, uViewFromEq: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
-      uDays: { value: 0 }, uPix: { value: 1 }, uPxR: { value: 1 }, uMaxPoint: { value: 64 }, uMu: { value: GM_SUN }, uWarp: { value: 1 }, uGain: { value: gain },
+      uDays: { value: 0 }, uPix: { value: 1 }, uPxR: { value: 1 }, uMaxPoint: { value: 64 }, uMu: { value: GM_SUN }, uGiri: { value: -1 }, uWarp: { value: 1 }, uGain: { value: gain },
       uColor: { value: new THREE.Color(color[0], color[1], color[2]) }, uPeri0: { value: AU },
     };
     this.mesh = new THREE.Points(g, matRaw(S.BELT_VERT, S.BELT_FRAG, this.uniforms, 'add'));
@@ -377,7 +377,7 @@ export class BodyRenderer {
         const lamp = b.root && b.root.kind === 'star' ? b.root : sun;       // la stella che illumina il corpo
         const lampV = G ? toViewFrom(lamp, b) : (lamp === sun ? sunV : toView(lamp.dpos));
         u.uSunC.value.set(lampV[0], lampV[1], lampV[2]); u.uSunR.value = lamp.drad;
-        u.uParam.value.w = view.jd * 86400 - 2451545 * 86400;
+        u.uParam.value.w = b.app.kind === 4 ? this.world.nubi : this.world.ribolle;
         // texture
         const tk = b.app.tex;
         if (tk) { const t = this.tex.get(tk, b.app.kind !== 4); u.uTex.value = t; u.uHasTex.value = this.tex.isReady(tk) ? 1 : 0; }
@@ -584,7 +584,7 @@ export class BodyRenderer {
 
   _updateBelts(view, sunV, opts) {
     const w = this.world;
-    const days = view.jd - 2451545.0;
+    const days = view.jd - J2000, giove = w.get('jupiter');
     const eq = view.viewFromEq;   // Matrix3 mondo→vista
     for (const [k, b] of Object.entries(this.belts)) {
       const fade = this.showBelts ? +(opts.belts?.[k] ?? 1) : 0;
@@ -595,7 +595,8 @@ export class BodyRenderer {
       u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]);
       u.uCamRel.value.set(sunV[0], sunV[1], sunV[2]);
       u.uViewFromEq.value.copy(eq);
-      u.uDays.value = days; u.uPix.value = this.pix; u.uPxR.value = view.proj[1] * view.height * view.pix / 2; u.uMaxPoint.value = this.maxPoint; u.uWarp.value = 1 - w.mix;
+      u.uDays.value = w.fasce[k] ?? days % 1e6; if (k === 'trojan') u.uGiri.value = ((giove && giove.oro || view.jd) - J2000) * 3034.90371757 / 36525 / 360 % 1;      // i Troiani precedono e seguono Giove, sempre
+      u.uPix.value = this.pix; u.uPxR.value = view.proj[1] * view.height * view.pix / 2; u.uMaxPoint.value = this.maxPoint; u.uWarp.value = 1 - w.mix;
       b.mesh.renderOrder = 3;
     }
   }

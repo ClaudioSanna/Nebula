@@ -30,8 +30,8 @@ export class Compare {
     document.getElementById('app').append(this.panel);
     onLang(() => { if (!this.panel.hidden) this.render(); });
   }
-  open() { this.panel.hidden = false; this.render(); }
-  close() { this.panel.hidden = true; }
+  open() { this.panel.hidden = false; this.app.panels.push('confronto', () => this.close()); this.render(); }
+  close() { this.panel.hidden = true; this.app.panels.pop('confronto'); }
   bodies() { return this.ids.map((id) => this.app.find(id)).filter((o) => o && o.R > 0); }
   render() {
     const L = getLang(), B = this.bodies(), box = this.box; box.innerHTML = '';

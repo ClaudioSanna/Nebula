@@ -1,6 +1,7 @@
 // Catalogo: ogni cosa che si può cercare, toccare e raggiungere. Corpi del Sistema Solare, stelle (HYG), sistemi con pianeti,
 // strutture della Via Lattea, nebulose, ammassi, oggetti estremi e galassie vicine.
-import { PC, LY, DEG, J2000, AU, starHDR, starTint } from './util.js';
+import { PC, LY, DEG, AU, starHDR, starTint } from './util.js';
+import { anniStelle } from './stars.js';
 import * as A from './astro.js';
 import { DEEPSKY } from './deepsky.js';
 import { neb3d } from './nebulae.js';
@@ -249,7 +250,7 @@ export class Catalog {
     const spect = e.row && e.row.spect;
     const imp = e.imp;
     b = w.add({
-      id, kind: 'star', name: e.name, R: ph.R * 695700, gm: 0, getPos: (jd) => { const p = stars.pos(i, (jd - J2000) / 365.25); return [p[0] * PC, p[1] * PC, p[2] * PC]; },
+      id, kind: 'star', name: e.name, R: ph.R * 695700, gm: 0, getPos: (jd) => { const p = stars.pos(i, anniStelle(jd)); return [p[0] * PC, p[1] * PC, p[2] * PC]; },
       importance: imp, color: starTint(ph.T), card: id, app: { kind: 3, T: ph.T, L: starHDR(ph.T) }, hyg: i, phys: ph, spect,
     });
     w.update(this.app.jd, this.app.mix);
@@ -316,6 +317,8 @@ export class Catalog {
     if (NEUTRONI[d.id]) app.neutroni.aggiungi(p);         // una stella di neutroni, con la sua superficie e il suo campo (js/neutroni.js)
     if (BUCHI[d.id]) app.buchi.aggiungi(p);               // un buco nero si vede com'è: ombra, disco che gira, cielo deformato (js/buconero.js)
     app.quasar.aggiungi(p);                               // attorno a quello di 3C 273 c'è il resto del quasar (js/quasar.js)
+    const nome = p.labelPos, disco = A.nelDisco(d, distKm / PC), dove = (v, G) => (!v || !G ? v : disco ? G.gira(v.map((x) => x / PC)).map((x) => x * PC) : v.map((x, i) => x + G.centro[i] * PC));       // fra milioni di anni la Galassia sarà girata, e lui con lei
+    p.getPos = () => { const G = app.galassiaOra; if (nome) p.labelPos = dove(nome, G); return dove(pos, G); };
     if (d.id === 'localbubble' || d.id === 'localcloud' || d.id === 'gouldbelt' || d.id === 'sunpath') p.getPos = () => [0, 0, 0];
     app.addPlace(p);
     return p;

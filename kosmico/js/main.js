@@ -3,7 +3,7 @@ import { Renderer, QUALITY } from './render.js';
 import { buildWorld } from './world.js';
 import { Gravity } from './gravity.js';
 import { BodyRenderer } from './bodies.js';
-import { loadStarData, StarField, Constellations } from './stars.js';
+import { loadStarData, StarField, Constellations, scorriStelle } from './stars.js';
 import { Galaxy } from './galaxy.js';
 import { DeepField } from './deepfield.js';
 import { Cosmos } from './cosmos.js';
@@ -15,7 +15,7 @@ import { Supernova } from './supernova.js';
 import { Quasar } from './quasar.js';
 import { neb3d } from './nebulae.js';
 import { Nav } from './nav.js';
-import { PC, AU, J2000, DEG, jdFromMs, vlen, vadd, vsub, vscale, vdot, vcross, vnorm, smoothstep, clamp } from './util.js';
+import { PC, AU, J2000, DEG, jdFromMs, vlen, vadd, vsub, vscale, vdot, vcross, vnorm, smoothstep, clamp, prendi } from './util.js';
 import * as A from './astro.js';
 import { sunGalPos } from './galmodel.js';
 import { Place } from './place.js';
@@ -47,6 +47,8 @@ import { Mixer } from './mixer.js';
 export { Place };
 
 const STORE_STATE = 'kosmico.state';
+// quanto lontano si va nel tempo: quattro miliardi e mezzo di anni fa i pianeti stavano nascendo, fra cinque il Sole comincia a morire
+const CONFINI = [J2000 - 4.5e9 * 365.25, J2000 + 5e9 * 365.25];
 
 export class Kosmico {
   constructor(canvas) {
@@ -87,9 +89,9 @@ export class Kosmico {
     this.progress(0.1);
     const [sd, cons, solar, exo] = await Promise.all([
       loadStarData('./data/'),
-      fetch('./data/constellations.json').then((r) => r.json()),
-      fetch('./data/solar.json').then((r) => r.json()).catch((e) => { console.warn('solar.json non disponibile', e); return null; }),
-      fetch('./data/exoplanets.json').then((r) => r.json()).catch((e) => { console.warn('exoplanets.json non disponibile', e); return null; }),
+      prendi('./data/constellations.json'),
+      prendi('./data/solar.json').catch((e) => { console.warn('solar.json non disponibile', e); return null; }),
+      prendi('./data/exoplanets.json').catch((e) => { console.warn('exoplanets.json non disponibile', e); return null; }),
     ]);
     this.progress(0.55);
     this.starData = sd;
@@ -173,7 +175,7 @@ export class Kosmico {
     this._bindLifecycle();
     // uso senza rete: si attiva solo su indirizzi pubblici (https), o con ?sw in locale
     if ('serviceWorker' in navigator && !q.has('nosw') && (location.protocol === 'https:' || q.has('sw')) && (!/^(localhost|127\.)/.test(location.hostname) || q.has('sw'))) { const was = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then((reg) => { if (!was) this._warmCache(reg); else this._watchUpdate(reg); }).catch(() => {}); }
-    try { sessionStorage.removeItem('kosmico-ripara'); } catch (e) { /* niente */ }
+    try { sessionStorage.removeItem('kosmico-ripara'); sessionStorage.removeItem('kosmico-prove'); } catch (e) { /* niente */ }
     this.ready = true;
     this.progress(1);
     this.emit('ready');
@@ -186,7 +188,7 @@ export class Kosmico {
   }
 
   addPlace(p) { this.places.set(p.id, p); return p; }
-  updatePlaces() { for (const p of this.places.values()) p.update(this); }
+  updatePlaces() { this.galassiaOra = A.galassia(this.jd); for (const p of this.places.values()) p.update(this); }
   find(id) { return this.world.get(id) || this.places.get(id) || (this.catalog ? this.catalog.ensure(id) : null); }
 
   setQuality(id) {
@@ -242,6 +244,8 @@ export class Kosmico {
     if (this.inizio && this.inizio.attivo) { if (!this.inizio.ripresa) this.inizio.passo(dt); this.stats.frames++; return; }          // «Come è nato l'universo» disegna al posto del cielo
     if (this.altare && this.altare.attivo) { this.altare.passo(dt); this.stats.frames++; return; }                                             // e così Monte d'Accoddi com'era
     if (this.playing) this.jd += dt * this.speed / 86400;
+    if (!(this.jd >= CONFINI[0] && this.jd <= CONFINI[1])) this._confine();
+    const passo = this.playing ? this.speed / 86400 : 0; scorriStelle(dt, passo / 365.25, this.world.jd); this.world.scorri(dt, passo);
     this.mix += (this.mixTarget - this.mix) * (1 - Math.exp(-dt * 3.2));
     if (Math.abs(this.mix - this.mixTarget) < 1e-4) this.mix = this.mixTarget;
     this.gravity.set(!!this.layers.gravity && !(this.intro && this.intro.active) && !(this.sky && this.sky.active));
@@ -284,10 +288,22 @@ export class Kosmico {
     if (!t) return false;
     if (o.live) { this.jd = jdFromMs(Date.now()); this.speed = 1; this.playing = true; }
     else if (isFinite(o.jd)) { this.jd = o.jd; this.speed = o.speed || 1; this.playing = o.playing !== false; }
-    this.world.update(this.jd, this.mix); this.updatePlaces();
-    this.nav.tavola = !!o.tavola; this.nav.tavolaMix = o.tavola ? 1 : 0;
-    this.nav.jumpTo(t, o.dist, o.yaw, o.pitch);
-    return true;
+    if (!(this.jd >= CONFINI[0] && this.jd <= CONFINI[1])) this._confine(true);
+    try {
+      this.world.update(this.jd, this.mix); this.updatePlaces();
+      this.nav.tavola = !!o.tavola; this.nav.tavolaMix = o.tavola ? 1 : 0;
+      this.nav.jumpTo(t, o.dist, o.yaw, o.pitch);
+      return true;
+    } catch (e) {                                                            // un punto di partenza salvato non deve mai impedire di partire: si dimentica
+      try { localStorage.removeItem(STORE_STATE); } catch (x) { /* niente */ }
+      this.jd = jdFromMs(Date.now()); this.speed = 1; this.playing = true; this.world.update(this.jd, this.mix); this.updatePlaces(); return false;
+    }
+  }
+  // in fondo al tempo l'orologio si ferma, e dice dove la storia continua
+  _confine(zitto) {
+    const prima = this.jd < CONFINI[0]; if (!isFinite(this.jd)) { this.jd = jdFromMs(Date.now()); this.speed = 1; return; }
+    this.jd = clamp(this.jd, ...CONFINI); this.playing = false; if (zitto || !this.ui) return; this.ui.updateTime(true);
+    this.panels.toast(prima ? { it: 'Più indietro i pianeti non c’erano ancora: lo racconta «Origine», in Scopri.', en: 'Further back the planets were not there yet: “Origin”, in Discover, tells that story.' } : { it: 'Più in là il Sole si spegne: lo racconta «Il Sole nel tempo», in Scopri.', en: 'Further on the Sun dies: “The Sun through time”, in Discover, tells that story.' }, 5200);
   }
   _bindLifecycle() {
     const save = () => this.saveState();
@@ -315,7 +331,8 @@ export class Kosmico {
     // da milioni di parsec la Via Lattea è un puntino: i suoi 400.000 punti, tutti nello stesso pixel, farebbero un faro. Si spegne e resta una galassia fra le altre
     const gone = 1 - smoothstep(Math.log(4e6), Math.log(2.2e7), Math.log(Math.max(dSun, 1)));
     const g = this.galaxy.update(view, { camGal, dSun, tMyr, gone, domeGain: 0.75 * (1 - day), galGain: 0.055 * alba * (1 - day), dustGain: 1.0 });
-    this.constellations.update(view, this.layers.constellations, 1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9))), this.intro && this.intro.active ? this.intro.orione : null);
+    const figure = 1 - smoothstep(3e4, 1e5, Math.abs(tMyr) * 1e6);                 // le costellazioni sono di oggi: in centomila anni le stelle si spostano e le figure si sciolgono
+    this.constellations.update(view, this.layers.constellations && figure > 0, figure * (1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9)))), this.intro && this.intro.active ? this.intro.orione : null);
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
     const dSunKm = dSun * PC;
     // fasce e marcatori si accendono e si spengono con la distanza per gradi: con una soglia netta sparivano in un fotogramma
@@ -382,7 +399,7 @@ export class Kosmico {
   // La sua posizione lungo l'orbita è indicativa (l'orbita no: quota, inclinazione e periodo sono veri): se sta per finire nell'ombra della Terra si comincia dal lato in luce
   _versoStazione(t) {
     const w = this.world, el = t.spec.el, sole = () => vnorm(vsub(w.sun.tpos, t.parent.tpos)), luce = () => vdot(vnorm(t.rel), sole()), passi = (n) => { let m = 1; for (let i = 0; i < n; i++) { const jd = this.jd + i * 4 / 1440; w.updateTrue(jd); m = Math.min(m, luce()); } w.updateTrue(this.jd); return m; };
-    if (Math.abs(this.speed) > 60) this.speed = 1;                                                                    // a un giorno al secondo le girerebbe la Terra sotto come una trottola
+    if (Math.abs(this.speed) > 60) { this.speed = 1; w.esatto(); }                                                                    // a un giorno al secondo le girerebbe la Terra sotto come una trottola
     if (!(t.screen && t.screen.onscreen && t.screen.rpx > 8)) for (let k = 0; k < 24 && passi(5) < 0.12; k++) el.M0 = (el.M0 + 15) % 360;      // se la si sta già guardando non si sposta
     w.update(this.jd, this.mix);
     const S = sole(), up = t.north, az = Math.atan2(vdot(S, vcross(up, t.ahead)), vdot(S, t.ahead)), pitch = 0.3; let yaw = 0, best = -9;
@@ -452,10 +469,9 @@ async function boot() {
     window.__k = app.debugApi();
   } catch (e) {
     console.error(e);
-    if (window.__kSW && await window.__kSW.repair()) return;     // si ricarica con file tutti nuovi
-    const sub = document.getElementById('msg-sub');
-    if (msg) msg.classList.remove('done');
-    if (sub) { sub.className = 'msg-err'; sub.textContent = 'Kosmico non riesce a partire: ' + (e && e.message ? e.message : e); }
+    const K = window.__kSW; if (msg) msg.classList.remove('done');
+    if (K && !/webgl/i.test(e && e.message) && await K.repair()) return;     // si ricarica con file tutti nuovi
+    if (K) K.aiuto(e instanceof Error ? e : { message: String(e) });          // che cosa è successo, e «Riprova» (index.html)
   }
 }
 boot();

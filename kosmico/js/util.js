@@ -114,17 +114,25 @@ export function powerOfTen(km) {
   return Math.round(Math.log10(Math.max(km, 1e-3)));
 }
 
+// Oltre ventimila anni da noi il giorno e l'ora non dicono più niente: si dice quanto manca, o quanto è passato
 export function fmtDate(jd, lang = _lang) {
-  const ms = msFromJd(jd);
-  const d = new Date(ms);
-  const y = d.getUTCFullYear();
-  if (Math.abs(y) > 275000 || !isFinite(ms)) {
-    const yr = 2000 + (jd - J2000) / YEAR_D;
-    return lang === 'it' ? `anno ${fmtSci(yr, 3)}` : `year ${fmtSci(yr, 3)}`;
+  const it = lang === 'it', da = (jd - jdFromMs(Date.now())) / YEAR_D, a = Math.abs(da), d = new Date(msFromJd(jd)), y = d.getUTCFullYear();
+  if (a > 2e4 || !isFinite(y)) {
+    const [k, u] = a < 9.995e5 ? [1, it ? ['anni', 'anni'] : ['years', 'years']] : a < 9.995e8 ? [1e6, it ? ['milione di anni', 'milioni di anni'] : ['million years', 'million years']] : [1e9, it ? ['miliardo di anni', 'miliardi di anni'] : ['billion years', 'billion years']];
+    const n = fmt({ maximumSignificantDigits: 3 }).format(a / k), t = `${n} ${u[n === '1' ? 0 : 1]}`;
+    return da > 0 ? `${it ? 'fra' : 'in'} ${t}` : `${t} ${it ? 'fa' : 'ago'}`;
   }
   const pad = (n, l = 2) => String(n).padStart(l, '0');
-  const yy = y < 0 ? `${-y + 1} ${lang === 'it' ? 'a.C.' : 'BCE'}` : String(y);
+  const yy = y < 1 ? `${-y + 1} ${it ? 'a.C.' : 'BCE'}` : String(y);
   return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${yy} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+}
+
+// un file che serve per partire: se non arriva, o arriva a metà, si riprova due volte; poi l'errore dice che è stata la rete (`rete`), e index.html lo spiega
+export async function prendi(url, come = 'json') {
+  for (let i = 0; ; i++) {
+    try { const r = await fetch(url, i ? { cache: 'reload' } : undefined); if (!r.ok) throw new Error(`${url} ${r.status}`); return await r[come](); }
+    catch (e) { if (i > 1) { e.rete = true; throw e; } await new Promise((y) => setTimeout(y, 600 * (i + 1) ** 2)); }
+  }
 }
 
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -154,4 +162,4 @@ export function starTint(T) {
 }
 
 // la versione del codice: è la stessa del service worker (sw.js, VERSION); la diagnostica la mostra, così si sa quale versione gira sul telefono
-export const BUILD = 'kosmico-29';
+export const BUILD = 'kosmico-30';
