@@ -321,10 +321,10 @@ export class Kosmico {
     const discs = this.bodies.items.filter((i) => i.rpx > 12 && i.body.visible && i.body.active !== false && i.body.kind !== 'star' && i.body.kind !== 'probe').sort((a, b) => b.rpx - a.rpx).slice(0, 2)
       .map((i) => { const v = vsub(i.body.dpos, view.cam), d = vlen(v); return { dir: vscale(v, 1 / d), ang: Math.asin(Math.min(1, i.body.drad / d)) }; });
     { const t = this.nav.flight ? this.nav.flight.target : this.nav.target; this.stars.uniforms.uHero.value = t && t.hyg >= 0 ? t.hyg : -1; }
-    this.stars.update(view, this.exposure + starPiu, starFade * (1 - day), this.bodies.starSkips, discs);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
+    this.stars.update(view, this.exposure + starPiu, starFade * (1 - day), this.bodies.starSkips, discs, this.dt);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
     const tgt = this.nav.flight ? this.nav.flight.target : this.nav.target;
-    this.volumes.update(view, tgt && tgt.id);
-    this.deepfield.update(view, 1);
+    this.volumes.update(view, tgt && tgt.id, this.dt || 0.016);
+    this.deepfield.update(view, 1, this.stars.uniforms);
     this.cosmos.update(view, this.dt || 0.016, this.R.quality, !!(tgt && tgt.deep && tgt.deep.far), this.nav.dist);
     // vicino a un buco nero (o a una stella di neutroni) il cielo lo disegna lui, deformato dalla gravità: quando lo copre tutto, il resto non si disegna
     const via = []; let copre = 0, chi = null, luce = 0;

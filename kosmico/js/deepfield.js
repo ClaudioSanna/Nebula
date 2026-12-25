@@ -66,7 +66,7 @@ export class DeepField {
     this.index = new Map(items.map((d, i) => [d.id, i])); this.aE2 = g.getAttribute('aE2'); this.glow = items.map((d) => d.glow ?? GLOW[d.style]);
     this.uniforms = {
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
-      uHalfH: { value: 400 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uVicino: { value: new THREE.Vector4(0, 0, 0, -1) },
+      uHalfH: { value: 400 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uCorsa: { value: new THREE.Vector3() }, uGira: { value: new THREE.Vector3() }, uVicino: { value: new THREE.Vector4(0, 0, 0, -1) },
     };
     const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.DEEP_VERT, fragmentShader: S.DEEP_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
     this.points = new THREE.Mesh(g, m);
@@ -84,8 +84,10 @@ export class DeepField {
     a.needsUpdate = true;
   }
 
-  update(view, fade = 1) {
+  // moto: di quanto si sposta e gira la camera (lo misura js/stars.js)
+  update(view, fade = 1, moto) {
     const u = this.uniforms;
+    if (moto) { u.uCorsa.value.copy(moto.uCorsa.value); u.uGira.value.copy(moto.uGira.value); }
     u.uCam.value.set(view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC);
     const da = view.da, q = da && da.t && da.t.deep ? this.index.get(da.t.id) : undefined;
     if (q === undefined) u.uVicino.value.w = -1; else u.uVicino.value.set(-da.v[0] / PC, -da.v[1] / PC, -da.v[2] / PC, q);

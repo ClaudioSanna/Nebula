@@ -55,7 +55,7 @@ export class Galaxy {
     const uni = () => ({
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: this.viewGal }, uProj: { value: new THREE.Vector2() },
       uHalfH: { value: 400 }, uMinPx: { value: 1 }, uRefPx: { value: 4 }, uMaxPoint: { value: 48 }, uFade: { value: 1 }, uGain: { value: 0.1 }, uTime: { value: 0 },
-      uHideC: { value: new THREE.Vector3() }, uHideR: { value: 1 },
+      uHideC: { value: new THREE.Vector3() }, uHideR: { value: 1 }, uLato: { value: 0 },
     });
     this.starU = uni();
     const sm = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.GALAXY_VERT, fragmentShader: S.GALAXY_FRAG, uniforms: this.starU, transparent: true, depthTest: false, depthWrite: false }));
@@ -63,16 +63,15 @@ export class Galaxy {
     this.points = new THREE.Points(mk(gal.count, gal.pos.subarray(0, gal.count * 4), gal.col.subarray(0, gal.count * 4)), sm);
     this.points.frustumCulled = false; this.points.renderOrder = 1;
     this.scene.add(this.points);
-    // polvere
-    const d = gal.dust;
-    const dcol = new Float32Array(d.count * 4);
+    // Polvere e nucleo, dal più lontano al più vicino: la polvere dietro al centro, il nucleo, la polvere davanti. Con tutta la polvere sopra, la Galassia vista di taglio aveva un buco nero al posto del nucleo.
+    // «cima» è il nucleo sopra a ogni polvere: da lontano la sua luce sta in due o tre pixel, e la polvere che gli cade davanti a caso lo accendeva e lo spegneva a ogni fotogramma
+    const d = gal.dust, dcol = new Float32Array(d.count * 4);
     for (let i = 0; i < d.count; i++) { dcol[4 * i] = d.op[i]; dcol[4 * i + 3] = 1; }
-    this.dustU = uni();
-    const dm = SUBTRACT(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.GALAXY_VERT, fragmentShader: S.DUST_FRAG, uniforms: this.dustU, transparent: true, depthTest: false, depthWrite: false }));
-    if (this.dust) { this.scene.remove(this.dust); this.dust.geometry.dispose(); }
-    this.dust = new THREE.Points(mk(d.count, d.pos, dcol), dm);
-    this.dust.frustumCulled = false; this.dust.renderOrder = 2;
-    this.scene.add(this.dust);
+    const da = (g, da, n) => { const o = new THREE.BufferGeometry(); for (const a of ['aPos', 'aCol', 'position']) o.setAttribute(a, g.getAttribute(a)); o.setDrawRange(da, n); o.boundingSphere = g.boundingSphere; return o; };
+    const gd = mk(d.count, d.pos, dcol), gs = this.points.geometry; gs.setDrawRange(gal.nucleo, gal.count - gal.nucleo);
+    for (const o of this.strati || []) { this.scene.remove(o); o.geometry.dispose(); o.material.dispose(); }
+    const strato = (g, frag, blend, order, lato) => { const u = uni(); u.uLato.value = lato; const o = new THREE.Points(g, blend(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.GALAXY_VERT, fragmentShader: frag, uniforms: u, transparent: true, depthTest: false, depthWrite: false }))); o.frustumCulled = false; o.renderOrder = order; this.scene.add(o); return o; };
+    this.strati = [this.dietro, this.nucleo, this.dust, this.cima] = [strato(gd, S.DUST_FRAG, SUBTRACT, 2, -1), strato(da(gs, 0, gal.nucleo), S.GALAXY_FRAG, ADD, 2.2, 0), strato(da(gd, 0, d.count), S.DUST_FRAG, SUBTRACT, 2.4, 1), strato(da(gs, 0, gal.nucleo), S.GALAXY_FRAG, ADD, 2.6, 0)];
     this.count = gal.count;
   }
 
@@ -114,12 +113,11 @@ export class Galaxy {
       u.uHideC.value.set(sun[0], sun[1], sun[2]); u.uHideR.value = hideR;
       u.uView.value = this.viewGal;
     };
-    set(this.starU, (st.galGain ?? 0.05) * Math.max(0.0, galFade) * gm);
-    this.starU.uFade.value = 1;
-    set(this.dustU, (st.dustGain ?? 1.0) * Math.max(0.0, galFade) * Math.min(gm, 6));
-    this.dustU.uFade.value = 1;
+    const luce = (st.galGain ?? 0.05) * Math.max(0.0, galFade) * gm, buio = (st.dustGain ?? 1.0) * Math.max(0.0, galFade) * Math.min(gm, 6);
+    const px = 600 / Math.max(Dc, 1) * ppr * view.pix, cima = 1 - smoothstep(6, 14, px);       // quando i ciuffi di polvere si riducono a pochi pixel il nucleo passa sopra, e più la Galassia rimpicciolisce meno luce manda: l'alone resta in proporzione
+    set(this.starU, luce * Math.min(1, Apx / 1200)); this.starU.uFade.value = 1;       // piccola e lontana, la Galassia non diventa un faro: la luce cala con l'area
+    for (const [o, g] of [[this.dietro, buio], [this.nucleo, luce * (1 - cima)], [this.dust, buio], [this.cima, luce * 0.6 * cima * Math.min(1, px / 8)]]) { set(o.material.uniforms, g); o.visible = galFade > 0.004 && g > 1e-5; }
     this.points.visible = galFade > 0.004;
-    this.dust.visible = galFade > 0.004;
     // quando il disco riempie gran parte dello schermo il bloom lo trasformerebbe in un velo bianco: il renderer lo attenua
     this.glare = galFade * smoothstep(0.15, 0.6, Apx / Math.max(1, view.width * view.height));
     return { domeFade, galFade };

@@ -64,6 +64,7 @@ uniform vec4  uSkipI;        // indici di stelle disegnate anche come corpi (-1 
 uniform vec4  uSkipF;        // quanto del punto resta per ciascuna (0 = nulla)
 uniform vec4  uOcc[2];        // i due dischi più grandi davanti alle stelle: direzione (vista) e raggio angolare
 uniform float uStep;         // quanto si è spostata la camera nell'ultimo fotogramma (pc)
+uniform vec3 uCorsa, uGira;   // quanto si sposta (pc, vista) e quanto gira (radianti, assi della vista) la camera in un ottavo di secondo
 uniform float uHero;         // la stella verso cui si vola (indice, -1 nessuna)
 out vec3 vCol;
 out float vAlpha;
@@ -81,9 +82,11 @@ void main(){
   float vid = float(gl_VertexID);
   float keep = vid == uSkipI.x ? uSkipF.x : (vid == uSkipI.y ? uSkipF.y : (vid == uSkipI.z ? uSkipF.z : (vid == uSkipI.w ? uSkipF.w : 1.0)));
   // La scheda grafica butta via un punto appena il suo centro esce dallo schermo: per una stella luminosa spariva di colpo anche il suo bagliore (lampo
-  // al bordo girando la vista). La si spegne poco prima, su un margine più largo quanto più è brillante.
-  vec2 ed = abs(v.xy * uProj) / max(-v.z, 1e-9);
-  float edge = 1.0 - smoothstep(1.0 - mix(0.03, 0.3, clamp(log2(1.0 + x) / 5.0, 0.0, 1.0)), 1.0, max(ed.x, ed.y));
+  // al bordo girando la vista). La si spegne poco prima, su un margine più largo quanto più è brillante e quanto più corre verso il bordo: in volo una stella
+  // brillante attraversa mezzo schermo in cinque fotogrammi, e con un margine fisso si accendeva o si spegneva in uno o due, un lampo.
+  float forte = clamp(log2(1.0 + x) / 5.0, 0.0, 1.0), pz = max(-v.z, 1e-9); vec2 nd = v.xy * uProj / pz; vec3 dv = cross(uGira, v) - uCorsa;
+  vec2 largo = 1.0 - min(mix(0.03, 0.3, forte) + forte * abs(dv.xy * uProj + nd * dv.z) / pz, 0.75), ed = smoothstep(largo, vec2(1.0), abs(nd));
+  float edge = 1.0 - max(ed.x, ed.y);
   // in volo, una stella che si attraversa in due o tre fotogrammi è solo un lampo: non si disegna
   float pass = uStep > 0.0 && vid != uHero ? smoothstep(2.0, 9.0, r / uStep) : 1.0;      // (la meta del volo no: spariva a metà strada sui telefoni lenti)
   // dietro un pianeta: una stella brillante che spunta dal bordo si accende in un piccolo tratto, non in un colpo solo con tutto il suo bagliore
@@ -116,6 +119,7 @@ in vec4 aCol;      // rgb + luminosità
 uniform vec3 uCam;          // pc, nel frame galattico (centro galattico = origine)
 uniform mat3 uView;         // frame galattico → vista
 uniform vec2 uProj;
+uniform float uLato;        // 0: tutti i punti · −1: solo quelli più lontani del centro della Galassia · 1: solo i più vicini
 uniform float uHalfH;       // metà altezza dello schermo in pixel dispositivo
 uniform float uMinPx, uRefPx, uMaxPoint, uFade, uGain, uTime;  // uTime: Myr
 uniform vec3 uHideC;        // regione del Sole da attenuare (pc, frame galattico)
@@ -134,10 +138,11 @@ void main(){
   float r = max(length(p), 1.0);
   float near = smoothstep(uHideR * 0.5, uHideR, length(q - uHideC));
   float szRaw = 2.0 * aPos.w / r * uProj.y * uHalfH;
-  float sz = clamp(szRaw, uMinPx, uMaxPoint);
-  float k = uRefPx / max(sz, uRefPx);          // conserva il flusso: gli sprite grandi sono più tenui
+  float sz0 = clamp(szRaw, uMinPx, uMaxPoint), sz = max(sz0, 3.0);          // mai meno di tre pixel veri: con uno solo, vista da lontano, il centro della Galassia si accendeva e si spegneva a ogni fotogramma
+  float k = uRefPx / max(sz0, uRefPx) * sz0 / sz;          // conserva il flusso: gli sprite grandi, o allargati, sono più tenui
   float big = 1.0 - smoothstep(0.16 * uHalfH, 0.44 * uHalfH, szRaw);   // gli sprite vicinissimi, enormi sullo schermo, svaniscono: niente "bolle"
   vCol = vec4(aCol.rgb * aCol.a * uGain * near * uFade * k * k * big, 1.0);
+  if (uLato != 0.0){ float vicino = smoothstep(-400.0, 400.0, v.z + (uView * uCam).z), copre = min(1.0, szRaw / sz0); vCol.rgb *= (uLato > 0.0 ? vicino : 1.0 - vicino) * copre * copre; }   // la polvere allargata al minimo copre di più: da lontano nascondeva tutta la Galassia
   gl_PointSize = sz;
   if (v.z >= -1e-3 || vCol.r + vCol.g + vCol.b <= 1e-5){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
@@ -177,6 +182,7 @@ uniform vec3 uCam;
 uniform mat3 uView;
 uniform vec2 uProj;
 uniform float uHalfH, uPix, uMaxPoint, uFade;
+uniform vec3 uCorsa, uGira;   // come per le stelle: spostamento e giro della camera in un ottavo di secondo
 uniform vec4 uVicino;   // l'oggetto a cui si sta girando attorno: posizione rispetto a chi guarda (pc) e numero; a migliaia di parsec la differenza fra due posizioni grandi sbaglierebbe di miliardi di km
 out vec4 vCol;
 out vec4 vGeo;     // asse maggiore sullo schermo (xy), rapporto degli assi, seme
@@ -194,8 +200,12 @@ void main(){
   float small = aMisc.x > 0.5 ? 1.0 : smoothstep(0.7 * uPix, 3.0 * uPix, phys);
   // gli oggetti puntiformi (buchi neri, pulsar, ipergiganti) si vedono solo da dentro la Galassia
   float rng = aMisc.x > 0.5 ? 1.0 - smoothstep(12000.0, 40000.0, r) : 1.0;
+  // Una nebulosa che la camera sfiora in pieno volo compariva accesa al massimo e attraversava lo schermo in cinque fotogrammi, un lampo: la si vede man mano che rallenta. Conta lo spostamento della
+  // camera, e solo se l'oggetto corre davvero sullo schermo: né girando la vista col dito, né girandogli attorno
+  vec2 nd = v.xy * uProj, sc = vec2(uProj.y / uProj.x, 1.0); float pz = max(-v.z, 1e-12); vec3 dv = cross(uGira, v) - uCorsa;
+  float corre = min(length((dv.xy * uProj + nd / pz * dv.z) * sc), length((uCorsa.xy * uProj + nd / pz * uCorsa.z) * sc)) / pz;
   vCol = aCol;
-  vInt = vec2(aE2.w * big * small * rng * uFade, sz);
+  vInt = vec2(aE2.w * big * small * rng * uFade * (1.0 - smoothstep(0.15, 1.2, corre)), sz);
   vec2 u = vec2(1.0, 0.0); float q = 1.0; mat2 Mi = mat2(1.0);
   if (aMisc.y > 0.5){
     vec3 rh = v / max(length(v), 1e-9);
