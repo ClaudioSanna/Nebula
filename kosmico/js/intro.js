@@ -120,6 +120,7 @@ export class Intro {
     this._nar = null; this._narTok = 0;          // la voce: null = volo muto; altrimenti { i: tratto in corso, busy: sta parlando, free: da quando si può passare oltre, D: secondi del tratto, tok }
     this.alt = new AltareApertura(app);          // l'altare com'era, in tre dimensioni, sotto la mappa
     this._buildDom();
+    window.addEventListener('hashchange', () => { if (this.active && location.hash.length > 1) this.finish('skip'); });      // un link toccato durante l'apertura: la si lascia, e chi lo sa leggere (ascolta dopo) porta lì
     onLang(() => { if (this.active) { this._texts(); this._caption(true); if (this._nar && getLang() !== 'it') this._noNar(); } });
   }
 

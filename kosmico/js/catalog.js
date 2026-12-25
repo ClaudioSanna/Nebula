@@ -1,7 +1,6 @@
 // Catalogo: ogni cosa che si può cercare, toccare e raggiungere. Corpi del Sistema Solare, stelle (HYG), sistemi con pianeti,
 // strutture della Via Lattea, nebulose, ammassi, oggetti estremi e galassie vicine.
 import { PC, LY, DEG, AU, starHDR, starTint } from './util.js';
-import { anniStelle } from './stars.js';
 import * as A from './astro.js';
 import { DEEPSKY } from './deepsky.js';
 import { neb3d } from './nebulae.js';
@@ -250,7 +249,7 @@ export class Catalog {
     const spect = e.row && e.row.spect;
     const imp = e.imp;
     b = w.add({
-      id, kind: 'star', name: e.name, R: ph.R * 695700, gm: 0, getPos: (jd) => { const p = stars.pos(i, anniStelle(jd)); return [p[0] * PC, p[1] * PC, p[2] * PC]; },
+      id, kind: 'star', name: e.name, R: ph.R * 695700, gm: 0, getPos: (jd) => { const p = stars.pos(i, A.anniStelle(jd)); return [p[0] * PC, p[1] * PC, p[2] * PC]; },
       importance: imp, color: starTint(ph.T), card: id, app: { kind: 3, T: ph.T, L: starHDR(ph.T) }, hyg: i, phys: ph, spect,
     });
     w.update(this.app.jd, this.app.mix);

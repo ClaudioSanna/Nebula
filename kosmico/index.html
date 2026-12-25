@@ -30,7 +30,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="css/kosmico.css">
 <script>
 // Aggiornamenti e avvio. Sta qui, e non nei moduli, perché deve funzionare anche quando i moduli non partono.
 (() => {
@@ -76,6 +75,8 @@
   if (sw.controller) sw.getRegistration().then((reg) => { if (reg && reg.waiting) K.apply(reg); }).catch(() => {});
 })();
 </script>
+<!-- lo stile viene dopo lo script qui sopra: se non arriva, c'è già chi lo richiede -->
+<link rel="stylesheet" href="css/kosmico.css">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>

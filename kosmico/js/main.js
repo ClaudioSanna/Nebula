@@ -3,7 +3,7 @@ import { Renderer, QUALITY } from './render.js';
 import { buildWorld } from './world.js';
 import { Gravity } from './gravity.js';
 import { BodyRenderer } from './bodies.js';
-import { loadStarData, StarField, Constellations, scorriStelle } from './stars.js';
+import { loadStarData, StarField, Constellations } from './stars.js';
 import { Galaxy } from './galaxy.js';
 import { DeepField } from './deepfield.js';
 import { Cosmos } from './cosmos.js';
@@ -245,7 +245,7 @@ export class Kosmico {
     if (this.altare && this.altare.attivo) { this.altare.passo(dt); this.stats.frames++; return; }                                             // e così Monte d'Accoddi com'era
     if (this.playing) this.jd += dt * this.speed / 86400;
     if (!(this.jd >= CONFINI[0] && this.jd <= CONFINI[1])) this._confine();
-    const passo = this.playing ? this.speed / 86400 : 0; scorriStelle(dt, passo / 365.25, this.world.jd); this.world.scorri(dt, passo);
+    const passo = this.playing ? this.speed / 86400 : 0; A.scorriStelle(dt, passo / 365.25, this.world.jd); this.world.scorri(dt, passo);
     this.mix += (this.mixTarget - this.mix) * (1 - Math.exp(-dt * 3.2));
     if (Math.abs(this.mix - this.mixTarget) < 1e-4) this.mix = this.mixTarget;
     this.gravity.set(!!this.layers.gravity && !(this.intro && this.intro.active) && !(this.sky && this.sky.active));

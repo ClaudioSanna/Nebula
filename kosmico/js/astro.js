@@ -293,3 +293,14 @@ export function synchronousRotation(relPosFromPlanet, planetNorth) {
   const z = vcross(x, y);
   return [[x[0], y[0], z[0]], [x[1], y[1], z[1]], [x[2], y[2], z[2]]];
 }
+
+// quanti anni di moto proprio hanno le stelle: oltre un milione e mezzo si fermano (in linea retta se ne andrebbero tutte, mentre in realtà girano con noi attorno alla Galassia)
+const veri = (jd) => clamp((jd - J2000) / 365.25, -1.5e6, 1.5e6), corsa = { anni: null, luce: 1 };
+export const anniStelle = (jd) => corsa.anni ?? veri(jd);
+// A un milione di anni al secondo salterebbero a ogni fotogramma: ne scorrono al massimo cinquantamila al secondo. Quando il tempo rallenta si spengono, cambiano posto al buio e si riaccendono
+export function scorriStelle(dt, passo, jd) {            // passo: anni al secondo; jd: la data prima di questo passo
+  if (Math.abs(passo) > 5e4) { corsa.anni = clamp((corsa.anni ?? veri(jd)) + Math.sign(passo) * 5e4 * dt, -1.5e6, 1.5e6); corsa.luce = Math.min(1, corsa.luce + dt / 0.4); }
+  else if (corsa.anni !== null) { if ((corsa.luce -= dt / 0.3) <= 0) { corsa.luce = 0; corsa.anni = null; } }
+  else if (corsa.luce < 1) corsa.luce = Math.min(1, corsa.luce + dt / 0.4);
+}
+export const luceStelle = () => corsa.luce;

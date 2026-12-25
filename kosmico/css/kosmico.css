@@ -762,7 +762,7 @@ body.studio-on #edbar { display: none !important; }
 .lab-chips .pill.on { background: hsl(var(--hue) 72% 64%); color: #0a0d18; border-color: transparent; }
 .lab-stage { position: relative; width: 100%; height: min(calc(100vw - 36px), 54vh, 440px); min-height: 240px; border-radius: var(--r); background: radial-gradient(120% 120% at 50% 50%, rgba(40, 60, 120, .26), rgba(0, 0, 0, .4)); border: 1px solid var(--line2); overflow: hidden; }
 .lab-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
-.lab-hint { position: absolute; left: 10px; top: 8px; right: 84px; font-size: .72rem; line-height: 1.3; color: var(--ink2); opacity: .85; pointer-events: none; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+.lab-hint { margin: 0 2px 7px; font-size: .76rem; line-height: 1.3; color: var(--ink2); }      /* sopra il disegno, non dentro: copriva le note dei pianeti */
 .lab-zoom { position: absolute; right: 6px; top: 6px; display: flex; gap: 4px; }
 .lab-zoom .ib { background: rgba(255, 255, 255, .08); border: 1px solid var(--line2); }
 .lab-info { margin: 12px 0 4px; min-height: 92px; }

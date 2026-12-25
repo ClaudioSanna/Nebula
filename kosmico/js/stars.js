@@ -1,16 +1,7 @@
 // Stelle reali (catalogo HYG v4.1, CC BY-SA 4.0) e costellazioni (d3-celestial, BSD-3), disegnate nel passaggio A (parsec).
 import * as THREE from 'three';
 import * as S from './shaders.js';
-import { PC, DEG, J2000, YEAR_D, clamp, smoothstep, prendi } from './util.js';
-// quanti anni di moto proprio hanno le stelle: oltre un milione e mezzo si fermano (in linea retta se ne andrebbero tutte, mentre in realtà girano con noi attorno alla Galassia)
-const veri = (jd) => clamp((jd - J2000) / YEAR_D, -1.5e6, 1.5e6), corsa = { anni: null, luce: 1 };
-export const anniStelle = (jd) => corsa.anni ?? veri(jd);
-// A un milione di anni al secondo salterebbero a ogni fotogramma: ne scorrono al massimo cinquantamila al secondo. Quando il tempo rallenta si spengono, cambiano posto al buio e si riaccendono
-export function scorriStelle(dt, passo, jd) {            // passo: anni al secondo; jd: la data prima di questo passo
-  if (Math.abs(passo) > 5e4) { corsa.anni = clamp((corsa.anni ?? veri(jd)) + Math.sign(passo) * 5e4 * dt, -1.5e6, 1.5e6); corsa.luce = Math.min(1, corsa.luce + dt / 0.4); }
-  else if (corsa.anni !== null) { if ((corsa.luce -= dt / 0.3) <= 0) { corsa.luce = 0; corsa.anni = null; } }
-  else if (corsa.luce < 1) corsa.luce = Math.min(1, corsa.luce + dt / 0.4);
-}
+import { PC, DEG, clamp, smoothstep, prendi } from './util.js';
 import * as A from './astro.js';
 
 const ADD = (m) => { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; return m; };
@@ -99,8 +90,8 @@ export class StarField {
     u.uCam.value.set(view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC);
     u.uView.value.copy(view.viewFromEq);
     u.uProj.value.set(view.proj[0], view.proj[1]);
-    u.uYears.value = anniStelle(view.jd);
-    u.uExposure.value = exposure; u.uFade.value = fade * corsa.luce;
+    u.uYears.value = A.anniStelle(view.jd);
+    u.uExposure.value = exposure; u.uFade.value = fade * A.luceStelle();
     const si = u.uSkipI.value, sf = u.uSkipF.value;
     si.set(-1, -1, -1, -1); sf.set(1, 1, 1, 1);
     for (let k = 0; k < 4 && k < skips.length; k++) { si.setComponent(k, skips[k].i); sf.setComponent(k, skips[k].keep); }

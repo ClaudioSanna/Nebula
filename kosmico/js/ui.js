@@ -3,7 +3,7 @@ import { Lati } from './lati.js';
 import { PC, LY, AU, DEG, J2000, jdFromMs, msFromJd, vlen, vsub, clamp, smoothstep, fmtDist, fmtDate, setNumLang, el } from './util.js';
 import { t, tr, getLang, setLang, onLang, conName, DICT } from './i18n.js';
 import { ICONS, LOGO_SVG } from './icons.js';
-import { anniStelle } from './stars.js';
+import { anniStelle } from './astro.js';
 import { awake } from './kit.js';
 import { norm } from './catalog.js';
 import { DALLE_SCHEDE } from './inizio.js';
