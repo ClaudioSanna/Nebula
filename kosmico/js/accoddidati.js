@@ -44,9 +44,9 @@ export const MOMENTI = {
 
 // la salita a piedi: per dove si passa (x, quota, z), che cosa si guarda, dove ci si volta una volta in cima (gradi da −z verso est, e in su), a che ora si parte, si arriva e ci si ferma, quanto dura
 export const SALITA = {
-  grande: { via: [[1.6, 0, 54], [1.3, 0, 41.8], [1, 2.95, 19], [1.2, 5.4, 0.4], [1.9, 5.4, -0.9], [1.9, 9.7, -7.5], [1.7, 9.7, -7.9]], guarda: [1.9, 11.2, -16], fine: [-82, 0], ore: [16.1, 18.3, 19.1], dura: 27 },
+  grande: { via: [[1.6, 0, 54], [1.3, 0, 41.8], [1, 2.95, 19], [1.2, 5.4, 0.4], [1.9, 5.4, -0.9], [1.9, 9.7, -7.5], [1.7, 9.7, -7.9]], guarda: [1.9, 11.2, -16], fine: [-82, 0], ore: [16.1, 18.3, 19.1], dura: 33 },
   rosso: { via: [[0.8, 0, 35], [0.4, 0, 22.8], [0.4, 5.5, -3.85], [0.2, 5.5, -8.2]], guarda: [0, 7.4, -15], fine: [165, -5], ore: [9, 10.6, 11.4], dura: 19 },
-  oggi: { via: [[1.6, 0, 54], [1.3, 0, 41.5], [1.2, 4.2, 0], [1.9, 4.2, -1.3], [1.9, 8.05, -8.72], [1.6, 8.05, -11.5]], guarda: [1, 9.6, -40], fine: [-93, 0], ore: [16.1, 18.3, 19.1], dura: 26 },
+  oggi: { via: [[1.6, 0, 54], [1.3, 0, 41.5], [1.2, 4.2, 0], [1.9, 4.2, -1.3], [1.9, 8.05, -8.72], [1.6, 8.05, -11.5]], guarda: [1, 9.6, -40], fine: [-93, 0], ore: [16.1, 18.3, 19.1], dura: 31 },
 };
 // stelle da indicare: ascensione retta, declinazione (gradi, J2000), moto proprio (millesimi di secondo d'arco l'anno). `unite` = coppie da legare con una linea sottile
 export const SEGNI = {
@@ -60,7 +60,7 @@ export const NOMI = {
   rosso: [[[0.4, 3, 10], S('Rampa', 'Ramp'), 'rampa'], [[0.1, 11.2, -16.1], S('Stanza rossa', 'Red room'), 'sacello'], [[-9, 6.2, -6], S('Piattaforma', 'Platform'), 'arrivo'], [[-5.9, 4.7, 13.6], S('Menhir', 'Menhir'), 'arrivo'], [[12.4, 1.2, 14.5], S('Tavola dei sette fori', 'Slab with seven holes'), 'arrivo'], [[31, 4.4, -8], S('Villaggio', 'Village'), 'arrivo']],
   oggi: [[[0.8, 2.6, 20], S('Rampa', 'Ramp'), 'rampa'], [[1.9, 7.2, -5], S('Scala restaurata', 'Restored stairway'), 'rampa'], [[-10.6, 7, -14], S('Gradoni restaurati', 'Restored steps'), 'arrivo'], [[-20, 4.2, -8], S('Muro di base', 'Base wall'), 'muro'], [[12, 6, -15], S('Lato franato', 'Fallen side'), 'frana'], [[-5.9, 4.7, 13.6], S('Menhir', 'Menhir'), 'arrivo'], [[12.4, 1.2, 14.5], S('Tavola dei sette fori', 'Slab with seven holes'), 'tavola'], [[8.6, 1.3, 34.5], S('Pietra sferica', 'Spherical stone'), 'arrivo']],
 };
-export const DENTRO = [[[8, 5.6, -7], S('Tempio rosso', 'Red temple')], [[4.2, 6.6, -16], S('La stanza rossa', 'The red room')], [[2.1, 8.4, -13], S('Riempimento di terra e pietre', 'Fill of earth and stones')], [[1.9, 1.9, 27], S('Rampa del grande altare', 'Ramp of the great altar')], [[2.2, 3.4, 6], S('Rampa del tempio rosso', 'Ramp of the red temple')]];
+export const DENTRO = [[[13.9, 2.5, -8], S('Tempio rosso', 'Red temple')], [[4.2, 6.6, -16], S('La stanza rossa', 'The red room')], [[1.9, 7.8, -4], S('Riempimento di terra e pietre', 'Fill of earth and stones')], [[1.9, 1.9, 27], S('Rampa del grande altare', 'Ramp of the great altar')], [[2.2, 3.4, 6], S('Rampa del tempio rosso', 'Ramp of the red temple')]];
 
 // la scheda «che cosa è certo»
 export const SCHEDA = {

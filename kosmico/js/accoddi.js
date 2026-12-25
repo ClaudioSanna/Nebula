@@ -124,7 +124,10 @@ export class Accoddi {
   // la salita, resa liscia: un punto ogni 20 centimetri
   _cammino(ep) {
     const q = (this._cam ||= {})[ep]; if (q) return q; const { via, guarda, fine, ore, dura } = this.da.SALITA[ep], P = []; let L = 0; for (let i = 1; i < via.length; i++) { const a = via[i - 1], b = via[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.ceil(l / 0.2); for (let j = 0; j < n; j++) P.push(a.map((x, k) => lerp(x, b[k], j / n))); L += l; } P.push([...via[via.length - 1]]);
-    const liscia = (k, w) => { const c = P.map((p) => p[k]); for (let i = 0; i < P.length; i++) { const m = Math.min(w, i, P.length - 1 - i); let s = 0; for (let j = -m; j <= m; j++) s += c[i + j]; P[i][k] = s / (2 * m + 1); } }; for (let i = 0; i < 2; i++) { liscia(0, 14); liscia(1, 5); } return (this._cam[ep] = { P, guarda, fine, ore, dura, L });
+    const liscia = (k, w) => { const c = P.map((p) => p[k]); for (let i = 0; i < P.length; i++) { const m = Math.min(w, i, P.length - 1 - i); let s = 0; for (let j = -m; j <= m; j++) s += c[i + j]; P[i][k] = s / (2 * m + 1); } }; for (let i = 0; i < 2; i++) { liscia(0, 14); liscia(1, 5); }
+    // sulla scala si rallenta: gli stessi punti, ma presi a fatica uguale invece che a distanza uguale
+    const N = P.length, f = P.map((p, i) => { let s = 0, n = 0; for (let j = Math.max(1, i - 9); j <= Math.min(N - 1, i + 9); j++) { s += 1 + 1.6 * smoothstep(0.25, 0.6, Math.abs(P[j][1] - P[j - 1][1]) / 0.2); n++; } return s / n; }), F = [0]; for (let i = 1; i < N; i++) F.push(F[i - 1] + f[i]);
+    const Q = []; for (let i = 0, j = 0; i < N; i++) { const t = F[N - 1] * i / (N - 1); while (j < N - 2 && F[j + 1] < t) j++; const k = clamp((t - F[j]) / (F[j + 1] - F[j]), 0, 1); Q.push(P[j].map((x, a) => lerp(x, P[j + 1][a], k))); } return (this._cam[ep] = { P: Q, guarda, fine, ore, dura, L });
   }
   _sopra(x, y, z) { const s = this.s, m = Math.max(s.quota(x, z) + 1.55, (Math.max(Math.abs(x), Math.abs(z)) < 69 ? s._alti(x, z, true) : 0) + 1.3), d = y - m; return m + 0.5 * (d + Math.sqrt(d * d + 0.36)) - 0.09; }       // mai sotto terra né dentro i muri: si passa sopra, senza scatti
   _posa(v = this.v) {
@@ -143,7 +146,7 @@ export class Accoddi {
   vai(id, { subito = false, fermo = false } = {}) {
     const M = this.da.MOMENTI[this.epoca], m = M.find((q) => q.id === id) || M[0], s = this.s; this.m = m; this._ferma(); this.corre = false; this.quieto = 0; this._testi();
     s.vuole = false; if (m.dentro) { const io = m; this.fretta = 9; this.pietre('basso').then(() => { if (this.m === io && this.attivo) { s.vuole = true; s._scrivi(); } }).catch(() => {}); } this.dentro = !!m.dentro;
-    if (!fermo) { const A = this.qui && { ...this.qui, p: [...this.qui.p] }; this.v = this._stato(m); if (subito || !A || this.lento) this.volo = null; else { const B = this._posa(), d = Math.hypot(...A.p.map((x, i) => x - B.p[i])); this.volo = { A, t: 0, d: clamp(1.7 + d * 0.022 + Math.abs(giro(A.a - B.a)) * 0.35, 1.8, 4.6) }; } }
+    if (!fermo) { const A = this.qui && { ...this.qui, p: [...this.qui.p] }; this.v = this._stato(m); if (subito || !A || this.lento) this.volo = null; else { const B = this._posa(), d = Math.hypot(...A.p.map((x, i) => x - B.p[i])); this.volo = { A, t: 0, d: clamp(2.2 + d * 0.028 + Math.abs(giro(A.a - B.a)) * 0.5, 2.4, 6) }; } }
     this._verso(m.tipo === 'sali' ? this.da.SALITA[this.epoca].ore[0] : m.ora, m.st, subito || this.lento ? 0 : this.volo ? this.volo.d : 2.6); this._nomiCrea(); this._cieloCrea();
   }
   // da un link, da un tasto: prima l'epoca, poi il punto di vista
@@ -229,7 +232,7 @@ export class Accoddi {
     if (v.tipo === 'sali' && v.sole && !this.volo && !this.tm && !this.annoV && v.t < 26) { const [a, b, c] = v.C.ore; this._ora(v.s < 1 ? lerp(a, b, v.s) : lerp(b, c, smoothstep(0, 26, v.t))); muove = true; }
     s.continua = muove || s.cambia;
     // la camera
-    let q = this._posa(v); if (this.volo) { const f = this.volo; f.t = Math.min(1, f.t + dt / f.d); q = this._mescola(f.A, q, f.calmo ? 1 - (1 - f.t) ** 1.7 * (1 - f.t * 0.4) : f.t); if (f.t >= 1) this.volo = null; } this.qui = q; const e = 1 - Math.exp(-dt * 5); for (const i of [0, 1]) this.cen[i] += (this.fine[i] - this.cen[i]) * e; this.tanK += (this.quanto - this.tanK) * e; this.tan = Math.tan(q.f * DEG / 2) * this.tanK; this._fondo = this.solo ? h : h * (1 - this.fine[1]) - 50;
+    let q = this._posa(v); if (this.volo) { const f = this.volo; f.t = Math.min(1, f.t + dt / f.d); q = this._mescola(f.A, q, f.calmo ? 1 - (1 - f.t) ** 1.7 * (1 - f.t * 0.4) : f.t); if (f.t >= 1) this.volo = null; } this.s.u.uVola.value = this.volo ? Math.sin(Math.PI * this.volo.t) ** 0.7 : 0; this.qui = q; const e = 1 - Math.exp(-dt * 5); for (const i of [0, 1]) this.cen[i] += (this.fine[i] - this.cen[i]) * e; this.tanK += (this.quanto - this.tanK) * e; this.tan = Math.tan(q.f * DEG / 2) * this.tanK; this._fondo = this.solo ? h : h * (1 - this.fine[1]) - 50;
     s.centro[0] = this.cen[0]; s.centro[1] = this.cen[1]; s.cam.fov = Math.atan(this.tan) * 2 / DEG; s.cam.position.set(...q.p); s.cam.rotation.set(q.b, -q.a, 0, 'YXZ'); s.passo(dt, w, h, R.pix); this._segni(dt || 1, w, h); R.render(lerp(0.65, 0.4, s.u.uBuio.value));
   }
 
