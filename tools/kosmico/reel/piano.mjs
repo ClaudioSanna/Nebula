@@ -1,5 +1,5 @@
 // Il piano della pagina Instagram: in che ordine escono i reel e che cosa c'è scritto sotto. Regole e lavoro della settimana: docs/kosmico-instagram.md
-// `testo` è già pronto da pubblicare (la prima riga è quella che si legge prima di «altro»); `alt` descrive il video a chi non lo vede; `crediti` si aggiunge in fondo quando la licenza lo chiede.
+// `fermo`: non si pubblica ancora, e perché. `testo` è già pronto da pubblicare (la prima riga è quella che si legge prima di «altro»); `alt` descrive il video a chi non lo vede; `crediti` si aggiunge in fondo quando la licenza lo chiede.
 const CHIUSA = 'La voce di Rigel è generata con l’IA.';
 export const ORARI = { zona: 'Europe/Rome', giorni: [['martedì', '19:30'], ['giovedì', '19:30'], ['domenica', '18:30']], apertura: 3 };      // i primi tre escono nei primi tre giorni, poi tre alla settimana
 export const PIANO = [
@@ -68,12 +68,12 @@ Quando l’hai vista l’ultima volta?
 
 La nostra Galassia intera sta in Kosmico: il link è in bio.`, tag: '#vialattea #etimologia #mitologia #astronomia #kosmico', alt: 'La Via Lattea vista da fuori, una spirale di stelle con il centro luminoso, che gira lentamente.' },
   // ------------------------------------------------------------ di riserva, per le settimane dopo
-  { id: 'andromeda', testo: `Questa luce è partita prima di noi.
+  { id: 'andromeda', fermo: 'nell’app Andromeda è ancora una spirale sfocata: prima va ridisegnata, inclinata e con le polveri', testo: `Questa luce è partita prima di noi.
 
 Due milioni e mezzo di anni fa, quando l’Homo sapiens non c’era ancora. È la cosa più lontana che puoi vedere a occhio nudo, in una notte senza luci.
 
 E ci sta venendo incontro.`, tag: '#andromeda #galassia #universo #astronomia #kosmico', alt: 'La galassia di Andromeda, una spirale inclinata con il centro dorato, che si avvicina.' },
-  { id: 'betelgeuse', testo: `Un giorno questa stella esploderà.
+  { id: 'betelgeuse', fermo: 'la stella esce quasi bianca, il testo dice arancione: prima va corretta la luce', testo: `Un giorno questa stella esploderà.
 
 Betelgeuse è la spalla di Orione: la trovi d’inverno, è quella arancione. Al posto del Sole arriverebbe oltre l’orbita di Marte. Quando esploderà, per qualche mese brillerà come la Luna piena. Può succedere fra centomila anni.
 
@@ -96,4 +96,4 @@ Stasera, quando la guardi, pensaci.`, tag: '#luna #terra #origini #astronomia #k
 ];
 export const didascalia = (p) => [p.testo, [p.crediti, CHIUSA].filter(Boolean).join(' '), p.tag].join('\n\n');
 // `node tools/kosmico/reel/piano.mjs [reel]`: i testi pronti da copiare, con i controlli (lunghezza, etichette, prima riga)
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) for (const p of PIANO.filter((q) => !process.argv[2] || q.id === process.argv[2])) { const d = didascalia(p), riga = p.testo.split('\n')[0]; console.log(`--- ${p.id}  ${d.length} caratteri, prima riga ${riga.length}, etichette ${p.tag.split(' ').length}${d.length > 2200 || p.tag.split(' ').length > 5 || riga.length > 95 ? '  DA ACCORCIARE' : ''}\n${process.argv[2] ? d + '\n\nalt: ' + p.alt + '\n' : ''}`); }
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) for (const p of PIANO.filter((q) => !process.argv[2] || q.id === process.argv[2])) { const d = didascalia(p), riga = p.testo.split('\n')[0]; console.log(`--- ${p.id}${p.fermo ? '  FERMO: ' + p.fermo : ''}  ${d.length} caratteri, prima riga ${riga.length}, etichette ${p.tag.split(' ').length}${d.length > 2200 || p.tag.split(' ').length > 5 || riga.length > 95 ? '  DA ACCORCIARE' : ''}\n${process.argv[2] ? d + '\n\nalt: ' + p.alt + '\n' : ''}`); }

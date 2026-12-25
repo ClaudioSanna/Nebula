@@ -698,6 +698,8 @@ void main(){
     }
     // le parti più chiare si comprimono piano invece di bruciarsi: Venere resta crema, Saturno oro pallido (le stelle abbagliano davvero, e la Terra ha già la sua luce)
     if (uKind != 3 && uKind != 4){ float m = max(c.r, max(c.g, c.b)); if (m > 0.6) c *= (0.6 + 0.36 * (1.0 - exp(-(m - 0.6) / 0.5))) / m; }
+    // dalla Stazione Spaziale, verso mezzogiorno, nubi, aria e riflesso del Sole si sommavano sull'orizzonte: il bagliore diventava una nebbia bianca che copriva tutto. Da vicino il chiaro si ferma prima
+    if (uKind == 4){ float m = max(c.r, max(c.g, c.b)); if (m > 0.66) c *= mix(1.0, (0.66 + 0.26 * (1.0 - exp(-(m - 0.66) / 0.42))) / m, uAtmH.z); }
     col = c;
     alpha = cov;
   }
