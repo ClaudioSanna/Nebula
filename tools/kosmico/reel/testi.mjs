@@ -1,0 +1,96 @@
+// I testi dei reel: quando si dice ogni parola (dalle pause della registrazione), come si spezzano i sottotitoli, come si disegna tutto ciò che è scritto.
+// Gira dentro la pagina dell'app: prende da lì caratteri, colori e marchio, così i video parlano la stessa lingua grafica di Kosmico.
+import { LOGO_SVG } from '/kosmico/js/icons.js';
+export const W = 1080, H = 1920;
+const ORO = '#e8c46a', BIANCO = '#f6f4ee', FONT = 'Manrope, Inter, sans-serif';
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+
+// ------------------------------------------------------------------------------------------- quanto dura una parola
+const UNO = ['', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'tredici', 'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto', 'diciannove'], DECI = ['', '', 'venti', 'trenta', 'quaranta', 'cinquanta', 'sessanta', 'settanta', 'ottanta', 'novanta'];
+export function inLettere(n) {
+  if (n === 0) return 'zero'; if (n < 20) return UNO[n]; if (n < 100) return DECI[n / 10 | 0] + UNO[n % 10];
+  if (n < 1000) return (n < 200 ? '' : UNO[n / 100 | 0]) + 'cento' + (n % 100 ? inLettere(n % 100) : ''); if (n < 1e6) return (n < 2000 ? 'mille' : inLettere(n / 1000 | 0) + 'mila') + (n % 1000 ? inLettere(n % 1000) : '');
+  if (n < 1e9) return inLettere(n / 1e6 | 0) + 'milioni' + (n % 1e6 ? inLettere(n % 1e6) : ''); return inLettere(Math.floor(n / 1e9)) + 'miliardi' + (n % 1e9 ? inLettere(n % 1e9) : '');
+}
+const parlata = (p) => p.replace(/\d[\d.]*(,\d+)?/g, (m) => { const [a, b] = m.replace(/\.(?=\d{3})/g, '').replace(/\.$/, '').split(','); return inLettere(+a) + (b ? 'virgola' + [...b].map((c) => inLettere(+c)).join('') : ''); });
+// le sillabe, contando i gruppi di vocali (basta per stimare una durata)
+export const sillabe = (p) => Math.max(1, (parlata(p).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[aeiouy]+/g) || []).reduce((s, g) => s + (g.length > 2 ? 2 : 1), 0));
+
+// ------------------------------------------------------------------------------------------- quando si dice
+// pcm: la registrazione (un canale), sr: i campioni al secondo. Le pause vere si agganciano alla punteggiatura; in mezzo, il tempo si divide secondo le sillabe
+export function pause(pcm, sr) {
+  const n = Math.round(sr / 100), N = Math.floor(pcm.length / n), e = new Float32Array(N); for (let i = 0; i < N; i++) { let s = 0; for (let j = i * n; j < (i + 1) * n; j++) s += pcm[j] * pcm[j]; e[i] = Math.sqrt(s / n); }
+  const o = [...e].sort((a, b) => a - b), forte = o[Math.floor(N * 0.9)], soglia = Math.max(forte * 0.045, 1e-4), P = []; let da = 0; while (da < N && e[da] < soglia) da++; let fine = N; while (fine > da && e[fine - 1] < soglia) fine--;
+  for (let i = da; i < fine; i++) if (e[i] < soglia) { let j = i; while (j < fine && e[j] < soglia) j++; if (j - i >= 9) P.push([i / 100, j / 100]); i = j; }
+  return { da: da / 100, a: fine / 100, P };
+}
+export function parole(testo, pcm, sr) {
+  const T = testo.trim().split(/\s+/), { da, a, P } = pause(pcm, sr), muto = P.reduce((s, [x, y]) => s + y - x, 0), parlato = a - da - muto, peso = T.map((p) => sillabe(p) + (/[.,;:!?…]$/.test(p) ? 0.55 : 0)), tot = peso.reduce((x, y) => x + y, 0), F = []; let c = 0; for (const q of peso) { c += q; F.push(c / tot * parlato); }
+  const S = []; { let m = 0; for (const [x, y] of P) { S.push(x - da - m); m += y - x; } }
+  // programmazione dinamica: ogni pausa va a un confine fra parole (meglio se c'è un segno) o si lascia perdere
+  const nP = P.length, nT = T.length - 1, C = Array.from({ length: nP + 1 }, () => new Float64Array(nT + 1).fill(1e9)), B = Array.from({ length: nP + 1 }, () => new Int32Array(nT + 1)); C[0].fill(0); for (let i = 1; i <= nT; i++) C[0][i] = C[0][i - 1] + (/[.:;!?…]$/.test(T[i - 1]) ? 1.1 : /,$/.test(T[i - 1]) ? 0.35 : 0);
+  for (let j = 1; j <= nP; j++) for (let i = 0; i <= nT; i++) {
+    const dur = P[j - 1][1] - P[j - 1][0]; let m = C[j - 1][i] + 0.25 + dur * 4, b = 0; if (i) { const segno = /[.:;!?…]$/.test(T[i - 1]) ? 1.1 : /,$/.test(T[i - 1]) ? 0.35 : 0, x = C[j][i - 1] + segno; if (x < m) { m = x; b = 1; } const y = C[j - 1][i - 1] + Math.abs(S[j - 1] - F[i - 1]) / 0.35 + (segno ? 0 : 1.2); if (y < m) { m = y; b = 2; } } C[j][i] = m; B[j][i] = b;
+  }
+  const ancore = [[0, da, da]]; { const q = []; let j = nP, i = nT; while (j > 0) { const b = B[j][i]; if (b === 0) j--; else if (b === 1) i--; else { q.push([i, P[j - 1][0], P[j - 1][1]]); i--; j--; } } ancore.push(...q.reverse()); } ancore.push([T.length, a, a]);
+  const out = []; for (let k = 1; k < ancore.length; k++) { const [i0, , t0] = ancore[k - 1], [i1, t1] = ancore[k]; let w = 0; const s = peso.slice(i0, i1).reduce((x, y) => x + y, 0) || 1; for (let i = i0; i < i1; i++) { const x = t0 + (t1 - t0) * w / s; w += peso[i]; out.push({ p: T[i], t0: x, t1: t0 + (t1 - t0) * w / s }); } }
+  return { parole: out, da, a, ancore: ancore.length - 2, pause: nP };
+}
+
+// ------------------------------------------------------------------------------------------- i sottotitoli: una o due righe, spezzate dove si respira
+const DEBOLI = /^(il|lo|la|i|gli|le|un|uno|una|di|a|da|in|con|su|per|tra|fra|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle|dal|dallo|dalla|dai|nel|nello|nella|nei|negli|nelle|sul|sulla|sui|e|ed|o|che|non|si|ci|se|più|è|ha|sono|come|ma|dove|quando|quanto|mezza|circa)$/i;
+const nudo = (p) => p.replace(/[*]/g, '');
+// coppie che non si separano fra una battuta e l'altra
+const INSIEME = (a, b) => /\d$/.test(a) || /^(buco nero|buchi neri|anni luce|anno luce|soli|via lattea|sistema solare|mezza l)/i.test(a + ' ' + b) || /^(mila|cento|mille|milion[ei]|miliard[oi]|migliaia|decina|decine|centinai[ao])$/i.test(a) || /^(luce|soli|gradi|anni|chilometri|metri|secondi)[.,;:!?]?$/i.test(b);
+export function battute(P, max = 24) {
+  // P: [{ p, t0, t1 }]; ogni battuta sta in due righe da `max` caratteri. Si sceglie la divisione che costa meno
+  const n = P.length, len = (i, j) => { let s = 0; for (let k = i; k < j; k++) s += nudo(P[k].p).length + 1; return s - 1; }, costo = new Float64Array(n + 1).fill(1e9), da = new Int32Array(n + 1); costo[0] = 0;
+  const righe = (i, j) => { const L = len(i, j); if (L <= max) return [[i, j]]; let m = 1e9, r = null; for (let k = i + 1; k < j; k++) { const a = len(i, k), b = len(k, j); if (a > max || b > max) continue; const q = Math.abs(a - b) + (DEBOLI.test(nudo(P[k - 1].p)) ? 9 : 0) + (INSIEME(nudo(P[k - 1].p), nudo(P[k].p)) ? 10 : 0) - (/[.,;:]$/.test(P[k - 1].p) ? 5 : 0); if (q < m) { m = q; r = [[i, k], [k, j]]; } } return r; };
+  for (let j = 1; j <= n; j++) for (let i = Math.max(0, j - 14); i < j; i++) {
+    const r = righe(i, j); if (!r) continue; const u = nudo(P[j - 1].p), stacco = j < n ? P[j].t0 - P[j - 1].t1 : 1, d = P[j - 1].t1 - P[i].t0;
+    let c = costo[i] + 10 + Math.abs(len(i, j) - 30) * 0.22 + (d < 0.9 ? 12 : 0); if (j < n) { if (/[.!?…]$/.test(u)) c -= 10; else if (/[,;:]$/.test(u)) c -= 6; else if (DEBOLI.test(u)) c += 14; else c += 3; if (INSIEME(u, nudo(P[j].p))) c += 16; c -= Math.min(6, stacco * 14); for (let k = i; k < j - 1; k++) if (/[.!?…]$/.test(nudo(P[k].p))) c += 9; }
+    if (c < costo[j]) { costo[j] = c; da[j] = i; }
+  }
+  const out = []; for (let j = n; j > 0; j = da[j]) out.push({ righe: righe(da[j], j).map(([a, b]) => P.slice(a, b)), t0: P[da[j]].t0, t1: P[j - 1].t1 }); out.reverse();
+  out.forEach((b, i) => { const dopo = out[i + 1]; b.t0 -= 0.06; b.t1 = dopo && dopo.t0 - b.t1 < 0.55 ? dopo.t0 - 0.06 : b.t1 + 0.35; }); return out;
+}
+
+// ------------------------------------------------------------------------------------------- la pagina: marchio e rubrica in alto, titolo, sottotitoli, firma
+export class Testi {
+  constructor(reel, tempi) {
+    this.r = reel; this.q = tempi; this.tela = document.createElement('canvas'); this.tela.width = W; this.tela.height = H; this.x = this.tela.getContext('2d', { willReadFrequently: true }); this.logo = { b: new Image(), o: new Image() };
+    const svg = (c, im) => new Promise((si) => { im.onload = im.onerror = si; im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(LOGO_SVG.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" color="${c}" `).replace('width="48" height="48"', 'width="480" height="480"')); });
+    this.pronto = Promise.all([svg(BIANCO, this.logo.b), svg(ORO, this.logo.o), ...[500, 600, 700, 750].map((p) => document.fonts.load(`${p} 60px Manrope`, 'Àèìòù «»’'))]);
+  }
+  _f(peso, px, sp = 0) { this.x.font = `${peso} ${px}px ${FONT}`; this.x.letterSpacing = sp + 'px'; }
+  _ombra(b, a = 0.7) { this.x.shadowColor = `rgba(2,3,10,${a})`; this.x.shadowBlur = b; }
+  _velo(y0, y1, a, giu) { const g = this.x.createLinearGradient(0, y0, 0, y1); for (let i = 0; i <= 8; i++) { const k = i / 8, v = dolce(giu ? k : 1 - k); g.addColorStop(k, `rgba(3,4,10,${(a * v).toFixed(4)})`); } this.x.globalAlpha = 1; this._ombra(0); this.x.fillStyle = g; this.x.fillRect(0, y0, W, y1 - y0); }
+  // t: secondi dall'inizio
+  disegna(t) {
+    const { x, r, q } = this, D = q.D, firma = q.firma, f = dolce((t - firma) / 0.55), via = 1 - dolce((t - firma) / 0.3); x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic';
+    const T = r.titolo.split('|'), tf = q.titoloFine, at = (1 - dolce((t - tf) / 0.45)) * via;
+    // quanto si vede, adesso, ogni scritta grande
+    const gr = q.grandi.map((g) => [g, dolce((t - g.t0) / 0.35) * (1 - dolce((t - g.t1 + 0.35) / 0.35)) * via]).filter(([, a]) => a > 0), su0 = Math.max(at, ...gr.map(([, a]) => a)); if (su0 > 0) this._velo(0, 1000, 0.62 * su0, false);
+    const b = q.battute.find((z) => t >= z.t0 && t < z.t1), cv = q.battute.reduce((m, z) => Math.max(m, dolce((t - z.t0 + 0.25) / 0.3) * (1 - dolce((t - z.t1) / 0.4))), 0) * via; if (cv > 0) this._velo(1120, 1920, 0.6 * cv, true);
+    // marchio e rubrica: piccoli, sempre presenti
+    const y0 = 292; x.globalAlpha = 0.95 * via; this._ombra(14); x.drawImage(this.logo.o, 72, y0 - 38, 50, 50); this._f(650, 33, 0.3); x.fillStyle = ORO; x.textAlign = 'left'; x.fillText(r.rubrica, 138, y0); if (r.nota) { const l = x.measureText(r.rubrica).width; this._f(500, 29, 0); x.fillStyle = BIANCO; x.globalAlpha = 0.72 * via; x.fillText('· ' + r.nota, 138 + l + 14, y0 - 1); }
+    // il titolo
+    if (at > 0) {
+      let px = r.corpo || 126; for (;;) { this._f(700, px, -px * 0.024); if (px < 50 || Math.max(...T.map((z) => x.measureText(z).width)) <= 930) break; px -= 2; }
+      this._ombra(30, 0.75); x.fillStyle = BIANCO; const lh = px * 1.07, su = (1 - at / Math.max(via, 1e-3)) * -26; T.forEach((z, i) => { x.globalAlpha = at; x.fillText(z, 70, y0 + 40 + lh * (i + 0.92) + su); });
+    }
+    // i sottotitoli: la parola si accende quando Rigel la dice
+    if (b && via > 0) {
+      const px = 62, lh = 81, e = dolce((t - b.t0) / 0.14) * (1 - dolce((t - b.t1 + 0.1) / 0.1)) * via, n = b.righe.length, yb = 1424 + (n - 1) * lh / 2; x.textAlign = 'left'; this._f(650, px, -0.6);
+      b.righe.forEach((R, i) => { const sp = x.measureText(' ').width, L = R.map((p) => x.measureText(nudo(p.p)).width), tot = L.reduce((s, l) => s + l, 0) + sp * (R.length - 1); let X = W / 2 - tot / 2; const Y = yb - (n - 1 - i) * lh; R.forEach((p, k) => { const s = 0.4 + 0.6 * dolce((t - p.t0 + 0.08) / 0.16); this._ombra(16, 0.85); x.globalAlpha = e * s; x.fillStyle = p.oro ? ORO : BIANCO; x.fillText(nudo(p.p), X, Y); X += L[k] + sp; }); });
+    }
+    // scritte grandi a tempo: una data, una parola antica, una misura
+    for (const [g, a] of gr) { const R = g.testo.split('|'); let px = g.px || 118; for (;;) { this._f(g.peso || 700, px, -px * 0.02); if (px < 40 || Math.max(...R.map((z) => x.measureText(z).width)) <= 920) break; px -= 2; } this._f(g.peso || 700, px, -px * 0.02); x.textAlign = 'center'; this._ombra(34, 0.8); x.fillStyle = g.oro === false ? BIANCO : ORO; x.globalAlpha = a; const y = g.y || 470; R.forEach((z, i) => x.fillText(z, W / 2, y + i * px * 1.12 + (1 - dolce((t - g.t0) / 0.6)) * 18)); if (g.sotto) { this._f(550, 40, 0); x.fillStyle = BIANCO; x.globalAlpha = a * 0.92; x.fillText(g.sotto, W / 2, y + (R.length - 1) * px * 1.12 + 66); } }
+    // la firma
+    if (f > 0) {
+      x.shadowBlur = 0; x.globalAlpha = 0.78 * f; x.fillStyle = '#03040a'; x.fillRect(0, 0, W, H); const a = dolce((t - firma - 0.18) / 0.5), lo = 210, cy = 770; x.globalAlpha = a; x.drawImage(this.logo.b, (W - lo) / 2, cy - lo, lo, lo); x.textAlign = 'center'; x.fillStyle = BIANCO; this._f(700, 104, -2.2); x.fillText('Kosmico', W / 2, cy + 128);
+      this._f(500, 46, 0); x.globalAlpha = 0.86 * a; x.fillText('Illùminati d’immenso', W / 2, cy + 204); const c = dolce((t - firma - 0.55) / 0.45); x.globalAlpha = c; this._f(650, 40, 0.2); x.fillStyle = ORO; x.fillText(r.invito || 'Esploralo gratis: il link è in bio', W / 2, cy + 330);
+    }
+    x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
+  }
+}
