@@ -44,17 +44,19 @@ export class Mixer {
 
   // ------------------------------------------------------------------------------------- acceso, spento, volume
   get calma() { const c = this.app.calm; return !!(c && c.on); }
-  get nascita() { const n = this.app.inizio; return n && n.attivo ? n : null; }                 // «Come è nato l'universo»: la voce che legge i film ha il suo interruttore
+  get nascita() { const n = this.app.inizio; return n && n.attivo ? n : null; }                 // «Come è nato l'universo» e «Monte d'Accoddi com'era»: lì la voce ha il suo interruttore
+  get altare() { const a = this.app.altare; return a && a.attivo ? a : null; }
+  get luogo() { return this.nascita || this.altare; }
   acceso(k) {
     const a = this.app; if (k === 'musica') return a.sound.on;
-    return a.rigel.speaking || !!(this.calma ? a.calm.cfg.voice : this.nascita ? this.nascita.voceAccesa : a.rigel.cfg.auto);
+    return a.rigel.speaking || !!(this.calma ? a.calm.cfg.voice : this.luogo ? this.luogo.voceAccesa : a.rigel.cfg.auto);
   }
   accendi(k, v, prova = true) {
     const a = this.app;
     if (k === 'musica') { if (this.calma) a.calm.musica(v); else a.sound.enable(v); }
     else {
       if (!v) a.rigel.stop();                                              // tace subito, anche se stava leggendo una scheda
-      if (this.calma) a.calm.voce(v); else if (this.nascita) this.nascita.voce(v); else a.tours.voce(v);
+      if (this.calma) a.calm.voce(v); else if (this.luogo) this.luogo.voce(v); else a.tours.voce(v);
       if (v && prova) this._prova();
     }
     this.rinfresca(); this.resta();
@@ -96,6 +98,7 @@ export class Mixer {
     const a = this.app, si = this.acceso('voce'); if (a.rigel.speaking) return T('sta parlando', 'speaking');
     if (this.calma) return si ? T('racconta le tappe', 'tells the stops') : T('spenta', 'off');
     if (this.nascita) return si ? T('racconta i film', 'tells the films') : T('spenta nei film', 'off in films');
+    if (this.altare) return si ? T('racconta l’altare', 'tells about the altar') : T('spenta sull’altare', 'off at the altar');
     if (a.tours.tour) return si ? T('racconta il viaggio', 'tells the journey') : T('spenta', 'off');
     return si ? T('racconta i viaggi', 'tells the journeys') : T('spenta nei viaggi', 'off in journeys');
   }

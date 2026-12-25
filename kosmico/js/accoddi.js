@@ -1,4 +1,5 @@
 // Monte d'Accoddi com'era: l'altare in tre epoche, con il Sole, le ombre, l'orizzonte e le stelle di allora. Un dito ci gira attorno, si sale la rampa a piedi, si guarda dentro.
+// Arrivati a un punto di vista, Rigel legge ciò che c'è scritto.
 // La scena sta in accoddiscena.js (le pietre in accoddimodello.js), testi e punti di vista in accoddidati.js: si caricano solo quando servono. `monta` serve anche all'apertura (intro.js).
 import * as THREE from 'three';
 import { el, clamp, lerp, smoothstep, DEG, TAU, starTint } from './util.js';
@@ -6,6 +7,7 @@ import { ICONS } from './icons.js';
 import { getLang, onLang, tr } from './i18n.js';
 import { awake, pill } from './kit.js';
 import { bvToTemp } from './stars.js';
+import { blocchi } from './voci.js';
 import { galToEqVec } from './astro.js';
 
 const S = (it, en) => ({ it, en }), T = (it, en) => (getLang() === 'it' ? it : en), KEY = 'kosmico.altare';
@@ -76,12 +78,12 @@ export class Accoddi {
     try { await this._moduli(); const E = this.da.EPOCHE.some((e) => e.id === ep) ? ep : 'grande', f0 = this.fatti; this._conta = () => (this.fatti - f0) / 640; await this.pietre(E); if (this._giro !== giro) return; await this.compila(); if (this._giro !== giro) return; this.epoca = E; }
     catch (e) { if (this._giro === giro) { console.warn('altare', e); app.panels.toast(T('La prima volta questa parte va scaricata: serve la rete.', 'The first time, this part must be downloaded: you need a connection.'), 4200); this.chiudi(); } return; }
     const s = this.s, M = this.da.MOMENTI[this.epoca], m = M.find((q) => q.id === mo) || M[0], arrivo = m === M[0] && !torna; if (!this._sotto) this.monta(); s.dentro = 0; s.vuole = false; s.fuoco = 1; s.u.uScia.value = 0; s.epoca(this.da.EPOCHE.find((e) => e.id === this.epoca).anno); if (da) s.cambia = s.stati[this.epoca].cresci < 1; else { s.luce(m.ora, m.st); s.mostra(this.epoca, true); }
-    this.pronto = true; this.volo = null; this.tm = null; this.annoV = null; this.corre = false; if (!torna) this.solo = false; this._chips(); this._misura(true); this._prova0 = 0; this._prima = null; if (da) { this.cen = da.cen; this.tanK = da.tanK; this.qui = da; } this.vai(m.id, { subito: !da }); if (da) this._sfumatura(); if (torna && m.tipo !== 'sali') { this._ora(torna.ora, torna.st); this._sfumatura(); }
+    this.pronto = true; this.volo = null; this.tm = null; this.annoV = null; this.corre = false; if (!torna) this.solo = false; this._chips(); this._misura(true); this._prova0 = 0; this._prima = null; if (da) { this.cen = da.cen; this.tanK = da.tanK; this.qui = da; } this.vai(m.id, { subito: !da, muto: !!torna }); if (da) this._sfumatura(); if (torna && m.tipo !== 'sali') { this._ora(torna.ora, torna.st); this._sfumatura(); }
     if (arrivo && !this.lento && !da) { s.stati[this.epoca].cresci = 0; s.cambia = true; s._scrivi(); const v = this.v; this.volo = { A: this._posa({ ...v, r: v.r * 1.22, pit: v.pit + 0.13, yaw: v.yaw - 0.42 }), t: 0, d: 5.2, calmo: true }; }       // si arriva mentre l'altare si costruisce da solo, pietra dopo pietra
     this._disegna(0); this._disegna(0); requestAnimationFrame(() => { if (this._giro === giro) this.root.classList.remove('carica'); });
   }
   chiudi() {
-    if (!this.root || !this.attivo || this._esce) return; const app = this.app; this._giro = null; this._salva(); this.root.classList.remove('on'); app.panels.pop('altare'); awake.release('altare'); app.sound.setQuiet(false); if (this._suono) this._suono(); this._suono = null;
+    if (!this.root || !this.attivo || this._esce) return; const app = this.app; this._giro = null; this._zitto(); this._salva(); this.root.classList.remove('on'); app.panels.pop('altare'); awake.release('altare'); app.sound.setQuiet(false); if (this._suono) this._suono(); this._suono = null;
     const fine = () => { this._esce = false; this.smonta(); this.attivo = this.pronto = false; document.body.classList.remove('altare-on'); app.emit('audio'); };
     if (this.pronto) { this._esce = true; app.panels.fade(fine); } else fine(); clearTimeout(this._via); this._via = setTimeout(() => { if (!this.root.classList.contains('on')) this.root.hidden = true; }, 480); this.riponi();
   }
@@ -94,14 +96,15 @@ export class Accoddi {
     const tasto = (icona, cls, on) => el('button', { class: cls, html: ICONS[icona] || '', onclick: (e) => { e.stopPropagation(); on(e); } });
     this.b = { esci: tasto('close', 'calm-b', () => this.chiudi()), nomi: tasto('nomi', 'calm-b', () => this._nomi(!this.nomi)), info: tasto('info', 'calm-b', () => this.scheda()), foto: tasto('camera', 'calm-b', () => this.foto()), manda: tasto('share', 'calm-b', () => this.manda()), va: tasto('play', 'ac-va', () => this.scorri()), st: el('button', { class: 'ac-st', onclick: () => this._stagione() }) };
     this.audio = this.app.mixer.tasto(); this.audio.className = 'calm-b au-k';
-    this.d = { tit: el('h2', { class: 'in-tit' }), sub: el('p', { class: 'ac-sub' }), nome: el('h3', { class: 'ac-nome' }), prova: el('span', { class: 'in-st' }), testo: el('p', { class: 'ac-testo', 'aria-live': 'polite' }), chips: el('div', { class: 'ac-chips' }), aiuto: el('p', { class: 'ac-aiuto' }), ora: el('output', { class: 'ac-ore' }), passo: el('p', { class: 'ac-passo' }) };
+    this.d = { tit: el('h2', { class: 'in-tit' }), sub: el('p', { class: 'ac-sub' }), nome: el('h3', { class: 'ac-nome' }), prova: el('span', { class: 'in-st' }), ascolta: el('span', { class: 'ac-asc' }), testo: el('p', { class: 'ac-testo', 'aria-live': 'polite' }), chips: el('div', { class: 'ac-chips' }), aiuto: el('p', { class: 'ac-aiuto' }), ora: el('output', { class: 'ac-ore' }), passo: el('p', { class: 'ac-passo' }) };
     this.barra = el('input', { type: 'range', class: 'ac-barra', min: 4, max: 28, step: 1 / 60, value: 17 }); this.barra.addEventListener('input', () => { this.corre = false; this.tm = null; this.v.sole = false; this._ferma(); this.quieto = 0; this._ora(+this.barra.value); });
     this.epo = el('div', { class: 'ac-epo', role: 'radiogroup' }); this.cielo = el('div', { class: 'in-cielo' }); this.seg = el('div', { class: 'ac-seg' }); this.svg = svg('svg', { class: 'ac-svg', 'aria-hidden': 'true' });
-    this.pan = el('section', { class: 'ac-pan' }, el('div', { class: 'ac-card' }, el('div', { class: 'ac-capo' }, this.d.nome, this.d.prova), this.d.testo), this.d.chips, el('div', { class: 'ac-tempo' }, this.b.va, this.barra, this.d.ora, this.b.st), this.epo);
+    this.pan = el('section', { class: 'ac-pan' }, el('div', { class: 'ac-card' }, el('div', { class: 'ac-capo' }, this.d.nome, this.d.prova, this.d.ascolta), this.d.testo), this.d.chips, el('div', { class: 'ac-tempo' }, this.b.va, this.barra, this.d.ora, this.b.st), this.epo);
     // il velo di attesa: un altare che si alza, un sasso dopo l'altro
     const g = svg('svg', { viewBox: '0 0 120 62', class: 'ac-velo' }); let r = 7; const caso = () => (r = (r * 16807) % 2147483647) / 2147483647; for (const [y, h, a, b] of [[52, 8, 6, 114], [44, 7, 9, 111], [36, 7, 26, 94], [28, 7, 40, 80]]) { let x = a; while (x < b - 1) { const w = Math.min(b - x, h * (0.8 + 1.1 * caso())); g.append(svg('rect', { x: x + 0.5, y: y - (h - 7) / 2, width: Math.max(1, w - 1), height: h - 1, rx: 2.4 })); x += w; } } g.append(svg('path', { d: 'M46 27V18h28v9zM42 19 60 7l18 12z' }));
     this.velo = [...g.children]; this.root = el('div', { id: 'altare', hidden: true, role: 'dialog', 'aria-label': 'Monte d’Accoddi' }, this.cielo, this.svg, this.seg, el('header', { class: 'in-top ac-top' }, el('div', { class: 'ac-tt' }, this.d.tit, this.d.sub), this.audio, this.b.esci), el('div', { class: 'ac-lato' }, this.b.nomi, this.b.info, this.b.foto, this.b.manda), this.d.aiuto, this.pan, el('div', { class: 'in-att ac-att', 'aria-hidden': 'true' }, el('div', {}, g, this.d.passo)));
     document.getElementById('app').append(this.root); this._dita(); window.addEventListener('resize', () => { if (this.pronto) this._misura(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this._riprende(); }); this.root.addEventListener('pointerup', () => this._riprende(), true);
     document.addEventListener('keydown', (e) => {
       if (!this.pronto || this.app.panels.top?.id !== 'altare' || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Escape')) return; const k = e.key, sx = this.app.nav.invertX ? 1 : -1, G = { ArrowLeft: [-0.09 * sx, 0], ArrowRight: [0.09 * sx, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[k];
       if (k === 'Escape') { if (!(this.app.mixer && this.app.mixer.aperto)) this.chiudi(); } else if (G) { this.quieto = 0; this._gira(...G); } else if (k === '+' || k === '=') this._zoom(0.9); else if (k === '-') this._zoom(1.11); else if (k === ' ') this.scorri(); else return; e.preventDefault();
@@ -155,11 +158,11 @@ export class Accoddi {
     if (A.g && B.g) { const g = A.g.map((q, i) => lerp(q, B.g[i], k)), dx = g[0] - x, dy = g[1] - y, dz = g[2] - z; return { p: [x, y, z], a: Math.atan2(dx, -dz), b: Math.atan2(dy, Math.hypot(dx, dz)), f: lerp(A.f, B.f, k), g }; }
     return { p: [x, y, z], a: A.a + giro(B.a - A.a) * k, b: lerp(A.b, B.b, k), f: lerp(A.f, B.f, k) };
   }
-  vai(id, { subito = false, fermo = false } = {}) {
+  vai(id, { subito = false, fermo = false, muto = false } = {}) {
     const M = this.da.MOMENTI[this.epoca], m = M.find((q) => q.id === id) || M[0], s = this.s; this.m = m; this._ferma(); this.corre = false; this.quieto = 0; this._testi();
     s.vuole = false; if (m.dentro) { const io = m; this.fretta = 9; this.pietre('basso').then(() => { if (this.m === io && this.attivo) { s.vuole = true; s._scrivi(); } }).catch(() => {}); } this.dentro = !!m.dentro;
     if (!fermo) { const A = this.qui && { ...this.qui, p: [...this.qui.p] }; this.v = this._stato(m); if (subito || !A || this.lento) this.volo = null; else { const B = this._posa(), d = Math.hypot(...A.p.map((x, i) => x - B.p[i])); this.volo = { A, t: 0, d: clamp(2.2 + d * 0.028 + Math.abs(giro(A.a - B.a)) * 0.5, 2.4, 6) }; } }
-    this._verso(m.tipo === 'sali' ? this.da.SALITA[this.epoca].ore[0] : m.ora, m.st, subito || this.lento ? 0 : this.volo ? this.volo.d : 2.6); this._nomiCrea(); this._cieloCrea();
+    this._verso(m.tipo === 'sali' ? this.da.SALITA[this.epoca].ore[0] : m.ora, m.st, subito || this.lento ? 0 : this.volo ? this.volo.d : 2.6); this._nomiCrea(); this._cieloCrea(); if (!muto) this._racconta(subito ? 900 : 450);
   }
   // da un link, da un tasto: prima l'epoca, poi il punto di vista
   vaiA(ep, mo) { if (ep === this.epoca) { this.vai(mo || 'arrivo'); return; } this._cambia(ep, mo); }
@@ -186,11 +189,26 @@ export class Accoddi {
   }
   _testi(lingua = false) {
     const { PROVA, EPOCHE } = this.da, m = this.m, d = this.d, p = PROVA[m.prova]; if (lingua) { this._chips(); this._nomiCrea(); this._cieloCrea(); this._mostraOra(); }
-    d.nome.textContent = tr(m.nome); d.prova.textContent = tr(p); d.prova.style.setProperty('--hue', p.h); d.testo.textContent = tr(m.testo); if (!this.annoV) d.sub.textContent = this._sotto2(); void EPOCHE;
+    d.nome.textContent = tr(m.nome); d.prova.textContent = tr(p); d.prova.style.setProperty('--hue', p.h); d.testo.textContent = tr(m.testo); this._altoparlante(); if (!this.annoV) d.sub.textContent = this._sotto2(); void EPOCHE;
     for (const [k, l] of Object.entries({ esci: T('Chiudi', 'Close'), nomi: T('Mostra i nomi', 'Show the names'), info: T('Che cosa è certo', 'What is certain'), foto: T('Scatta una foto', 'Take a photo'), manda: T('Condividi', 'Share') })) this.b[k].setAttribute('aria-label', l); this.barra.setAttribute('aria-label', T('Ora del giorno', 'Time of day')); d.aiuto.textContent = T('Un dito gira, due avvicinano. Un tocco lascia solo l’altare.', 'One finger turns, two zoom. A tap leaves only the altar.'); d.aiuto.classList.toggle('via', !!this.cfg.girata); this._tasto();
     for (const k in this.chip) { const on = k === m.id; this.chip[k].classList.toggle('on', on); this.chip[k].setAttribute('aria-current', on); } const c = this.chip[m.id], f = d.chips; f.scrollTo({ left: c.offsetLeft - (f.clientWidth - c.offsetWidth) / 2, behavior: this.lento ? 'auto' : 'smooth' }); this._misura();
   }
   _sotto2() { const E = this.da.EPOCHE.find((e) => e.id === this.epoca); return this.epoca === 'oggi' ? T('Com’è oggi', 'As it is today') : T('Ricostruzione, ', 'Reconstruction, ') + tr(E.quando); }
+
+  // ------------------------------------------------------------------------------------- la voce
+  // Accesa da subito, tranne per chi ha già zittito Rigel all'apertura; si spegne dai comandi dell'audio, e la scelta resta. L'altoparlante accanto al titolo ferma la lettura o la ripete
+  get voceAccesa() { return this.cfg.voce ?? this.app.rigel.cfg.introVoice !== false; }
+  voce(v) { this.cfg.voce = v; this._salva(); if (v) this._legge(); else this._zitto(); this.app.emit('audio'); }
+  _altoparlante() { const rg = this.app.rigel; this.d.ascolta.replaceChildren(rg.tasto([{ t: tr(this.m.testo) }], 'al-voce')); rg._syncButtons(); }
+  // si comincia un attimo dopo l'arrivo: chi passa in fretta da un punto all'altro non sente tante frasi iniziate
+  _racconta(ms) { this._zitto(); const io = this._td = setTimeout(() => this.app.rigel.whenReady().then(() => { if (this._td !== io) return; if (!this.d.ascolta.firstElementChild) this._altoparlante(); this._legge(); }), ms); }
+  // `_resta`: ciò che non si è potuto dire, perché si è usciti dall'app a metà o perché il browser vuole prima un tocco (chi arriva da un link): lo si dice al ritorno, o al primo tocco
+  _legge() {
+    const rg = this.app.rigel, m = this.m, b = blocchi(tr(m.testo)); this._resta = null; if (!this.pronto || !this.voceAccesa || rg.speaking || !rg.hasRecording(b)) return;
+    rg.say(b, { id: 'al-voce', onSource: (st, perche) => { if (st === 'fail' && /NotAllowed/.test(perche)) this._resta = m; } }).then((ok) => { if (!ok && document.hidden && this.m === m) this._resta = m; });
+  }
+  _riprende() { if (this.pronto && this._resta && this._resta === this.m) this._racconta(300); }
+  _zitto() { clearTimeout(this._td); this._td = 0; this._resta = null; const rg = this.app.rigel; if (rg.speaking && rg._cur && /^al-/.test(rg._cur.id)) rg.stop(); }       // tutto ciò che si ascolta da qui: i punti di vista e la scheda
   // quanto schermo resta libero: l'altare sta al centro di quello
   _misura(subito = false) {
     if (!this.root) return; const w = this.root.clientWidth, h = this.root.clientHeight, r = this.pan.getBoundingClientRect(), R = this.root.getBoundingClientRect(), lato = r.left - R.left > w * 0.3, su = 50; let x0 = 0, x1 = w, y0 = 0, y1 = h; if (!this.solo) { if (lato) x1 = r.left - R.left; else y1 = r.top - R.top; y0 = su; }
@@ -255,9 +273,11 @@ export class Accoddi {
 
   // ------------------------------------------------------------------------------------- che cosa è certo e che cosa no, le fonti
   scheda() {
-    const Q = this.da.SCHEDA, PR = this.da.PROVA, app = this.app, P = (x) => el('p', {}, tr(x)), L = (a, cls) => el('ul', { class: 'in-pc ac-pc ' + cls }, ...a.map((x) => el('li', {}, tr(x)))), H = (k) => el('h3', {}, el('span', { class: 'in-st', style: `--hue:${PR[k].h}` }, tr(PR[k])));
-    app.panels.open({ id: 'altare-scheda', title: S('Che cosa è certo', 'What is certain'), sub: S('Monte d’Accoddi, Sassari', 'Monte d’Accoddi, Sassari'), icon: 'altare', hue: 28, cls: 'in-p ac-p', build: (b, p) => {
-      b.append(P(Q.intro), H('scavi'), L(Q.certo, 'pro'), H('ipotesi'), L(Q.ipotesi, 'con'), H('calcolo'), L(Q.calcolo, 'cal'), el('h3', {}, T('Le parole', 'The words')), ...Q.parole.map(([a, t]) => el('p', { class: 'in-parola' }, el('b', {}, a), ' ', tr(t))),
+    this._zitto(); const Q = this.da.SCHEDA, PR = this.da.PROVA, app = this.app, rg = app.rigel, V = (x) => el('li', {}, tr(x)), H = (k) => el('h3', {}, el('span', { class: 'in-st', style: `--hue:${PR[k].h}` }, tr(PR[k])));
+    app.panels.open({ id: 'altare-scheda', title: S('Che cosa è certo', 'What is certain'), sub: S('Monte d’Accoddi, Sassari', 'Monte d’Accoddi, Sassari'), icon: 'altare', hue: 28, cls: 'in-p ac-p', onClose: () => this._zitto(), build: (b, p) => {
+      const N = { intro: [el('p', {}, tr(Q.intro))], certo: Q.certo.map(V), ipotesi: Q.ipotesi.map(V), calcolo: Q.calcolo.map(V), parole: Q.parole.map(([a, t]) => el('p', { class: 'in-parola' }, el('b', {}, a), ' ', tr(t))) }, C = { certo: H('scavi'), ipotesi: H('ipotesi'), calcolo: H('calcolo'), parole: el('h3', {}, T('Le parole', 'The words')) }, tutta = el('div', { class: 'in-asc' }), L = (k, cls) => el('ul', { class: 'in-pc ac-pc ' + cls }, ...N[k]);
+      rg.cardsReady().then(() => { if (!b.isConnected) return; const E = this.da.letture(getLang()).map((x) => ({ sec: x.sec, t: x.t, n: N[x.sec][x.i] })); tutta.append(rg.tasto(E, 'al-scheda', true)); for (const k in C) C[k].append(rg.tasto(E.filter((x) => x.sec === k), 'al-' + k)); rg._syncButtons(); });       // «Ascolta» legge tutta la scheda, l'altoparlante accanto a un titolo solo quella parte
+      b.append(...N.intro, tutta, C.certo, L('certo', 'pro'), C.ipotesi, L('ipotesi', 'con'), C.calcolo, L('calcolo', 'cal'), C.parole, ...N.parole,
         el('div', { class: 'kp-row in-porta' }, pill(S('La scheda di Monte d’Accoddi', 'The Monte d’Accoddi card'), 'book', () => { p.close(); this.chiudi(); setTimeout(() => { const o = app.catalog.ensure('accoddi'); if (o) { app.ui.select(o); app.ui.openSheet && app.ui.openSheet(); } }, 260); }), pill(S('Condividi', 'Share'), 'share', () => this.manda())), el('h3', {}, T('Per andare alla fonte', 'Go to the source')), el('ul', { class: 'src' }, ...Q.fonti.map((f) => el('li', {}, el('a', { href: f.u, target: '_blank', rel: 'noopener' }, f.t)))), el('p', { class: 'kp-note' }, tr(Q.crediti)));
     } });
   }
