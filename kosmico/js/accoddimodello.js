@@ -45,19 +45,26 @@ function* sala(C, T, { x: [x0, x1], y: [y0, y1], z, alt = 2.45, colmo = 2.9, por
 }
 
 // la rampa: due muri di grandi pietre che scendono e in mezzo terra battuta
-function* rampa(C, { ovest, est, alta, y0, scarpa = 0.1, pietra, seme, mat = MAT.calcare, dett, terra = MAT.terra, sfuma = 0.35, buca = null, cresta = 0.12, sporge = 1, malta = 0 }) {
+function* rampa(C, { ovest, est, alta, y0, scarpa = 0.1, pietra, seme, mat = MAT.calcare, dett, terra = MAT.terra, sfuma = 0.35, buca = null, cresta = 0.12, sporge = 1, malta = 0, oltre = 0 }) {
   const lung = ovest.L, q = (via, dalla) => (s) => { const p = via.a(clamp(s, 0, via.L)); return Math.max(0, alta(p[1])); };
   for (const [via, k] of [[ovest, 1], [est, 2]]) { const h = q(via); yield* muro(C, { via, y1: (s) => h(s) + cresta, scarpa, pietra, seme: seme + k, mat, dett, sfuma, sporge, malta, ao: (u, v) => omb(v, 0.5, 0.7) }); }
   const n0 = C.n, m0 = C.m, nu = 90, nv = 12; C.pietra(0, 0, 0, terra, 0.5); void lung;
-  for (let i = 0; i <= nu; i++) { const t = i / nu, a = ovest.a(t * ovest.L).slice(), b = est.a((1 - t) * est.L).slice(); for (let j = 0; j <= nv; j++) { const s = j / nv, x = lerp(a[0], b[0], s), y = lerp(a[1], b[1], s), k = Math.max(0, alta(y)) * (1) , e = k + 0.02 + 0.05 * rum(x * 0.8, y * 0.8, 2) + 0.025 * rum(x * 2.9, y * 2.9, 5) - 0.1 * Math.abs(2 * s - 1) ** 8 + (buca ? buca(x, y) : 0); C.p = [x, e, -y]; C.v(x, e, -y, 1 - 0.3 * Math.abs(2 * s - 1) ** 10); } }
+  for (let i = 0; i <= nu; i++) { const t = i / nu, a = ovest.a(t * ovest.L).slice(), b = est.a((1 - t) * est.L).slice(); if (!i) { a[1] += oltre; b[1] += oltre; } for (let j = 0; j <= nv; j++) { const s = j / nv, x = lerp(a[0], b[0], s), y = lerp(a[1], b[1], s), k = Math.max(0, alta(y)) * (1) , e = k + 0.02 + 0.05 * rum(x * 0.8, y * 0.8, 2) + 0.025 * rum(x * 2.9, y * 2.9, 5) - 0.1 * Math.abs(2 * s - 1) ** 8 + (buca ? buca(x, y) : 0); C.p = [x, e, -y]; C.v(x, e, -y, 1 - 0.3 * Math.abs(2 * s - 1) ** 10); } }
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const p = n0 + i * (nv + 1) + j; C.q(p, p + nv + 1, p + nv + 2, p + 1); } C.norm(n0, m0); void y0;
 }
 
 // la scala: ogni gradino è una fila di blocchi, chiusa ai lati da due spallette
 function* scala(C, { x0, x1, y0, n, pedata }, z0, dz, { spalla = 0.5, alto = 0.34, seme = 9, N = 3 } = {}) {
   const R = mulberry32(seme);
-  for (let i = 0; i < n; i++) { let x = x0; while (x < x1 - 0.1) { let w = 0.3 + 0.28 * R(); if (x1 - x - w < 0.22) w = x1 - x; masso(C, [x + w / 2, z0 + (i + 0.5) * dz - 0.02, -(y0 + (i + 0.5) * pedata + 0.1)], [w / 2 + 0.012, dz / 2 + 0.05, pedata / 2 + 0.16], { p: 8 + 5 * R(), N: N + 1, amp: 0.035, mat: MAT.gradino, r: R(), seme: i * 31 + x, giri: [(R() - 0.5) * 0.08, (R() - 0.5) * 0.05, (R() - 0.5) * 0.06], ao: 0.95, piedi: 0.3 }); x += w; } if (i % 3 === 2) yield; }
-  for (const s of [-1, 1]) for (let i = -0.7; i < n + 0.3;) { const k = R(), lu = 0.62 + 0.62 * k, m = i + lu / 2, xx = (s < 0 ? x0 : x1) + s * (spalla / 2 + 0.05 * (R() - 0.5)), zc = z0 + (m + 0.6) * dz; masso(C, [xx, zc + alto * 0.28, -(y0 + (m + 0.2) * pedata)], [spalla / 2 * (0.95 + 0.25 * R()), alto * (0.72 + 0.4 * R()), pedata * lu * 0.56], { p: 3 + 2.4 * R(), N: N + 1, amp: 0.13, mat: MAT.gradino, r: R(), seme: i * 9 + s, giri: [(R() - 0.5) * 0.35, (R() - 0.5) * 0.12, -Math.atan2(dz, pedata) * 0.55 + (R() - 0.5) * 0.3], piedi: 0.45 }); i += lu; }
+  // pietre larghe e strette, sbozzate, nessuna allineata del tutto con la vicina; negli spigoli di davanti qualche zeppa
+  for (let i = 0; i < n; i++) {
+    let x = x0; const yy = y0 + (i + 0.5) * pedata + 0.1; while (x < x1 - 0.1) {
+      const u = R(); let w = u < 0.2 ? 0.2 + 0.1 * R() : u > 0.82 ? 0.62 + 0.24 * R() : 0.32 + 0.26 * R(); if (x1 - x - w < 0.2) w = x1 - x; const su = (R() - 0.6) * 0.035, av = (R() - 0.5) * 0.07;
+      masso(C, [x + w / 2, z0 + (i + 0.5) * dz - 0.02 + su, -(yy + av)], [w / 2 + 0.014, dz / 2 + 0.05, pedata / 2 + 0.16], { p: 7 + 6 * R(), N: N + 2, amp: 0.045, mat: MAT.gradino, r: R(), seme: i * 31 + x, giri: [(R() - 0.5) * 0.16, (R() - 0.5) * 0.07, (R() - 0.5) * 0.09], ao: 0.95, piedi: 0.3, tagli: 5 });
+      if (R() < 0.5 && x + w < x1 - 0.1) { const q = 0.04 + 0.04 * R(); masso(C, [x + w, z0 + i * dz + q * 0.6 + (R() < 0.4 ? 0.1 : 0), -(yy - pedata / 2 - 0.16 + q * 0.95)], [q * (0.8 + 0.5 * R()), q * (0.6 + 0.4 * R()), q], { p: 3.4, N: 2, amp: 0.1, mat: MAT.gradino, r: R(), seme: i * 3 + x, giri: [R() * 3, (R() - 0.5) * 0.4, 0], ao: 0.7, piedi: 0.5, tagli: 2 }); } x += w;
+    } if (i % 3 === 2) yield;
+  }
+  for (const s of [-1, 1]) for (let i = -0.7; i < n + 0.3;) { const k = R(), lu = 0.62 + 0.62 * k, m = i + lu / 2, xx = (s < 0 ? x0 : x1) + s * (spalla / 2 + 0.05 * (R() - 0.5)), zc = z0 + (m + 0.6) * dz; masso(C, [xx, zc + alto * 0.28, -(y0 + (m + 0.2) * pedata)], [spalla / 2 * (0.95 + 0.25 * R()), alto * (0.72 + 0.4 * R()), pedata * lu * 0.56], { p: 3 + 2.4 * R(), N: N + 1, amp: 0.13, mat: MAT.gradino, r: R(), seme: i * 9 + s, giri: [(R() - 0.5) * 0.35, (R() - 0.5) * 0.12, -Math.atan2(dz, pedata) * 0.55 + (R() - 0.5) * 0.3], piedi: 0.45, tagli: 4 }); i += lu; }
   // i fianchi pieni, sotto le spallette
   for (const s of [-1, 1]) { const x = (s < 0 ? x0 - spalla : x1 + spalla), L = n * pedata, f = (u, v, o) => { o[0] = x; o[1] = z0 + v; o[2] = -(s > 0 ? y0 + u : y0 + L - u); o[3] = s; o[4] = 0; o[5] = 0; }; const H = (u) => (s > 0 ? u : L - u) / pedata * dz + 0.1; const g = pelle(C, { f, L, H, pietra: () => 0.23, seme: seme + 5 + s, sporge: 0.8, mat: MAT.gradino, ao: (u, v) => omb(v, 0.5, 0.4) }); yield* g; }
 }
@@ -122,10 +129,10 @@ export function dentroPianta(x, y, m = 0) {
 // ---------------------------------------------------------------------------------------------- 1. il tempio rosso
 export function* rosso({ dett = 1, basso = false } = {}) {
   const C = new Cava(260000, 1100000), T = new Cava(60000, 240000), { x, y, h, scarpa, rampa: [ra, rb, rf] } = ROSSO, via = rettangolo(x[0], y[0], x[1], y[1], 0.7);
-  const lati = quadro(x[0], y[0], x[1], y[1]), orl = stretta(lati, h * scarpa, 0.7, true); yield* muro(C, { via, cima: orl, alto: h, y1: () => h, scarpa, pietra: (v) => lerp(0.46, 0.3, v / h), seme: 201, mat: MAT.rosso, dett, sporge: 0.34, fuga: 0, tondo: 0.75, malta: 0.62, ao: (u, v) => omb(v, 0.4, 0.8) });
+  const lati = quadro(x[0], y[0], x[1], y[1]), orl = stretta(lati, h * scarpa, 0.7, true); yield* muro(C, { via, cima: orl, alto: h, y1: () => h, scarpa, salta: (a, b, c) => a > ra + 0.1 && a < rb - 0.1 && -c < y[0] + 4, pietra: (v) => lerp(0.46, 0.3, v / h), seme: 201, mat: MAT.rosso, dett, sporge: 0.34, fuga: 0, tondo: 0.75, malta: 0.62, ao: (u, v) => omb(v, 0.4, 0.8) });
   const lung = y[0] + h * scarpa - rf, alta = (q) => clamp((q - rf) / lung * h, 0, h);
-  yield* rampa(C, { ovest: retta([[ra, y[0] + 1.7], [ra - 0.05, -10, 2], [ra - 0.3, rf]]), est: retta([[rb + 0.3, rf], [rb + 0.05, -10, 2], [rb, y[0] + 1.7]]), alta, pietra: () => 0.34, seme: 231, mat: MAT.rosso, dett, terra: MAT.ocra, cresta: 0.06, sporge: 0.36, malta: 0.62 });
-  yield* pelle(C, { f: (u, v, r) => { const q = orl.a(u); r[0] = q[0] - q[2] * v; r[1] = h - 0.05; r[2] = -(q[1] - q[3] * v); r[3] = 0; r[4] = 1; r[5] = 0; }, L: orl.L, H: () => 0.5, giro: true, malta: 0.6, pietra: () => 0.3, seme: 240, sporge: 0.35, mat: MAT.rosso, dett: 0.8 * dett, giu: 0.05 });
+  yield* rampa(C, { ovest: retta([[ra, y[0] + 1.7], [ra - 0.05, -10, 2], [ra - 0.3, rf]]), est: retta([[rb + 0.3, rf], [rb + 0.05, -10, 2], [rb, y[0] + 1.7]]), alta, oltre: 0.9, pietra: () => 0.34, seme: 231, mat: MAT.rosso, dett, terra: MAT.ocra, cresta: 0.06, sporge: 0.36, malta: 0.62 });
+  yield* pelle(C, { f: (u, v, r) => { const q = orl.a(u); r[0] = q[0] - q[2] * v; r[1] = h - 0.05; r[2] = -(q[1] - q[3] * v); r[3] = 0; r[4] = 1; r[5] = 0; }, L: orl.L, H: () => 0.5, giro: true, malta: 0.6, salta: (a, b, c) => a > ra + 0.1 && a < rb - 0.1 && -c < y[0] + 4, pietra: () => 0.3, seme: 240, sporge: 0.35, mat: MAT.rosso, dett: 0.8 * dett, giu: 0.05 });
   ripiano(C, { fuori: via, ro: h * scarpa + 0.15, c: [0.4, 14.1], y: h, nv: 18, mat: MAT.ocra, amp: 0.03, ao: (a, b) => 1 - 0.35 * Math.exp(-Math.max(0, Math.hypot(Math.max(SACELLO.x[0] - a, 0, a - SACELLO.x[1]), Math.max(SACELLO.y[0] - b, 0, b - SACELLO.y[1]))) / 0.7) });
   yield* sala(C, T, { x: SACELLO.x, y: SACELLO.y, z: h, alt: 2.3, colmo: 2.6, porta: SACELLO.porta, parete: MAT.rosso, zoccolo: 0, seme: 305, basso, det: dett, pavimento: MAT.ocra, portico: 1.3 });
   if (!basso) { yield; pali(C, 'rosso'); sacre(C, false); yield; const R = mulberry32(18); yield* sassi(C, R, 120, (r) => { const a = r() * TAU, d = 24 + 30 * r(), p = [Math.cos(a) * d, 12 + Math.sin(a) * d]; return p[0] > x[0] - 1 && p[0] < x[1] + 1 && p[1] > rf - 1 && p[1] < y[1] + 1 ? null : [p[0], p[1], 0]; }, [0.05, 0.3]); }

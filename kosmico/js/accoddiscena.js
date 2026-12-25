@@ -36,7 +36,7 @@ void main(){
 #ifndef PIANTE
   if (uCresci < 1.0){                                              // l'altare si costruisce dal basso: ogni pietra scende al suo posto quando tocca a lei
     bool terra = vM == 2 || vM == 9 || vM == 4, foglio = terra || vM == 11; float t = clamp(q.y / uAlto, 0.0, 1.0) * 0.72 + (foglio ? 0.1 : vM == 6 ? 0.15 + aA.y * 0.02 : aA.y * 0.16), a = clamp((uCresci * 1.12 - t) / 0.12, 0.0, 1.0); a = a * a * (3.0 - 2.0 * a);
-    if (terra){ float su = max(0.06, (uCresci * 1.12 - 0.30) / 0.72 * uAlto), k = smoothstep(0.0, 0.5, su - p.y); p.y = min(p.y, su); vN = mix(vec3(0.0, 1.0, 0.0), vN, k); vA.w = mix(0.9, vA.w, k); }      // la terra che riempie il monumento si stende a chiazze (lo fa il colore, sotto), poi sale insieme ai muri, spianata
+    if (terra){ float su = max(0.06, (uCresci * 1.12 - 0.30) / 0.72 * uAlto), k = smoothstep(0.0, 0.5, su - p.y); p.y = min(p.y, su); vN = mix(vec3(0.0, 1.0, 0.0), vN, k); vA.x = mix(0.9, vA.x, k); }      // la terra che riempie il monumento si stende a chiazze (lo fa il colore, sotto), poi sale insieme ai muri, spianata
     else if (foglio) p.y = mix(-0.6, p.y, a); else { p = q + (p - q) * a + vec3(0.0, (1.0 - a) * (1.0 - a) * 2.5 * step(0.001, a), 0.0); if (vM > 2 && vM != 7 && vM != 8) vK = a; }      // paglia, legno e intonaci non sono pietre: avanzano dal basso con un bordo
   }
 #endif
@@ -62,7 +62,7 @@ void main(){
   if (uCresci < 0.3 && (vM == 2 || vM == 9 || vM == 4) && uCresci * 1.12 < 0.03 + 0.26 * clamp((0.6 * texture(uRoccia, vec3(vP.x, 0.5, vP.z) * 0.08).a + 0.4 * texture(uRoccia, vec3(vP.x, 2.5, vP.z) * 0.31).a - 0.2) / 0.62, 0.0, 1.0)) discard;       // la prima terra: una chiazza dopo l'altra, mai tutta insieme
   float r = vA.y, ao = vA.x, dist = length(vP - uOcchio); vec3 n = normalize(vN), sp = vL + r * vec3(3.7, 9.1, 5.3);
   if (vM == 2 || vM == 9 || vM == 11 || vM == 3 || vM == 4) sp = vL;
-  vec4 a = texture(uRoccia, sp * 0.40), b = texture(uRoccia, sp * 1.7 + 0.31), k = texture(uRoccia, sp * 0.105 + 0.7); vec3 g = (a.rgb - 0.5) * 1.9 + (b.rgb - 0.5) * 2.3, c; float ru = 1.0, avv = 0.0; float vic = smoothstep(9.0, 2.0, dist); vec4 f = vec4(0.5);
+  vec4 a = texture(uRoccia, sp * 0.40), b = texture(uRoccia, sp * 1.7 + 0.31), k = texture(uRoccia, sp * 0.105 + 0.7); float vic = smoothstep(9.0, 2.0, dist); vec3 g = (a.rgb - 0.5) * 1.9 + (b.rgb - 0.5) * (2.3 - 1.0 * vic), c; float ru = 1.0, avv = 0.0; vec4 f = vec4(0.5);
   if (vic > 0.0){ f = texture(uRoccia, sp * 6.3); g += (f.rgb - 0.5) * 1.7 * vic; }
   if (vM <= 1 || vM == 8){ c = calcare(r, a, b, k, n, vM == 1 ? uEta * 0.75 : uEta); if (vM == 8) c = mix(c, vec3(0.40, 0.375, 0.32) * (0.6 + 0.75 * b.a), 0.45); ao *= 0.55 + 0.75 * a.a; ru = 1.0;
     if (vM == 8 && uFori.w > 0.0){                                 // i sette fori sul bordo della grande tavola e le coppelle

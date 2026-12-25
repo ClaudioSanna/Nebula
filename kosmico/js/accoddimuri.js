@@ -132,13 +132,15 @@ export function ripiano(C, { fuori, dentro = null, ro = 0, ri = 0, c, y, yi = nu
   }
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const p = n0 + i * (nv + 1) + j; C.q(p, p + nv + 1, p + nv + 2, p + 1); } C.norm(n0, m0); void w;
 }
-// un masso da solo: p = quanto è squadrato (2 tondo, 8 scatola), giri = [attorno alla verticale, rollio, beccheggio]
-export function masso(C, [x, y, z], [a, b, c], { p = 3.4, giri = [0, 0, 0], N = 3, amp = 0.05, mat = 0, r = 0.5, seme = 1, ao = 1, piedi = 0.55, e = null } = {}) {
+// un masso da solo: p = quanto è squadrato (2 tondo, 8 scatola), giri = [attorno alla verticale, rollio, beccheggio], tagli = quante facce rotte gli portano via gli spigoli (una pietra sbozzata a mano)
+export function masso(C, [x, y, z], [a, b, c], { p = 3.4, giri = [0, 0, 0], N = 3, amp = 0.05, mat = 0, r = 0.5, seme = 1, ao = 1, piedi = 0.55, e = null, tagli = 0 } = {}) {
   const [s1, c1] = [Math.sin(giri[0]), Math.cos(giri[0])], [s2, c2] = [Math.sin(giri[1]), Math.cos(giri[1])], [s3, c3] = [Math.sin(giri[2]), Math.cos(giri[2])], n0 = C.n, m0 = C.m, m = Math.cbrt(a * b * c), id = new Map(); C.pietra(x, y, z, mat, r);
-  const F = [[0, 1, 2, 1], [0, 1, 2, -1], [1, 2, 0, 1], [1, 2, 0, -1], [2, 0, 1, 1], [2, 0, 1, -1]];
+  const F = [[0, 1, 2, 1], [0, 1, 2, -1], [1, 2, 0, 1], [1, 2, 0, -1], [2, 0, 1, 1], [2, 0, 1, -1]], T = [], G = tagli ? mulberry32((seme * 7919 | 0) + 17) : null;
+  for (let i = 0; i < tagli; i++) { const s = [G() < 0.5 ? -1 : 1, G() < 0.3 ? -1 : 1, G() < 0.3 ? -1 : 1], z = Math.floor(G() * 4), n = [0, 1, 2].map((k) => (k === z ? 0.08 : 0.35 + 0.65 * G()) * s[k]), l = Math.hypot(...n), [nx, ny, nz] = n.map((q) => q / l); T.push([nx, ny, nz, (Math.abs(nx) * a + Math.abs(ny) * b + Math.abs(nz) * c) * (z < 3 ? 0.76 + 0.17 * G() : 0.6 + 0.2 * G())]); }
+  const posto = (i) => (!tagli || N < 4 ? Math.tan((2 * i / N - 1) * 0.7854) : i === 0 ? -1 : i === N ? 1 : 0.84 * (2 * (i - 1) / (N - 2) - 1));            // le pietre sbozzate hanno facce piane e lo spigolo stretto
   const pt = (fa, i, j) => {
-    const [ux, vx, wx, g] = F[fa], d = [0, 0, 0]; d[ux] = Math.tan((2 * i / N - 1) * 0.7854); d[vx] = Math.tan((2 * j / N - 1) * 0.7854); d[wx] = g; const key = d.map((q) => Math.round(q * 1e4)).join(); let k = id.get(key); if (k !== undefined) return k;
-    const l = Math.hypot(...d), D = d.map((q) => q / l), q = (Math.abs(D[0]) ** p + Math.abs(D[1]) ** p + Math.abs(D[2]) ** p) ** (-1 / p), w = 1 + amp * 1.6 * rum(D[0] * 1.7 + seme * 7.3, D[1] * 1.7 + seme, D[2] * 1.7) + amp * rum(D[0] * 4.1, D[1] * 4.1 + seme * 3.7, D[2] * 4.1 + seme); let X = D[0] * q * a * w, Y = D[1] * q * b * w, Z = D[2] * q * c * w;
+    const [ux, vx, wx, g] = F[fa], d = [0, 0, 0]; d[ux] = posto(i); d[vx] = posto(j); d[wx] = g; const key = d.map((q) => Math.round(q * 1e4)).join(); let k = id.get(key); if (k !== undefined) return k;
+    const l = Math.hypot(...d), D = d.map((q) => q / l), q = (Math.abs(D[0]) ** p + Math.abs(D[1]) ** p + Math.abs(D[2]) ** p) ** (-1 / p), w = 1 + amp * 1.6 * rum(D[0] * 1.7 + seme * 7.3, D[1] * 1.7 + seme, D[2] * 1.7) + amp * rum(D[0] * 4.1, D[1] * 4.1 + seme * 3.7, D[2] * 4.1 + seme); let X = D[0] * q * a * w, Y = D[1] * q * b * w, Z = D[2] * q * c * w; for (const [nx, ny, nz, d] of T) { const o = X * nx + Y * ny + Z * nz - d; if (o > 0) { X -= nx * o; Y -= ny * o; Z -= nz * o; } }
     [X, Y] = [X * c2 - Y * s2, X * s2 + Y * c2]; [Y, Z] = [Y * c3 - Z * s3, Y * s3 + Z * c3]; [X, Z] = [X * c1 + Z * s1, -X * s1 + Z * c1]; k = C.v(x + X, y + Y, z + Z, ao * lerp(piedi, 1, smoothstep(-b, 0.2 * b, Y)), e ?? m * 0.8); id.set(key, k); return k;
   };
   for (let fa = 0; fa < 6; fa++) for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const q = [pt(fa, i, j), pt(fa, i + 1, j), pt(fa, i + 1, j + 1), pt(fa, i, j + 1)]; if (F[fa][3] > 0) C.q(...q); else C.q(q[0], q[3], q[2], q[1]); } C.norm(n0, m0);
