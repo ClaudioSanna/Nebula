@@ -8,13 +8,13 @@ export const PIANO = [
 M87* pesa quanto 6,5 miliardi di Soli. La luce che gli passa troppo vicino cade dentro, e in mezzo resta il nero. L’anello attorno è luce che ha fatto il giro prima di arrivare a noi.
 
 È una simulazione: in Kosmico puoi girarle attorno col dito. Gratis, il link è in bio.`, tag: '#buconero #universo #astronomia #scienza #kosmico', alt: 'Simulazione del buco nero M87*: un cerchio nero circondato da un anello di luce, con un disco di gas arancione che gli ruota attorno.' },
-  { id: 'disastro', testo: `«Disastro» è una parola che viene dal cielo.
+  { id: 'corona', testo: `Il 2 agosto 2027 la Luna spegnerà il Sole.
 
-Dis + astro: sotto una cattiva stella. È nata in italiano nel Cinquecento ed è arrivata fino all’inglese disaster.
+Sarà totale dal sud della Spagna alla Mecca: a Luxor il buio durerà più di sei minuti. In Italia sarà parziale ma profonda: 62 per cento a Milano, 74 a Roma, 88 a Cagliari, quasi tutto a Lampedusa.
 
-La stella del video è esplosa davvero: è la supernova 1987A, vista dalla Terra nel febbraio del 1987.
+Attorno al disco nero si apre la corona, dal greco koróne: qualcosa di ricurvo. Una ghirlanda di luce.
 
-Quale altra parola vuoi che Rigel smonti? Scrivila qui sotto.`, tag: '#etimologia #parole #supernova #astronomia #kosmico', alt: 'Una stella azzurra esplode in una palla di luce e lascia attorno a sé anelli di gas luminoso: è la supernova 1987A ricostruita in 3D.' },
+Segnati la data, e non guardare mai il Sole senza filtri certificati. In Kosmico la vedi già adesso: Scopri, Calendario del cielo, Eclissi. Gratis, il link è in bio.`, tag: '#eclissi #eclissi2027 #sole #etimologia #kosmico', alt: 'Simulazione dell’eclissi totale di Sole del 2 agosto 2027: la Luna copre il Sole, il cielo diventa blu notte e attorno al disco nero si apre la corona, con lunghi raggi bianchi.' },
   { id: 'altare', testo: `Per secoli è sembrato una collina.
 
 Sotto c’era Monte d’Accoddi: un altare a gradoni di quasi cinquemila anni fa, nella campagna di Sassari. Base e rampa le hanno misurate gli scavi di Ercole Contu e Santo Tinè; il resto è ciò che propongono gli archeologi.
@@ -22,6 +22,13 @@ Sotto c’era Monte d’Accoddi: un altare a gradoni di quasi cinquemila anni fa
 Ci sei mai salito?
 
 Il viaggio di Kosmico comincia da qui. È gratis, il link è in bio.`, tag: '#montedaccoddi #sardegna #sassari #archeologia #kosmico', crediti: 'Terreno: Terrain Tiles, con dati Copernicus.', alt: 'Monte d’Accoddi com’è oggi, un rilievo di pietre nell’erba; poi le pietre si ricompongono e appare l’altare a gradoni con la sua rampa, com’era quasi cinquemila anni fa.' },
+  { id: 'disastro', testo: `«Disastro» è una parola che viene dal cielo.
+
+Dis + astro: sotto una cattiva stella. È nata in italiano nel Cinquecento ed è arrivata fino all’inglese disaster.
+
+La stella del video è esplosa davvero: è la supernova 1987A, vista dalla Terra nel febbraio del 1987.
+
+Quale altra parola vuoi che Rigel smonti? Scrivila qui sotto.`, tag: '#etimologia #parole #supernova #astronomia #kosmico', alt: 'Una stella azzurra esplode in una palla di luce e lascia attorno a sé anelli di gas luminoso: è la supernova 1987A ricostruita in 3D.' },
   { id: 'croce', testo: `Quasi cinquemila anni fa, dalla Sardegna si vedeva la Croce del Sud.
 
 Oggi non sorge più. L’asse della Terra gira piano come quello di una trottola, un giro ogni 26.000 anni circa: il cielo che vedevano loro non è quello che vediamo noi.

@@ -1,11 +1,13 @@
 // La fabbrica dei reel. Uso:
 //   node tools/kosmico/reel/gira.cjs provini <reel> [quanti]      un foglio con i fotogrammi piccoli, scritte comprese (mezzo minuto)
 //   node tools/kosmico/reel/gira.cjs gira <reel> [--pezzi 9] [--insieme 3]   le immagini pulite e la musica: il video si divide in pezzi, e tre processi se li dividono (quelli pesanti non fanno aspettare gli altri)
+//                                                                 --solo 8,3 rigira solo quei pezzi (poi si rimonta)
 //   node tools/kosmico/reel/gira.cjs monta <reel>                 scritte, voce, musica, volume: esce il video pronto (un paio di minuti)
 //   node tools/kosmico/reel/gira.cjs tutto <reel>                 le due cose di fila
+// Per provare un'altra copia dell'app prima di metterla nel repository: --radice <cartella che contiene index.html>
 // Dove: --fuori <cartella> (se no, la cartella temporanea del sistema). I video non vanno nel repository: pesano.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn, spawnSync, execFileSync } = require('child_process');
-const ROOT = path.resolve(__dirname, '../../..'), [cosa, id, quanti] = process.argv.slice(2), arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; }, FUORI = path.resolve(arg('fuori', path.join(os.tmpdir(), 'kosmico-reel'))), LAV = path.join(FUORI, 'lavoro', id || ''); fs.mkdirSync(LAV, { recursive: true });
+const ROOT = path.resolve(__dirname, '../../..'), [cosa, id, quanti] = process.argv.slice(2), arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; }, APP = path.resolve(arg('radice', path.join(ROOT, 'kosmico'))), FUORI = path.resolve(arg('fuori', path.join(os.tmpdir(), 'kosmico-reel'))), LAV = path.join(FUORI, 'lavoro', id || ''); fs.mkdirSync(LAV, { recursive: true });
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webp': 'image/webp' };
 const corpo = (q) => new Promise((si, no) => { const L = []; q.on('data', (d) => L.push(d)); q.on('end', () => si(Buffer.concat(L))); q.on('error', no); });
 const ff = []; let voci = '{}';
@@ -17,7 +19,7 @@ const srv = http.createServer(async (q, r) => {
     if (p === '/__reel/foto') { fs.writeFileSync(path.join(FUORI, path.basename(u.searchParams.get('nome'))), await corpo(q)); r.writeHead(200); return r.end(); }
     if (p === '/__reel/wav') { fs.writeFileSync(path.join(LAV, path.basename(u.searchParams.get('nome')) + '.wav32'), await corpo(q)); r.writeHead(200); return r.end(); }
     if (p === '/__reel/musica.wav32') { r.writeHead(200); return fs.createReadStream(path.join(LAV, 'musica.wav32')).pipe(r); }
-    const f = path.join(ROOT, p.endsWith('/') ? p + 'index.html' : p); if (!f.startsWith(ROOT)) throw 0; const d = fs.readFileSync(f); r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(d);
+    const q1 = p.endsWith('/') ? p + 'index.html' : p, mia = q1.startsWith('/kosmico/'), f = mia ? path.join(APP, q1.slice(8)) : path.join(ROOT, q1); if (!f.startsWith(mia ? APP : ROOT)) throw 0; const d = fs.readFileSync(f); r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(d);
   } catch (e) { r.writeHead(e && e.code === 'ENOENT' ? 404 : 500); r.end(); }
 }).listen(0);
 const RGBA = ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '1080x1920', '-r', '30'], COL = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
@@ -28,11 +30,11 @@ async function lavora(B, che) {
   const t = setInterval(async () => console.log(id, che, ((Date.now() - t0) / 60000).toFixed(0) + ' min', che === 'gira' ? `pezzi finiti ${fatti}` : '', (await Promise.all([...aperte].map(async ([p, pg]) => `${p}: ${await dove(pg)}`))).join('  ')), 180000);
   if (che === 'provini') r = await chiama(await pagina(B[0]), che, { n: +quanti || 12, passi: +arg('passi', 3), tempiFissi: arg('a') ? arg('a').split(',').map(Number) : null });
   if (che === 'gira') {
-    const N = +arg('pezzi', 9), coda = [N - 1, ...Array(N - 1).keys()]; r = [];      // l'ultimo pezzo per primo: attraversa tutto il video e registra la musica
+    const N = +arg('pezzi', 9), coda = arg('solo') ? arg('solo').split(',').map(Number) : [N - 1, ...Array(N - 1).keys()]; r = [];      // l'ultimo pezzo per primo: attraversa tutto il video e registra la musica
     await Promise.all(B.map(async (b) => {
       while (coda.length) { const p = coda.shift(), pg = await pagina(b); aperte.set(p, pg); const fine = avvia([...RGBA, '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '7', '-threads', '1', '-pix_fmt', 'yuv420p', ...COL, pezzo(p)], p); r[p] = await chiama(pg, che, { p, pezzi: N, da: +arg('da', 0), a: +arg('fino', 0) }); await chiudi(p, fine); aperte.delete(p); await pg.context().close(); fatti++; }
     }));
-    fs.writeFileSync(elenco, r.map((_, p) => `file 'pezzo${p}.mp4'`).join('\n'));
+    fs.writeFileSync(elenco, Array.from({ length: N }, (_, p) => `file 'pezzo${p}.mp4'`).join('\n'));
   }
   if (che === 'monta') {
     const fine = avvia(['-f', 'concat', '-safe', '0', '-i', elenco, ...RGBA, '-i', '-', '-filter_complex', '[1:v]scale=in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuva420p[t];[0:v][t]overlay=shortest=1:format=yuv420,noise=c0s=3:c0f=t+u[v]', '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-maxrate', '20M', '-bufsize', '40M', '-x264-params', 'aq-mode=3:deblock=-1,-1', '-pix_fmt', 'yuv420p', ...COL, muto]); r = await chiama(await pagina(B[0]), che, {}); await chiudi(0, fine);

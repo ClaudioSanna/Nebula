@@ -58,11 +58,17 @@ async function scalda(K, n = 26) {
 // un fotogramma: la scena, poi la tela da cui si copia
 function scatto(K, t, dt) { K.t = t; if (K.scena.passo) K.scena.passo(K, t, dt); K.segui(t); if (K.scena.disegna) return K.scena.disegna(K, t, dt); app.step(dt); return app.R.canvas; }
 
+// le scritte della scena (nomi, linee, anni) se ne vanno quando arriva la firma, se no restano come un'ombra dietro al marchio
+function sopra(K, x, t) {
+  if (!K.scena.sopra) return; const v = 1 - dolce((t - K.q.firma) / 0.3); if (v >= 1) return K.scena.sopra(K, x, t); if (v <= 0) return;
+  const c = sopra.c ||= Object.assign(document.createElement('canvas'), { width: W, height: H }), y = c.getContext('2d'); y.clearRect(0, 0, W, H); K.scena.sopra(K, y, t); x.save(); x.globalAlpha = v; x.drawImage(c, 0, 0); x.restore();
+}
+
 // provini: n fotogrammi piccoli con le scritte sopra, tutti in un foglio
 export async function provini(id, { n = 12, passi = 3, tempiFissi = null } = {}) {
   const r = trova(id), q = await tempi(r), T = new Testi(r, q), w = 360, h = 640; await T.pronto; await allestisci(r, w, h); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
   const S = tempiFissi || Array.from({ length: n }, (_, i) => (i === 0 ? 0.1 : (q.D - 0.4) * i / (n - 1))), col = Math.min(4, S.length), rig = Math.ceil(S.length / col), pw = 360, ph = 640, foglio = document.createElement('canvas'); foglio.width = col * pw; foglio.height = rig * ph; const x = foglio.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, foglio.width, foglio.height);
-  finto = BASE; const base = finto; let i = 0; for (let t = 0, dt = 1 / passi; i < S.length; ) { const s = S[i], ora = Math.min(t, s); finto = base + ora * 1000; const tela = scatto(K, ora, Math.max(1e-4, ora - (K.ultimo ?? 0))); K.ultimo = ora; if (ora >= s - 1e-6) { const X = (i % col) * pw, Y = (i / col | 0) * ph; x.filter = r.grado || 'none'; x.drawImage(tela, X, Y, pw, ph); x.filter = 'none'; if (K.scena.sopra) { x.save(); x.beginPath(); x.rect(X, Y, pw, ph); x.clip(); x.translate(X, Y); x.scale(pw / W, ph / H); K.scena.sopra(K, x, s); x.restore(); } T.disegna(s); x.drawImage(T.tela, X, Y, pw, ph); x.font = '600 15px sans-serif'; x.fillStyle = '#7fd'; x.fillText(s.toFixed(1) + 's', X + 8, Y + 20); i++; if (t < s) continue; } t += dt; await attesa(0); }
+  finto = BASE; const base = finto; let i = 0; for (let t = 0, dt = 1 / passi; i < S.length; ) { const s = S[i], ora = Math.min(t, s); finto = base + ora * 1000; const tela = scatto(K, ora, Math.max(1e-4, ora - (K.ultimo ?? 0))); K.ultimo = ora; if (ora >= s - 1e-6) { const X = (i % col) * pw, Y = (i / col | 0) * ph; x.filter = r.grado || 'none'; x.drawImage(tela, X, Y, pw, ph); x.filter = 'none'; if (K.scena.sopra) { x.save(); x.beginPath(); x.rect(X, Y, pw, ph); x.clip(); x.translate(X, Y); x.scale(pw / W, ph / H); sopra(K, x, s); x.restore(); } T.disegna(s); x.drawImage(T.tela, X, Y, pw, ph); x.font = '600 15px sans-serif'; x.fillStyle = '#7fd'; x.fillText(s.toFixed(1) + 's', X + 8, Y + 20); i++; if (t < s) continue; } t += dt; await attesa(0); }
   finto = null; const b = await new Promise((y) => foglio.toBlob(y, 'image/jpeg', 0.88)); await manda('foto?nome=provini-' + id + '.jpg', b); return { D: +q.D.toFixed(2), battute: q.battute.map((z) => `${z.t0.toFixed(1)}–${z.t1.toFixed(1)} ${z.righe.map((R) => R.map((p) => p.p).join(' ')).join(' / ')}`) };
 }
 
@@ -75,7 +81,7 @@ export async function gira(id, { p = 0, pezzi = 1, da = 0, a = 0 } = {}) {
   for (let i = 0; i < i1; i++) {
     finto = BASE + i * 1000 / FPS; if (i >= i0 - 3 && !grande) { grande = true; misura(W, H); if (!i0) for (let j = 0; j < 3; j++) scatto(K, 0, 1e-4); } const f = scatto(K, i / FPS, i ? 1 / FPS : 1e-4); if (i >= i0) { x.filter = r.grado || 'none'; x.drawImage(f, 0, 0, W, H); x.filter = 'none'; }      // «grado»: più luce alle scene di notte, che sul telefono si guardano di giorno
     if (suona) app.sound.frame(1 / FPS); window.__passo = `${i - i0}/${i1 - i0}`; await attesa(0); if (i < i0) continue;
-    if (K.scena.sopra) K.scena.sopra(K, x, i / FPS); const dati = x.getImageData(0, 0, W, H).data; await coda; coda = manda('f?p=' + p, dati);
+    sopra(K, x, i / FPS); const dati = x.getImageData(0, 0, W, H).data; await coda; coda = manda('f?p=' + p, dati);
   }
   await coda; finto = null; const out = { D: +q.D.toFixed(2), da: i0, a: i1 }; if (!suona) return out; const sec = i1 / FPS; let pcm; try { const rec = cap && app.sound.endCapture(); pcm = rec ? prepare(await app.sound.renderAudio(rec, SR, PRE), sec, { skip: PRE, fadeIn: 0.02, fadeOut: 0.05 }) : silence(sec); } catch (e) { console.warn('musica', e); pcm = silence(sec); }
   await manda('wav?nome=musica', onda(pcm.data)); return { ...out, musica: +pcm.peak.toFixed(3) };

@@ -34,6 +34,8 @@ node tools/kosmico/reel/piano.mjs <reel>                                # testo,
 - `reel.mjs`: i copioni (scena, camera, voce, titolo). `piano.mjs`: ordine di uscita e testi. `testi.mjs`: scritte e sottotitoli. `regia.mjs`: camera, tempi, suono.
 - Un reel nuovo: si cerca una frase già registrata (`tools/kosmico/voce/testi.mjs` le elenca tutte), si scrive il copione, si guardano i provini, si gira, si guardano almeno sei fotogrammi del video finito a grandezza vera.
 - I provini vanno a scatti (tre passi al secondo): dove qualcosa si trasforma (pietre, epoche, esplosioni) si guardano con `--passi 20 --a <secondi, separati da virgole>`, che dura alcuni minuti ma mostra i tempi veri.
+- Se da rifare è un pezzo solo: `gira <reel> --solo 8,3 --fuori <cartella>` e poi `monta <reel> --fuori <cartella>`.
+- `velo` nel copione scurisce la fascia dietro alla riga in alto (serve dove ci sono nuvole chiare).
 - `bagliore` nel copione abbassa (o alza) l’alone delle luci in quel reel soltanto. `fermo` nel piano dice che un reel non va ancora pubblicato, e perché.
 - **Guardare che la storia succeda davvero.** Il primo reel dell’altare aveva volume, giunte e scritte perfetti, ma le pietre restavano quelle di oggi mentre gli anni tornavano al 2800 a.C.: lo si vede solo confrontando le parole con l’immagine.
 - Controlli prima di pubblicare: durata fra 12 e 60 secondi, meno di 100 MB, titolo leggibile nel fotogramma a 0,9 secondi (è la copertina), niente scritte coperte, voce e sottotitoli insieme.

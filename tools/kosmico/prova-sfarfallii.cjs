@@ -16,12 +16,18 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const giro = (id, d, da = 0.012, p = 0.3) => [`k.goto(${JSON.stringify(id)}, ${d}, 0.4, ${p})`, 90, `k.app.nav.yaw += ${da}`];
 const zoom = (id, a, b, n = 200) => [`k.goto(${JSON.stringify(id)}, ${a}, 0.7, 0.35)`, n, `k.app.nav.dist = Math.exp(Math.log(${a}) + (Math.log(${b}) - Math.log(${a})) * i / n)`];
 const volo = (da, d, a, n = 330) => [`k.goto(${JSON.stringify(da)}, ${d}, 0.6, 0.3)`, n, `if (i === 2) k.fly(${JSON.stringify(a)})`];
+// dalla Terra, seguendo un corpo mentre il tempo corre di «passo» secondi a fotogramma
+const cielo = (t, lat, lon, chi, fit, passo, n) => { const guarda = `const p = a.find('${chi}').tpos, v = p.map((x, i) => x - T.tpos[i]), l = Math.hypot(...v); a.sky.lookAtDir(v.map((x) => x / l), { jd: a.jd, fitRadius: ${fit} })`; return [`const a = k.app, T = a.find('earth'); a.jd = Date.parse('${t}') / 864e5 + 2440587.5; a.step(1e-3); if (!a.sky.active) a.sky.enter(T); a.sky.setPlace({ lat: ${lat}, lon: ${lon}, name: { it: 'x', en: 'x' }, tz: 'UTC' }, true); a.step(1e-3); ${guarda}`, n, `const a = k.app, T = a.find('earth'); a.jd += ${passo} / 86400; ${guarda}`]; };
 const VD = (id) => `k.app.find(${JSON.stringify(id)}).viewDist`;
 const PROVE = {
   'giro-terra': giro('earth', 25000), 'giro-saturno': giro('saturn', 400000), 'giro-luna': giro('moon', 7000), 'giro-sole': giro('sun', 4e6), 'giro-sistema': giro('sun', 4e9), 'giro-galassia': giro('sun', 9e17, 0.012, 0.6),
   'giro-orione': giro('m42', VD('m42')), 'giro-aquila': giro('m16', VD('m16') + '*0.4', 0.035), 'giro-pilastri': giro('pillars', VD('pillars')), 'giro-granchio': giro('m1', VD('m1')), 'dentro-orione': giro('m42', VD('m42') + '*0.25'),
   'zoom-terra-galassia': zoom('earth', 4e5, 1e19, 420), 'zoom-orione': zoom('m42', VD('m42') + '*40', VD('m42') + '*0.15', 260), 'zoom-pilastri': zoom('pillars', VD('pillars') + '*40', VD('pillars') + '*0.3', 240),
   'volo-terra-orione': volo('earth', 25000, 'm42', 560), 'volo-orione-pilastri': volo('m42', VD('m42'), 'pillars', 480), 'volo-orione-cavallo': volo('m42', VD('m42'), 'b33', 400), 'volo-terra-saturno': volo('earth', 25000, 'saturn', 420),
+  // il cielo dalla Terra: un'eclissi totale (si fa buio, anello di diamante, corona), la Luna di giorno, il tramonto
+  'cielo-eclissi': cielo('2027-08-02T09:59:00Z', 25.5, 33.2, 'sun', 0.03, 3, 270), 'cielo-luna': cielo('2026-06-22T15:30:00Z', 40.79, 8.45, 'moon', 0.03, 60, 200), 'cielo-tramonto': cielo('2026-06-21T18:00:00Z', 40.79, 8.45, 'sun', 0.5, 30, 240),
+  // arrivare a una stella: il bagliore del punto passa la mano all'alone e al disco (fino alla versione 31 crollava di colpo a un puntino)
+  'zoom-sole': zoom('sun', VD('sun') + '*900', VD('sun'), 260), 'zoom-betelgeuse': zoom('s:25821', VD('s:25821') + '*900', VD('s:25821'), 260), 'volo-terra-rigel': volo('earth', 25000, 's:22576', 420),
   'volo-saturno-sole': volo('saturn', 400000, 'sun', 420), 'volo-sole-galassia': volo('sun', 4e6, 'galcenter', 560),
   'tempo-giove': [`k.goto('jupiter', 2.5e6, 0.6, 0.3); k.setSpeed(86400 / 4)`, 120, ''], 'tempo-sistema': [`k.goto('sun', 1.5e9, 0.6, 0.7); k.setSpeed(86400 * 10)`, 150, ''], 'tempo-terra': [`k.goto('earth', 25000, 0.6, 0.3); k.setSpeed(7200)`, 120, ''],
   // fuori dalla Via Lattea: galassie, rete cosmica, orizzonte, ipotesi (js/cosmos.js)
@@ -100,7 +106,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     const t0 = Date.now();
     const { out: res, corre, sbalzi, salti } = await page.evaluate(async ({ prep, n, passo, foto, da, soglia, tra, jd, tutto }) => {
       const k = window.__k, app = k.app, W = 60, H = 120, GX = 5, GY = 10, src = document.getElementById('c'), lab = document.getElementById('labels');
-      k.pause(true); k.setSpeed(1); app.nav.cancelFlight(); app.jd = jd; app.step(1e-3);
+      k.pause(true); k.setSpeed(1); if (app.sky && app.sky.active) app.sky.exit(true); app.nav.cancelFlight(); app.jd = jd; app.step(1e-3);
       const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
       const hi = [], keep = (i) => { const c = Object.assign(document.createElement('canvas'), { width: 300, height: 600 }), x = c.getContext('2d'); x.drawImage(src, 0, 0, 300, 600); x.drawImage(lab, 0, 0, 300, 600); hi.push([i, c]); if (hi.length > 4) hi.shift(); };
       const grid = () => { g.drawImage(src, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data, o = new Float32Array(GX * GY), L = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = (y * W + x) * 4, l = L[y * W + x] = d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11; o[Math.floor(y / 12) * GX + Math.floor(x / 12)] += l / 144; } return [o, sfoca(L), L]; };
