@@ -30,6 +30,7 @@ import { Sky } from './sky.js';
 import { Compare } from './compare.js';
 import { Panels } from './kit.js';
 import { Hub, Coach } from './hub.js';
+import { Ospite } from './ospite.js';
 import { Share } from './share.js';
 import { Here } from './here.js';
 import { Calendar } from './calendar.js';
@@ -155,6 +156,7 @@ export class Kosmico {
     this.mixer = new Mixer(this);
     this.hub = new Hub(this);
     this.coach = new Coach(this);
+    this.ospite = new Ospite(this);
     this.ui._buildSettings();
     // all'avvio: la prima volta (o con ?intro) l'apertura da Monte d'Accoddi; poi si riparte da dove si era rimasti (o ?nointro per saltare tutto)
     const q = new URLSearchParams(location.search);

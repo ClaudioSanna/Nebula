@@ -349,6 +349,8 @@ body.map-on #labels { visibility: hidden; }
 #is-gate .gate-s { margin: 0 0 6px; color: var(--ink2); font-size: .95rem; line-height: 1.4; }
 #is-gate .btn { min-width: 220px; justify-content: center; }
 #is-gate .btn.primary { background: var(--accent); }
+#is-ospite { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b) + 22px); margin: 0 auto; width: calc(100% - 40px); max-width: 380px; padding: 12px 14px 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel-solid); }
+#is-ospite[hidden] { display: none; } #is-ospite p { margin: 0; color: var(--ink2); font-size: .86rem; line-height: 1.4; text-wrap: balance; } #is-ospite .btn { min-width: 0; }
 #is-gate .btn.quiet { background: transparent; border-color: transparent; color: var(--ink3); min-width: 0; }
 #is-voice, #is-pausa { padding: 0 14px; } #is-voice:not([hidden]), #is-pausa:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; } #is-btns svg { width: 22px; height: 22px; display: block; } #is-voice.off { color: var(--ink2); }
 #is-btns .btn { position: relative; }

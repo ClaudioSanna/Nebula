@@ -332,7 +332,7 @@ export const BASE_SPECS = [
   { id: 'sun', kind: 'star', name: S('Sole', 'Sun'), R: 695700, gm: GM_SUN, eph: 'sun', rot: { iau: 'Sun' }, importance: 1, color: [1.0, 0.8, 0.52],
     app: { kind: 3, T: 5772, L: 5.5 } },
   { id: 'mercury', kind: 'planet', Rm: 2439.4, name: S('Mercurio', 'Mercury'), R: 2439.4, gm: 22031.868, eph: 'planet', ephName: 'Mercury', rot: { iau: 'Mercury' }, parent: 'sun', importance: 2, color: [0.75, 0.72, 0.68],
-    app: { kind: 1, colA: [0.045, 0.043, 0.040], colB: [0.20, 0.185, 0.17], colC: [0.30, 0.28, 0.26], crat: 1.3, seed: 3 } },
+    app: { kind: 0, tex: 'mercury' } },
   { id: 'venus', kind: 'planet', Rm: 6051.8, name: S('Venere', 'Venus'), R: 6051.8, gm: 324858.592, eph: 'planet', ephName: 'Venus', rot: { iau: 'Venus' }, parent: 'sun', importance: 2, color: [1.0, 0.9, 0.65],
     app: { kind: 5, atm: [1.0, 0.82, 0.5, 0.012, 0.8] } },
   { id: 'earth', kind: 'planet', Rm: 6371.0, name: S('Terra', 'Earth'), R: 6378.137, flat: 0.99664719, gm: 398600.436, eph: 'planet', ephName: 'Earth', rot: { iau: 'Earth' }, parent: 'sun', importance: 1, color: [0.5, 0.75, 1.0],

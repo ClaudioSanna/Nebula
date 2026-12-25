@@ -1,6 +1,7 @@
 // Disegno dei corpi del Sistema Solare (passaggio B): sfere ray-traced, aloni, orbite, fasce, marcatori.
 import * as THREE from 'three';
 import * as S from './shaders.js';
+import { ANELLI } from './anelli.js';
 import { AU, DEG, TAU, J2000, mulberry32, clamp, lerp, smoothstep, vsub, vlen, vnorm, starTint } from './util.js';
 import { GM_SUN, warpVec, warpR } from './world.js';
 import * as A from './astro.js';
@@ -31,7 +32,7 @@ const quadGeo = (() => {
 
 // ----------------------------------------------------------------------------------------- texture
 // nomi dei file che non seguono la regola «chiave.jpg» (evita richieste a vuoto)
-const TEX_FILES = { earth: 'earth.png', jupiter: 'jupiter_hi.jpg' };
+const TEX_FILES = { earth: 'earth.png', jupiter: 'jupiter_hi.jpg', saturn: 'saturn_hi.jpg', mercury: 'mercury_hi.jpg' };
 export class TextureBank {
   constructor(renderer, base = './assets/tex/') {
     this.r = renderer; this.base = base; this.map = new Map(); this.loader = new THREE.TextureLoader();
@@ -63,28 +64,10 @@ export class TextureBank {
   isReady(key) { const r = this.map.get(key); return !!(r && r.ready); }
 }
 
-// anelli di Saturno: profilo radiale procedurale (C, B, Cassini, A, Encke), in una texture 2048×1
-function makeRingTexture(kind = 'saturn') {
-  const W = 2048, data = new Uint8Array(W * 4);
-  const rin = 74500, rout = 140300;
-  const rnd = mulberry32(5);
-  for (let i = 0; i < W; i++) {
-    const r = rin + (rout - rin) * (i / (W - 1));
-    let a = 0, c = [0.78, 0.7, 0.58];
-    if (r < 92000) { a = 0.12 + 0.12 * (r - rin) / (92000 - rin); c = [0.5, 0.45, 0.4]; }          // anello C, debole
-    else if (r < 117580) { const t = (r - 92000) / (117580 - 92000); a = 0.62 + 0.3 * Math.sin(t * 3.14159) + 0.08 * (rnd() - 0.5); c = [0.82, 0.72, 0.58]; } // anello B
-    else if (r < 122170) { a = 0.07 + 0.05 * rnd(); c = [0.55, 0.5, 0.45]; }                        // divisione di Cassini
-    else if (r < 136775) { a = 0.48 + 0.1 * (rnd() - 0.5); c = [0.74, 0.68, 0.58]; if (Math.abs(r - 133589) < 220) a *= 0.1; if (Math.abs(r - 136490) < 100) a *= 0.3; } // anello A + Encke
-    else if (r > 139800 && r < 140800) { a = 0.35; c = [0.7, 0.66, 0.6]; }                           // anello F
-    else a = 0;
-    // sottile struttura di bande
-    const band = 0.9 + 0.1 * Math.sin(r / 380) * Math.sin(r / 1130 + 1.3);
-    a = clamp(a * band, 0, 1);
-    // bordi morbidi
-    const edge = Math.min(smoothstep(rin, rin + 600, r), 1 - smoothstep(rout - 300, rout, r));
-    data[4 * i] = Math.round(Math.pow(c[0], 2.2) * 255); data[4 * i + 1] = Math.round(Math.pow(c[1], 2.2) * 255); data[4 * i + 2] = Math.round(Math.pow(c[2], 2.2) * 255);
-    data[4 * i + 3] = Math.round(a * edge * 255);
-  }
+// anelli di Saturno: il profilo vero (js/anelli.js) in una texture larga 1024 e alta 1
+function makeRingTexture() {
+  const P = Uint8Array.from(atob(ANELLI), (c) => c.charCodeAt(0)), W = P.length / 2, data = new Uint8Array(W * 4), ombra = [0.2, 0.17, 0.15], luce = [0.86, 0.76, 0.62];
+  for (let i = 0; i < W; i++) { const l = P[2 * i + 1] / 255; for (let k = 0; k < 3; k++) data[4 * i + k] = Math.round((ombra[k] + (luce[k] - ombra[k]) * l * l) * 255); data[4 * i + 3] = P[2 * i]; }
   const t = new THREE.DataTexture(data, W, 1, THREE.RGBAFormat);
   t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
   return t;
@@ -289,7 +272,7 @@ export class BodyRenderer {
       uC: { value: new THREE.Vector3() }, uR: { value: 1 }, uFlat: { value: 1 }, uRot: { value: new THREE.Matrix3() }, uExtR: { value: 1 },
       uSunC: { value: new THREE.Vector3() }, uSunR: { value: 1 }, uKind: { value: a.kind }, uTex: { value: this.tex.gray }, uTex2: { value: this.tex.gray }, uHasTex: { value: 0 },
       uColA: { value: new THREE.Color(...(a.colA || [0.5, 0.5, 0.5])) }, uColB: { value: new THREE.Color(...(a.colB || (a.kind === 0 && b.markerColor ? b.markerColor.map((x) => 0.45 * x) : [0.7, 0.7, 0.7]))) }, uColC: { value: new THREE.Color(...(a.colC || [0.4, 0.4, 0.4])) },
-      uParam: { value: new THREE.Vector4(1, a.crat ?? 1, a.seed ?? (b.hyg > 0 ? 1 + (b.hyg % 89) * 0.37 : 1), 0) },
+      uParam: { value: new THREE.Vector4(a.gam ?? 1.22, a.crat ?? 1, a.seed ?? (b.hyg > 0 ? 1 + (b.hyg % 89) * 0.37 : 1), 0) },
       uAtmCol: { value: new THREE.Color(...(a.atm ? a.atm.slice(0, 3) : [0, 0, 0])) },
       uAtmH: { value: new THREE.Vector3(a.atm ? a.atm[3] : 0, a.atm ? a.atm[4] : 0, 0) },
       uRingIn: { value: a.ring ? a.ring.in : 0 }, uRingOut: { value: a.ring ? a.ring.out : 0 }, uRingTex: { value: this.ringTex }, uPxA: { value: 1e-3 },

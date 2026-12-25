@@ -442,11 +442,11 @@ uniform sampler2D uTex;
 uniform sampler2D uTex2;
 uniform float uHasTex;       // quanto si vede la mappa: 0 finché non è arrivata, poi sale a 1
 uniform vec3  uColA, uColB, uColC;
-uniform vec4  uParam;        // x: contrasto, y: densità crateri, z: seme, w: tempo (s)
+uniform vec4  uParam;        // x: contrasto della mappa (i suoi colori li converte già la scheda grafica: qui se ne ravviva solo un poco il chiaroscuro), y: densità crateri, z: seme, w: tempo (s)
 uniform vec3  uAtmCol;
 uniform vec3  uAtmH;         // x: altezza (frazione di R), y: intensità, z: quanto si è vicini (0..1: di notte il velo d'aria si spegne)
 uniform float uRingIn, uRingOut;
-uniform sampler2D uRingTex;   // 2048×1 con mipmap
+uniform sampler2D uRingTex;   // 1024×1 con mipmap
 uniform float uPxA;           // ampiezza di un pixel (rad)
 uniform vec4  uOcc[4];       // occultatori: xyz centro (vista), w raggio (0 = vuoto)
 uniform float uStarT;        // temperatura (K) per kind 3
@@ -558,7 +558,7 @@ void main(){
         // quanto raggio copre un pixel: visti di taglio o da lontano gli anelli sottili si mediano, altrimenti sfarfallano
         vec2 vd = normalize(d.xy + 1e-9), er = rp.xy / rr;
         float foot = uPxA * tr * length(vec2(dot(er, vd) / max(abs(d.z), 1e-4), er.x * vd.y - er.y * vd.x));
-        vec4 rt = textureLod(uRingTex, vec2(u, 0.5), max(log2(foot * 2048.0 / (uRingOut - uRingIn)), 0.0));
+        vec4 rt = textureLod(uRingTex, vec2(u, 0.5), max(log2(foot * 1024.0 / (uRingOut - uRingIn)), 0.0));
         ringA = rt.a; ringC = rt.rgb; tRing = tr;
         // lato illuminato o in controluce
         vec3 Lb = Rt * Lv;
@@ -583,7 +583,7 @@ void main(){
     vec3 spec = vec3(0.0);
     float nightLights = 0.0;
     if (uKind == 0){
-      albedo = mix(uColB, pow(texSample(uTex, nB), vec3(2.2)), uHasTex);      // finché la mappa non arriva, il suo colore di lontano
+      albedo = mix(uColB, pow(texSample(uTex, nB), vec3(uParam.x)), uHasTex);      // finché la mappa non arriva, il suo colore di lontano
       float dn = vnoise(nB * 220.0) * 0.6 + vnoise(nB * 900.0) * 0.4;
       albedo *= 0.82 + 0.36 * dn;
     } else if (uKind == 1){
@@ -603,7 +603,7 @@ void main(){
         base = mix(base, uColC, turb * 0.7);
       }
       if (uHasTex > 0.0){
-        vec3 tv = pow(texSample(uTex, nB), vec3(2.2)) * (0.85 + 0.3 * vnoise(vec3(nB.xy * 60.0, lat * 160.0)));
+        vec3 tv = pow(texSample(uTex, nB), vec3(uParam.x)) * (0.85 + 0.3 * vnoise(vec3(nB.xy * 60.0, lat * 160.0)));
         base = uHasTex < 1.0 ? mix(base, tv, uHasTex) : tv;
       }
       albedo = base;
@@ -662,7 +662,7 @@ void main(){
           float rq = length(q.xy);
           if (rq > uRingIn && rq < uRingOut){
             float u = (rq - uRingIn) / (uRingOut - uRingIn);
-            vis *= 1.0 - 0.92 * textureLod(uRingTex, vec2(u, 0.5), max(log2(uPxA * -hitV.z * 2.0 / max(abs(Lb.z), 0.1) * 2048.0 / (uRingOut - uRingIn)), 0.0)).a;
+            vis *= 1.0 - 0.92 * textureLod(uRingTex, vec2(u, 0.5), max(log2(uPxA * -hitV.z * 2.0 / max(abs(Lb.z), 0.1) * 1024.0 / (uRingOut - uRingIn)), 0.0)).a;
           }
         }
       }
@@ -696,6 +696,8 @@ void main(){
       c += uAtmCol * rim * uAtmH.y * (mix(0.15, 0.02, uAtmH.z) + 1.6 * mix(term, smoothstep(-0.14, 0.52, ndl), 0.8) * vis);      // l'aria si spegne piano verso la notte: niente taglio netto sul bordo
       c = mix(c, c + uAtmCol * 0.12 * term, 0.5 * (1.0 - mu));
     }
+    // le parti più chiare si comprimono piano invece di bruciarsi: Venere resta crema, Saturno oro pallido (le stelle abbagliano davvero, e la Terra ha già la sua luce)
+    if (uKind != 3 && uKind != 4){ float m = max(c.r, max(c.g, c.b)); if (m > 0.6) c *= (0.6 + 0.36 * (1.0 - exp(-(m - 0.6) / 0.5))) / m; }
     col = c;
     alpha = cov;
   }
@@ -706,9 +708,9 @@ void main(){
     float tc = dot(uC, rd);
     vec3 q = rd * tc - uC;
     float dmin = length(q);
-    float h = dmin - uR;
+    vec3 qn = q / dmin, qp = Rt * qn;
+    float h = dmin - uR / length(vec3(qp.xy, qp.z / uFlat));      // sopra la superficie vera, schiacciata ai poli: prima, su Saturno, l'aria era una calotta grigia staccata dal pianeta
     float H = max(uAtmH.x * uR, 1.0);
-    vec3 qn = normalize(uRot * (Rt * q) );
     float ndl = dot(qn, normalize(uSunC - uC));
     float g = exp(-max(h, 0.0) / H) * smoothstep(-0.25, 0.45, ndl) * uAtmH.y;
     g *= (h < 0.0) ? (1.0 - cov) : 1.0;
