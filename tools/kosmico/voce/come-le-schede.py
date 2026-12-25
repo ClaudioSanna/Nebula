@@ -113,7 +113,8 @@ def taglia(x, frasi):
         if np.isnan(c): sys.exit(f"«{frasi[i]['t'][:40]}» è attaccata alla frase prima: scrivi in `da` dove comincia")
     t = [round(c * 100) * 240 for c in t] + [len(x)]; out = []; d = np.diff(t); at = np.array([len(f['t']) for f in frasi], float); err = np.abs(d / d.sum() / (at / at.sum()) - 1).max()
     for i in range(len(frasi)):
-        y = x[t[i]:t[i + 1]]; l = livelli(y); o = np.where(l > -28)[0]; a, b = o[0], o[-1]                     # dalla prima all'ultima parola: respiri e scatti di bocca nelle pause restano fuori…
+        y = np.r_[np.zeros(0 if i else 960), x[t[i]:t[i + 1]], np.zeros(2880 if i == len(frasi) - 1 else 0)]       # la ripresa comincia e finisce a filo della voce: un respiro di silenzio prima della prima frase e dopo l'ultima
+        l = livelli(y); o = np.where(l > -28)[0]; a, b = o[0], o[-1]                     # dalla prima all'ultima parola: respiri e scatti di bocca nelle pause restano fuori…
         for k in range(a, max(-1, a - 15), -1):
             if l[k] > -46 and a - k <= 4: a = k                                                                 # …ma una «s» all'inizio e l'ultima sillaba, che sono deboli, restano dentro
         for k in range(b, min(len(l), b + 60)):
