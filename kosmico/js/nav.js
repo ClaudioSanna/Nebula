@@ -21,6 +21,7 @@ const gira = (f, r, w = 1) => (r ? { up: vrot(f.up, r.k, r.a * w), ref: vrot(f.r
 export const DIST_MAX = 1.2e26;     // km — oltre l'universo osservabile (raggio 4,3 × 10²³ km), fino alle bolle-universo ipotizzate
 export const DIST_MIN_ABS = 2e-3;   // km
 
+const ZOOM_MIN = 0.035;      // nel cielo da un luogo: fin qui stringe il pizzico (la Luna riempie metà dello schermo)
 export class Nav {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
@@ -410,7 +411,7 @@ export class Nav {
       } else if (pts.size === 2 && pinch0) {
         const [a, b] = [...pts.values()];
         const span = Math.hypot(a.x - b.x, a.y - b.y);
-        if (this.sky) { this.skyZoomT = this.skyZoom = clamp(pinch0.sz * pinch0.span / Math.max(span, 1), 0.08, 1.6); this.emit('zoom'); return; }
+        if (this.sky) { this.skyZoomT = this.skyZoom = clamp(pinch0.sz * pinch0.span / Math.max(span, 1), ZOOM_MIN, 1.6); this.emit('zoom'); return; }
         this.zooma(Math.log(pinch0.s / Math.max(span, 1)) * 1.15, true); pinch0.s = Math.max(span, 1);
         this.emit('zoom');
       }
@@ -438,14 +439,14 @@ export class Nav {
     c.addEventListener('wheel', (e) => {
       e.preventDefault(); this.toccoT = performance.now();
       const k = e.ctrlKey ? 0.01 : 0.0016;
-      if (this.sky) { this.skyZoomT = clamp(this.skyZoomT * Math.exp(e.deltaY * k), 0.08, 1.6); this.emit('zoom'); this.emit('interact'); return; }
+      if (this.sky) { this.skyZoomT = clamp(this.skyZoomT * Math.exp(e.deltaY * k), ZOOM_MIN, 1.6); this.emit('zoom'); this.emit('interact'); return; }
       this.zooma(e.deltaY * k);
       this.emit('zoom'); this.emit('interact');
     }, { passive: false });
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       const k = e.key, sx = this.invertX ? -1 : 1, G = { ArrowLeft: [0.08 * sx, 0], ArrowRight: [-0.08 * sx, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[k], Z = k === '+' || k === '=' ? -1 : k === '-' || k === '_' ? 1 : 0;
-      if (Z && this.sky) this.skyZoomT = clamp(this.skyZoomT * (Z < 0 ? 0.8 : 1.25), 0.08, 1.6); else if (Z) this.zooma(0.25 * Z); else if (G) this.ruota(...G); else return;
+      if (Z && this.sky) this.skyZoomT = clamp(this.skyZoomT * (Z < 0 ? 0.8 : 1.25), ZOOM_MIN, 1.6); else if (Z) this.zooma(0.25 * Z); else if (G) this.ruota(...G); else return;
       this.toccoT = performance.now(); this.emit('interact');
     });
   }

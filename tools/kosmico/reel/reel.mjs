@@ -35,6 +35,25 @@ const cielo = ({ corpo = 'sun', ora, luogo, tempi, vista }) => () => ({
   passo: (K, t) => { const a = K.app, n = a.nav, [z, h] = K.v(t); a.jd = K.j0 + K.m(t)[0] / 1440; a.world.update(a.jd, 1); const { az, alt } = a.sky.lookAtDir(a.sky.dirOf(corpo), { jd: a.jd }), fov = n.fovBase * z; n.skyZoom = n.skyZoomT = z; a.sky.lookAt(az, alt - Math.atan((1 - 2 * h) * Math.tan(fov / 2))); },
 });
 
+// Dalla Stazione Spaziale, con la Terra davanti al Sole: un'alba, poi (dalla parola `taglio`) un tramonto. tempi = [secondo o parola, minuti dall'alba, o dal tramonto dopo il taglio];
+// camera = [secondo o parola, distanza in raggi della Stazione, quanto sta più in alto di lei, giro]: a giro 0 la Stazione è fra noi e il Sole
+const stazione = ({ ora, taglio, tempi, camera }) => () => {
+  const v3 = (f) => [0, 1, 2].map(f), uno = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
+  return {
+    prepara: (K) => {
+      const a = K.app, iss = K.iss = a.find('iss'), terra = a.find('earth'), sole = a.find('sun'), parte = (P, da) => curva(P.filter(([s]) => (K.quando(s) >= K.T) === da).map(([s, ...x]) => [Math.min(K.D, K.quando(s)), ...x])); K.T = K.quando(taglio);
+      K.posto = (jd) => { a.world.update(jd, a.mix); const su = v3((i) => iss.tpos[i] - terra.tpos[i]), r = Math.hypot(...su); return { su: uno(su), so: uno(v3((i) => sole.tpos[i] - iss.tpos[i])), r }; };
+      const alto = (jd) => { const { su, so, r } = K.posto(jd); return Math.acos(-v3((i) => su[i] * so[i]).reduce((x, y) => x + y)) - Math.asin(6371 / r); }, cerca = (da, verso) => { let j = da; for (; !(alto(j) * verso < 0 && alto(j + 0.2 / 1440) * verso >= 0); j += 0.2 / 1440); let b = j + 0.2 / 1440; for (let i = 0; i < 20; i++) { const m = (j + b) / 2; if (alto(m) * verso < 0) j = m; else b = m; } return b; };
+      const alba = cerca(Date.parse(ora) / 864e5 + 2440587.5, 1), sera = cerca(alba + 20 / 1440, -1), P = [false, true].map((d) => [parte(tempi, d), parte(camera, d)]); a.playing = false; K.dove = (t) => { const d = t >= K.T ? 1 : 0; return [(d ? sera : alba) + P[d][0](t)[0] / 1440, ...P[d][1](t)]; }; a.jd = K.dove(0)[0]; a.step(1e-3); K.raggio = iss.drad; K.nav.jumpTo(iss, K.raggio * 4);
+    },
+    passo: (K, t) => {      // su = in fuori dalla Terra, av = verso l'orizzonte opposto al Sole, la = di lato
+      const n = K.nav, [jd, dist, sopra, giro] = K.dove(t); K.app.jd = jd; const { su, so } = K.posto(jd), k = su[0] * so[0] + su[1] * so[1] + su[2] * so[2], av = uno(v3((i) => k * su[i] - so[i])), la = [su[1] * av[2] - su[2] * av[1], su[2] * av[0] - su[0] * av[2], su[0] * av[1] - su[1] * av[0]], h = sopra - Math.asin(clamp(k, -1, 1)) * clamp(1 - Math.abs(giro) / 1.2, 0, 1);
+      n.flight = null; n.yawV = n.pitchV = 0; n.logDist = n.logDistT = Math.log(K.raggio * dist); n._setFromWorldDir(v3((i) => (av[i] * Math.cos(giro) + la[i] * Math.sin(giro)) * Math.cos(h) + su[i] * Math.sin(h)), K.iss);
+    },
+    sopra: (K, x, t) => { const o = 1 - Math.abs(t - K.T) / 0.32; if (o > 0) { x.save(); x.fillStyle = `rgba(3,4,12,${dolce(o * 1.5)})`; x.fillRect(0, 0, 1080, 1920); x.restore(); } },
+  };
+};
+
 // I nomi accanto ai corpi, scritti nel video. `oro` = { corpo: [parola, 0|1] }: da quella parola il nome diventa d'oro (1: compare solo allora)
 const nomi = (ids, oro = {}) => (K, x, t) => {
   for (const id of new Set([...ids, ...Object.keys(oro)])) {
@@ -50,11 +69,11 @@ export const REEL = [
   { id: 'anelli', rubrica: 'Da vicino', nota: 'Saturno', titolo: 'Quanto sono|spessi gli anelli|di Saturno?', titoloFine: 3.4, voci: [{ k: '1bz7mkup4o0', dopo: 0.7 }, '1hadj6no7xf'], coda: 1.4, oro: ['una decina di metri.', 'sottilissimi.'],
     scena: () => ({ prepara: async (K) => { K.data(2017, 9, 15); const L = K.luce('saturn', 1, 0.55, 0.42); K.piano('saturn', [[0, 1.25, L.yaw, 0.46], ['ma in', 1.05, L.yaw + 0.22, 0.34], ['una decina', 0.92, L.yaw + 0.4, 0.09], ['sottilissimi.', 0.86, L.yaw + 0.56, 0.0], [K.D, 0.84, L.yaw + 0.66, -0.012]]); } }) },
   { id: 'albe', rubrica: 'Da vicino', nota: 'Stazione Spaziale', titolo: 'Qui il Sole|sorge sedici volte|al giorno', voci: ['1nkpl3h3u32'], oro: ['sedici albe', 'Sardegna compresa.'], livelli: {},
-    scena: () => ({ prepara: async (K) => { const t = K.app.find('iss'), v = K.app._versoStazione(t); K.dist = v.dist; K.app.speed = 60; K.piano('iss', [[0, v.dist * 0.95, v.yaw - 0.1, v.pitch], [K.D * 0.5, v.dist * 1.25, v.yaw + 0.35, v.pitch + 0.08], [K.D, v.dist * 1.6, v.yaw + 0.8, v.pitch + 0.05]], { assoluta: true }); } }) },
+    scena: stazione({ ora: '2027-03-27T17:20:00Z', taglio: 'A occhio nudo', tempi: [[0, -0.05], [3.6, 0.06], [5.5, 0.32], ['L’orbita è', 1.3], ['giro dopo giro,', 6], [20, 12.5], ['A occhio nudo', -8], ['che attraversa', -2.6], ['o prima', -0.35], [1e3, 0.6]], camera: [[0, 4.8, 0.1, 0], [5.5, 4.6, 0.12, 0.03], ['L’orbita è', 4.7, 0.2, 0.2], ['giro dopo giro,', 4.6, 0.5, 1.1], [20, 4.4, 0.62, 2], ['A occhio nudo', 4.8, 0.3, -0.5], ['che attraversa', 4.6, 0.16, -0.12], ['o prima', 4.7, 0.1, 0], [1e3, 5, 0.09, 0.04]] }) },
   { id: 'nurra', rubrica: 'Da vicino', nota: 'stella di neutroni, simulazione', titolo: 'Una stella larga|da Sassari|ad Alghero', voci: ['coorunemig'], oro: ['da Sassari ad Alghero.', '450000 Terre'],
     scena: () => ({ prepara: async (K) => { await K.app.neutroni.prepara?.(K.app.R); K.piano('j0030', [[0, 0.8, 0.4, 0.22], [K.D * 0.55, 0.62, 1.1, 0.12], [K.D, 0.95, 1.7, 0.3]]); } }) },
   { id: 'betelgeuse', rubrica: 'Da vicino', nota: 'Betelgeuse', titolo: 'Un giorno|questa stella|esploderà', voci: ['269brq26o5q', 'fd8yjqwbrd'], coda: 1.2, oro: ['come la Luna piena.'],
-    scena: () => ({ prepara: async (K) => K.piano('s:25821', [[0, 0.9, 0.2, 0.1], [K.D, 0.55, 0.9, 0.2]]) }) },
+    scena: () => ({ prepara: async (K) => K.piano('s:25821', [[0, 0.75, 0.2, 0.1], ['arriverebbe', 0.24, 0.6, 0.17], ['Un giorno', 0.19, 0.75, 0.18], [K.D, 0.21, 1, 0.2]]) }) },
   { id: 'andromeda', rubrica: 'Da vicino', nota: 'Andromeda', titolo: 'Questa luce|è partita prima|di noi', voci: ['18gcybitqb7', '2bcibp21a6k'], coda: 1.2, oro: ['due milioni e mezzo di anni fa.'],
     scena: () => ({ prepara: async (K) => K.piano('m31', [[0, 1.3, 0.3, 0.35], [K.D, 0.62, 0.95, 0.5]]) }) },
   // ---------------------------------------------------------------- com'era

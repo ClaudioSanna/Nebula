@@ -1,6 +1,6 @@
 // Il cielo da un luogo: la camera si posa sulla superficie di un corpo solido e guarda in su. Da un altro mondo l'orizzonte è una ricostruzione
 // semplificata (niente atmosfera); dalla Terra il colore del cielo segue l'altezza del Sole e le stelle si spengono di giorno.
-import { el, DEG, TAU, clamp, vdot, vnorm, vsub, vadd, vscale, vcross, smoothstep, msFromJd, fmtDate } from './util.js';
+import { el, DEG, TAU, clamp, lerp, vdot, vlen, vnorm, vsub, vadd, vscale, vcross, smoothstep, msFromJd, fmtDate, coperto } from './util.js';
 import { getLang, onLang } from './i18n.js';
 import { ICONS } from './icons.js';
 import * as A from './astro.js';
@@ -83,7 +83,7 @@ export class Sky {
     let s;
     if (obj.id === 'earth') { const p = this.place; s = [p.lat, p.lon, p.name.it, p.name.en]; }
     else s = SITES[obj.id] || [0, 0, 'Sull’equatore', 'On the equator'];
-    this.obj = obj; this.site = s; this.note = opts.note || null;
+    this.obj = obj; this.site = s; this.note = opts.note || null; this.segui(null);
     this.saved = { mix: app.mixTarget, cons: app.layers.constellations, orbits: app.layers.orbits, belts: app.layers.belts, smallOrbits: app.layers.smallOrbits };
     app.mix = app.mixTarget = 1; app.world.update(app.jd, 1); app.layers.constellations = true;      // si atterra di colpo: anche la scala vera c'è subito, o per un secondo i pianeti scivolano nel cielo
     if (obj.id === 'earth') { app.layers.orbits = false; app.layers.belts = false; app.layers.smallOrbits = false; }     // dalla Terra le orbite e le fasce sono solo righe sul cielo
@@ -98,11 +98,11 @@ export class Sky {
   exit(quiet, resta) {
     const app = this.app, nav = app.nav, o = this.obj; if (!o) return;
     for (const f of this.hooks.exit) f(o, quiet);
-    nav.sky = null; this.obj = null; this.note = null; nav.skyZoom = nav.skyZoomT = 1; this.place = this.home;      // una meta di passaggio non resta
+    nav.sky = null; this.obj = null; this.note = null; this.segui(null); nav.skyZoom = nav.skyZoomT = 1; this.place = this.home;      // una meta di passaggio non resta
     app.mixTarget = this.saved.mix; if (!resta) { app.mix = app.mixTarget; app.world.update(app.jd, app.mix); }      // la scala torna subito quella di prima: se no il pianeta, crescendo, arrivava addosso alla camera
     app.layers.constellations = this.saved.cons; app.layers.orbits = this.saved.orbits; app.layers.belts = this.saved.belts; app.layers.smallOrbits = this.saved.smallOrbits;
     if (app.constellations) app.constellations.highlight(null);
-    app.R.setBackdrop(0, 0, 0); this.day = 0; this.sunAlt = -90; this.glow.hidden = true; this._gs = '';
+    app.R.setBackdrop(0, 0, 0); this.day = 0; this.eclissi = 0; this.sunAlt = -90; this.glow.hidden = true; this._gs = '';
     document.getElementById('hud').classList.remove('sky'); this.bar.hidden = true; if (!resta) app.panels.pop('cielo');
     if (!quiet) { nav.jumpTo(o, app.ui ? app.ui.cat.viewDistFor(o) : undefined, 0.6, 0.4); if (app.ui) app.ui.updateFabs(); }
   }
@@ -151,11 +151,20 @@ export class Sky {
     let zoom = 1;
     if (fitRadius) {
       const asp = Math.max(0.3, nav.aspect || 0.5), fv0 = nav.fovBase || 60 * DEG, fh0 = 2 * Math.atan(Math.tan(fv0 / 2) * asp);
-      zoom = clamp((2 * fitRadius * 1.15) / Math.min(fh0, fv0 * 0.7), 0.16, 1.3);
+      zoom = clamp((2 * fitRadius * 1.15) / Math.min(fh0, fv0 * 0.7), 0.05, 1.3);
     }
-    nav.skyZoomT = zoom;
+    nav.skyZoomT = zoom; this.segui(null);
     this.lookAt(az, alt - 0.1 * (nav.fovBase || 1) * zoom);     // un po' sotto il centro: la barra copre il fondo
     return { az, alt, zoom };
+  }
+  // resta su un corpo mentre il tempo corre (un'eclissi, la Luna): la vista si sposta con lui e il dito può sempre muoverla. Quando tramonta, o se lo si lascia fuori dallo schermo, non lo segue più
+  segui(id) { this.seguito = id || null; this._seg = null; }
+  insegui() {
+    const n = this.app.nav, f = this.frame, d = f && this.dirOf(this.seguito); if (!d) return;
+    const { az, alt } = altAz(f, d), p = this._seg, giro = (x) => x - TAU * Math.round(x / TAU); this._seg = [az, alt]; if (!p) return;
+    if (alt < -0.02 || Math.abs(alt - p[1]) > 0.5) { this.segui(null); return; }
+    n.yaw -= giro(az - p[0]); n.pitch = clamp(n.pitch + alt - p[1], -1.5, 1.5);
+    if (Math.hypot(giro(az + n.yaw) * Math.cos(alt), alt - n.pitch) > (n.fov || 1) * 0.8) this.segui(null);
   }
   setNote(text) { this.note = text || null; this._bar(); }
 
@@ -169,14 +178,19 @@ export class Sky {
   _atmosphere(view) {
     const app = this.app, o = this.obj, sun = app.world.sun, f = this.frame; if (!sun || !f) return;
     const d = vnorm(vsub(sun.tpos, o.tpos)), sa = altAz(f, d), sd = sa.alt / DEG;
-    this.sunAlt = sd; this.day = smoothstep(-14, -1, sd);
-    const b = lerpKeys(BACK, sd); app.R.setBackdrop(b[0], b[1], b[2]);
+    // Eclissi di Sole: quanto ne copre la Luna, da qui. L'occhio si adatta, quindi il cielo cambia davvero solo quando ne resta meno di un decimo; nella totalità è un crepuscolo profondo, con le stelle
+    // più luminose e un'alba tutto attorno all'orizzonte
+    const luna = app.find('moon'), a = vsub(sun.dpos, view.cam), m = luna && vsub(luna.dpos, view.cam), da = vlen(a), dm = m ? vlen(m) : 1;
+    const cop = m && sd > -7 ? coperto(Math.asin(Math.min(1, sun.drad / da)), Math.asin(Math.min(1, luna.drad / dm)), Math.acos(clamp(vdot(a, m) / (da * dm), -1, 1))) : 0;
+    const buio = smoothstep(0, 3.2, -Math.log10(Math.max(1 - cop, 1e-4))), sv = buio > 0 ? Math.min(sd, lerp(25, -4.2, buio)) : sd;      // l'altezza che il Sole avrebbe in un cielo così scuro
+    this.sunAlt = sd; this.eclissi = cop; this.day = smoothstep(-14, -1, sd) * (1 - 0.3 * smoothstep(0.7, 1, buio));
+    const b = lerpKeys(BACK, sv); app.R.setBackdrop(b[0], b[1], b[2]);
     // alone dell'orizzonte: striscia colorata sopra la linea, più viva dalla parte del Sole
     const g = this.glow, W = view.width, H = view.height;
     if (sd < -19) { if (this._gs !== '') { g.style.background = ''; this._gs = ''; } g.hidden = false; return; }
     g.hidden = false;
     const yh = clamp((0.5 + 0.5 * Math.tan(app.nav.pitch + 0.016) * view.proj[1]) * H, -4 * H, 5 * H);
-    const hz = lerpKeys(HORIZON, sd), col = `${Math.round(hz[0])},${Math.round(hz[1])},${Math.round(hz[2])}`;
+    const hz = lerpKeys(HORIZON, buio > 0 ? Math.max(sv, Math.min(sd, -2.5)) : sd), col = `${Math.round(hz[0])},${Math.round(hz[1])},${Math.round(hz[2])}`;
     // dove cade, in orizzontale, il punto dell'orizzonte sotto il Sole
     const pd = fromAltAz(f, sa.az, 0), z = vdot(pd, view.back);
     let sx = W / 2;
@@ -193,14 +207,14 @@ export class Sky {
     if (!this.statEl || !this.obj) return;
     const L = getLang(), v = this.view, deg = Math.round(v.alt / DEG), it = L === 'it';
     const dir = windName(v.az, L);
-    const h = deg >= 3 ? (it ? `${deg}° sopra l’orizzonte` : `${deg}° above the horizon`) : deg <= -3 ? (it ? `${-deg}° sotto l’orizzonte` : `${-deg}° below the horizon`) : (it ? 'all’altezza dell’orizzonte' : 'at the horizon');
-    const txt = (it ? 'Guardi verso ' : 'Facing ') + dir + ' · ' + h;
+    const h = deg >= 3 ? (it ? `${deg}° sull’orizzonte` : `${deg}° above the horizon`) : deg <= -3 ? (it ? `${-deg}° sotto l’orizzonte` : `${-deg}° below the horizon`) : (it ? 'all’altezza dell’orizzonte' : 'at the horizon');
+    const txt = (it ? 'Verso ' : 'Facing ') + dir + ' · ' + h;
     if (txt !== this._st) { this._st = txt; this.statEl.textContent = txt; }
     if (this.metaEl && this.onEarth) { const m = this._meta(); if (m !== this._mt) { this._mt = m; this.metaEl.textContent = m; } }
   }
   _meta() {
     const L = getLang(), o = this.obj, it = L === 'it', nm = o.name[L] || o.name.it || o.name;
-    if (o.id === 'earth') return (it ? 'Cielo da ' : 'Sky from ') + (it ? this.site[2] : this.site[3]) + ' · ' + fmtLocal(this.app.jd, this.place.tz, L);
+    if (o.id === 'earth') return (it ? ('Cielo da ' + this.site[2]).replace('da Punto', 'dal punto') : 'Sky from ' + this.site[3].replace('Point', 'the point')) + ' · ' + fmtLocal(this.app.jd, this.place.tz, L);
     return (it ? 'Cielo da ' : 'Sky from ') + nm + ' · ' + (it ? this.site[2] : this.site[3]);
   }
   _bar() {

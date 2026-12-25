@@ -136,7 +136,8 @@ export class Volumes {
   _drop(it) { this.scene.remove(it.mesh); it.mesh.material.dispose(); if (it.davanti) { this.scene.remove(it.davanti); it.davanti.material.dispose(); it.davanti = null; } it.vol.dispose(); if (it.photoTex) it.photoTex.dispose(); it.mesh = it.vol = it.photoTex = null; it.state = 'none'; }
 
   // targetId: dove sta andando (o guardando) la navigazione, per scaricare in anticipo
-  update(view, targetId, dt = 0.016) {
+  // luce: 0 di giorno, sotto il cielo azzurro
+  update(view, targetId, dt = 0.016, luce = 1) {
     const now = performance.now(), G = A.galassia(view.jd);
     if (G || this.altrove) { this.altrove = !!G; for (const it of this.items) { const o = it.oggi; it.pos = !G ? o.pos : it.disco ? G.gira(o.pos) : o.pos.map((x, i) => x + G.centro[i]); it.axes = G && it.disco ? o.axes.map(G.gira) : o.axes; } }
     const cam = [view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC], ready = [];
@@ -161,7 +162,7 @@ export class Volumes {
       u.uCamB.value.set(-dot(it.rel, ax[0]) / h, -dot(it.rel, ax[1]) / h, -dot(it.rel, ax[2]) / h);
       u.uProj.value.set(view.proj[0], view.proj[1]);
       u.uSteps.value = Math.round((STEPS[this.quality] || 46) * (it.id === targetId || targetId === undefined ? 1 : 0.6));   // quelle di contorno costano meno
-      u.uMix.value = it.mix * (it.wide ? 1 - 0.7 * sstep(1.0, 0.12, it.r / h) : 1);   // dentro una nebulosa grande la luce si attenua, così si vede ciò che contiene
+      u.uMix.value = it.mix * luce * (it.wide ? 1 - 0.7 * sstep(1.0, 0.12, it.r / h) : 1);   // dentro una nebulosa grande la luce si attenua, così si vede ciò che contiene
       const posto = (r) => 5 - Math.min(r, 1e6) * 1e-7, d = it.dentro.filter((x) => x.mix > 0.004).sort((x, y) => y.mix * y.frac - x.mix * x.frac)[0], R1 = d ? d.r : it.r;
       it.mesh.renderOrder = posto(R1 * (d ? 1.0001 : 1)); it.mesh.visible = true; u.uTra.value.set(d ? R1 / h : 0, 1e9);
       if (d) { it.davanti.visible = true; it.davanti.renderOrder = posto(R1 * 0.9999); it.davanti.material.uniforms.uTra.value.set(0, R1 / h); }

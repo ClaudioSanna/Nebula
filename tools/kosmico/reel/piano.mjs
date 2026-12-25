@@ -29,6 +29,11 @@ Dis + astro: sotto una cattiva stella. È nata in italiano nel Cinquecento ed è
 La stella del video è esplosa davvero: è la supernova 1987A, vista dalla Terra nel febbraio del 1987.
 
 Quale altra parola vuoi che Rigel smonti? Scrivila qui sotto.`, tag: '#etimologia #parole #supernova #astronomia #kosmico', alt: 'Una stella azzurra esplode in una palla di luce e lascia attorno a sé anelli di gas luminoso: è la supernova 1987A ricostruita in 3D.' },
+  { id: 'albe', testo: `Sedici albe al giorno.
+
+La Stazione Spaziale fa il giro della Terra in 93 minuti, e passa anche sopra la Sardegna. A occhio nudo è una luce bianca e ferma che attraversa il cielo in pochi minuti, dopo il tramonto o prima dell’alba.
+
+L’hai mai vista passare?`, tag: '#iss #spazio #sardegna #astronomia #kosmico', crediti: 'Modello della Stazione e mappa della Terra: NASA.', alt: 'Il Sole sorge dietro la Terra e accende di rosso e poi d’oro i pannelli della Stazione Spaziale Internazionale; alla fine tramonta e tutto torna buio.' },
   { id: 'croce', testo: `Quasi cinquemila anni fa, dalla Sardegna si vedeva la Croce del Sud.
 
 Oggi non sorge più. L’asse della Terra gira piano come quello di una trottola, un giro ogni 26.000 anni circa: il cielo che vedevano loro non è quello che vediamo noi.
@@ -80,16 +85,11 @@ La nostra Galassia intera sta in Kosmico: il link è in bio.`, tag: '#vialattea 
 Due milioni e mezzo di anni fa, quando l’Homo sapiens non c’era ancora. È la cosa più lontana che puoi vedere a occhio nudo, in una notte senza luci.
 
 E ci sta venendo incontro.`, tag: '#andromeda #galassia #universo #astronomia #kosmico', alt: 'La galassia di Andromeda, una spirale inclinata con il centro dorato, che si avvicina.' },
-  { id: 'betelgeuse', fermo: 'la stella esce quasi bianca, il testo dice arancione: prima va corretta la luce', testo: `Un giorno questa stella esploderà.
+  { id: 'betelgeuse', testo: `Un giorno questa stella esploderà.
 
 Betelgeuse è la spalla di Orione: la trovi d’inverno, è quella arancione. Al posto del Sole arriverebbe oltre l’orbita di Marte. Quando esploderà, per qualche mese brillerà come la Luna piena. Può succedere fra centomila anni.
 
 La cerchi stasera?`, tag: '#betelgeuse #orione #stelle #astronomia #kosmico', alt: 'Betelgeuse, una stella arancione enorme con la superficie che ribolle.' },
-  { id: 'albe', testo: `Sedici albe al giorno.
-
-La Stazione Spaziale fa il giro della Terra in 93 minuti, e passa anche sopra la Sardegna. A occhio nudo è una luce bianca e ferma che attraversa il cielo in pochi minuti, dopo il tramonto o prima dell’alba.
-
-L’hai mai vista passare?`, tag: '#iss #spazio #sardegna #astronomia #kosmico', crediti: 'Modello della Stazione e mappa della Terra: NASA.', alt: 'La Stazione Spaziale Internazionale in orbita, con i pannelli solari illuminati e la Terra sotto.' },
   { id: 'polare', testo: `La Stella Polare un tempo era un’altra.
 
 Quasi cinquemila anni fa il cielo girava attorno a Thuban, nel Drago. L’asse della Terra si sposta piano, e cambia stella: fra dodicimila anni toccherà a Vega.

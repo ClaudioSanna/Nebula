@@ -2,12 +2,19 @@
 import * as THREE from 'three';
 import * as S from './shaders.js';
 import { ANELLI } from './anelli.js';
-import { AU, DEG, TAU, J2000, mulberry32, clamp, lerp, smoothstep, vsub, vlen, vnorm, starTint } from './util.js';
+import { AU, PC, DEG, TAU, J2000, mulberry32, clamp, lerp, smoothstep, vdot, vsub, vlen, vnorm, starTint, coperto } from './util.js';
 import { GM_SUN, warpVec, warpR } from './world.js';
 import * as A from './astro.js';
 import { Stazione } from './stazione.js';
 // quanto l'occhio si è abituato a una stella che si avvicina (dal suo raggio angolare): 0 = un punto che abbaglia, 1 = se ne vede la superficie
-const adattata = (ang) => smoothstep(0.006, 0.07, ang);
+const adattata = (ang) => smoothstep(0.006, 0.055, ang);
+// il colore che una stella ha da punto (bvColor in shaders.js), dal suo indice di colore B−V
+const BV = [[-0.4, 0.55, 0.7, 1], [0, 0.72, 0.82, 1], [0.4, 1, 0.97, 0.92], [0.8, 1, 0.88, 0.62], [1.4, 1, 0.66, 0.36], [2, 1, 0.48, 0.24]];
+// Il colore di una stella vista da vicino, come con un filtro scuro davanti all'obiettivo: in piena luce sarebbero tutte bianche. Rossa-arancio la fredda, d'oro il Sole, bianca verso
+// i 7.500 gradi, azzurra la calda. Ogni riga: temperatura (K), colore (luce lineare), quanto brilla
+const TINTE = [[2400, 1, 0.15, 0.012, 1], [3800, 1, 0.205, 0.025, 1.1], [5772, 1, 0.37, 0.05, 1.35], [6600, 1, 0.62, 0.3, 1.3], [7500, 0.95, 0.88, 0.85, 1.25], [8800, 0.5, 0.68, 1, 1.5], [10000, 0.2, 0.42, 1, 1.8], [10800, 0.1, 0.32, 1, 1.9], [25000, 0.05, 0.22, 1, 2]];
+const scala = (R, x) => { let i = 0; while (i < R.length - 2 && x > R[i + 1][0]) i++; const a = R[i], b = R[i + 1], k = clamp((x - a[0]) / (b[0] - a[0]), 0, 1); return a.slice(1).map((v, j) => lerp(v, b[j + 1], k)); };
+const tinta = (T) => scala(TINTE, T);
 
 const ONE = THREE.OneFactor, ONEMINUS = THREE.OneMinusSrcAlphaFactor;
 
@@ -257,7 +264,7 @@ export class BodyRenderer {
   }
 
   _makeGlow() {
-    const uniforms = { uLogFc: { value: 0 }, uC: { value: new THREE.Vector3() }, uSize: { value: 1 }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Color(1, 0.8, 0.5) }, uIntensity: { value: 1 }, uCore: { value: 0.1 }, uAdapt: { value: 0 } };
+    const uniforms = { uLogFc: { value: 0 }, uC: { value: new THREE.Vector3() }, uSize: { value: 1 }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Color(1, 0.8, 0.5) }, uIntensity: { value: 1 }, uCore: { value: 0.1 }, uAdapt: { value: 0 }, uAbb: { value: 0 }, uSopra: { value: 0 }, uAsse: { value: 0 } };
     const mesh = new THREE.Mesh(quadGeo, matRaw(S.GLOW_VERT, S.GLOW_FRAG, uniforms, 'add'));
     mesh.frustumCulled = false; mesh.visible = false;
     return { mesh, uniforms };
@@ -277,7 +284,7 @@ export class BodyRenderer {
       uAtmH: { value: new THREE.Vector3(a.atm ? a.atm[3] : 0, a.atm ? a.atm[4] : 0, 0) },
       uRingIn: { value: a.ring ? a.ring.in : 0 }, uRingOut: { value: a.ring ? a.ring.out : 0 }, uRingTex: { value: this.ringTex }, uPxA: { value: 1e-3 },
       uOcc: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
-      uStarT: { value: a.T || 5772 }, uStarL: { value: a.L || 1 }, uOpacity: { value: 1 }, uClouds: { value: a.clouds || 0 },
+      uStarT: { value: a.T || 5772 }, uStarL: { value: a.L || 1 }, uStarC: { value: new THREE.Vector3(...tinta(a.T || 5772)) }, uOpacity: { value: 1 }, uAria: { value: new THREE.Vector3() }, uClouds: { value: a.clouds || 0 },
     };
     const mat = matRaw(S.BODY_VERT, S.BODY_FRAG, uniforms, 'premult', { depthWrite: true, depthTest: true });
     const mesh = new THREE.Mesh(quadGeo, mat);
@@ -354,8 +361,9 @@ export class BodyRenderer {
         const c0 = col(0), c1 = col(1), c2 = col(2);
         m3.set(c0[0], c1[0], c2[0], c0[1], c1[1], c2[1], c0[2], c1[2], c2[2]);
         u.uPxA.value = 1 / (pxPerRad * this.pix);
+        if (opts.aria && b !== opts.suolo) u.uAria.value.set(opts.aria.r, opts.aria.g, opts.aria.b); else u.uAria.value.set(0, 0, 0);
         // una stella lontana abbaglia; avvicinandosi l'occhio si abitua e se ne vede la superficie, invece di un disco bianco
-        if (b.app.kind === 3) u.uStarL.value = lerp(b.app.L || 1, b.app.T > 7000 ? 1.75 : 1.5, adattata(Rd / d));
+        if (b.app.kind === 3) u.uStarL.value = lerp(Math.min(b.app.L || 1, 3), tinta(b.app.T || 5772)[3], adattata(Rd / d));
         // l'aria della Terra: da lontano si disegna più spessa del vero, perché si veda; da vicino torna sottile, una riga azzurra sull'orizzonte come dalla Stazione Spaziale
         if (b.app.kind === 4) { const lon = smoothstep(1.08, 1.9, d / Rd); u.uAtmH.value.x = b.app.atm[3] * lerp(0.17, 1, lon); u.uAtmH.value.z = 1 - lon; }
         if (b.app.ring) { u.uRingIn.value = b.app.ring.in * b.k; u.uRingOut.value = b.app.ring.out * b.k; }
@@ -414,8 +422,8 @@ export class BodyRenderer {
     // ordina da lontano a vicino
     draw.sort((p, q) => q.d - p.d);
     let ro = 10;
-    for (const { b, rec } of draw) { rec.mesh.visible = true; rec.mesh.renderOrder = ro++; }
-    this._updateGlows(view, toView, sunV, G);
+    this.ordine = new Map(); for (const { b, rec } of draw) { rec.mesh.visible = true; if (b.kind === 'star') this.ordine.set(b, ro); rec.mesh.renderOrder = ro++; }
+    this.suolo = opts.suolo; this._updateGlows(view, toView, sunV, G, pxPerRad);
     this._updateMarkers(view, markers);
     this._updateOrbits(view, toView, opts);
     this._updateGravityGrid(view, toView, opts);
@@ -424,8 +432,8 @@ export class BodyRenderer {
 
   // aloni delle stelle. Da lontano una stella è solo il suo punto nel campo stellare; avvicinandosi, il punto svanisce
   // e prende il suo posto l'alone con il disco (dissolvenza incrociata, senza salti)
-  _updateGlows(view, toView, sunV, G) {
-    const w = this.world;
+  _updateGlows(view, toView, sunV, G, pxPerRad) {
+    const w = this.world; let dischi = null;
     for (const g of this.glowPool.values()) g.mesh.visible = false;
     const skips = [];
     let glare = 0;                                              // quanto una stella vicina abbaglia (0..1): il bagliore del bloom si attenua
@@ -436,23 +444,45 @@ export class BodyRenderer {
       const d = Math.hypot(c[0], c[1], c[2]);
       const ang = s.drad / d;                                   // raggio angolare
       // Abbaglia finché è in vista, e fuori dallo schermo sempre meno: contava invece tutta finché stava davanti e niente appena dietro, e quando il Sole passava quel confine, lontano dai bordi, tutto il cielo cambiava luce di colpo
-      if (ang > 0.003) glare = Math.max(glare, smoothstep(0.003, 0.03, ang) * (1 - smoothstep(0, 0.6, Math.acos(Math.max(-1, Math.min(1, -c[2] / d))) - mezzo - Math.asin(Math.min(1, ang)))));
+      if (ang > 0.006) glare = Math.max(glare, smoothstep(0.006, 0.05, ang) * (1 - smoothstep(0, 0.6, Math.acos(Math.max(-1, Math.min(1, -c[2] / d))) - mezzo - Math.asin(Math.min(1, ang)))));
       if (c[2] >= 0) continue;
       // con il telo acceso la stella scende nel pozzo: il suo punto del catalogo resterebbe sul piano, quindi da lontano la disegna l'alone
-      const body = Math.max(smoothstep(0.0006, 0.005, ang), G ? G.g : 0);
+      const body = Math.max(smoothstep(0.0003, 0.001, ang), G ? G.g : 0);
       const idx = s === w.sun ? this.sunIndex : s.hyg;
       if (idx !== undefined && idx >= 0 && body > 0) skips.push({ i: idx, keep: 1 - body });
       if (body <= 0.003) continue;
-      const g = this._glowFor(s.id);
       const size = Math.max(s.drad * 3.0, d * (G ? 0.03 : 0.012));
-      const closeFade = smoothstep(1.03, 3.0, d / s.drad);     // da vicino l'alone lascia vedere la superficie
-      const col = s.color || (s._tint ||= (s.spec && s.spec.color) || starTint((s.app && s.app.T) || 5772));
-      g.uniforms.uCore.value = s.drad / size; g.uniforms.uAdapt.value = adattata(ang);
-      g.uniforms.uLogFc.value = this.logFc; g.uniforms.uProj.value.set(view.proj[0], view.proj[1]);
-      g.uniforms.uC.value.set(c[0], c[1], c[2]); g.uniforms.uSize.value = size;
-      g.uniforms.uColor.value.setRGB(col[0], col[1], col[2]);
-      g.uniforms.uIntensity.value = 0.85 * closeFade * body;
-      g.mesh.visible = g.uniforms.uIntensity.value > 0.01; g.mesh.renderOrder = 5;
+      // Il bagliore che la stella aveva da punto (stessa forma e grandezza di STARS_VERT e STARS_FRAG). Senza, arrivando vicino crollava di colpo a un puntino per poi ricrescere:
+      // ora si spegne solo quando il disco è ormai grande come lui. Dietro l'orlo di un pianeta si comporta come i punti
+      let abb = ang < 0.12 ? 1 - (this.giorno || 0) : 0, cop = 0, chi = null;      // cop: quanto la copre un corpo che le passa davanti (eclissi). Il mondo su cui si sta in piedi non conta: è il tramonto, non un'eclissi
+      const g = this._glowFor(s.id), closeFade = smoothstep(1.03, 3.0, d / s.drad), vic = adattata(ang);     // da vicino l'alone lascia vedere la superficie
+      const col = s._tint ||= (idx >= 0 && this.catalogo ? scala(BV, this.catalogo(idx, 7)).map((v) => v ** 2.2) : s.color || (s.spec && s.spec.color) || starTint((s.app && s.app.T) || 5772)), ti = s._tinta ||= tinta((s.app && s.app.T) || 5772);
+      // Abbagliano gli occhi, non la stella: bagliore e alone vanno davanti al disco (dietro, il disco toglieva al bagliore il cuore e restava un bersaglio: un anello bianco con dentro la stella), ma dietro ai pianeti più vicini
+      const o = this.ordine.get(s), posa = (g, r, ordine) => { const u = g.uniforms; u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]); u.uC.value.set(c[0], c[1], c[2]); u.uSize.value = r; u.uColor.value.setRGB(lerp(col[0], ti[0], vic), lerp(col[1], ti[1], vic), lerp(col[2], ti[2], vic)); g.mesh.renderOrder = o === undefined ? 5 : o + ordine; g.mesh.material.depthTest = o === undefined; };
+      if (ang < 0.12) {
+        dischi ||= this.items.filter((i) => i.rpx > 0.7 && i.body.visible && i.body.active !== false && i.body.kind !== 'star' && i.body.kind !== 'probe').map((i) => { const v = toView(i.body.dpos), e = vlen(v); return { v, e, b: i.body, a: Math.asin(Math.min(1, i.body.drad / e)), grande: i.rpx > 12 }; });
+        for (const o of dischi) if (o.e < d) { const sep = Math.acos(clamp((o.v[0] * c[0] + o.v[1] * c[1] + o.v[2] * c[2]) / (o.e * d), -1, 1)); if (o.grande) abb *= smoothstep(o.a, o.a * 1.08 + 0.03, sep); const q = o.b === this.suolo ? 0 : coperto(ang, o.a, sep); if (q > cop) { cop = q; chi = o; } }
+        abb *= Math.sqrt(Math.max(0, 1 - cop));
+        const mag = this.catalogo && idx >= 0 ? this.catalogo(idx, 6) : 4.83, x = Math.pow(10, -0.4 * (mag + 5 * Math.log10(Math.max(d / PC, 1e-5) / 10) - (this.esposizione || 6.8)));
+        const rag = Math.min((1 + 1.9 * Math.log2(1 + x)) * this.pix, view.maxPoint) / 2 / (pxPerRad * this.pix) * d; abb *= 1 - smoothstep(0.55, 1.4, s.drad / rag);
+        const forza = abb * body * smoothstep(0.35, 1, x) * (0.55 + 0.9 * Math.sqrt(Math.min(x, 40)));
+        if (forza > 0.01) { const b = this._glowFor(s.id + ' bagliore'); posa(b, rag, 0.6); b.uniforms.uAbb.value = forza; b.mesh.visible = true; }
+      }
+      // La corona del Sole: si vede solo quando il disco è coperto del tutto. Le sue strisce seguono l'asse del Sole
+      const cor = s === w.sun ? smoothstep(0.9975, 1, cop) : 0;
+      if (cor > 0.004) {
+        const q = this._glowFor('corona'), n = c.map((x) => x / d), M = s.rotM, R = view.right, U = view.up, K = view.back, A = [M[0][2], M[1][2], M[2][2]], as = [vdot(R, A), vdot(U, A), vdot(K, A)], x = vnorm([-n[2], 0, n[0]]), y = [n[1] * x[2], n[2] * x[0] - n[0] * x[2], -n[1] * x[0]];
+        posa(q, s.drad * 7, 0.5); q.uniforms.uColor.value.setRGB(1, 0.97, 0.93); q.uniforms.uCore.value = 1 / 7; q.uniforms.uAbb.value = -cor; q.uniforms.uAsse.value = Math.atan2(vdot(as, y), vdot(as, x)); q.mesh.visible = true;
+      }
+      // L'«anello di diamante»: negli ultimi istanti prima della totalità (e nei primi dopo) l'ultimo spicchio di Sole abbaglia in un punto solo dell'orlo, davanti anche alla Luna
+      const dia = s === w.sun && chi ? smoothstep(0.995, 0.9988, cop) * (1 - smoothstep(0.9997, 1, cop)) : 0;
+      if (dia > 0.01) {
+        const q = this._glowFor('diamante'), n = vnorm(c.map((x, i) => x / d - chi.v[i] / chi.e)), p = c.map((x, i) => x + n[i] * s.drad * 0.97);
+        posa(q, 10 / pxPerRad * d, 0.7); q.uniforms.uC.value.set(p[0], p[1], p[2]); q.uniforms.uColor.value.setRGB(1, 0.95, 0.86); q.uniforms.uAbb.value = 3.4 * dia; q.mesh.renderOrder = 1e5; q.mesh.material.depthTest = false; q.mesh.visible = true;
+      }
+      posa(g, size, 0.4); g.uniforms.uSopra.value = o === undefined ? 0 : 1; g.uniforms.uCore.value = s.drad / size; g.uniforms.uAdapt.value = vic;
+      g.uniforms.uIntensity.value = 0.85 * closeFade * body * (1 - abb) * (1 - 0.9 * cor);
+      g.mesh.visible = g.uniforms.uIntensity.value > 0.01;
     }
     skips.sort((a, b) => a.keep - b.keep);                     // lo shader ne ha quattro posti: prima le stelle più vicine
     this.starSkips = skips;

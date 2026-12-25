@@ -492,7 +492,7 @@ export class UI {
       const tw = cx.measureText(text).width, h1 = size + 6, sf = `400 11.5px ${fUi}`; let sw = 0;
       if (c.sub) { const f0 = cx.font; cx.font = sf; sw = cx.measureText(c.sub).width; cx.font = f0; }
       const w = Math.max(tw, sw), h = h1 + (c.sub ? 15 : 0);
-      const off = c.sopra ? Math.min(c.r * 0.72 + 8, H * 0.3) : Math.max(8, Math.min(40, c.r + 8));
+      const off = c.sopra ? Math.min(c.r * 0.72 + 8, H * 0.3) : Math.max(8, Math.min(app.nav.sky ? W * 0.36 : 40, c.r + 8));      // dalla Terra, con la vista stretta su Luna e Sole, il nome sta fuori dal disco
       const opts = [[c.x + off, c.y - h / 2], [c.x - off - w, c.y - h / 2], [c.x - w / 2, c.y - off - h], [c.x - w / 2, c.y + off]];
       const key = keyOf(c), was = mem.get(key), base = c.sopra ? [2, 3, 0, 1] : [0, 1, 2, 3], order = was ? [was.side, ...base.filter((k) => k !== was.side)] : base;
       let spot = null, side = 0;
