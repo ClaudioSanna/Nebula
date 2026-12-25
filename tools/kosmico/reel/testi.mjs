@@ -72,8 +72,9 @@ export class Testi {
     // quanto si vede, adesso, ogni scritta grande
     const gr = q.grandi.map((g) => [g, dolce((t - g.t0) / 0.35) * (1 - dolce((t - g.t1 + 0.35) / 0.35)) * via]).filter(([, a]) => a > 0), su0 = Math.max(at, ...gr.map(([, a]) => a)); if (su0 > 0) this._velo(0, 1000, 0.62 * su0, false);
     const b = q.battute.find((z) => t >= z.t0 && t < z.t1), cv = q.battute.reduce((m, z) => Math.max(m, dolce((t - z.t0 + 0.25) / 0.3) * (1 - dolce((t - z.t1) / 0.4))), 0) * via; if (cv > 0) this._velo(1120, 1920, 0.6 * cv, true);
-    // marchio e rubrica: piccoli, sempre presenti
-    const y0 = 292; x.globalAlpha = 0.95 * via; this._ombra(14); x.drawImage(this.logo.o, 72, y0 - 38, 50, 50); this._f(650, 33, 0.3); x.fillStyle = ORO; x.textAlign = 'left'; x.fillText(r.rubrica, 138, y0); if (r.nota) { const l = x.measureText(r.rubrica).width; this._f(500, 29, 0); x.fillStyle = BIANCO; x.globalAlpha = 0.72 * via; x.fillText('· ' + r.nota, 138 + l + 14, y0 - 1); }
+    // marchio e rubrica: piccoli, sempre presenti. Nelle scene di giorno (`velo` nel copione) il cielo in alto si scurisce un poco, se no sulle nuvole non si leggono
+    if (r.velo) this._velo(0, 640, r.velo * via * (1 - su0), false);
+    const y0 = 292; x.globalAlpha = 0.95 * via; this._ombra(r.velo ? 24 : 14); x.drawImage(this.logo.o, 72, y0 - 38, 50, 50); this._f(650, 33, 0.3); x.fillStyle = ORO; x.textAlign = 'left'; x.fillText(r.rubrica, 138, y0); if (r.nota) { const l = x.measureText(r.rubrica).width; this._f(500, 29, 0); x.fillStyle = BIANCO; x.globalAlpha = 0.72 * via; x.fillText('· ' + r.nota, 138 + l + 14, y0 - 1); }
     // il titolo
     if (at > 0) {
       let px = r.corpo || 126; for (;;) { this._f(700, px, -px * 0.024); if (px < 50 || Math.max(...T.map((z) => x.measureText(z).width)) <= 930) break; px -= 2; }

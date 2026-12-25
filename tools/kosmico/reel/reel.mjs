@@ -6,7 +6,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = cla
 // Monte d'Accoddi. La camera gira attorno all'altare: camera = [secondo o parola, distanza, giro, altezza] attorno al punto di vista scelto. Dove invece si guarda il cielo da fermi: [secondo, apertura, giro, altezza]. `scorri`: la notte corre e le stelle lasciano la scia. `poi` = [parola, epoca]: a quella parola le pietre tornano com'erano, e gli anni scorrono all'indietro
 const altare = ({ epoca, momento = 'arrivo', camera, poi = null, scorri = 0 }) => () => ({
   prepara: async (K) => {
-    const a = K.app, al = a.altare; a.paused = false; al.cfg.voce = false; for (const e of [epoca, ...(poi ? [poi[1]] : [])]) await al.pietre(e); await al.apri([epoca, momento]); for (let i = 0; i < 400 && !al.pronto; i++) await new Promise((y) => setTimeout(y, 100)); a.paused = true; clearTimeout(al._td); a.rigel.stop();
+    const a = K.app, al = a.altare; a.paused = false; al.cfg.voce = false; await al.apri([epoca, momento]); for (let i = 0; i < 400 && !al.pronto; i++) await new Promise((y) => setTimeout(y, 100)); if (poi) await al.pietre(poi[1]); a.paused = true; clearTimeout(al._td); a.rigel.stop();
     al._occupato = true; al.solo = true; al._misura(true); al.volo = null; al.s.stati[epoca].cresci = 1; K.c = curva(camera.map(([s, ...x]) => [Math.min(K.D, K.quando(s)), ...x])); K.v0 = { ...al.v }; K.poi = poi && K.quando(poi[0]); document.getElementById('app').style.visibility = 'hidden'; if (scorri) { al.vel = scorri; al.scia0 = 0; al.corre = true; }
   },
   passo: (K, t) => {
@@ -52,7 +52,7 @@ export const REEL = [
   { id: 'andromeda', rubrica: 'Da vicino', nota: 'Andromeda', titolo: 'Questa luce|è partita prima|di noi', voci: ['18gcybitqb7', '2bcibp21a6k'], coda: 1.2, oro: ['due milioni e mezzo di anni fa.'],
     scena: () => ({ prepara: async (K) => K.piano('m31', [[0, 1.3, 0.3, 0.35], [K.D, 0.62, 0.95, 0.5]]) }) },
   // ---------------------------------------------------------------- com'era
-  { id: 'altare', rubrica: 'Com’era', nota: 'Monte d’Accoddi, Sardegna', titolo: 'Per secoli|sembrò solo|una collina', titoloFine: 4, voci: [{ k: 'gsr6zipiio', dopo: 1.1 }, '21n0z34l6b5'], coda: 1.4, oro: ['Quasi cinquemila anni fa', 'una collina.'],
+  { id: 'altare', velo: 0.62, rubrica: 'Com’era', nota: 'Monte d’Accoddi, Sardegna', titolo: 'Per secoli|sembrò solo|una collina', titoloFine: 4, voci: [{ k: 'gsr6zipiio', dopo: 1.1 }, '21n0z34l6b5'], coda: 1.4, oro: ['Quasi cinquemila anni fa', 'una collina.'],
     scena: altare({ epoca: 'oggi', camera: [[0, 0.92, -0.5, 0.02], ['Quasi', 0.8, -0.12, 0.1], ['trentasette', 0.8, 0.06, 0.14], [1e3, 0.92, 0.5, 0.22]], poi: ['Quasi cinquemila', 'grande'] }) },
   { id: 'croce', grado: 'brightness(1.7) contrast(1.04)', rubrica: 'Com’era', nota: 'Monte d’Accoddi, 2800 a.C.', titolo: 'La Croce del Sud|si vedeva|dalla Sardegna', titoloFine: 3.8, inizio: 1.2, voci: ['10sakpvhzfd'], coda: 1.4, oro: ['la Croce del Sud', 'non sorge più.'],
     scena: altare({ epoca: 'grande', momento: 'croce', camera: [[0, 1.12, -0.16, 0.1], ['la Croce', 0.86, 0, -0.01], ['oggi dalla', 0.8, 0.03, -0.02], [1e3, 0.95, 0.1, 0.06]] }) },

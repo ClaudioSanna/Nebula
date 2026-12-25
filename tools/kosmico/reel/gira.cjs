@@ -26,7 +26,7 @@ const chiama = (pg, che, x) => pg.evaluate(([c, i, n]) => window.__reel[c](i, n)
 async function lavora(B, che) {
   const pezzo = (p) => path.join(LAV, `pezzo${p}.mp4`), elenco = path.join(LAV, 'pezzi.txt'), muto = path.join(LAV, 'muto.mp4'), out = path.join(FUORI, id + '.mp4'), t0 = Date.now(), aperte = new Map(); let r, fatti = 0;
   const t = setInterval(async () => console.log(id, che, ((Date.now() - t0) / 60000).toFixed(0) + ' min', che === 'gira' ? `pezzi finiti ${fatti}` : '', (await Promise.all([...aperte].map(async ([p, pg]) => `${p}: ${await dove(pg)}`))).join('  ')), 180000);
-  if (che === 'provini') r = await chiama(await pagina(B[0]), che, { n: +quanti || 12, tempiFissi: arg('a') ? arg('a').split(',').map(Number) : null });
+  if (che === 'provini') r = await chiama(await pagina(B[0]), che, { n: +quanti || 12, passi: +arg('passi', 3), tempiFissi: arg('a') ? arg('a').split(',').map(Number) : null });
   if (che === 'gira') {
     const N = +arg('pezzi', 9), coda = [N - 1, ...Array(N - 1).keys()]; r = [];      // l'ultimo pezzo per primo: attraversa tutto il video e registra la musica
     await Promise.all(B.map(async (b) => {
