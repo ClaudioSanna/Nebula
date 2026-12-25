@@ -78,7 +78,7 @@ export class Testi {
     // il titolo
     if (at > 0) {
       let px = r.corpo || 126; for (;;) { this._f(700, px, -px * 0.024); if (px < 50 || Math.max(...T.map((z) => x.measureText(z).width)) <= 930) break; px -= 2; }
-      this._ombra(30, 0.75); x.fillStyle = BIANCO; const lh = px * 1.07, su = (1 - at / Math.max(via, 1e-3)) * -26; T.forEach((z, i) => { x.globalAlpha = at; x.fillText(z, 70, y0 + 40 + lh * (i + 0.92) + su); });
+      this._ombra(30, 0.75 * at); x.fillStyle = BIANCO; const lh = px * 1.07, su = (1 - at / Math.max(via, 1e-3)) * -26; T.forEach((z, i) => { x.globalAlpha = at; x.fillText(z, 70, y0 + 40 + lh * (i + 0.92) + su); });
     }
     // i sottotitoli: la parola si accende quando Rigel la dice
     if (b && via > 0) {

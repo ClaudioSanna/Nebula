@@ -264,7 +264,7 @@ export class BodyRenderer {
   }
 
   _makeGlow() {
-    const uniforms = { uLogFc: { value: 0 }, uC: { value: new THREE.Vector3() }, uSize: { value: 1 }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Color(1, 0.8, 0.5) }, uIntensity: { value: 1 }, uCore: { value: 0.1 }, uAdapt: { value: 0 }, uAbb: { value: 0 }, uSopra: { value: 0 }, uAsse: { value: 0 } };
+    const uniforms = { uLogFc: { value: 0 }, uC: { value: new THREE.Vector3() }, uSize: { value: 1 }, uProj: { value: new THREE.Vector2() }, uColor: { value: new THREE.Color(1, 0.8, 0.5) }, uIntensity: { value: 1 }, uCore: { value: 0.1 }, uAdapt: { value: 0 }, uAbb: { value: 0 }, uSopra: { value: 0 }, uAsse: { value: 0 }, uOrlo: { value: new THREE.Vector4() }, uPxA: { value: 1 } };
     const mesh = new THREE.Mesh(quadGeo, matRaw(S.GLOW_VERT, S.GLOW_FRAG, uniforms, 'add'));
     mesh.frustumCulled = false; mesh.visible = false;
     return { mesh, uniforms };
@@ -472,7 +472,7 @@ export class BodyRenderer {
       const cor = s === w.sun ? smoothstep(0.9975, 1, cop) : 0;
       if (cor > 0.004) {
         const q = this._glowFor('corona'), n = c.map((x) => x / d), M = s.rotM, R = view.right, U = view.up, K = view.back, A = [M[0][2], M[1][2], M[2][2]], as = [vdot(R, A), vdot(U, A), vdot(K, A)], x = vnorm([-n[2], 0, n[0]]), y = [n[1] * x[2], n[2] * x[0] - n[0] * x[2], -n[1] * x[0]];
-        posa(q, s.drad * 7, 0.5); q.uniforms.uColor.value.setRGB(1, 0.97, 0.93); q.uniforms.uCore.value = 1 / 7; q.uniforms.uAbb.value = -cor; q.uniforms.uAsse.value = Math.atan2(vdot(as, y), vdot(as, x)); q.mesh.visible = true;
+        posa(q, s.drad * 7, 0.5); q.uniforms.uColor.value.setRGB(1, 0.97, 0.93); q.uniforms.uCore.value = 1 / 7; q.uniforms.uAbb.value = -cor; q.uniforms.uOrlo.value.set(chi.v[0] / chi.e, chi.v[1] / chi.e, chi.v[2] / chi.e, Math.sin(chi.a)); q.uniforms.uPxA.value = 1 / (pxPerRad * this.pix); q.uniforms.uAsse.value = Math.atan2(vdot(as, y), vdot(as, x)); q.mesh.visible = true;
       }
       // L'«anello di diamante»: negli ultimi istanti prima della totalità (e nei primi dopo) l'ultimo spicchio di Sole abbaglia in un punto solo dell'orlo, davanti anche alla Luna
       const dia = s === w.sun && chi ? smoothstep(0.995, 0.9988, cop) * (1 - smoothstep(0.9997, 1, cop)) : 0;

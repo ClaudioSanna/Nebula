@@ -527,7 +527,8 @@ void main(){
   vec3 os = vec3(o.xy, o.z * sz), ds = vec3(d.xy, d.z * sz);   // sfera di raggio uR nello spazio scalato
   float A = dot(ds, ds), B = dot(os, ds), Cc = dot(os, os) - uR * uR;
   if (Cc > 0.0 && B > 0.0) discard;                  // camera vicina alla superficie: i raggi che si allontanano dal corpo non lo colpiscono
-  float disc = B * B - A * Cc;
+  // quanto il raggio passa dentro la sfera: raggio al quadrato meno distanza dal centro al quadrato. Scritto come B² - A·C, da lontano erano due numeri enormi quasi uguali: l'orlo della Luna, ingrandito dalla Terra, tremava a ogni fotogramma
+  vec3 passa = cross(os, ds); float disc = A * uR * uR - dot(passa, passa);
   float fw = max(fwidth(disc), 1e-12);
   float cov = clamp(0.5 + disc / fw, 0.0, 1.0);
   float discC = max(disc, 0.0);
@@ -894,24 +895,28 @@ uniform vec3 uC;
 uniform float uSize;       // raggio dell'alone in km
 uniform vec2 uProj;
 out vec2 vQ;
+out vec3 vP;
 void main(){
   float d = length(uC);
   vec3 n = uC / d;
   vec3 u = normalize(cross(n, abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
   vec3 v = cross(n, u);
   vec3 pv = uC + (aCorner.x * u + aCorner.y * v) * uSize;
-  vQ = aCorner;
+  vQ = aCorner; vP = pv / d;
   if (pv.z >= -1e-6){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   gl_Position = vec4(pv.xy * uProj, 0.0, -pv.z) / d;      // diviso per la distanza: oltre i 400 miliardi di chilometri la scheda grafica deformava il rettangolo
 }`;
 export const GLOW_FRAG = /* glsl */ `${COMMON}
 in vec2 vQ;
+in vec3 vP;
 uniform vec3 uColor;
 uniform float uIntensity;
 uniform float uCore;      // raggio della stella rispetto all'alone
 uniform float uAdapt;     // 1 = la stella è vicina e se ne vede la superficie: l'alone le sta attorno, non davanti
 uniform float uAbb;       // più di 0: non è l'alone, è il bagliore che la stella aveva da punto (stesso profilo di STARS_FRAG), con questa forza. Meno di 0: è la corona del Sole in un'eclissi totale
 uniform float uAsse;      // direzione dell'asse del Sole, per la corona
+uniform vec4 uOrlo;       // chi copre il Sole: direzione, e seno del suo raggio visto da qui
+uniform float uPxA;       // quanto è largo un pixel, in radianti
 uniform float uSopra;     // 1 = si disegna davanti al disco della sua stella: ne schiarisce solo l'orlo
 layout(location = 0) out vec4 outColor;
 void main(){
@@ -922,7 +927,9 @@ void main(){
     float h = max(d / uCore - 1.0, 0.0), th = atan(vQ.y, vQ.x) - uAsse; vec2 q = vec2(cos(th), sin(th));
     float s1 = vnoise(vec3(q * 2.3, 4.0)), s2 = vnoise(vec3(q * 7.0, 9.0)), s3 = vnoise(vec3(q * 24.0, 2.0)), l = mix(0.55, 1.6, q.y * q.y * (0.35 + 0.9 * s1));
     float k = (0.85 * exp(-h * 5.0) + 0.5 * exp(-h * 1.35 / l) * (0.3 + 1.1 * s1 * s2 + 0.3 * s3)) * smoothstep(1.0, 0.7, d);
-    outColor = vec4(-uAbb * (uColor * k + vec3(1.0, 0.16, 0.26) * smoothstep(0.62, 0.86, vnoise(vec3(q * 5.0, 1.0))) * exp(-h * 38.0)), 1.0); return;
+    // contro una luce così forte l'orlo della Luna veniva a gradini, che si muovevano con lei: la corona comincia un pixel più in là, sfumando
+    float orlo = smoothstep(-0.1, 1.3, (length(cross(normalize(vP), uOrlo.xyz)) - uOrlo.w) / uPxA); orlo *= orlo;
+    outColor = vec4(-uAbb * orlo * (uColor * k + vec3(1.0, 0.16, 0.26) * smoothstep(0.62, 0.86, vnoise(vec3(q * 5.0, 1.0))) * exp(-h * 38.0)), 1.0); return;
   }
   float g = exp(-d * d * 9.0) * 0.9 + pow(max(1.0 - d, 0.0), 6.0) * 0.5 + exp(-d * 28.0) * 1.8;
   float e = (d - uCore) / uCore, f = max(e, 0.0);
