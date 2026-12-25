@@ -19,7 +19,7 @@ uniform vec3 uOcchio, uSoleC, uSh0, uSh1, uSh2, uRimbalzo; uniform mat4 uOmbraM;
 float ombra(vec3 p, vec3 n){
   vec3 q = (uOmbraM * vec4(p + n * 0.09, 1.0)).xyz; if (any(lessThan(q, vec3(0.002))) || any(greaterThan(q, vec3(0.998)))) return 1.0; float s = 0.0;
   s += textureLod(uOmbra, q + vec3(-0.35, -1.05, 0.0) * uOmbraP, 0.0) + textureLod(uOmbra, q + vec3(1.05, -0.35, 0.0) * uOmbraP, 0.0) + textureLod(uOmbra, q + vec3(0.35, 1.05, 0.0) * uOmbraP, 0.0) + textureLod(uOmbra, q + vec3(-1.05, 0.35, 0.0) * uOmbraP, 0.0);
-  return s * 0.25; }
+  vec2 b = min(q.xy, 1.0 - q.xy); return mix(1.0, s * 0.25, smoothstep(0.0, 0.05, min(b.x, b.y))); }              // verso il bordo della carta delle ombre si sfuma: un'ombra non sparisce mai di colpo
 vec3 ambiente(vec3 n){ float s = n.y * 0.5 + 0.5; return mix(uRimbalzo, uSh0 + (uSh2 - uSh0 * 0.5) * n.y * 0.8 + uSh1 * dot(n.xz, uSoleAz) * 1.3, s); }
 vec3 fuochi(vec3 p, vec3 n, float avv){ vec3 s = vec3(0.0); if (uF[0].w + uF[1].w <= 0.0) return s; for (int i = 0; i < 8; i++){ vec3 l = uF[i].xyz - p; float d2 = dot(l, l); s += vec3(1.0, 0.4, 0.11) * uF[i].w * max(0.0, dot(n, l) / sqrt(d2) * (1.0 - avv) + avv) / (d2 + 0.8); } return s; }
 vec3 illumina(vec3 c, vec3 p, vec3 n, float ao, float omb, float avv){ float l = max(0.0, dot(n, uSole) * (1.0 - avv) + avv); return c * (uSoleC * l * omb + ambiente(n) * ao + fuochi(p, n, avv) * (0.3 + 0.7 * ao)); }
@@ -28,26 +28,27 @@ vec3 lontano(vec3 c, vec3 p){ vec3 d = p - uOcchio; float l = length(d); return 
 // ----------------------------------------------------------------------------------------------- le pietre (e legno, paglia, intonaci: li distingue il materiale)
 const V_PIETRE = /* glsl */ `precision highp float; in vec3 aP; in vec4 aN, aA, aQ; uniform mat4 projectionMatrix, viewMatrix; uniform float uCresci, uAlto, uT; uniform vec2 uTaglio;
 #ifdef PIANTE
-in vec4 aI; in vec2 aJ;                                            // dove cresce (e quanto è grande), com'è girata, tinta
+uniform vec3 uOcchio; uniform float uFine; in vec4 aI; in vec2 aJ;                                            // dove cresce (e quanto è grande), com'è girata, tinta
 #endif
 out vec3 vP, vN, vL; out vec4 vA; out float vK; flat out int vM;
 void main(){
   vK = 1.0; vM = int(aA.z * 255.0 + 0.5); vec3 q = aQ.xyz / 200.0, p = aP; vA = aA; vN = aN.xyz; vL = aP;
 #ifndef PIANTE
   if (uCresci < 1.0){                                              // l'altare si costruisce dal basso: ogni pietra scende al suo posto quando tocca a lei
-    bool terra = vM == 2 || vM == 9 || vM == 4, foglio = terra || vM == 11; float t = clamp(q.y / uAlto, 0.0, 1.15) * 0.72 + (foglio ? 0.1 : vM == 6 ? 0.15 + aA.y * 0.02 : aA.y * 0.16), a = clamp((uCresci * 1.12 - t) / 0.12, 0.0, 1.0); a = a * a * (3.0 - 2.0 * a);
-    if (terra){ float su = max(-0.6, (uCresci * 1.12 - 0.25) / 0.72 * uAlto), k = smoothstep(0.0, 0.5, su - p.y); p.y = min(p.y, su); vN = mix(vec3(0.0, 1.0, 0.0), vN, k); vA.w = mix(0.9, vA.w, k); }      // la terra che riempie il monumento sale insieme ai muri, spianata
+    bool terra = vM == 2 || vM == 9 || vM == 4, foglio = terra || vM == 11; float t = clamp(q.y / uAlto, 0.0, 1.0) * 0.72 + (foglio ? 0.1 : vM == 6 ? 0.15 + aA.y * 0.02 : aA.y * 0.16), a = clamp((uCresci * 1.12 - t) / 0.12, 0.0, 1.0); a = a * a * (3.0 - 2.0 * a);
+    if (terra){ float su = max(0.06, (uCresci * 1.12 - 0.30) / 0.72 * uAlto), k = smoothstep(0.0, 0.5, su - p.y); p.y = min(p.y, su); vN = mix(vec3(0.0, 1.0, 0.0), vN, k); vA.w = mix(0.9, vA.w, k); }      // la terra che riempie il monumento si stende a chiazze (lo fa il colore, sotto), poi sale insieme ai muri, spianata
     else if (foglio) p.y = mix(-0.6, p.y, a); else { p = q + (p - q) * a + vec3(0.0, (1.0 - a) * (1.0 - a) * 2.5 * step(0.001, a), 0.0); if (vM > 2 && vM != 7 && vM != 8) vK = a; }      // paglia, legno e intonaci non sono pietre: avanzano dal basso con un bordo
   }
 #endif
   if (q.x > uTaglio.x && (vM < 2 || vM == 7)){ float a = clamp((uTaglio.y - q.y + aA.y * 0.5) / 0.9, 0.0, 1.0); p = q + (p - q) * a + vec3(0.0, (1.0 - a) * 0.8 * step(0.001, a), 0.0); }       // «guarda dentro»: la metà est si smonta dall'alto
 #ifdef PIANTE
+  if (aN.w > 0.0) p = q + (p - q) * clamp(2.4 * uFine * length(aI.xyz - uOcchio) / (aN.w * 0.84 * aI.w), 1.0, 3.2);       // da lontano le foglie si fanno più grandi e più rade: nessuna è più piccola di un punto dello schermo, se no gli alberi luccicano
   float s = sin(aJ.x), c = cos(aJ.x); mat2 m = mat2(c, -s, s, c); p.xz = m * p.xz; vN.xz = m * vN.xz; p *= aI.w * uCresci; float h = max(0.0, p.y); p.xz += vec2(0.8, 0.5) * (sin(uT * 1.1 + aI.x * 0.31 + p.y * 0.7) * 0.6 + sin(uT * 2.3 + aI.z * 0.4 + p.x * 1.7) * 0.3) * 0.011 * h; p += aI.xyz; vA.y = fract(vA.y * 0.8 + aJ.y * 0.2); vA.w = clamp(vA.w + (aJ.y - 0.5) * 0.25, 0.0, 1.0);
 #endif
   vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const F_PIETRE = /* glsl */ `${LUCE}
-in vec3 vP, vN, vL; in vec4 vA; in float vK; flat in int vM; layout(location = 0) out vec4 o; uniform float uEta, uTratti; uniform sampler2D uTerra, uPrato; uniform vec3 uTerraM, uPratoM; uniform vec2 uTaglio; uniform vec4 uFori;
+in vec3 vP, vN, vL; in vec4 vA; in float vK; flat in int vM; layout(location = 0) out vec4 o; uniform float uEta, uTratti, uCresci; uniform sampler2D uTerra, uPrato; uniform vec3 uTerraM, uPratoM; uniform vec2 uTaglio; uniform vec4 uFori;
 vec3 calcare(float r, vec4 a, vec4 b, vec4 k, vec3 n, float eta){
   vec3 c = mix(vec3(0.27, 0.215, 0.15), vec3(0.40, 0.355, 0.28), r); c = mix(c, vec3(0.40, 0.27, 0.16), smoothstep(0.55, 0.85, fract(r * 7.3)) * 0.45);          // il calcare della Nurra: crema, grigio, qualche faccia rosata di ferro
   c *= 0.62 + 0.75 * a.a; c = mix(c, c * vec3(0.36, 0.32, 0.28), smoothstep(0.46, 0.24, b.a) * 0.85);                                                         // i vuoti scuri della pietra
@@ -58,6 +59,7 @@ vec3 calcare(float r, vec4 a, vec4 b, vec4 k, vec3 n, float eta){
 }
 void main(){
   if (vK < 0.03 || (vP.x > uTaglio.x && vP.y > uTaglio.y && vM > 1 && vM != 7)) discard;
+  if (uCresci < 0.3 && (vM == 2 || vM == 9 || vM == 4) && uCresci * 1.12 < 0.03 + 0.26 * clamp((0.6 * texture(uRoccia, vec3(vP.x, 0.5, vP.z) * 0.08).a + 0.4 * texture(uRoccia, vec3(vP.x, 2.5, vP.z) * 0.31).a - 0.2) / 0.62, 0.0, 1.0)) discard;       // la prima terra: una chiazza dopo l'altra, mai tutta insieme
   float r = vA.y, ao = vA.x, dist = length(vP - uOcchio); vec3 n = normalize(vN), sp = vL + r * vec3(3.7, 9.1, 5.3);
   if (vM == 2 || vM == 9 || vM == 11 || vM == 3 || vM == 4) sp = vL;
   vec4 a = texture(uRoccia, sp * 0.40), b = texture(uRoccia, sp * 1.7 + 0.31), k = texture(uRoccia, sp * 0.105 + 0.7); vec3 g = (a.rgb - 0.5) * 1.9 + (b.rgb - 0.5) * 2.3, c; float ru = 1.0, avv = 0.0; float vic = smoothstep(9.0, 2.0, dist); vec4 f = vec4(0.5);
@@ -75,14 +77,14 @@ void main(){
   else if (vM == 9){ float me = smoothstep(0.42, 0.58, a.r), vi = smoothstep(75.0, 18.0, dist), e = smoothstep(0.36, 0.60, k.a * 0.5 + a.a * 0.35 + 0.15 * b.a + 0.25 * (n.y - 0.85)); vec3 h = mix(texture(uPrato, vL.xz / 2.3).rgb, texture(uPrato, (vL.xz * mat2(0.8, 0.6, -0.6, 0.8)) / 3.1 + 0.37).rgb, me) * uPratoM, t = texture(uTerra, vL.xz / 2.9).rgb * uTerraM; c = mix(mix(vec3(0.17, 0.115, 0.066), vec3(0.26, 0.195, 0.125), a.a) * mix(vec3(1.0), t, vi), mix(vec3(0.075, 0.110, 0.018), vec3(0.155, 0.155, 0.036), b.a * 0.4 + a.a * 0.6) * mix(vec3(1.0), h, vi), e); ru = 0.5; avv = 0.1 * e; }
   else if (vM == 10){                                              // il cuore dell'altare: cassoni di muretti riempiti a strati di terra, pietre e calcare sbriciolato
     vec2 q = vec2(abs(n.x) > 0.5 ? vL.z : vL.x, vL.y); float st = q.y * 1.9 + 0.5 * (k.a - 0.5) * 3.0 + a.a, id = floor(st), h = fract(sin(id * 91.7) * 437.5); c = h < 0.35 ? vec3(0.27, 0.18, 0.105) : h < 0.7 ? vec3(0.44, 0.355, 0.24) : vec3(0.60, 0.54, 0.44); c *= 0.72 + 0.55 * b.a; float mu = smoothstep(0.32, 0.22, abs(fract(q.x / 3.1 + 0.2) - 0.5) * 3.1); c = mix(c, calcare(fract(id * 0.37), a, b, k, n, 0.0), mu * 0.85); ru = 0.85; ao *= 0.85; }
-  else if (vM == 12){ float e = vA.w; c = mix(mix(vec3(0.022, 0.040, 0.012), vec3(0.055, 0.082, 0.022), r), mix(vec3(0.062, 0.076, 0.036), vec3(0.150, 0.165, 0.082), r), smoothstep(0.35, 0.75, e)); c = mix(c, vec3(0.085, 0.105, 0.020) * (0.6 + 0.9 * r), smoothstep(0.25, 0.42, e) * smoothstep(0.62, 0.45, e)); c = mix(c, vec3(0.20, 0.075, 0.03), step(0.94, r) * 0.6 * smoothstep(0.62, 0.45, e)); g = vec3(0.0); avv = 0.22; }
+  else if (vM == 12){ float lo = smoothstep(45.0, 150.0, dist), e = mix(vA.w, clamp(vA.w, 0.35, 0.6), lo); r = mix(r, 0.26, lo * 0.85); ao = mix(ao, max(ao, 0.5), lo); c = mix(mix(vec3(0.022, 0.040, 0.012), vec3(0.055, 0.082, 0.022), r), mix(vec3(0.062, 0.076, 0.036), vec3(0.150, 0.165, 0.082), r), smoothstep(0.35, 0.75, e)); c = mix(c, vec3(0.085, 0.105, 0.020) * (0.6 + 0.9 * r), smoothstep(0.25, 0.42, e) * smoothstep(0.62, 0.45, e)); c = mix(c, vec3(0.20, 0.075, 0.03), step(0.94, r) * 0.6 * smoothstep(0.62, 0.45, e)); g = vec3(0.0); avv = 0.22; }
   else if (vM == 13){ c = mix(vec3(0.115, 0.092, 0.070), vec3(0.23, 0.20, 0.165), a.a) * (0.6 + 0.8 * b.a); ru = 0.8; }
   else { c = mix(vec3(0.285, 0.205, 0.125), vec3(0.385, 0.30, 0.20), k.a) * (0.70 + 0.55 * a.a); c = mix(c, vec3(0.30, 0.215, 0.13), smoothstep(0.32, 0.22, b.a) * 0.5); ru = 0.6; }
   n = normalize(n - (g - n * dot(g, n)) * ru * (0.35 + 0.65 * smoothstep(120.0, 12.0, dist)));
   float om = ombra(vP, normalize(vN)); vec3 l = illumina(c, vP, n, ao, om, avv); if (vM == 12) l += c * vec3(1.5, 1.7, 0.5) * uSoleC * om * ao * pow(max(0.0, dot(normalize(vP - uOcchio), uSole)), 5.0);       // le foglie in controluce
   o = vec4(lontano(l, vP), 1.0);
 }`;
-const F_BUIO = /* glsl */ `precision highp float; precision highp int; in vec3 vP; in float vK; flat in int vM; uniform vec2 uTaglio; layout(location = 0) out vec4 o; void main(){ if (vK < 0.03 || vP.x > uTaglio.x && vP.y > uTaglio.y && vM > 1 && vM != 7) discard; o = vec4(1.0); }`;
+const F_BUIO = /* glsl */ `precision highp float; precision highp int; in vec3 vP; in float vK; flat in int vM; uniform vec2 uTaglio; uniform float uCresci; layout(location = 0) out vec4 o; void main(){ if (vK < 0.03 || uCresci < 0.26 && (vM == 2 || vM == 9 || vM == 4) || vP.x > uTaglio.x && vP.y > uTaglio.y && vM > 1 && vM != 7) discard; o = vec4(1.0); }`;
 
 // ----------------------------------------------------------------------------------------------- il suolo
 const SUOLO = /* glsl */ `uniform sampler2D uMappa, uMappa2, uPrato, uTerra; uniform float uCampi, uSecco, uMisto; uniform vec3 uPratoM, uTerraM;
@@ -117,7 +119,7 @@ ${SUOLO}
 in vec3 aFilo; in vec4 aCiuffo; uniform mat4 projectionMatrix, viewMatrix; uniform float uLato, uAltE; out vec3 vC;
 void main(){
   vec2 x = mod(aCiuffo.xy * uLato - uOcchio.xz, uLato) - uLato * 0.5 + uOcchio.xz; vec3 p = vec3(x.x, -0.01, x.y); float d = length(p - uOcchio), te; vec3 c = largo(x, te); vec4 m = max(abs(x.x), abs(x.y)) < 109.0 ? mappa(x) : vec4(1.0);
-  float f = smoothstep(uLato * 0.5, uLato * 0.32, length(x - uOcchio.xz)) * smoothstep(0.62, 0.30, te), al = uAltE * (0.55 + 1.3 * aCiuffo.z * aCiuffo.z * aCiuffo.z) * f, an = aCiuffo.w * 6.2832 + aFilo.x * 2.4;
+  float f = smoothstep(uLato * 0.5, uLato * 0.32, length(x - uOcchio.xz)) * smoothstep(0.62, 0.30, te) * smoothstep(26.0, 14.0, uOcchio.y), al = uAltE * (0.55 + 1.3 * aCiuffo.z * aCiuffo.z * aCiuffo.z) * f, an = aCiuffo.w * 6.2832 + aFilo.x * 2.4;
   if (f < 0.02) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float ve = sin(uT * 1.6 + x.x * 0.35 + x.y * 0.22) * 0.5 + sin(uT * 2.7 + x.x * 0.9) * 0.25; vec2 dir = vec2(cos(an), sin(an)); float s = aFilo.y, la = (0.0045 + 0.0011 * d) * (1.0 - s * s) * aFilo.z; vec2 fuori = dir * (0.025 + 0.7 * al * s * s) + vec2(-dir.y, dir.x) * la + vec2(0.10, 0.06) * ve * s * s * al * 2.0;
   p.xz += fuori; p.y += al * s * (1.0 - 0.22 * s); float se = step(0.72, fract(aCiuffo.z * 17.0 + aFilo.x * 0.37)); c = mix(c, vec3(0.26, 0.205, 0.075), se * 0.6) * mix(0.5, 1.45, s) * (0.8 + 0.4 * aCiuffo.z); vec3 n = normalize(vec3(dir.x * 0.5, 1.0, dir.y * 0.5)); float om = ombra(p, vec3(0.0, 1.0, 0.0)), tr = pow(max(0.0, dot(normalize(p - uOcchio), uSole)), 3.0) * 0.9 * s;
@@ -130,7 +132,7 @@ ${SUOLO}
 in vec2 aCorner; in vec4 aCiuffo; uniform mat4 projectionMatrix, viewMatrix; uniform float uLato; out vec2 vU; out vec3 vL2; out float vTipo;
 void main(){
   vec2 x = mod(aCiuffo.xy * uLato - uOcchio.xz, uLato) - uLato * 0.5 + uOcchio.xz; vec3 p = vec3(x.x, 0.0, x.y); float d = length(p - uOcchio), te; vec3 c = largo(x, te); vec4 k = textureLod(uRoccia, vec3(x.x, 4.0, x.y) * 0.05, 0.0);
-  float f = smoothstep(uLato * 0.5, uLato * 0.36, length(x - uOcchio.xz)) * smoothstep(0.55, 0.25, te) * smoothstep(0.42, 0.56, k.a + 0.12 * (aCiuffo.z - 0.5)); vTipo = aCiuffo.w; vU = aCorner; float ta = (aCiuffo.w > 0.93 ? 0.035 : 0.021) * f * (1.0 + 0.012 * d), ve = sin(uT * 1.6 + x.x * 0.35 + x.y * 0.22) * 0.02;
+  float f = smoothstep(uLato * 0.5, uLato * 0.36, length(x - uOcchio.xz)) * smoothstep(0.55, 0.25, te) * smoothstep(0.42, 0.56, k.a + 0.12 * (aCiuffo.z - 0.5)) * smoothstep(26.0, 14.0, uOcchio.y); vTipo = aCiuffo.w; vU = aCorner; float ta = (aCiuffo.w > 0.93 ? 0.035 : 0.021) * f * (1.0 + 0.012 * d), ve = sin(uT * 1.6 + x.x * 0.35 + x.y * 0.22) * 0.02;
   p.y = 0.10 + 0.12 * aCiuffo.z; p.x += ve; vec3 v = normalize(uOcchio - p), n = normalize(vec3(0.25 * sin(aCiuffo.z * 40.0), 1.0, 0.25 * cos(aCiuffo.z * 40.0)) + v * 0.55), u = normalize(cross(n, vec3(0.3, 0.1, 1.0))), w = cross(n, u); p += (u * aCorner.x + w * aCorner.y) * ta;
   vL2 = uSoleC * max(0.15, dot(n, uSole)) * ombra(p, vec3(0.0, 1.0, 0.0)) + ambiente(n) + fuochi(p, n, 0.2); gl_Position = f < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
@@ -235,7 +237,7 @@ const attr = (g, n, a, k, norm = false) => g.setAttribute(n, new THREE.BufferAtt
 export class Altare {
   constructor(qualita = 'equilibrata') {
     this.q = qualita; this.A = new THREE.Scene(); this.B = new THREE.Scene(); this.O = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(50, 0.5, 0.25, 7000); this.stati = {}; this.t = 0; this.anno = -2800; this.stagione = 35; this.ora = 18; this.fuoco = 0; this.nuvole = 0.55; this.dentro = 0; this.vuole = false; this.misto = 1; this.cambia = false; this.centro = [0, 0]; this.continua = false; this.corre = false; this.n = 0; this.tn = 0;
-    const u = this.u = { uCielo: sc(null), uSole: sc(v3(0, 1, 0)), uSoleAz: sc(new THREE.Vector2(0, 1)), uLume: sc(1), uNotte: sc(v3()), uOcchio: sc(v3()), uSoleC: sc(v3()), uSh0: sc(v3()), uSh1: sc(v3()), uSh2: sc(v3()), uRimbalzo: sc(v3()), uOmbraM: sc(new THREE.Matrix4()), uOmbra: sc(null), uOmbraP: sc(1 / 2048), uT: sc(0), uF: sc(Array.from({ length: 8 }, () => new THREE.Vector4())), uRoccia: sc(null), uNubi: sc(null),
+    const u = this.u = { uCielo: sc(null), uSole: sc(v3(0, 1, 0)), uSoleAz: sc(new THREE.Vector2(0, 1)), uLume: sc(1), uNotte: sc(v3()), uOcchio: sc(v3()), uFine: sc(0), uSoleC: sc(v3()), uSh0: sc(v3()), uSh1: sc(v3()), uSh2: sc(v3()), uRimbalzo: sc(v3()), uOmbraM: sc(new THREE.Matrix4()), uOmbra: sc(null), uOmbraP: sc(1 / 2048), uT: sc(0), uF: sc(Array.from({ length: 8 }, () => new THREE.Vector4())), uRoccia: sc(null), uNubi: sc(null),
       uCresci: sc(1), uAlto: sc(ALTEZZA), uEta: sc(0.35), uTratti: sc(0), uTaglio: sc(new THREE.Vector2(99, 99)), uFori: sc(new THREE.Vector4(POSTI.tavola[0], -POSTI.tavola[1], 0, 1)), uMappa: sc(null), uMappa2: sc(null), uMisto: sc(0), uCampi: sc(0), uLato: sc(44), uAltE: sc(0.085), uSecco: sc(0), uFiamma: sc(0), uPrato: sc(null), uTerra: sc(null), uPratoM: sc(v3(1, 1, 1)), uTerraM: sc(v3(1, 1, 1)),
       uR: sc(new THREE.Matrix3()), uInv: sc(new THREE.Matrix3()), uP: sc(new THREE.Vector2(1, 1)), uCentro: sc(new THREE.Vector2()), uOriz: sc(null), uNuvole: sc(0.55), uBuio: sc(0), uVia: sc(0.085), uGal: sc(new THREE.Matrix3()), uCiel: sc(new THREE.Matrix3()), uPix: sc(1), uPolo: sc(v3(...versoScena(0, LAT * DEG))), uScia: sc(0), uAnni: sc(-4800), uTn: sc(0) };
     this.tab = new THREE.DataTexture(new Float32Array(NC * NC * 2 * 4), NC, NC * 2, THREE.RGBAFormat, THREE.FloatType); this.tab.minFilter = this.tab.magFilter = THREE.LinearFilter; u.uCielo.value = this.tab;
@@ -312,11 +314,11 @@ export class Altare {
 
   // le pietre di un'epoca: si posano la prima volta che servono, a pezzetti
   *costruisci(id) {
-    if (this.stati[id]) return this.stati[id]; const dett = DETT[this.q] || 0.72, int = id === 'basso', gen = { grande, rosso, oggi, basso: rosso }[id]({ dett, basso: int }); let r; while (!(r = gen.next()).done) yield; const s = r.value, pe = this._pelle(false, { oggi: 1, grande: 0.3 }[id] || 0.15, s.alto);
+    if (this.stati[id]) return this.stati[id]; const dett = DETT[this.q] || 0.72, int = id === 'basso', gen = { grande, rosso, oggi, basso: rosso }[id]({ dett, basso: int }); let r; while (!(r = gen.next()).done) yield; const s = r.value; let colmo = s.alto + 0.9; if (s.tetto) for (let i = 1; i < s.tetto.P.length; i += 3) colmo = Math.max(colmo, s.tetto.P[i]); const pe = this._pelle(false, { oggi: 1, grande: 0.3 }[id] || 0.15, colmo);
     const maglia = (c, tetto) => { const g = this._geo(c), m = new THREE.Mesh(g, pe.m), o = new THREE.Mesh(g, pe.o); m.frustumCulled = o.frustumCulled = m.visible = o.visible = false; m.renderOrder = 1; this.B.add(m); this.O.add(o); return { m, o, tetto, n: c.n, t: c.m / 3 }; };
     yield; const pezzi = [maglia(s.corpo, false)]; if (int) pezzi.push(maglia(sezione(), false)); if (s.tetto) pezzi.push(maglia(s.tetto, true)); yield; if (int) return (this.stati[id] = { id, pezzi, pe, alto: s.alto, cresci: 1 });
     const alti = id === 'oggi' ? new Float32Array(140 * 140) : this.alti.slice(); this._rilievo(alti, s.corpo); yield; if (s.tetto) this._rilievo(alti, s.tetto); yield; let L = alti.slice(); for (const [dx, dz] of [[1, 0], [0, 1]]) for (let k = 0; k < 2; k++) { const Q = L.slice(); for (let j = 0; j < 140; j++) for (let i = 0; i < 140; i++) { let m = 0, n = 0; for (let e = -2; e < 3; e++) { const v = L[clamp(j + e * dz, 0, 139) * 140 + clamp(i + e * dx, 0, 139)]; m = k ? m + v : Math.max(m, v); n++; } Q[j * 140 + i] = k ? m / n : m; } L = Q; yield; }
-    const mappa = yield* this._mappa(id); return (this.stati[id] = { id, pezzi, pe, alto: s.alto, mappa, alti, larghi: L, cresci: 0 });
+    const mappa = yield* this._mappa(id); return (this.stati[id] = { id, pezzi, pe, alto: s.alto, colmo, mappa, alti, larghi: L, cresci: 0 });
   }
   // ciò che il suolo sa di ogni punto: quanta erba, quanto cielo vede (ai piedi dei muri è più scuro), dove è calpestato
   *_mappa(id) {
@@ -339,11 +341,11 @@ export class Altare {
   }
   // porta avanti costruzione e spaccato di dt secondi
   _avanza(dt) {
-    let mosso = false; if (this.cambia) { mosso = true; const s = this.stati[this.id]; let fine = true; for (const q of Object.values(this.stati)) { if (q.id === 'basso') continue; if (q === s) q.cresci = Math.min(1, q.cresci + dt / 4.2); else q.cresci = Math.max(0, q.cresci - dt / 2.6); if (q === s ? q.cresci < 1 : q.cresci > 0) fine = false; } this.misto = Math.min(1, this.misto + dt / 2.4); if (this.misto < 1) fine = false; if (fine) this.cambia = false; }
+    let mosso = false; if (this.cambia) { mosso = true; const s = this.stati[this.id]; let fine = true; for (const q of Object.values(this.stati)) { if (q.id === 'basso') continue; if (q === s) q.cresci = Math.min(1, q.cresci + dt / 5.4); else q.cresci = Math.max(0, q.cresci - dt / 3.2); if (q === s ? q.cresci < 1 : q.cresci > 0) fine = false; } this.misto = Math.min(1, this.misto + dt / 2.4); if (this.misto < 1) fine = false; if (fine) this.cambia = false; }
     const v = this.vuole ? 1 : 0; if (this.dentro !== v) { this.dentro = v > this.dentro ? Math.min(v, this.dentro + dt / 3) : Math.max(v, this.dentro - dt / 2.2); mosso = true; } if (mosso) this._scrivi(); return mosso;
   }
   _scrivi() {
-    const u = this.u, A = this.stati.grande, d = this.dentro * this.dentro * (3 - 2 * this.dentro); let og = 0; for (const q of Object.values(this.stati)) { const int = q.id === 'basso', c = int ? (A && d > 0 && A.cresci > 0.5 ? 1 : 0) : q.cresci; q.pe.g.uCresci.value = c; for (const p of q.pezzi) p.m.visible = p.o.visible = c > 0.001; if (q.id === 'oggi') og = c; } if (A) A.pe.g.uTaglio.value.set(ASSE_X, d > 0 ? lerp(A.alto + 5, -1, d) : 99);
+    const u = this.u, A = this.stati.grande, d = this.dentro * this.dentro * (3 - 2 * this.dentro); let og = 0; for (const q of Object.values(this.stati)) { const int = q.id === 'basso', c = int ? (A && d > 0 && A.cresci > 0.5 ? 1 : 0) : q.cresci; q.pe.g.uCresci.value = c; for (const p of q.pezzi) p.m.visible = p.o.visible = c > 0.001; if (q.id === 'oggi') og = c; } if (A) A.pe.g.uTaglio.value.set(ASSE_X, d > 0 ? lerp(A.colmo + 0.5, -1, d) : 99);
     const k = smoothstep(0, 1, this.stati.oggi ? (this.id === 'oggi' ? Math.max(og, this.misto) : og) : 0); u.uCampi.value = k; this.pv.antico.g.uCresci.value = this.pv.case.g.uCresci.value = 1 - k; this.pv.oggi.g.uCresci.value = k; for (const m of this.vita.antico) m.visible = k < 0.999; for (const m of this.vita.oggi) m.visible = k > 0.001; u.uMisto.value = this.misto >= 1 ? 1 : smoothstep(0, 1, this.misto); this.sporca = true;
   }
   _posaFuochi() {
@@ -360,16 +362,16 @@ export class Altare {
     u.uSh0.value.set(...a.sh[0].map((x, i) => x * lume + su[i])); u.uSh1.value.set(...a.sh[1].map((x) => x * lume)); u.uSh2.value.set(...a.sh[2].map((x, i) => x * lume + su[i] * 0.5)); const giu = Math.max(0, d[1]); u.uRimbalzo.value.set(...[0.20, 0.17, 0.10].map((c, i) => c * (so[i] * giu + a.sh[0][i] * lume + su[i])));
     const P = per(S.m, precessione(this.anno)); this.ciel = P; u.uCiel.value.set(...P.flat()); if (this.gal) u.uGal.value.set(...per(this.gal, tras(P)).flat()); this.sporca = true;
     // la vista del Sole, per le ombre (sotto l'orizzonte non servono)
-    const c = v3(-1, 3, 4), sd = v3(...d); if (sd.y < 0.02) sd.y = 0.02; sd.normalize(); if (this.oc) { this.oc.position.copy(c).addScaledVector(sd, 200); this.oc.up.set(0, Math.abs(sd.y) > 0.97 ? 0 : 1, Math.abs(sd.y) > 0.97 ? 1 : 0); this.oc.lookAt(c); this.oc.updateMatrixWorld(true); this.oc.updateProjectionMatrix(); u.uOmbraM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(this.oc.projectionMatrix).multiply(this.oc.matrixWorldInverse); }
+    const c = v3(-1, 3, 4), sd = v3(...d); if (sd.y < 0.02) sd.y = 0.02; sd.normalize(); if (this.oc) { this.oc.position.copy(c).addScaledVector(sd, 200); this.oc.up.set(0, Math.abs(sd.y) > 0.97 ? 0 : 1, Math.abs(sd.y) > 0.97 ? 1 : 0); this.oc.lookAt(c); this.oc.updateMatrixWorld(true); this.oc.updateProjectionMatrix(); (this.vistaO ||= new THREE.Matrix4()).set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(this.oc.projectionMatrix).multiply(this.oc.matrixWorldInverse); }
   }
-  // si chiama prima di disegnare: rifà le ombre solo se il Sole o le pietre si sono mossi
+  // si chiama prima di disegnare: rifà le ombre solo se il Sole o le pietre si sono mossi. La carta delle ombre e la vista da cui è disegnata cambiano sempre insieme, se no lampeggiano
   ombre(gl) {
-    if (!this.sporca || !this.rt || !this.id || (this.continua && this.n - this._ult < 2)) return; this.sporca = false; this._ult = this.n; const t = gl.getRenderTarget(), ac = gl.autoClear; gl.setRenderTarget(this.rt); gl.setClearColor(0xffffff, 1); gl.clear(true, true, false); if (this.alt > -0.03) gl.render(this.O, this.oc); gl.setRenderTarget(t); gl.autoClear = ac;
+    if (!this.sporca || !this.rt || !this.id || (this.continua && this.n - this._ult < 2)) return; this.sporca = false; this._ult = this.n; if (this.vistaO) this.u.uOmbraM.value.copy(this.vistaO); const t = gl.getRenderTarget(), ac = gl.autoClear; gl.setRenderTarget(this.rt); gl.setClearColor(0xffffff, 1); gl.clear(true, true, false); if (this.alt > -0.03) gl.render(this.O, this.oc); gl.setRenderTarget(t); gl.autoClear = ac;
   }
   passo(dt, w, h, pix) {
-    this.t += dt; this.n++; if (dt) this._avanza(dt); this.tn += dt * (this.corre ? 45 : 1); this.u.uTn.value = this.tn; if (this.scie) this.scie.visible = this.u.uScia.value > 0.01 && this.u.uBuio.value > 0.01; const u = this.u, c = this.cam; u.uT.value = this.t; if (c.aspect !== w / h) { c.aspect = w / h; } c.updateProjectionMatrix(); { const [x, y] = this.centro, E = c.projectionMatrix.elements; E[8] = -x; E[9] = -y; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); u.uCentro.value.set(x, y); } c.updateMatrixWorld(true); const e = c.matrixWorld.elements; u.uOcchio.value.set(e[12], e[13], e[14]); u.uR.value.set(e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]); u.uInv.value.copy(u.uR.value).transpose(); u.uP.value.set(c.projectionMatrix.elements[0], c.projectionMatrix.elements[5]); u.uPix.value = pix;
+    this.t += dt; this.n++; if (dt) this._avanza(dt); this.tn += dt * (this.corre ? 45 : 1); this.u.uTn.value = this.tn; if (this.scie) this.scie.visible = this.u.uScia.value > 0.01 && this.u.uBuio.value > 0.01; const u = this.u, c = this.cam; u.uT.value = this.t; if (c.aspect !== w / h) { c.aspect = w / h; } c.updateProjectionMatrix(); { const [x, y] = this.centro, E = c.projectionMatrix.elements; E[8] = -x; E[9] = -y; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); u.uCentro.value.set(x, y); } c.updateMatrixWorld(true); const e = c.matrixWorld.elements; u.uOcchio.value.set(e[12], e[13], e[14]); u.uR.value.set(e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]); u.uInv.value.copy(u.uR.value).transpose(); u.uP.value.set(c.projectionMatrix.elements[0], c.projectionMatrix.elements[5]); u.uPix.value = pix; u.uFine.value = 2 / (c.projectionMatrix.elements[5] * h * pix);
     const f = this.fuoco * smoothstep(7 * DEG, -2 * DEG, this.alt) * (this.id && !this.vuole ? smoothstep(0.85, 1, this.stati[this.id].cresci) : 0); u.uFiamma.value = f; this.fiamme.visible = f > 0.01; for (let i = 0; i < 8; i++) { const q = this.fu && this.fu[i]; if (q && f > 0.01) { const g = 0.82 + 0.11 * Math.sin(this.t * 9.1 + i * 2.1) + 0.07 * Math.sin(this.t * 17.3 + i * 5.7); u.uF.value[i].set(q[0], q[1], q[2], q[3] * g * f * 0.33 * (0.35 + 0.65 * smoothstep(0, -8 * DEG, this.alt))); } else u.uF.value[i].set(0, -99, 0, 0); }
-    const v = e[13] < 26; this.erba.visible = this.erba2.visible = this.fiori.visible = v;
+    const v = e[13] < 26; this.erba.visible = this.erba2.visible = this.fiori.visible = v;              // da più in alto i fili non si vedono: si abbassano fra 14 e 26 metri, poi non si disegnano più
   }
   libera() { this.rt?.dispose(); this.rt?.depthTexture?.dispose(); for (const S of [this.A, this.B, this.O]) S.traverse((o) => { o.geometry?.dispose(); if (o.material && !o.material._via) { o.material._via = true; o.material.dispose(); } }); for (const s of Object.values(this.stati)) s.mappa?.dispose(); for (const p of [...Object.values(this.pv || {}), ...Object.values(this.stati).map((q) => q.pe)]) { p.m.dispose(); p.o.dispose(); } this.tab.dispose(); this.u.uOriz.value?.dispose(); }
 }

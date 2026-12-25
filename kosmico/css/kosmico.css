@@ -307,6 +307,7 @@ body.intro #hud > * { pointer-events: none; }
 body.map-on #labels { visibility: hidden; }
 #intro-ui { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 #intro-ui button { pointer-events: auto; }
+#intro-ui.via { animation: isOut .42s ease both; } #intro-ui.via button { pointer-events: none; } @keyframes isOut { from { opacity: 1; } to { opacity: 0; } }
 #intro-ui::before, #intro-ui::after { content: ''; position: absolute; left: 0; right: 0; pointer-events: none; z-index: -1; }      /* dietro le scritte: sopra, le ingrigiva */
 #intro-ui::before { top: 0; height: calc(var(--safe-t) + 130px); background: linear-gradient(180deg, rgba(3, 4, 8, .62), rgba(3, 4, 8, .26) 60%, rgba(3, 4, 8, 0)); }
 #intro-ui::after { bottom: 0; height: calc(var(--safe-b) + 250px); background: linear-gradient(0deg, rgba(3, 4, 8, .72), rgba(3, 4, 8, .4) 55%, rgba(3, 4, 8, 0)); }

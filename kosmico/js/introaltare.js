@@ -14,7 +14,7 @@ const dolce = (t) => t * t * t * (t * (6 * t - 15) + 10), giro = (a) => Math.ata
 
 export class AltareApertura {
   constructor(app) { this.app = app; this.pronto = this.su = false; this.k = this.p = this.vp = this.w = this.scala = 0; this._v = new THREE.Vector3(); }
-  get linee() { return this.su && this.k > 0 ? this.k * (1 - smoothstep(0.3, 0.85, this.cresci)) : 0; }          // la pianta resta disegnata sul terreno finché le pietre non la coprono
+  get linee() { return this.su && this.k > 0 ? this.k * (1 - smoothstep(0.24, 0.62, this.cresci)) : 0; }          // la pianta resta disegnata sul terreno finché le pietre non la coprono
   get cresci() { const s = this.app.altare.s; return s && s.stati.grande ? s.stati.grande.cresci : 0; }
   // le pietre si mettono in cantiere, a pezzetti così piccoli che il saluto non se ne accorge
   prepara() {
@@ -24,6 +24,8 @@ export class AltareApertura {
   _monta() {
     const al = this.app.altare, s = al.s; this.su = true; this.caldo = 2; this.T = []; this.cen = null; al.monta(); s.dentro = 0; s.vuole = false; s.fuoco = 1; s.corre = false; s.u.uScia.value = 0; s.epoca(-2800); s.luce(ORE[0], STAGIONE); s.mostra('grande', true); s.stati.grande.cresci = 0; s.cambia = false; s._scrivi();
   }
+  // «Esplora l'altare»: la scena resta sullo schermo e passa all'attività con il punto di vista di questo istante
+  cedi() { const s = this.app.altare.s, c = s.cam; this.su = false; return { p: c.position.toArray(), a: -c.rotation.y, b: c.rotation.x, f: VISTA.fov, g: this._g, cen: [...s.centro], tanK: Math.tan(c.fov * DEG / 2) / Math.tan(VISTA.fov * DEG / 2) }; }
   smonta() { this._giro = null; this.pronto = false; this.finito = true; this.k = this.p = this.vp = this.w = 0; const al = this.app.altare; if (this.su) { this.su = false; al.smonta(); } if (al) al.riponi(); }
   // e: la scala del racconto; ev: quella che si vede; rot, cx, cy, oy: come sta la carta; opaca: la carta copre tutto; saluto: Rigel si sta ancora presentando
   passo(dt, { e, ev, rot, cx, cy, oy, opaca, saluto, m, libera, W, H }) {
@@ -39,7 +41,7 @@ export class AltareApertura {
     const tan = Math.tan(VISTA.fov * DEG / 2) * this.qu;
     // a picco, come la carta; e inclinata, attorno all'altare
     const c = Math.cos(ASSE * DEG), n = Math.sin(ASSE * DEG), hV = 10 ** Math.min(ev, 4) / (2 * tan), aV = rot - ASSE * DEG, el0 = lerp(...VISTA.alto, q) * DEG; m.op = w > 0 ? clamp(m.op, 2 * DEG - el0, 80 * DEG - el0) : m.op;
-    const rT = clamp(lerp(...VISTA.r, q) * 10 ** (0.8 * m.zo), 27, 220), aT = lerp(...VISTA.giro, q) * DEG + m.oy, G = [lerp(-oy * n, VISTA.g[0], w), VISTA.g[1] * w, lerp(-15 - oy * c, VISTA.g[2], w)], d = Math.exp(lerp(Math.log(hV), Math.log(rT), w)), a = aV + (giro(aT - m.oy - aV) + m.oy) * w, el = lerp(Math.PI / 2, el0 + m.op, w); this.scala = Math.log10(2 * tan * d);         // quanto è alto lo schermo, lì
+    const rT = clamp(lerp(...VISTA.r, q) * 10 ** (0.8 * m.zo), 27, 220), aT = lerp(...VISTA.giro, q) * DEG + m.oy, G = [lerp(-oy * n, VISTA.g[0], w), VISTA.g[1] * w, lerp(-15 - oy * c, VISTA.g[2], w)], d = Math.exp(lerp(Math.log(hV), Math.log(rT), w)), a = aV + (giro(aT - m.oy - aV) + m.oy) * w, el = lerp(Math.PI / 2, el0 + m.op, w); this._g = G; this.scala = Math.log10(2 * tan * d);         // quanto è alto lo schermo, lì
     const x = G[0] - Math.sin(a) * Math.cos(el) * d, z = G[2] + Math.cos(a) * Math.cos(el) * d; let y = G[1] + Math.sin(el) * d, b = -el; if (w > 0.5) { y = lerp(y, al._sopra(x, y, z), smoothstep(0.5, 0.9, w)); b = Math.atan2(G[1] - y, Math.hypot(G[0] - x, G[2] - z)); }
     s.centro[0] = lerp(2 * cx / W - 1, this.cen[0], w); s.centro[1] = lerp(1 - 2 * cy / H, this.cen[1], w); s.cam.fov = Math.atan(tan) * 2 / DEG; s.cam.position.set(x, y, z); s.cam.rotation.set(b, -a, 0, 'YXZ'); s.passo(dt, R.cssW, R.cssH, R.pix); this.disegnare = true;
     // se il telefono fatica si disegna un poco meno fine

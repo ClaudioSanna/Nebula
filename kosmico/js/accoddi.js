@@ -54,17 +54,18 @@ export class Accoddi {
   smonta() { const R = this.app.R, m = R.main, q = this._sotto; if (!q) return; this._sotto = null; m.sceneA = q.A; m.sceneB = q.B; m.camera = q.cam; m.prima = q.prima; m.back.copy(q.back); q.t.samples = 0; q.t.dispose(); R.out.needsSwap = true; if (R.autoScale !== 1) { R.autoScale = 1; R.resize(true); } }
 
   // ------------------------------------------------------------------------------------- entrare e uscire
-  async apri(dove = null) {
+  // (da: il punto di vista da cui si arriva quando la scena è già sullo schermo, nell'apertura: si continua da lì, senza ricominciare)
+  async apri(dove = null, da = null) {
     const app = this.app, R = app.R, [ep, mo] = dove || ['grande']; if (this.attivo) { if (this.pronto) this.vaiA(ep, mo); return; }
-    if (app.paused) { app.panels.toast(T('Chiudi prima ciò che è aperto.', 'Close what is open first.')); return; }
+    if (app.paused) { if (da) this.smonta(); app.panels.toast(T('Chiudi prima ciò che è aperto.', 'Close what is open first.')); return; }
     if (app.inizio && app.inizio.attivo) app.inizio.chiudi(); if (app.tours && app.tours.active) app.tours.stop(true); if (app.sky && app.sky.active) app.sky.exit(true); app.ui.closeSheet(); app.ui.clearSel(); if (app.rigel) { app.rigel.hideBubble && app.rigel.hideBubble(); app.rigel.stop(); }
     if (!this.root) this._build(); clearTimeout(this._via); const giro = this._giro = {}; this.attivo = true; this.pronto = false; this._suono = app.sound.prestito(); app.sound.setQuiet(true); this.d.tit.textContent = 'Monte d’Accoddi'; this.d.sub.textContent = ''; this._fila2 = null;
-    document.body.classList.add('altare-on'); this.root.hidden = false; void this.root.offsetWidth; this.root.className = 'on carica'; awake.hold('altare'); app.panels.push('altare', () => this.chiudi()); this.fretta = 14; this._posa0(); app.emit('audio');
+    document.body.classList.add('altare-on'); this.root.hidden = false; void this.root.offsetWidth; this.root.className = da ? 'on' : 'on carica'; awake.hold('altare'); app.panels.push('altare', () => this.chiudi()); this.fretta = 14; this._posa0(); app.emit('audio');
     try { await this._moduli(); const E = this.da.EPOCHE.some((e) => e.id === ep) ? ep : 'grande', f0 = this.fatti; this._conta = () => (this.fatti - f0) / 640; await this.pietre(E); if (this._giro !== giro) return; await this.compila(); if (this._giro !== giro) return; this.epoca = E; }
     catch (e) { if (this._giro === giro) { console.warn('altare', e); app.panels.toast(T('La prima volta questa parte va scaricata: serve la rete.', 'The first time, this part must be downloaded: you need a connection.'), 4200); this.chiudi(); } return; }
-    const s = this.s, da = this.da, M = da.MOMENTI[this.epoca], m = M.find((q) => q.id === mo) || M[0], arrivo = m === M[0]; this.monta(); s.dentro = 0; s.vuole = false; s.fuoco = 1; s.u.uScia.value = 0; s.epoca(da.EPOCHE.find((e) => e.id === this.epoca).anno); s.luce(m.ora, m.st); s.mostra(this.epoca, true);
-    this.pronto = true; this.volo = null; this.tm = null; this.corre = false; this.solo = false; this._chips(); this._misura(true); this._prova0 = 0; this._prima = null; this.vai(m.id, { subito: true });
-    if (arrivo && !this.lento) { s.stati[this.epoca].cresci = 0; s.cambia = true; s._scrivi(); const v = this.v; this.volo = { A: this._posa({ ...v, r: v.r * 1.22, pit: v.pit + 0.13, yaw: v.yaw - 0.42 }), t: 0, d: 5.2, calmo: true }; }       // si arriva mentre l'altare si costruisce da solo, pietra dopo pietra
+    const s = this.s, M = this.da.MOMENTI[this.epoca], m = M.find((q) => q.id === mo) || M[0], arrivo = m === M[0]; if (!this._sotto) this.monta(); s.dentro = 0; s.vuole = false; s.fuoco = 1; s.u.uScia.value = 0; s.epoca(this.da.EPOCHE.find((e) => e.id === this.epoca).anno); if (da) s.cambia = s.stati[this.epoca].cresci < 1; else { s.luce(m.ora, m.st); s.mostra(this.epoca, true); }
+    this.pronto = true; this.volo = null; this.tm = null; this.corre = false; this.solo = false; this._chips(); this._misura(true); this._prova0 = 0; this._prima = null; if (da) { this.cen = da.cen; this.tanK = da.tanK; this.qui = da; } this.vai(m.id, { subito: !da }); if (da) this._sfumatura();
+    if (arrivo && !this.lento && !da) { s.stati[this.epoca].cresci = 0; s.cambia = true; s._scrivi(); const v = this.v; this.volo = { A: this._posa({ ...v, r: v.r * 1.22, pit: v.pit + 0.13, yaw: v.yaw - 0.42 }), t: 0, d: 5.2, calmo: true }; }       // si arriva mentre l'altare si costruisce da solo, pietra dopo pietra
     this._disegna(0); this._disegna(0); requestAnimationFrame(() => { if (this._giro === giro) this.root.classList.remove('carica'); });
   }
   chiudi() {

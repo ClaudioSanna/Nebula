@@ -220,7 +220,10 @@ export class Intro {
     this.$ = (s) => ui.querySelector(s);
     this.$('#is-skip').onclick = () => this.finish('skip');
     this.$('#is-pausa').onclick = () => (this.mode === 'hold' ? this.resume() : this.hold());
-    this.$('#is-qui').onclick = () => { if (this._davanti()) { this.finish('skip'); this.app.altare.apri(); } else this.finish('user'); };
+    this.$('#is-qui').onclick = () => {
+      if (!this._davanti()) { this.finish('user'); return; } const q = this.alt.cedi(); this.finish('skip');                    // nella ricostruzione completa si entra senza stacco: le scritte svaniscono, l'altare resta dov'è
+      ui.hidden = false; ui.classList.add('via'); setTimeout(() => { ui.classList.remove('via'); ui.hidden = !this.active; }, 420); this.app.altare.apri(null, q);
+    };
     this.$('#is-voice').onclick = () => this._toggleVoice();
     this.$('#is-go').onclick = () => this._goVoice(true);
     this.$('#is-nogo').onclick = () => this._goVoice(false);
