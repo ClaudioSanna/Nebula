@@ -112,7 +112,8 @@ export class Editor {
   _showBar(on) {
     const hud = document.getElementById('hud');
     if (hud) hud.classList.toggle('editing', !!on);
-    if (!on) { if (this.bar) { this.bar.remove(); this.bar = null; } return; }
+    if (!on) { if (this.bar) { this.bar.remove(); this.bar = null; } this.app.panels.pop('costruisci'); return; }
+    if (this.app.studio) this.app.studio.lascia(); this.app.panels.push('costruisci', () => (this.mode === 'frame' ? this._backToEdit() : this.finish()), true);      // Indietro vale «Fine», o «Lascia com’era» mentre si rifà un'inquadratura
     if (!this.bar) { this.bar = el('div', { id: 'edbar', role: 'group' }); document.getElementById('app').append(this.bar); }
     this._barRender();
   }

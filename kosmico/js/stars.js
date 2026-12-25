@@ -1,7 +1,7 @@
 // Stelle reali (catalogo HYG v4.1, CC BY-SA 4.0) e costellazioni (d3-celestial, BSD-3), disegnate nel passaggio A (parsec).
 import * as THREE from 'three';
 import * as S from './shaders.js';
-import { PC, DEG, J2000, YEAR_D, clamp, smoothstep } from './util.js';
+import { PC, DEG, clamp, smoothstep, prendi } from './util.js';
 import * as A from './astro.js';
 
 const ADD = (m) => { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; return m; };
@@ -15,12 +15,12 @@ export async function loadStarData(base = './data/') {
       for (let i = 0; i < bs.length; i++) u[i] = bs.charCodeAt(i);
       return u.buffer;
     }
-    return fetch(base + 'stars.bin').then((r) => r.arrayBuffer());
+    return prendi(base + 'stars.bin', 'arrayBuffer');
   };
   const [bin, names, meta] = await Promise.all([
     readBin(),
-    fetch(base + 'stars-names.json').then((r) => r.json()),
-    fetch(base + 'stars.meta.json').then((r) => r.json()),
+    prendi(base + 'stars-names.json'),
+    prendi(base + 'stars.meta.json'),
   ]);
   const f0 = new Float32Array(bin);
   // il catalogo HYG non contiene il Sole: si aggiunge come ultimo record, così da lontano resta una stella tra le altre
@@ -79,7 +79,9 @@ export class StarField {
     u.uLogFc.value = 0;
     // passo della camera: conta solo se dura più di un fotogramma (un salto istantaneo non spegne le stelle vicine) e cala per gradi
     const c = [view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC], b = this._cam || c, d = Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]);
-    this._cam = c; u.uStep.value = Math.max(Math.min(d, (this._d || 0) * 1.5), u.uStep.value * 0.85 - 1e-6); this._d = d;
+    // (uno spostamento di netto, molto più lungo dell'ultimo passo, è un altro posto: lì la corsa di prima non c'entra; prima le stelle vicine e il Sole restavano spenti due secondi e poi si accendevano di colpo)
+    const passo = Math.max(this._d || 0, u.uStep.value), altrove = d > 8 * passo;
+    this._cam = c; u.uStep.value = altrove ? 0 : Math.max(Math.min(d, (this._d || 0) * 1.5), u.uStep.value * 0.85 - 1e-6); this._d = d;
     // a che velocità si sposta e gira la camera (media degli ultimi centesimi di secondo): serve a spegnere piano le stelle che escono dallo schermo di corsa
     if (dt > 1e-4) {
       const e = view.viewFromEq.elements, o = this._vista || e, m = (i, j) => e[i] * o[j] + e[i + 3] * o[j + 3] + e[i + 6] * o[j + 6], w = [m(2, 1) - m(1, 2), m(0, 2) - m(2, 0), m(1, 0) - m(0, 1)].map((x) => x / 2), a = 1 - Math.exp(-dt / 0.05);
@@ -90,13 +92,13 @@ export class StarField {
     u.uCam.value.set(view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC);
     u.uView.value.copy(view.viewFromEq);
     u.uProj.value.set(view.proj[0], view.proj[1]);
-    u.uYears.value = (view.jd - J2000) / YEAR_D;
-    u.uExposure.value = exposure; u.uFade.value = fade;
+    u.uYears.value = A.anniStelle(view.jd);
+    u.uExposure.value = exposure; u.uFade.value = fade * A.luceStelle();
     const si = u.uSkipI.value, sf = u.uSkipF.value;
     si.set(-1, -1, -1, -1); sf.set(1, 1, 1, 1);
     for (let k = 0; k < 4 && k < skips.length; k++) { si.setComponent(k, skips[k].i); sf.setComponent(k, skips[k].keep); }
     u.uPix.value = view.pix; u.uMaxPoint.value = view.maxPoint;
-    this.points.visible = fade > 0.005;
+    this.points.visible = u.uFade.value > 0.005;
   }
 }
 

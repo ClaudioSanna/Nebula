@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Tutto quello che c'è scritto si deve poter leggere: ogni scheda (con le parti richiudibili aperte), ogni pannello, le scritte dentro i disegni, le didascalie dei viaggi e dell'apertura.
- * Si scorre solo ciò che un dito può scorrere, poi si guarda se la prima e l'ultima riga di ogni testo stanno dentro lo schermo. Quattro schermi: il telefono, il telefono con la barra
- * del browser, il telefono coricato, un telefono piccolo. Circa un minuto (girano insieme). Serve Playwright.
+ * Si scorre solo ciò che un dito può scorrere, poi si guarda se la prima e l'ultima riga di ogni testo stanno dentro lo schermo. Cinque schermi: il telefono, il telefono con la barra
+ * del browser, il telefono coricato, un telefono piccolo, il telefono con i caratteri grandi di Android (la pagina si stringe a 277). Circa un minuto (girano insieme). Serve Playwright.
  * Uso: node tools/kosmico/prova-schede.cjs [cartella di Kosmico]
  */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
@@ -114,7 +114,7 @@ const didascalie = async (p, ok) => {
   await new Promise((y) => srv.listen(0, '127.0.0.1', y));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), tutto = async (p, ok) => { await pannelli(p, ok); await disegni(p, ok); await didascalie(p, ok); };
   const solo = process.argv[3];                                                       // «schede» o «pannelli»: solo quella metà
-  const giri = [...(solo === 'pannelli' ? [] : [[360, 780, schede], [780, 360, schede]]), ...(solo === 'schede' ? [] : [[360, 780, tutto], [360, 600, tutto], [780, 360, tutto], [320, 568, tutto]])];
+  const giri = [...(solo === 'pannelli' ? [] : [[360, 780, schede], [780, 360, schede]]), ...(solo === 'schede' ? [] : [[360, 780, tutto], [360, 600, tutto], [780, 360, tutto], [320, 568, tutto], [277, 600, tutto]])];
   const out = []; for (let i = 0; i < giri.length; i += 3) out.push(...await Promise.all(giri.slice(i, i + 3).map(([w, h, f]) => telefono(b, w, h, f))));
   console.log(out.join('\n')); await b.close(); srv.close(); console.log(male ? `\n${male} cose non vanno` : '\ntutto a posto'); process.exit(male ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

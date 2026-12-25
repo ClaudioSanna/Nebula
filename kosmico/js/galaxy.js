@@ -1,7 +1,7 @@
 // La Via Lattea nella scena A: cielo "cotto" visto dal Sole, galassia a punti vista da fuori, polvere che oscura.
 import * as THREE from 'three';
 import * as S from './shaders.js';
-import { generateGalaxy, sunGalPos } from './galmodel.js';
+import { generateGalaxy, sunGalPos, OM_SOLE, OM_BRACCI } from './galmodel.js';
 import { GAL_TO_EQ_ROWS } from './astro.js';
 import { smoothstep } from './util.js';
 
@@ -9,7 +9,7 @@ const G2E = new THREE.Matrix3().set(
   GAL_TO_EQ_ROWS[0][0], GAL_TO_EQ_ROWS[0][1], GAL_TO_EQ_ROWS[0][2],
   GAL_TO_EQ_ROWS[1][0], GAL_TO_EQ_ROWS[1][1], GAL_TO_EQ_ROWS[1][2],
   GAL_TO_EQ_ROWS[2][0], GAL_TO_EQ_ROWS[2][1], GAL_TO_EQ_ROWS[2][2],
-);
+), GIRO = new THREE.Matrix3();
 
 const ADD = (m) => { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; return m; };
 const SUBTRACT = (m) => {   // il colore di destinazione viene moltiplicato per (1 − alfa)
@@ -54,7 +54,7 @@ export class Galaxy {
     };
     const uni = () => ({
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: this.viewGal }, uProj: { value: new THREE.Vector2() },
-      uHalfH: { value: 400 }, uMinPx: { value: 1 }, uRefPx: { value: 4 }, uMaxPoint: { value: 48 }, uFade: { value: 1 }, uGain: { value: 0.1 }, uTime: { value: 0 },
+      uHalfH: { value: 400 }, uMinPx: { value: 1 }, uRefPx: { value: 4 }, uMaxPoint: { value: 48 }, uFade: { value: 1 }, uGain: { value: 0.1 }, uTime: { value: 0 }, uGiro: { value: 0 },
       uHideC: { value: new THREE.Vector3() }, uHideR: { value: 1 }, uLato: { value: 0 },
     });
     this.starU = uni();
@@ -83,7 +83,9 @@ export class Galaxy {
     const sun = sunGalPos(tMyr);
     // stato del frame: vista galattica = vista equatoriale · galattico→equatoriale
     this.viewGal.multiplyMatrices(view.viewFromEq, G2E);
-    this.viewInv.copy(this.viewGal).transpose();
+    // il cielo cotto è quello di oggi: fra milioni di anni il Sole, girando, si porta dietro la direzione del centro
+    const a = OM_SOLE * tMyr, ca = Math.cos(a), sa = Math.sin(a);
+    this.viewInv.copy(this.viewGal).transpose().premultiply(GIRO.set(ca, -sa, 0, sa, ca, 0, 0, 0, 1));
     const dSun = st.dSun;
     // dissolvenze: il cielo cotto vale vicino al Sole, la galassia a punti da lontano
     const domeFade = 1 - smoothstep(Math.log(150), Math.log(2500), Math.log(Math.max(dSun, 1e-3)));
@@ -109,7 +111,7 @@ export class Galaxy {
       u.uProj.value.set(view.proj[0], view.proj[1]);
       u.uHalfH.value = view.height * view.pix * 0.5;
       u.uMinPx.value = minPx; u.uRefPx.value = 3.5 * view.pix; u.uMaxPoint.value = view.maxPoint;
-      u.uTime.value = tMyr; u.uGain.value = gain;
+      u.uTime.value = tMyr; u.uGiro.value = (-OM_BRACCI * tMyr) % (2 * Math.PI); u.uGain.value = gain;
       u.uHideC.value.set(sun[0], sun[1], sun[2]); u.uHideR.value = hideR;
       u.uView.value = this.viewGal;
     };

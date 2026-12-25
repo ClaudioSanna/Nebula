@@ -58,11 +58,11 @@ export class Lab {
     this.zoomEl = el('div', { class: 'lab-zoom' },
       el('button', { class: 'ib small', 'aria-label': T('Riduci', 'Zoom out'), html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg>', onclick: () => { this.zoom = clamp(this.zoom / 1.25, 0.3, 5); } }),
       el('button', { class: 'ib small', 'aria-label': T('Ingrandisci', 'Zoom in'), html: ICONS.plus, onclick: () => { this.zoom = clamp(this.zoom * 1.25, 0.3, 5); } }));
-    this.stage = el('div', { class: 'lab-stage' }, this.cv, this.hint, this.zoomEl);
+    this.stage = el('div', { class: 'lab-stage' }, this.cv, this.zoomEl);
     this.infoEl = el('div', { class: 'lab-info' });
     this.ctlEl = el('div', { class: 'lab-ctl' });
     this.noteEl = el('p', { class: 'kp-note' });
-    box.append(this.chipsEl, this.stage, this.infoEl, this.ctlEl, this.noteEl);
+    box.append(this.chipsEl, this.hint, this.stage, this.infoEl, this.ctlEl, this.noteEl);
     this._bindPointer();
     this._ro = new ResizeObserver(() => this._size()); this._ro.observe(this.stage);
     this.load(id || (this.P && this.P.id) || 'solare');

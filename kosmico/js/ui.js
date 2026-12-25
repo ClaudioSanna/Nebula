@@ -3,6 +3,8 @@ import { Lati } from './lati.js';
 import { PC, LY, AU, DEG, J2000, jdFromMs, msFromJd, vlen, vsub, clamp, smoothstep, fmtDist, fmtDate, setNumLang, el } from './util.js';
 import { t, tr, getLang, setLang, onLang, conName, DICT } from './i18n.js';
 import { ICONS, LOGO_SVG } from './icons.js';
+import { anniStelle } from './astro.js';
+import { awake } from './kit.js';
 import { norm } from './catalog.js';
 import { DALLE_SCHEDE } from './inizio.js';
 import { composeCard, renderCard } from './cards.js';
@@ -31,7 +33,7 @@ export class UI {
     this.items = [];            // candidati dell'ultimo fotogramma (per il tocco)
     this.sheetState = 'closed';
     this.cardToken = 0;
-    this.s = { quality: 'equilibrata', scaleTrue: false, invertX: true, identity: 'A', ...SUONO_DEFAULT, layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, gravity: false, exo: false } };
+    this.s = { quality: 'equilibrata', scaleTrue: false, invertX: true, acceso: true, identity: 'A', ...SUONO_DEFAULT, layers: { constellations: false, orbits: true, labels: true, belts: true, markers: true, smallOrbits: false, gravity: false, exo: false } };
     this.lastCrumb = 0; this.lastTime = 0;
     this._load();
   }
@@ -55,6 +57,7 @@ export class UI {
     Object.assign(app.layers, this.s.layers);
     app.mixTarget = this.s.scaleTrue ? 1 : 0;
     this.nav.invertX = this.s.invertX !== false;
+    if (this.s.acceso !== false) awake.hold('app');                         // lo schermo non si spegne finché Kosmico è aperto
     setNumLang(getLang());
     onLang(() => { setNumLang(getLang()); this.applyLang(); });
     this.applyLang();
@@ -119,12 +122,12 @@ export class UI {
     $('#t-speed').onclick = (e) => { e.stopPropagation(); this._speedPop(); };
     document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#t-pop') && !e.target.closest('#t-speed')) this.closePops(); });
   }
-  _jdToLocalInput(jd) { const d = new Date(msFromJd(jd)); return d.toISOString().slice(0, 16); }
-  closePops() { $('#t-pop').hidden = true; }
+  _jdToLocalInput(jd) { const d = new Date(msFromJd(jd)), y = d.getUTCFullYear(); return y > 0 && y < 1e4 ? d.toISOString().slice(0, 16) : ''; }      // il calendario del telefono va dall'anno 1 al 9999: fuori si apre su oggi
+  closePops() { $('#t-pop').hidden = true; $('#timebar').classList.remove('su'); this.app.panels.pop('velocita'); }
   _speedPop() {
     const pop = $('#t-pop');
-    if (!pop.hidden) { pop.hidden = true; return; }
-    pop.innerHTML = ''; pop.style.gridTemplateColumns = '';
+    if (!pop.hidden) { this.closePops(); return; }
+    pop.innerHTML = ''; pop.className = 'pop'; pop.scrollTop = 0;
     const cur = Math.abs(this.app.speed), sgn = this.app.speed < 0 ? -1 : 1;
     for (const sp of SPEEDS) {
       const b = el('button', { class: Math.abs(cur - sp) < 1e-6 ? 'on' : '' }, (sgn < 0 ? '− ' : '') + t('s_' + sp));
@@ -135,10 +138,10 @@ export class UI {
     const rev = el('button', {}, sgn < 0 ? '▶ ' + t('play') : '◀ −'); rev.onclick = () => { this.app.speed = -this.app.speed; this.updateTime(true); this.closePops(); };
     const deep = el('button', {}, t('deepTime')); deep.onclick = (e) => { e.stopPropagation(); this._deepPop(); };
     full.append(rev, deep); pop.append(full);
-    pop.hidden = false;
+    pop.hidden = false; $('#timebar').classList.add('su'); this.app.panels.push('velocita', () => this.closePops());
   }
   _deepPop() {
-    const pop = $('#t-pop'), L = getLang(); pop.innerHTML = ''; pop.style.gridTemplateColumns = '1fr';
+    const pop = $('#t-pop'), L = getLang(); pop.innerHTML = ''; pop.className = 'pop uno'; pop.scrollTop = 0;
     for (const [yr, it, en] of DEEP) { const b = el('button', {}, L === 'it' ? it : en); b.onclick = () => { this.app.jd = J2000 + (yr - 2000) * 365.25; this.updateTime(true); this.closePops(); }; pop.append(b); }
     pop.append(el('p', { class: 'set-note' }, L === 'it' ? 'Lontano dal presente le posizioni sono un modello, non una previsione.' : 'Far from the present the positions are a model, not a forecast.'));
     pop.hidden = false;
@@ -153,7 +156,9 @@ export class UI {
     const app = this.app, now = performance.now();
     if (!force && now - this.lastTime < 120) return;
     this.lastTime = now;
-    $('#t-date-txt').textContent = fmtDate(app.jd);
+    const s = fmtDate(app.jd), q = $('#t-date-txt'); if (s !== this._data) {                       // «25/12/2026 06:02 UTC», «fra 230 milioni di anni»: in due pezzi, se non ci stanno in fila il secondo va sotto
+      this._data = s; const i = s.endsWith('UTC') ? s.length - 10 : s.search(/ (di anni|anni|years)/); q.textContent = ''; q.append(el('span', {}, s.slice(0, i)), ' ', el('span', {}, s.slice(i + 1))); q.style.setProperty('--n', Math.max(i, s.length - i - 1));
+    }
     const sp = Math.abs(app.speed);
     const sgn = app.speed < 0 ? '− ' : '';
     $('#t-speed-txt').textContent = !app.playing ? t('paused') : (sp === 1 ? (sgn ? sgn + t('s_1') : t('realtime')) : sgn + (SPEEDS.includes(sp) ? t('s_' + sp) : `${sp}×`));
@@ -405,7 +410,7 @@ export class UI {
 
   _starCands(view, cands, calm) {
     const app = this.app, st = app.stars, f = st.data.f;
-    const years = (view.jd - J2000) / 365.25;
+    const years = anniStelle(view.jd);
     const cam = view.cam;
     const fovDeg = view.fov / DEG;
     const paint = app.names && app.names.active;                    // atlante dei nomi: le stelle col nome proprio prendono il colore della loro lingua
@@ -561,7 +566,7 @@ export class UI {
     if (best) return best;
     // stelle senza etichetta (tutto il catalogo HYG)
     const st = app.stars; if (!st || !app.fades || app.fades.starFade < 0.08) return null;
-    const f = st.data.f, years = (view.jd - J2000) / 365.25, cam = view.cam;
+    const f = st.data.f, years = anniStelle(view.jd), cam = view.cam;
     let bi = -1, bm = 99, bdist = 28;
     for (let i = 0; i < st.data.count; i++) {
       const o = i * 8;
@@ -819,7 +824,7 @@ export class UI {
     const clean = (s) => s.trim().replace(lead, '').replace(/[.?!,]+$/g, '').trim();
     let pick = null;
     for (const a of alts) { const c = clean(a); if (!c) continue; const ents = this.cat.search(c, 12); if (ents.length) { pick = { c, ents }; break; } }
-    if (!pick) { $('#q').value = clean(alts[0]); this._results($('#q').value); this._micStatus(`${t('micHeard')} «${alts[0].trim()}» · ${t('resultNone')}`); return; }
+    if (!pick) { $('#q').value = clean(alts[0]); this._results($('#q').value); this._micStatus(`${t('micHeard')} «${alts[0].trim()}»${$('#q-res .q-altare') ? '' : ' · ' + t('resultNone')}`); return; }
     $('#q').value = pick.c; this._results(pick.c);
     this._micStatus(`${t('micHeard')} «${alts[0].trim()}»`);
     const exact = pick.ents.find((e) => norm(tr(e.name)) === norm(pick.c));
@@ -833,14 +838,21 @@ export class UI {
     let ents;
     if (!text.trim()) ents = ['earth', 'moon', 'saturn', 's:22576', 'sgra', 'm31', 'tarantula', 'jupiter'].map((id) => this.cat.get(id)).filter(Boolean).concat(this.cat.search('rigel', 1)).slice(0, 8);
     else ents = this.cat.search(text, 12);
-    $('#q-hint').hidden = !!text.trim(); ul.dataset.q = text; this._teorie(text, ul);
-    if (text.trim() && !ents.length) { ul.append(el('li', {}, el('span', { class: 'rn' }, t('resultNone')))); return; }
+    $('#q-hint').hidden = !!text.trim(); ul.dataset.q = text; const altare = this._altare(text, !ents.length); if (altare && !ents.length) ul.append(altare); this._teorie(text, ul);
+    if (text.trim() && !ents.length && !altare) { ul.append(el('li', {}, el('span', { class: 'rn' }, t('resultNone')))); return; }
     ents.forEach((e, i) => {
       const sub = e.sub ? tr(e.sub) : t('kind.' + e.kind);
       const li = el('li', { class: i === 0 && text.trim() ? 'on' : '' }, el('span', { class: 'rn' }, tr(e.name)), el('span', { class: 'rs' }, sub));
       li.onclick = () => this.goEntity(e);
-      ul.append(li);
+      ul.append(li); if (altare && e.id === 'accoddi') ul.append(altare);
     });
+    if (altare && !altare.isConnected) ul.append(altare);
+  }
+  // l'altare com'era si trova per nome o per parola («ziggurat», «tempio rosso»): sta subito sotto il luogo
+  _altare(text, solo) {
+    const w = norm(text).split(' ').filter(Boolean), it = getLang() === 'it', p = 'monte d accoddi com era altare ricostruzione tempio rosso ziggurat preistoria nuragico prenuragico altar reconstruction red temple'.split(' ');
+    if (!this.app.altare || norm(text).length < 3 || !w.every((x) => p.some((y) => y.startsWith(x)))) return null;
+    return el('li', { class: 'q-altare' + (solo ? ' on' : ''), onclick: () => { this.closeSearch(); this.app.altare.apri(); } }, el('span', { class: 'rn' }, it ? 'Monte d’Accoddi com’era' : 'Monte d’Accoddi as it was'), el('span', { class: 'rs' }, it ? 'Ricostruzione in 3D' : '3D reconstruction'));
   }
   // anche le teorie sulla nascita dell'universo si trovano per nome, per autore o per parola: stanno in fondo ai risultati, o da sole se nel cielo non c'è niente con quel nome
   async _teorie(text, ul) {
@@ -848,9 +860,8 @@ export class UI {
     const w = n.split(' '), sta = (...v) => { const p = norm(v.join(' ')).split(' '); return w.every((x) => p.some((y) => y.startsWith(x))); }, voci = [];
     if (sta('come è nato l universo nascita origine inizio cosmo creazione teorie how was the universe born origin birth theories')) voci.push([getLang() === 'it' ? 'Come è nato l’universo?' : 'How was the universe born?', getLang() === 'it' ? 'Il film e quindici teorie' : 'The film and fifteen theories', undefined, false]);
     for (const t of D.TEORIE) if (sta(t.nome.it, t.nome.en, t.corto.it, t.corto.en, t.chi.it, t.id === 'bigbang' ? 'inflazione inflation' : t.id === 'multi' ? 'universi paralleli bolle' : t.id === 'corde' ? 'stringhe strings' : '')) voci.push([tr(t.nome), getLang() === 'it' ? 'Nascita dell’universo · film' : 'Birth of the universe · film', t.id, true]);
-    if (app.altare && sta('monte d accoddi com era altare ricostruzione tempio rosso ziggurat preistoria nuragico prenuragico altar reconstruction red temple')) voci.unshift([getLang() === 'it' ? 'Monte d’Accoddi com’era' : 'Monte d’Accoddi as it was', getLang() === 'it' ? 'Ricostruzione in 3D' : '3D reconstruction', 'altare', null]);
-    if (!voci.length) return; const vuoto = !this.cat.search(text, 1).length; if (vuoto) { ul.innerHTML = ''; this._micStatus && this._micStatus(''); }
-    voci.slice(0, 5).forEach(([nome, sub, id, film], i) => ul.append(el('li', { class: vuoto && !i ? 'on' : '', onclick: () => { this.closeSearch(); if (id === 'altare') app.altare.apri(); else app.inizio.apri(id, film); } }, el('span', { class: 'rn' }, nome), el('span', { class: 'rs' }, sub))));
+    if (!voci.length) return; const vuoto = !this.cat.search(text, 1).length && !ul.querySelector('.q-altare'); if (vuoto) { ul.innerHTML = ''; this._micStatus && this._micStatus(''); }
+    voci.slice(0, 5).forEach(([nome, sub, id, film], i) => ul.append(el('li', { class: vuoto && !i ? 'on' : '', onclick: () => { this.closeSearch(); app.inizio.apri(id, film); } }, el('span', { class: 'rn' }, nome), el('span', { class: 'rs' }, sub))));
   }
   goEntity(e) {
     this.closeSearch();
@@ -902,7 +913,8 @@ export class UI {
     box.append(grp(t('scale'), seg([['r', t('scaleReadable')], ['t', t('scaleTrue')]], s.scaleTrue ? 't' : 'r', (k) => { s.scaleTrue = k === 't'; app.mixTarget = s.scaleTrue ? 1 : 0; this.nav.scala(); this._save(); this.updateFabs(); this._buildSettings(); }), el('p', { class: 'set-note' }, s.scaleTrue ? t('scaleHelpTrue') : t('scaleHelpReadable'))));
     // vista
     box.append(grp(t('view'), seg([['3d', t('view3d')], ['tav', t('viewTavola')]], this.nav.tavola ? 'tav' : '3d', (k) => { this.nav.tavola = k === 'tav'; this.updateFabs(); this._buildSettings(); }),
-      toggle(t('dragInvert'), s.invertX !== false, (v) => { s.invertX = v; this.nav.invertX = v; this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('dragInvertNote'))));
+      toggle(t('dragInvert'), s.invertX !== false, (v) => { s.invertX = v; this.nav.invertX = v; this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('dragInvertNote')),
+      toggle(t('acceso'), s.acceso !== false, (v) => { s.acceso = v; if (v) awake.hold('app'); else awake.release('app'); this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('accesoNote'))));
     // livelli
     const lays = [['orbits', 'lOrbits'], ['labels', 'lLabels'], ['constellations', 'lConst'], ['belts', 'lBelts'], ['markers', 'lMarkers'], ['smallOrbits', 'lSmall'], ['gravity', 'lGravity']];
     box.append(grp(t('layers'), ...lays.map(([k, lab]) => toggle(t(lab), !!app.layers[k], (v) => { app.layers[k] = v; s.layers[k] = v; this._save(); this._buildSettings(); }))));

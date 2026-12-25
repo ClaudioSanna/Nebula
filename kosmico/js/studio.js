@@ -66,17 +66,19 @@ export class Studio {
     if (this.app.intro && this.app.intro.active) return;
     if (this.app.tours && this.app.tours.active) this.app.tours.stop(true);
     if (opts.move) { this.st.move = opts.move; if (opts.move === 'scheda' || opts.move.startsWith('tour:')) this.st.mode = 'real'; }
-    this.open = true; this.hud.classList.add('studio'); document.body.classList.add('studio-on');
+    this.open = true; this.hud.classList.add('studio'); document.body.classList.add('studio-on'); this.app.panels.push('studio', () => this.end(), true);
     this._build(); this.panel.hidden = false;
     requestAnimationFrame(() => this.layout());
   }
   end() {
     if (!this.open || this.busy) return;
-    this.open = false; this.hud.classList.remove('studio'); document.body.classList.remove('studio-on');
+    this.open = false; this.hud.classList.remove('studio'); document.body.classList.remove('studio-on'); this.app.panels.pop('studio');
     this.panel.hidden = true; this.guide.hidden = true; this.toast.hidden = true;
     const c = this.canvas.style; c.inset = ''; c.left = c.top = c.width = c.height = '';
     this.app.R.forceSize = null; this.app.R.resize(true);
   }
+  // comincia qualcosa che vuole tutto lo schermo (un viaggio, l'altare, un film…): lo Studio si fa da parte, o gli resterebbe sopra. Se è lui a registrare, resta
+  lascia() { if (!this.busy) this.end(); }
 
   // ----------------------------------------------------------------------------------------- pannello
   _build() {
@@ -205,12 +207,12 @@ export class Studio {
       if (!m.script.list.length) { this.say(u('noScript')); return; }
       m.name = card.title ? (card.title[getLang()] || card.title.it || String(card.title)) : '';
     }
-    this.busy = true; this.lock.hidden = false;
+    this.busy = true; this.lock.hidden = false; app.panels.push('studio-video', () => { if (this._annulla) this._annulla(); }, true);      // Indietro, mentre si registra, annulla
     try {
       if (st.mode === 'perfect' && !isTour && m.kind !== 'scheda') await this._perfect(m);
       else await this._real(m, isTour);
     } catch (e) { console.warn(e); this.say(u('fail') + (e.message || e), 7000); }
-    this.lock.hidden = true; this.busy = false; this._unforce();
+    this.lock.hidden = true; this.busy = false; this._annulla = null; app.panels.pop('studio-video'); this._unforce();
     if (!isTour) this._endMove(m);
     app.paused = false;
   }
@@ -232,7 +234,7 @@ export class Studio {
     // la musica: si prende dalla presa a valle del compressore (stesso livello qualunque sia il volume del telefono)
     const voice = this._wantVoice(true) && (isTour || m.kind === 'scheda' ? true : false);
     const wantAudio = this._wantAudio();
-    if (wantAudio && app.sound.ctx.state === 'suspended') { try { await app.sound.ctx.resume(); } catch (e) { /* si registra lo stesso */ } }
+    if (wantAudio && app.sound.ctx.state !== 'running') { try { await app.sound.ctx.resume(); } catch (e) { /* si registra lo stesso */ } }
     const stream = src.captureStream(st.fps);
     let aTracks = wantAudio ? app.sound.recTracks() : [], tap = null;
     if (voice) {                         // voce e musica nella stessa traccia
@@ -241,7 +243,7 @@ export class Studio {
     }
     for (const t of aTracks) stream.addTrack(t);
     const talks = !!tap;
-    const unhush = this._setRigel(talks);
+    const unhush = this._setRigel(talks); let vis = null, uscito = false;
     try {
       // con la musica; se il registratore la rifiuta (alcuni browser sono schizzinosi) si ripiega sul solo video, come prima
       let withAudio = aTracks.length > 0, pick = null, rec = null;
@@ -254,13 +256,19 @@ export class Studio {
       const mime = pick.mime, claim = withAudio && pick.audio;          // si dichiara «con musica» solo se il tipo scelto la porta di sicuro
       const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
       const done = new Promise((res) => { rec.onstop = res; });
-      let cancelled = false; const cancel = () => { cancelled = true; };
+      let cancelled = false; const cancel = this._annulla = () => { cancelled = true; };
       const dur = m.kind === 'scheda' ? m.script.ms / 1000 + 3.4 : st.dur;
       let tour = null;
       if (isTour) { tour = app.tours; app.tours.start(st.move.slice(5)); }
       else this._startMove(m, dur);
       if (m.kind === 'scheda') { this._said = ''; setTimeout(() => { if (talks) app.rigel.say(m.script.list, { id: 'studio', hl: (i) => { this._said = i >= 0 ? m.script.list[i] : ''; } }); }, 700); }
-      const t0 = performance.now(); rec.start(500);
+      let t0 = performance.now(), via = 0; rec.start(500);
+      // Si esce dall'app a metà: la registrazione aspetta, e al rientro riprende da dov'era. Prima il video finiva lì, troncato. Se Rigel stava leggendo una scheda non si può riprendere a metà frase: si annulla, e lo si dice
+      vis = () => {
+        if (!document.hidden) { if (via) { t0 += performance.now() - via; via = 0; if (rec.state === 'paused') rec.resume(); } return; }
+        if (via) return; via = performance.now(); if (talks && m.kind === 'scheda') cancelled = uscito = true; else if (rec.state === 'recording') rec.pause();
+      };
+      document.addEventListener('visibilitychange', vis);
       let off = null;
       if (isTour || m.kind === 'scheda') off = () => { const ctx = cap.getContext('2d'); ctx.drawImage(this.canvas, 0, 0, cap.width, cap.height); this._caption(ctx, cap, m); };
       await new Promise((res) => {
@@ -277,10 +285,10 @@ export class Studio {
       if (isTour && tour.active) tour.stop(true);
       rec.stop(); await done;
       this._unforce();
-      if (cancelled) { this.say(u('cancel'), 1500); return; }
+      if (cancelled) { if (uscito) this.say(getLang() === 'it' ? 'Registrazione interrotta: sei uscito dall’app mentre Rigel parlava.' : 'Recording stopped: you left the app while Rigel was speaking.', 6000); else this.say(u('cancel'), 1500); return; }
       this._download(new Blob(chunks, { type: mime.split(';')[0] }), mime.startsWith('video/mp4') ? 'mp4' : 'webm', (claim ? ` · ${talks ? u('withVoiceDone') + (wantAudio ? ' + ' : '') : ''}${wantAudio || !talks ? u('withAudio') : ''}` : '') + (claim ? (mime.includes('mp4a') ? ' · AAC' : ` · Opus ⚠ ${u('noAac')}`) : ''));
     } finally {
-      unhush(); if (tap) tap.stop(); stream.getTracks().forEach((x) => x.stop());
+      if (vis) document.removeEventListener('visibilitychange', vis); unhush(); if (tap) tap.stop(); stream.getTracks().forEach((x) => x.stop());
     }
   }
 
@@ -315,7 +323,7 @@ export class Studio {
   }
 
   async _perfect(m) {
-    const app = this.app, R = app.R, st = this.st, { w, h } = this.outSize('video'), fps = st.fps, dur = st.dur; let annullato = false; const cancel = () => { annullato = true; };
+    const app = this.app, R = app.R, st = this.st, { w, h } = this.outSize('video'), fps = st.fps, dur = st.dur; let annullato = false; const cancel = this._annulla = () => { annullato = true; };
     const v = await filma({ w, h, fps, secs: dur, bitrate: st.size === '4k' ? 40e6 : 20e6, tela: R.canvas, suono: this._wantAudio() ? app.sound : null, annullato: () => annullato,
       comincia: () => { this._force(w, h); app.paused = true; this._startMove(m, dur); }, disegna: (i) => { this._applyMove(m, i / Math.round(fps * dur)); app.step(1 / fps); },
       avanza: (fase, f) => (fase === 'render' ? this._progress(u('rendering'), f, cancel) : this._progress(u('audioRender'), f)) });

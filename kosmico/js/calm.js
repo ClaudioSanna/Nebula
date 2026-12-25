@@ -45,6 +45,7 @@ export class Calm {
     onLang(() => { if (this.on) { this._labels(); const c = this._cur; if (c && this.arrived) this._show(tr(c.ent.name), c.quiet ? '' : tr({ it: c.sc.it, en: c.sc.en })); } if (this.pn) { this._optBox && this._options(this._optBox); } });
     app.nav.on('interact', () => { if (this.on) this.touch(); });
     app.nav.on('flightend', () => { const f = this._arriveFn; if (this.on && f) f(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.on && this._muta && !this.paused) this._schedule(false); });       // si torna nell'app: Rigel ridice la tappa che aveva interrotto
   }
   get active() { return this.on; }
   _save() { try { localStorage.setItem(KEY, JSON.stringify(this.cfg)); } catch (e) { /* niente */ } }
@@ -109,6 +110,7 @@ export class Calm {
   _begin() {
     const app = this.app; if (this.on) return;
     if (this.pn) this.pn.close();
+    if (app.studio) app.studio.lascia();
     if (app.tours && app.tours.active) app.tours.stop(true);
     if (app.sky && app.sky.active) app.sky.exit(true);
     if (app.ui && app.ui.closeSheet) app.ui.closeSheet();
@@ -162,7 +164,8 @@ export class Calm {
     let done = false;
     const arrive = () => { if (done || tk !== this.tok || !this.on) return; done = true; this._arriveFn = null; clearTimeout(this.tArrive); this._arrive(); };
     this._arriveFn = arrive;
-    this.tArrive = setTimeout(arrive, dur * 1000 + 1500);        // se il volo non arriva in fondo (il telefono in tasca a metà strada), la tappa comincia lo stesso
+    const attendi = () => { if (done || tk !== this.tok || !this.on) return; if (document.hidden || (f && app.nav.flight === f)) this.tArrive = setTimeout(attendi, 400); else arrive(); };
+    this.tArrive = setTimeout(attendi, dur * 1000 + 1500);        // se il volo è stato sostituito la tappa comincia lo stesso; con l'app in secondo piano si aspetta (prima Rigel si metteva a parlare dalla tasca)
   }
   _arrive() {
     const c = this._cur; if (!c) return;
@@ -172,13 +175,14 @@ export class Calm {
   }
   // le parole: Rigel le legge, e quando ha finito si lascia un respiro e si riparte; senza voce si aspetta il tempo di leggere
   _schedule(resume) {
-    const c = this._cur, app = this.app, tk = c.tk, rg = app.rigel;
-    clearTimeout(this.tNext);
-    const go = () => { if (tk !== this.tok || !this.on || this.paused) return; if (app.nav.inMano) this.tNext = setTimeout(go, 300); else this._next(); };       // con il dito sullo schermo si resta: si riparte appena si alza
+    const c = this._cur, app = this.app, tk = c.tk, rg = app.rigel, giro = this._giro = (this._giro || 0) + 1;
+    clearTimeout(this.tNext); this._muta = false;
+    const go = () => { if (tk !== this.tok || giro !== this._giro || !this.on || this.paused) return; if (app.nav.inMano || document.hidden) this.tNext = setTimeout(go, 300); else this._next(); };       // con il dito sullo schermo si resta: si riparte appena si alza
     if (c.voice && !resume) {
       const t1 = Date.now();
       c.pre.then(() => (tk === this.tok && this.on && !this.paused ? rg.say(parts(c.text), { id: 'calm', hl: this.textEl._rgHl }) : false)).then((ok) => {
-        if (tk !== this.tok || !this.on || this.paused) return;
+        if (tk !== this.tok || giro !== this._giro || !this.on || this.paused) return;
+        if (!ok && document.hidden) { this._muta = true; return; }                // si è usciti dall'app: la tappa aspetta
         this.tNext = setTimeout(go, ok ? 4200 : Math.max(2500, c.dwell - (Date.now() - t1)));
       });
     } else this.tNext = setTimeout(go, resume ? 5000 : c.dwell);

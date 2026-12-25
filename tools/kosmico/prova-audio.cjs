@@ -2,6 +2,8 @@
 /* I comandi dell'audio sullo schermo (mixer.js) e il suono che finisce con ciò che l'ha acceso, come li usa un telefono (360×780).
  *  · la musica accesa da un'attività (Contemplazione, laboratorio, Sole nel tempo, un viaggio) si spegne chiudendola; se era già accesa resta accesa
  *  · la linguetta apre il mixer, che rientra da solo, toccando il cielo o con Indietro; interruttori e volumi valgono per la musica e per la voce, ovunque
+ *  · con l'app in secondo piano nessuno parla e nessuno va avanti (viaggi, Contemplazione); tornando la voce riprende, la musica torna anche dopo un'assenza brevissima, e un video a metà riprende da dov'era
+ *  · se il telefono ferma la voce (una chiamata) l'apertura non resta ferma ad aspettarla; accendere e spegnere la voce a metà tappa non fa saltare tappe
  * Le parti girano insieme: meno di un minuto. Serve Playwright. Non si ascolta niente: si guarda che cosa suona e a che volume.
  * Uso: node tools/kosmico/prova-audio.cjs [cartella di Kosmico]
  */
@@ -22,7 +24,36 @@ async function parte(b, fai) {
   } catch (e) { ok(false, 'la prova si è fermata', String(e).slice(0, 400)); }
   ok(!errori.length, 'nessun errore', errori.slice(0, 3)); await cx.close(); return righe.join('\n');
 }
-const PARTI = [async ({ p, di, ok, attesa, stato }) => {
+// l'app in secondo piano, come la vede la pagina: niente fotogrammi, e solo i timer vanno avanti
+const SFONDO = () => {
+  let v = 'visible'; const raf = window.requestAnimationFrame, fermi = []; Object.defineProperty(document, 'visibilityState', { get: () => v, configurable: true }); Object.defineProperty(document, 'hidden', { get: () => v === 'hidden', configurable: true });
+  window.requestAnimationFrame = (f) => (v === 'hidden' ? (fermi.push(f), 0) : raf.call(window, f));
+  window.fuori = (x) => { v = x ? 'hidden' : 'visible'; document.dispatchEvent(new Event('visibilitychange')); if (!x) for (const f of fermi.splice(0)) raf.call(window, f); };
+  window.pausa = (ms) => new Promise((y) => setTimeout(y, ms)); window.finche = async (f, ms) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await pausa(60); } return false; };
+  window.parla = () => A.rigel.speaking && A.rigel._live && A.rigel.audio.currentTime > 0.5;
+};
+const PARTI = [async ({ p, di, ok }) => {
+  di('l’app in secondo piano, in un viaggio'); await p.evaluate(SFONDO);
+  const q = await p.evaluate(async () => { const T = A.tours, rg = A.rigel; rg.cfg.auto = true; await rg.cardsReady(); T.start('viaggio'); const via = await finche(() => parla() && !A.nav.flight, 30000), i = T.i; fuori(true); const voce = await finche(() => rg.speaking || !rg.audio.paused, 9000), dopo = T.i; fuori(false); return { via, voce, i, dopo, torna: await finche(parla, 4000), qui: T.i }; });
+  ok(q.via && !q.voce && q.dopo === q.i, 'Rigel tace e il viaggio aspetta', q); ok(q.torna && q.qui === q.i, 'tornando ridice la tappa dove si era', q);
+  di('la voce accesa e spenta a metà tappa'); const g = await p.evaluate(async () => { const T = A.tours, go = T._go, giri = []; T.stop(true); A.rigel.setAuto(false); T._go = function (i) { giri.push(i); return go.call(this, i); }; T.start('viaggio'); await finche(() => T._giunta, 20000); await pausa(1500); T.voce(true); await pausa(1500); giri.length = 0; T.voce(false); await finche(() => giri.length > 0, 12000); await pausa(5000); const r = [...giri]; T.stop(true); return r; });
+  ok(g.length === 1 && g[0] === 1, 'si passa alla tappa dopo una volta sola', g);
+}, async ({ p, di, ok }) => {
+  di('l’app in secondo piano, nella Contemplazione'); await p.evaluate(SFONDO);
+  const q = await p.evaluate(async () => { const C = A.calm, rg = A.rigel; await rg.cardsReady(); Object.assign(C.cfg, { voice: true, music: true }); C._begin(); const via = await finche(parla, 30000), i = C.i; fuori(true); const voce = await finche(() => rg.speaking || !rg.audio.paused, 24000), dopo = C.i, ferma = A.sound.ctx.state; fuori(false); const r = { via, voce, i, dopo, ferma, torna: await finche(parla, 4000), qui: C.i, musica: await finche(() => A.sound.ctx.state === 'running' && A.sound.rig.out.gain.value > 0.1, 3000) }; C.exit(); return r; });
+  ok(q.via && !q.voce && q.dopo === q.i && q.ferma === 'suspended', 'Rigel e la musica tacciono, e la tappa aspetta', q); ok(q.torna && q.qui === q.i && q.musica, 'tornando riprendono tutti e due', q);
+}, async ({ p, di, ok }) => {
+  di('uscire dall’app mentre lo Studio registra'); await p.evaluate(SFONDO); await p.touchscreen.tap(180, 300);
+  const q = await p.evaluate(async () => { delete A.draw; A.setQuality('essenziale'); A.R.autoScale = 0.4; A.R.resize(true); const S = A.studio, mossa = [], muovi = S._applyMove; let video = null; S.start({ move: 'orbit' }); await pausa(400); S.st.dur = 4; S.st.mode = 'real'; S.outSize = () => ({ w: 180, h: 320 }); S._download = (b) => { video = b; }; S._applyMove = function (m, f) { mossa.push(f); return muovi.call(this, m, f); };
+    const fine = S.video(); await finche(() => mossa.length && mossa.at(-1) > 0.4, 20000); fuori(true); await pausa(3000); fuori(false); await fine; let salto = 0; for (let i = 1; i < mossa.length; i++) salto = Math.max(salto, mossa[i] - mossa[i - 1]); return { byte: video && video.size, salto: +salto.toFixed(2), fine: +(mossa.at(-1) || 0).toFixed(2) }; });
+  ok(q.byte > 1000 && q.salto < 0.35 && q.fine >= 1, 'il video riprende da dov’era, senza buchi', q);
+}, async ({ p, di, ok }) => {
+  di('un’assenza brevissima'); await p.evaluate(SFONDO); await p.touchscreen.tap(180, 300);
+  const m = await p.evaluate(async () => { const S = A.sound, o = []; S.enable(true); await finche(() => S.rig.out.gain.value > 0.1, 4000); for (const ms of [40, 200, 380, 420, 600]) { fuori(true); await pausa(ms); fuori(false); o.push([ms, await finche(() => S.ctx.state === 'running' && S.rig.out.gain.value > 0.1, 2500)]); await pausa(500); o[o.length - 1].push(S.ctx.state === 'running' && S.rig.out.gain.value > 0.1); } S.enable(false); return o; });
+  ok(m.every((x) => x[1] && x[2]), 'la musica torna sempre', m);
+  di('una chiamata durante l’apertura'); const q = await p.evaluate(async () => { const I = A.intro, rg = A.rigel; await rg.cardsReady(); I.start(); const via = await finche(() => parla() && I.ciao, 30000), c = I.ciao, frase = c ? c.i : 9; rg.audio.pause(); const avanti = await finche(() => c && c.i > frase, 14000); fuori(true); await pausa(300); const zitto = !rg.speaking; fuori(false); return { via, avanti, zitto, torna: await finche(parla, 5000), saluto: I.ciao === c }; });
+  ok(q.via && q.avanti, 'il saluto va avanti anche se il telefono ferma la voce', q); ok(q.zitto && q.torna && q.saluto, 'e tornando nell’app Rigel riprende', q);
+}, async ({ p, di, ok, attesa, stato }) => {
   di('chiudendo, il suono si spegne');
   const indietro = async () => { await p.goBack(); await attesa(350); };
   // [nome, come si apre, come si accende]

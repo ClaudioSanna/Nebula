@@ -1,7 +1,7 @@
 // Disegno dei corpi del Sistema Solare (passaggio B): sfere ray-traced, aloni, orbite, fasce, marcatori.
 import * as THREE from 'three';
 import * as S from './shaders.js';
-import { AU, DEG, TAU, mulberry32, clamp, lerp, smoothstep, vsub, vlen, vnorm, starTint } from './util.js';
+import { AU, DEG, TAU, J2000, mulberry32, clamp, lerp, smoothstep, vsub, vlen, vnorm, starTint } from './util.js';
 import { GM_SUN, warpVec, warpR } from './world.js';
 import * as A from './astro.js';
 import { Stazione } from './stazione.js';
@@ -46,7 +46,7 @@ export class TextureBank {
     this.map.set(key, rec);
     const tryLoad = (names) => {
       const name = names.shift();
-      if (!name) return;
+      if (!name) { setTimeout(() => this.map.delete(key), 6000); return; }       // la rete è mancata: si richiederà (prima il pianeta restava liscio fino al riavvio)
       this.loader.load(this.base + name, (t) => {
         t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
@@ -213,7 +213,7 @@ class Belt {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.uniforms = {
       uLogFc: { value: 0 }, uCamRel: { value: new THREE.Vector3() }, uViewFromEq: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
-      uDays: { value: 0 }, uPix: { value: 1 }, uPxR: { value: 1 }, uMaxPoint: { value: 64 }, uMu: { value: GM_SUN }, uWarp: { value: 1 }, uGain: { value: gain },
+      uDays: { value: 0 }, uPix: { value: 1 }, uPxR: { value: 1 }, uMaxPoint: { value: 64 }, uMu: { value: GM_SUN }, uGiri: { value: -1 }, uWarp: { value: 1 }, uGain: { value: gain },
       uColor: { value: new THREE.Color(color[0], color[1], color[2]) }, uPeri0: { value: AU },
     };
     this.mesh = new THREE.Points(g, matRaw(S.BELT_VERT, S.BELT_FRAG, this.uniforms, 'add'));
@@ -288,7 +288,7 @@ export class BodyRenderer {
       uLogFc: { value: 0 }, uProj: { value: new THREE.Vector2() },
       uC: { value: new THREE.Vector3() }, uR: { value: 1 }, uFlat: { value: 1 }, uRot: { value: new THREE.Matrix3() }, uExtR: { value: 1 },
       uSunC: { value: new THREE.Vector3() }, uSunR: { value: 1 }, uKind: { value: a.kind }, uTex: { value: this.tex.gray }, uTex2: { value: this.tex.gray }, uHasTex: { value: 0 },
-      uColA: { value: new THREE.Color(...(a.colA || [0.5, 0.5, 0.5])) }, uColB: { value: new THREE.Color(...(a.colB || [0.7, 0.7, 0.7])) }, uColC: { value: new THREE.Color(...(a.colC || [0.4, 0.4, 0.4])) },
+      uColA: { value: new THREE.Color(...(a.colA || [0.5, 0.5, 0.5])) }, uColB: { value: new THREE.Color(...(a.colB || (a.kind === 0 && b.markerColor ? b.markerColor.map((x) => 0.45 * x) : [0.7, 0.7, 0.7]))) }, uColC: { value: new THREE.Color(...(a.colC || [0.4, 0.4, 0.4])) },
       uParam: { value: new THREE.Vector4(1, a.crat ?? 1, a.seed ?? (b.hyg > 0 ? 1 + (b.hyg % 89) * 0.37 : 1), 0) },
       uAtmCol: { value: new THREE.Color(...(a.atm ? a.atm.slice(0, 3) : [0, 0, 0])) },
       uAtmH: { value: new THREE.Vector3(a.atm ? a.atm[3] : 0, a.atm ? a.atm[4] : 0, 0) },
@@ -328,6 +328,7 @@ export class BodyRenderer {
     const toViewFrom = (o, b) => (G ? toView([b.dpos[0] + o.dposFlat[0] - b.dposFlat[0], b.dpos[1] + o.dposFlat[1] - b.dposFlat[1], b.dpos[2] + o.dposFlat[2] - b.dposFlat[2]]) : toView(o.dpos));
     const halfH = view.height / 2;
     const pxPerRad = view.proj[1] * halfH;     // px per unità di tan
+    const [PX, PY] = view.proj, LX = Math.hypot(PX, 1), LY = Math.hypot(PY, 1);
     this.logFc = 2 / Math.log2(view.far + 1);
     const sun = w.sun, sunV = toView(sun.dpos);
     const draw = [];
@@ -356,7 +357,8 @@ export class BodyRenderer {
       const rec = this._meshFor(b);
       const near = d < extR * 1.6;
       // da molto vicino (la Terra vista dalla Stazione) il centro del corpo può stare quasi alle spalle mentre il suo orizzonte è in vista: si disegna sempre
-      const visible = big && (near || (inFront && Math.abs(ndcX) < 1.0 + (extR / d) * view.proj[1] + 0.2 && Math.abs(ndcY) < 1.0 + (extR / d) * view.proj[1] + 0.2));
+      // è in vista finché un suo pezzo sta di qua da ogni lato dello schermo (distanza esatta dal piano del lato). Prima il lato si misurava con l'altezza: sullo schermo in piedi Saturno, visto da Encelado, spariva quando ne copriva ancora il 40%
+      const visible = big && (near || (c[2] < extR && (Math.abs(c[0]) * PX + c[2]) / LX < extR * 1.05 && (Math.abs(c[1]) * PY + c[2]) / LY < extR * 1.05));
       if (visible && b.visible && b.active !== false) {
         const u = rec.uniforms;
         u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]);
@@ -377,10 +379,13 @@ export class BodyRenderer {
         const lamp = b.root && b.root.kind === 'star' ? b.root : sun;       // la stella che illumina il corpo
         const lampV = G ? toViewFrom(lamp, b) : (lamp === sun ? sunV : toView(lamp.dpos));
         u.uSunC.value.set(lampV[0], lampV[1], lampV[2]); u.uSunR.value = lamp.drad;
-        u.uParam.value.w = view.jd * 86400 - 2451545 * 86400;
+        u.uParam.value.w = b.app.kind === 4 ? this.world.nubi : this.world.ribolle;
         // texture
         const tk = b.app.tex;
-        if (tk) { const t = this.tex.get(tk, b.app.kind !== 4); u.uTex.value = t; u.uHasTex.value = this.tex.isReady(tk) ? 1 : 0; }
+        if (tk) {                                             // la mappa della superficie, se arriva quando il corpo si vede già bene, entra in dissolvenza
+          u.uTex.value = this.tex.get(tk, b.app.kind !== 4); const c1 = this.tex.isReady(tk);
+          rec.mappa = !c1 ? 0 : rec.mappa === undefined || rpx < 4 ? 1 : Math.min(1, rec.mappa + (opts.dt || 0) / 0.7); u.uHasTex.value = rec.mappa;
+        }
         // occultatori: corpi dello stesso sistema
         let oi = 0;
         const occ = u.uOcc.value;
@@ -440,19 +445,21 @@ export class BodyRenderer {
     const w = this.world;
     for (const g of this.glowPool.values()) g.mesh.visible = false;
     const skips = [];
-    let glare = 0;                                              // quanto una stella vicina riempie lo schermo (0..1): il bagliore del bloom si attenua
+    let glare = 0;                                              // quanto una stella vicina abbaglia (0..1): il bagliore del bloom si attenua
+    const mezzo = Math.atan(Math.hypot(1 / view.proj[0], 1 / view.proj[1]));                    // dal centro dello schermo a un angolo
     for (const s of w.stars) {
       if (s.visible === false || s.active === false) continue;
       const c = s === w.sun ? sunV : toView(s.dpos);
-      if (c[2] >= 0) continue;
       const d = Math.hypot(c[0], c[1], c[2]);
       const ang = s.drad / d;                                   // raggio angolare
+      // Abbaglia finché è in vista, e fuori dallo schermo sempre meno: contava invece tutta finché stava davanti e niente appena dietro, e quando il Sole passava quel confine, lontano dai bordi, tutto il cielo cambiava luce di colpo
+      if (ang > 0.003) glare = Math.max(glare, smoothstep(0.003, 0.03, ang) * (1 - smoothstep(0, 0.6, Math.acos(Math.max(-1, Math.min(1, -c[2] / d))) - mezzo - Math.asin(Math.min(1, ang)))));
+      if (c[2] >= 0) continue;
       // con il telo acceso la stella scende nel pozzo: il suo punto del catalogo resterebbe sul piano, quindi da lontano la disegna l'alone
       const body = Math.max(smoothstep(0.0006, 0.005, ang), G ? G.g : 0);
       const idx = s === w.sun ? this.sunIndex : s.hyg;
       if (idx !== undefined && idx >= 0 && body > 0) skips.push({ i: idx, keep: 1 - body });
       if (body <= 0.003) continue;
-      glare = Math.max(glare, smoothstep(0.003, 0.03, ang));
       const g = this._glowFor(s.id);
       const size = Math.max(s.drad * 3.0, d * (G ? 0.03 : 0.012));
       const closeFade = smoothstep(1.03, 3.0, d / s.drad);     // da vicino l'alone lascia vedere la superficie
@@ -584,7 +591,7 @@ export class BodyRenderer {
 
   _updateBelts(view, sunV, opts) {
     const w = this.world;
-    const days = view.jd - 2451545.0;
+    const days = view.jd - J2000, giove = w.get('jupiter');
     const eq = view.viewFromEq;   // Matrix3 mondo→vista
     for (const [k, b] of Object.entries(this.belts)) {
       const fade = this.showBelts ? +(opts.belts?.[k] ?? 1) : 0;
@@ -595,7 +602,8 @@ export class BodyRenderer {
       u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]);
       u.uCamRel.value.set(sunV[0], sunV[1], sunV[2]);
       u.uViewFromEq.value.copy(eq);
-      u.uDays.value = days; u.uPix.value = this.pix; u.uPxR.value = view.proj[1] * view.height * view.pix / 2; u.uMaxPoint.value = this.maxPoint; u.uWarp.value = 1 - w.mix;
+      u.uDays.value = w.fasce[k] ?? days % 1e6; if (k === 'trojan') u.uGiri.value = ((giove && giove.oro || view.jd) - J2000) * 3034.90371757 / 36525 / 360 % 1;      // i Troiani precedono e seguono Giove, sempre
+      u.uPix.value = this.pix; u.uPxR.value = view.proj[1] * view.height * view.pix / 2; u.uMaxPoint.value = this.maxPoint; u.uWarp.value = 1 - w.mix;
       b.mesh.renderOrder = 3;
     }
   }

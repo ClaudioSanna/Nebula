@@ -6,48 +6,58 @@ import { tr, getLang } from './i18n.js';
 
 export class Panels {
   constructor(app) {
-    this.app = app; this.stack = []; this.byId = new Map(); this._quiet = 0;
+    this.app = app; this.stack = []; this.byId = new Map(); this._quiet = 0; this._after = null;
     window.addEventListener('popstate', () => this._pop());
     this.toastEl = el('div', { id: 'toast', role: 'status', 'aria-live': 'polite', hidden: true });
-    document.getElementById('app').append(this.toastEl);
+    document.getElementById('app').append(this.toastEl); this._salta();
   }
   get top() { return this.stack[this.stack.length - 1] || null; }
   get any() { return this.stack.length > 0; }
 
-  // registra un pannello che si apre per conto suo (ricerca, impostazioni, scheda…): `close` lo chiude
-  push(id, close) {
+  // Il tasto Indietro di Android chiude l'ultima cosa aperta: ciò che non passa da qui, con Indietro farebbe uscire dall'app.
+  // Registra qualcosa che si apre per conto suo (ricerca, impostazioni, scheda…): `close` lo chiude.
+  // `modo`: non un pannello ma uno stato dell'app (un viaggio in corso, il cielo di un luogo, lo Studio): Indietro lo chiude, closeAll() lo lascia stare
+  push(id, close, modo = false) {
     if (this.stack.some((p) => p.id === id)) return;
-    this.stack.push({ id, close });
-    const go = () => { try { history.pushState({ kp: id }, ''); } catch (e) { /* niente */ } };
-    if (this._quiet > 0) (this._after ||= []).push(go); else go();      // se un «indietro» è ancora in corso, il nuovo stato aspetta
+    this.stack.push({ id, close, modo });
+    this._poi(() => { try { history.pushState({ kp: id }, ''); } catch (e) { /* niente */ } });
   }
-  // il pannello si è chiuso (con la X, con Esc, a mano): si toglie dall'elenco e dalla cronologia
+  // si è chiuso (con la X, con Esc, a mano): si toglie dall'elenco e dalla cronologia. Se sopra c'è altro, il suo passo resta nella cronologia, vuoto, e se ne va insieme a quello di sopra
   pop(id) {
     const i = this.stack.findIndex((p) => p.id === id); if (i < 0) return;
-    const top = i === this.stack.length - 1;
-    this.stack.splice(i, 1);
-    if (!top) return;
-    const via = () => {
-      if (!history.state || history.state.kp !== id) return;
-      this._quiet++; history.back();
+    if (i < this.stack.length - 1) { this.stack[i] = { id: null, vuoto: true }; return; }
+    this._torna(this._cima(), id);
+  }
+  // toglie ciò che sta in cima, con i passi vuoti che ha sotto: dice quanti passi sono in tutto
+  _cima() { let n = 1; this.stack.pop(); while (this.stack.length && this.top.vuoto) { this.stack.pop(); n++; } return n; }
+  // se un «indietro» è ancora in corso, il resto aspetta: due di fila il browser li confonde
+  _poi(f) { if (this._quiet > 0) (this._after ||= []).push(f); else f(); }
+  _torna(n, id) {
+    this._poi(() => {
+      const s = history.state; if (!s || !s.kp || (id && s.kp !== id)) return;
+      this._quiet++; history.go(-n);
       clearTimeout(this._qt); this._qt = setTimeout(() => { this._quiet = 0; this._flush(); }, 600);     // rete di sicurezza
-    };
-    if (this._quiet > 0) (this._after ||= []).push(via); else via();       // se si chiudono due cose di fila, la seconda aspetta il primo «indietro»
+    });
   }
   // ciò che aspettava, uno alla volta: se uno torna indietro, gli altri aspettano ancora
   _flush() { const q = this._after || []; this._after = null; while (q.length && !this._quiet) q.shift()(); if (q.length) this._after = [...q, ...(this._after || [])]; }
-  // l'utente ha premuto Indietro: si chiude il pannello in cima
+  // l'utente ha premuto Indietro: si chiude ciò che sta in cima
   _pop() {
-    if (this._quiet) { this._quiet--; if (!this._quiet) this._flush(); return; }
-    const p = this.stack.pop();
-    if (p) p.close();
+    if (this._quiet) { this._quiet--; if (!this._quiet) this._flush(); this._salta(); return; }
+    const p = this.top; if (!p) { this._salta(); return; }
+    const n = this._cima() - 1; if (n) this._torna(n);
+    p.close();
   }
+  // un passo rimasto nella cronologia da qualcosa che non c'è più (si è aperto un link, si è ricaricata la pagina): lo si salta, o il tasto Indietro andrebbe premuto a vuoto
+  _salta() { if (!this._quiet && !this._after && !this.stack.length && history.state && history.state.kp) this._torna(1); }
   closeTop() { const p = this.top; if (!p) return false; p.close(); return true; }
-  // via tutti i pannelli in un colpo (si torna al cielo): la cronologia torna indietro di altrettanti passi, o il tasto Indietro andrebbe premuto a vuoto
+  // via tutti i pannelli in un colpo (si torna al cielo): la cronologia torna indietro di altrettanti passi
   closeAll() {
-    const all = this.stack.splice(0), n = all.length; if (!n) return;
-    for (const p of all.reverse()) p.close();
-    if (history.state && history.state.kp) { this._quiet++; history.go(-n); clearTimeout(this._qt); this._qt = setTimeout(() => { this._quiet = 0; this._flush(); }, 600); }
+    const via = [], id = this.top && this.top.id; let n = 0;
+    while (this.stack.length && !this.top.modo) { const p = this.stack.pop(); n++; if (!p.vuoto) via.push(p); }
+    if (!n) return;
+    for (const p of via) p.close();
+    this._torna(n, id);
   }
 
   // pannello con intestazione: {id, title, sub, icon, hue, build(body, panel), foot(piede, panel), onClose, cls}; il piede resta fermo mentre il resto scorre
@@ -116,14 +126,21 @@ export const pill = (label, icon, on, cls = '') => el('button', { class: 'pill '
 // tempo in forma breve per una durata in secondi
 export const mins = (s) => { const m = Math.max(1, Math.round(s / 60)); return getLang() === 'it' ? `${m} min` : `${m} min`; };
 
-// tiene lo schermo acceso finché qualcuno lo chiede (bussola, contemplazione…); si ripristina da solo se la pagina torna visibile
+// Lo schermo resta acceso finché qualcuno lo chiede: l'app intera (Impostazioni › «Schermo sempre acceso») e, anche senza, contemplazione, film, altare e bussola.
+// Il telefono può riprendersi la parola quando vuole (pagina nascosta, risparmio energia): la si richiede appena la pagina torna in vista, e al primo tocco
 export const awake = {
-  who: new Set(), lock: null,
+  who: new Set(), lock: null, chiede: false,
   async _get() {
-    if (!this.who.size || this.lock || !navigator.wakeLock) return;
-    try { this.lock = await navigator.wakeLock.request('screen'); this.lock.addEventListener('release', () => { this.lock = null; }); } catch (e) { /* niente */ }
+    if (!this.who.size || this.lock || this.chiede || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    this.chiede = true;
+    try {
+      const l = await navigator.wakeLock.request('screen');
+      if (!this.who.size) l.release(); else { this.lock = l; l.addEventListener('release', () => { if (this.lock === l) this.lock = null; setTimeout(() => this._get(), 1500); }); }
+    } catch (e) { /* batteria agli sgoccioli: si riprova al prossimo tocco */ }
+    this.chiede = false;
   },
   hold(who) { this.who.add(who); this._get(); },
-  release(who) { this.who.delete(who); if (!this.who.size && this.lock) { try { this.lock.release(); } catch (e) { /* niente */ } this.lock = null; } },
+  release(who) { this.who.delete(who); if (!this.who.size && this.lock) { const l = this.lock; this.lock = null; try { l.release(); } catch (e) { /* niente */ } } },
 };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') awake._get(); });
+document.addEventListener('visibilitychange', () => awake._get());
+document.addEventListener('pointerdown', () => awake._get(), { capture: true, passive: true });

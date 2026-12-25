@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#07080c">
+<meta name="color-scheme" content="dark">
 <!-- Risposte libere di Rigel: indirizzo del sito su Vercel che ospita api/ (vuoto = stesso sito). Vedi docs/kosmico-ia.md -->
 <meta name="kosmico-api" content="https://project-glizt.vercel.app">
 <meta name="description" content="Kosmico: la Via Lattea in scala continua, dai corpi del Sistema Solare alle galassie vicine.">
@@ -30,11 +31,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="css/kosmico.css">
 <script>
 // Aggiornamenti e avvio. Sta qui, e non nei moduli, perché deve funzionare anche quando i moduli non partono.
 (() => {
-  const sw = navigator.serviceWorker; let go = false;
+  const sw = navigator.serviceWorker, italiano = () => { let l = ''; try { l = localStorage.getItem('kosmico.lang'); } catch (e) { /* niente */ } return /^it/i.test(l || navigator.language || 'it'); }; let go = false, stile = 0;
   const K = window.__kSW = {
     // attiva la versione che aspetta e ricarica la pagina, così pagina e codice cambiano insieme
     apply(reg) { if (reg && reg.waiting) { go = true; reg.waiting.postMessage({ skip: true }); } else location.reload(); },
@@ -49,14 +49,35 @@
         location.reload(); return true;
       } catch (e) { return false; }
     },
+    // l'app non parte: si dice perché in parole semplici, con «Riprova». Se manca un file (`e.rete`) si riprova anche da soli: fino a tre volte, e quando la rete torna
+    aiuto(e = {}) {
+      const s = document.getElementById('msg-sub'), pronta = () => window.__app && window.__app.ready; if (!s || pronta()) return;
+      const it = italiano(); let n = 9; try { n = +sessionStorage.getItem('kosmico-prove') || 0; } catch (x) { /* senza memoria non si conta: allora solo a mano */ }
+      const perche = String(e.message || ''), grafica = /webgl/i.test(perche), rete = !grafica && !!e.rete, daSolo = rete && n < 3, riparti = () => { if (!pronta()) location.reload(); };
+      s.className = 'msg-err'; s.textContent = grafica ? (it ? 'Questo browser non dà a Kosmico la grafica 3D (WebGL). Chiudi le altre schede e riprova; se non basta, aprilo con Chrome aggiornato.' : 'This browser is not giving Kosmico 3D graphics (WebGL). Close the other tabs and try again; if that is not enough, open it in an up-to-date Chrome.')
+        : rete ? (it ? 'La rete non risponde: manca un pezzo di Kosmico. Solo la prima volta serve la connessione, poi funziona anche senza.' : 'The network is not answering: a piece of Kosmico is missing. A connection is needed the first time only; after that it works without one.') + (daSolo ? (it ? ' Riprovo da solo fra poco.' : ' I will try again by myself shortly.') : '')
+          : (it ? 'Kosmico non è riuscito a partire.' : 'Kosmico could not start.');
+      if (!grafica && !rete && perche) { const d = document.createElement('small'); d.textContent = perche.slice(0, 160); s.append(d); }
+      const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = it ? 'Riprova' : 'Try again'; b.onclick = () => location.reload(); s.append(b);
+      if (!grafica && !rete) { try { localStorage.removeItem('kosmico.state'); } catch (x) { /* niente */ } }        // se era il punto in cui si era rimasti a non far partire, la prossima volta non c'è più
+      if (rete) addEventListener('online', riparti, { once: true });
+      if (daSolo) { try { sessionStorage.setItem('kosmico-prove', n + 1); } catch (x) { return; } setTimeout(riparti, [3000, 8000, 20000][n]); }
+    },
   };
+  // un file del codice che manca, o che non combacia con gli altri, ferma tutto prima che main.js possa accorgersene
+  addEventListener('error', async (e) => {
+    const q = e.target, modulo = !!q && q.type === 'module'; if (q && q.rel === 'stylesheet') { if (stile++ < 3) setTimeout(() => q.replaceWith(q.cloneNode()), 700 * stile); return; } if (window.__app || !(modulo || (e.message && String(e.filename).startsWith(location.origin)))) return;
+    if (!(await K.repair())) K.aiuto(modulo ? { rete: true } : e);
+  }, true);
+  // la prima volta si scarica tutto: con una rete lenta lo si dice, invece di lasciar pensare che si sia fermato
+  setTimeout(() => { const s = document.getElementById('msg-sub'); if (s && !s.className.includes('err') && !(window.__app && window.__app.ready)) s.textContent = italiano() ? 'La prima volta Kosmico scarica circa 8 MB: con una rete lenta ci vuole un po’…' : 'The first time Kosmico downloads about 8 MB: on a slow network it takes a while…'; }, 12000);
   if (!sw) return;
   sw.addEventListener('controllerchange', () => { if (go) { go = false; location.reload(); } });
   if (sw.controller) sw.getRegistration().then((reg) => { if (reg && reg.waiting) K.apply(reg); }).catch(() => {});
-  // un modulo che manca o non combacia con gli altri ferma tutto prima che main.js possa accorgersene
-  addEventListener('error', (e) => { if (!window.__app && (e.message || (e.target && e.target.type === 'module'))) K.repair(); }, true);
 })();
 </script>
+<!-- lo stile viene dopo lo script qui sopra: se non arriva, c'è già chi lo richiede -->
+<link rel="stylesheet" href="css/kosmico.css">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>

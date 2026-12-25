@@ -90,7 +90,7 @@ export class Sky {
     const az = opts.az ?? (obj.id === 'earth' && s[0] < 0 ? 0 : (obj.id === 'earth' ? Math.PI : 0));
     nav.flight = null; nav.target = obj; nav.sky = { lat: s[0], lon: s[1] }; nav.skyZoom = nav.skyZoomT = 1;
     nav.yaw = -az; nav.pitch = opts.alt ?? 0.32; nav.yawV = nav.pitchV = 0;
-    document.getElementById('hud').classList.add('sky');
+    document.getElementById('hud').classList.add('sky'); app.panels.push('cielo', () => this.exit(), true);
     this._bar();
     for (const f of this.hooks.enter) f(obj);
     return true;
@@ -103,7 +103,7 @@ export class Sky {
     app.layers.constellations = this.saved.cons; app.layers.orbits = this.saved.orbits; app.layers.belts = this.saved.belts; app.layers.smallOrbits = this.saved.smallOrbits;
     if (app.constellations) app.constellations.highlight(null);
     app.R.setBackdrop(0, 0, 0); this.day = 0; this.sunAlt = -90; this.glow.hidden = true; this._gs = '';
-    document.getElementById('hud').classList.remove('sky'); this.bar.hidden = true;
+    document.getElementById('hud').classList.remove('sky'); this.bar.hidden = true; if (!resta) app.panels.pop('cielo');
     if (!quiet) { nav.jumpTo(o, app.ui ? app.ui.cat.viewDistFor(o) : undefined, 0.6, 0.4); if (app.ui) app.ui.updateFabs(); }
   }
 

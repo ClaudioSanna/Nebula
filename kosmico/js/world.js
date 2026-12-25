@@ -9,7 +9,7 @@
 // Un "sistema" è un pianeta con le sue lune: la scala leggibile ingrandisce tutto il sistema in blocco (sfera, orbite delle
 // lune, anelli) dello stesso fattore, per non alterare le proporzioni interne.
 import * as A from './astro.js';
-import { AU, DEG, TAU, DAY_S, J2000, vadd, vsub, vscale, vcross, vlen, vnorm, clamp, lerp, smoothstep } from './util.js';
+import { AU, DEG, TAU, DAY_S, J2000, vadd, vsub, vscale, vdot, vcross, vlen, vnorm, clamp, lerp, smoothstep } from './util.js';
 
 export const GM_SUN = 132712440041.94;
 
@@ -73,8 +73,21 @@ export class Body {
   get label() { return this.name; }
 }
 
+// Quando il tempo corre. A «10 anni al secondo» la Terra farebbe ogni secondo dieci giri attorno al Sole e tremilaseicento su sé stessa: su uno schermo che si ridisegna 60 o 120 volte al secondo
+// non è un moto, è un lampeggio. Finché un corpo fa meno di un giro al secondo è esattamente al suo posto; oltre ha un orologio suo, più lento, e lo si vede girare; appena il tempo rallenta scivola
+// in mezzo secondo dov'è davvero. È un compressore, come nella musica: chi è più veloce resta più veloce, ma nessuno passa i due giri al secondo.
+const freno = (w) => (w <= 1 ? w : 2 - 1 / (1 + 0.25 * Math.log(w)));
+const ASSE = 6500 * 365.25;               // giorni al secondo oltre i quali l'asse della Terra non corre più
+const TORNA = 0.6;                       // secondi per tornare al proprio posto
+const GIORNI_FASCE = { main: 500, kuiper: 36000, oort: 1e6 };       // quanti giorni al secondo, al massimo, corrono le fasce di asteroidi (i Troiani stanno con Giove)
+const colonna = (R, j) => [R[0][j], R[1][j], R[2][j]], giri = (b) => b._giri ??= (() => { const r = b.spec.rot || {}; return r.iau && r.iau !== 'Moon' ? A.giriAlGiorno(r.iau) : r.period ? 1 / r.period : 0; })();
+const ruota = (v, n, a) => { const c = Math.cos(a), s = Math.sin(a), k = vdot(n, v) * (1 - c), x = vcross(n, v); return [v[0] * c + x[0] * s + n[0] * k, v[1] * c + x[1] * s + n[1] * k, v[2] * c + x[2] * s + n[2] * k]; };
+const piano = (v, n) => vnorm(vsub(v, vscale(n, vdot(v, n)))), angolo = (a, b, n) => Math.atan2(vdot(vcross(a, b), n), vdot(a, b));      // la parte di v perpendicolare a n; di quanto si gira attorno a n per andare da a a b
+
 export class World {
   constructor() {
+    this.ribolle = 0; this.nubi = 0;     // secondi della superficie del Sole e delle nubi della Terra: con il tempo che corre cambiano in fretta, ma non all'impazzata
+    this.fasce = {};                     // e i giorni delle fasce di asteroidi
     this.bodies = [];
     this.byId = new Map();
     this.mix = 0;                        // 0 = leggibile, 1 = vera
@@ -117,11 +130,42 @@ export class World {
   }
 
   // ------------------------------------------------------------------------------------- stato vero
-  updateTrue(jd) {
-    this.jd = jd;
+  // un passo di tempo: dt secondi veri, `passo` giorni al secondo (0 = in pausa)
+  scorri(dt, passo) {
+    const v = Math.abs(passo), S = passo * DAY_S; this.ribolle += clamp(S, -400, 400) * dt; this.nubi = (this.nubi || (this.jd - J2000) % 3000 * DAY_S) + clamp(S, -9000, 9000) * dt;
+    for (const [k, m] of Object.entries(GIORNI_FASCE)) this.fasce[k] = (this.fasce[k] ?? (this.jd - J2000) % 1e6) + clamp(passo, -m, m) * dt;
+    // l'asse della Terra fa un giro in ventiseimila anni, e la vista da vicino lo segue: al massimo un giro ogni quattro secondi
+    const T = this.get('earth');
+    if (T && v > ASSE) { this.asse = (this.asse ?? this.jd) + Math.sign(passo) * ASSE * dt; T.polo = null; }
+    else if (T && this.asse != null) { this.asse = null; T.polo = { da: T.north, t: 0 }; }
+    else if (T && T.polo && (T.polo.t += dt / 1.2) >= 1) T.polo = null;
     for (const b of this.bodies) {
-      const s = b.spec;
-      let st = null;
+      if (b.torna && (b.torna.t += dt / TORNA) >= 1) b.torna = null;
+      if (b.gira && (b.gira.t += dt / TORNA) >= 1) b.gira = null;
+      const e = b.spec.eph, r2 = b.parent && (b.spec.el || e) ? vdot(b.rel, b.rel) : 0, w = r2 && v ? vlen(vcross(b.rel, b.relVel)) / r2 * DAY_S * v / TAU : 0;       // giri al secondo sull'orbita
+      if (w > 1) { b.oro = (b.oro ?? this.jd) + passo * dt * freno(w) / w; b.torna = null; } else if (b.oro != null) { b.oro = null; b.torna = { da: b.rel, n: vnorm(vcross(b.rel, b.relVel)), t: 0 }; }
+      if (!b.rotM) continue; const g = giri(b);                                                                          // giri su sé stesso in un giorno
+      if (Math.abs(g) * v > 1.01) { b.X = ruota(piano(b.X || colonna(b.rotM, 0), b.north), b.north, Math.sign(g * passo) * dt * TAU); b.gira = null; } else if (b.X) { b.gira = { da: b.X, t: 0 }; b.X = null; }
+    }
+  }
+  // tutti dove sono davvero, subito
+  esatto() { this.asse = null; for (const b of this.bodies) b.oro = b.torna = b.X = b.gira = b.polo = null; }
+  // dalla posizione in cui si vedeva a quella vera, lungo l'orbita; e se in tanti anni l'orbita si è inclinata, si raddrizza insieme
+  _posto(b) {
+    const q = b.torna, n = vnorm(vcross(b.rel, b.relVel)); b.vero = { rel: b.rel, relVel: b.relVel }; if (!n.every(isFinite) || !q.n.every(isFinite)) { b.torna = b.vero = null; return; }
+    if (q.fi === undefined) {
+      const a = vcross(n, q.n), s = vlen(a); q.asse = s > 1e-7 ? vscale(a, 1 / s) : null; q.piega = q.asse ? Math.atan2(s, vdot(n, q.n)) : 0;
+      q.fi = angolo(piano(b.rel, n), piano(q.asse ? ruota(q.da, q.asse, -q.piega) : q.da, n), n); q.k = vlen(q.da) / vlen(b.rel);
+    }
+    const f = 1 - smoothstep(0, 1, q.t), gira = (v) => { const r = ruota(v, n, q.fi * f); return q.asse ? ruota(r, q.asse, q.piega * f) : r; };
+    b.rel = vscale(gira(b.rel), 1 + (q.k - 1) * f); b.relVel = gira(b.relVel);
+  }
+
+  updateTrue(ora) {
+    this.jd = ora;
+    for (const b of this.bodies) {
+      const s = b.spec, jd = b.oro ?? ora;
+      let st = null; b.vero = null;
       if (s.eph === 'sun') { b.rel = [0, 0, 0]; b.relVel = [0, 0, 0]; }
       else if (s.getPos) { b.rel = s.getPos(jd); b.relVel = s.getVel ? s.getVel(jd) : [0, 0, 0]; }
       else if (s.eph === 'planet') {
@@ -142,7 +186,8 @@ export class World {
         b.rel = st.pos; b.relVel = st.vel;
         b.active = !(st.before || (st.after && !s.extrapolate));
       }
-      if (s.activeFrom !== undefined && jd < s.activeFrom) b.active = false;
+      if (b.torna) this._posto(b);
+      if (s.activeFrom !== undefined && ora < s.activeFrom) b.active = false;
       else if (!s.traj) b.active = true;
       if (b.parent && (s.eph === 'moon' || s.eph === 'jm' || (s.el && !s.el.helio) || s.relTo)) {
         // posizione relativa al genitore
@@ -153,7 +198,13 @@ export class World {
         if (b.parent && b.parent !== this.sun) { /* corpi con eph eliocentrica ma genitore diverso: nessun ricalcolo */ }
       }
       // orientamento
-      this._rotation(b, jd);
+      this._rotation(b, s.eph === 'moon' ? jd : s.ephName === 'Earth' ? this.asse ?? ora : ora);
+      if (b.polo) { const f = smoothstep(0, 1, b.polo.t); b.north = vnorm(vadd(vscale(b.polo.da, 1 - f), vscale(b.north, f))); }
+      if (b.X || b.gira || b.polo) {
+        const Z = b.north, q = b.gira; let x = piano(b.X || colonna(b.rotM, 0), Z);
+        if (b.X) b.X = x; else if (q) { q.fi ??= angolo(x, piano(q.da, Z), Z); x = ruota(x, Z, q.fi * (1 - smoothstep(0, 1, q.t))); }
+        const y = vcross(Z, x); b.rotM = [0, 1, 2].map((i) => [x[i], y[i], Z[i]]);
+      }
     }
   }
 
@@ -162,6 +213,7 @@ export class World {
     if (s.rot && s.rot.iau) {
       const r = A.bodyRotation(s.rot.iau, jd);
       b.rotM = r.R; b.north = r.north;
+      if (b.torna && s.eph === 'moon') b.rotM = A.synchronousRotation(b.rel, b.north);
     } else if (s.rot && s.rot.sync && b.parent) {
       const rp = vsub(b.tpos, b.parent.tpos);
       b.rotM = A.synchronousRotation(rp, b.parent.north);
@@ -214,7 +266,7 @@ export class World {
   orbitOf(b, jd) {
     if (!b.parent) return null;
     const mu = (b.parent.gm || A.GM[b.parent.spec.ephName] || GM_SUN) + (b.gm || 0);
-    const o = A.orbitFromState(b.rel, b.relVel, mu);
+    const q = b.vero || b, o = A.orbitFromState(q.rel, q.relVel, mu);
     return o;
   }
 }

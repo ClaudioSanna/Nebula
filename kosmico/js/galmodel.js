@@ -181,7 +181,7 @@ export function generateGalaxy(N = 300000, seed = 42) {
     const phi = rnd() * TAU;
     const thick = rnd() < 0.14;
     const z = (thick ? 900 : 300) * expo() * (rnd() < 0.5 ? -1 : 1);
-    put(R * Math.cos(phi), R * Math.sin(phi), z, 70 + 110 * rnd(), 1.0, 0.9 + 0.05 * rnd(), 0.78 + 0.1 * rnd(), 0.55 * lum());
+    put(R * Math.cos(phi), R * Math.sin(phi), z, -70 - 110 * rnd(), 1.0, 0.9 + 0.05 * rnd(), 0.78 + 0.1 * rnd(), 0.55 * lum());      // raggio negativo: gira al suo passo, non con i bracci
   }
   // bracci
   for (let i = 0; i < nArm; i++) {
@@ -245,10 +245,14 @@ export function generateGalaxy(N = 300000, seed = 42) {
   return { count: n, nucleo: nBulge, pos, col, dust: { count: nDust, pos: dpos, op: dop } };
 }
 
+// quanto gira la Galassia, in radianti ogni milione di anni (1 km/s = 1,0227 parsec ogni milione di anni)
+const KMS = 1.02271;
+export const OM_SOLE = 220 * KMS / R0;         // il Sole, e con lui ciò che gli sta attorno: un giro in 228 milioni di anni
+export const OM_BRACCI = 28 * KMS / 1000;      // i bracci e la barra sono onde, girano tutti insieme: 28 km/s per ogni kiloparsec (Dias e altri 2019), un giro in 219 milioni di anni
+
 // posizione del Sole nel frame galattico al tempo t (milioni di anni), orbita circolare (+ oscillazione verticale)
 export function sunGalPos(tMyr) {
-  const om = 0.2250 / R0;                      // rad/Myr
-  const a = -om * tMyr;
+  const a = -OM_SOLE * tMyr;
   const x0 = -R0, y0 = 0;
   const c = Math.cos(a), s = Math.sin(a);
   const nu = 2 * Math.PI / 85;                 // oscillazione verticale: periodo ≈ 85 Myr

@@ -2,7 +2,7 @@
 /* «Come è nato l'universo», nell'app vera. La galleria delle quindici teorie e i film: ogni capitolo si vede, non è nero né bruciato, e le scritte stanno dentro lo schermo senza coprirsi, in tre misure e in inglese.
  * Il tasto Indietro di Android torna di un passo alla volta; chiudendo, il cielo e l'audio sono come prima; i comandi si nascondono e tornano; le strade per arrivarci (Scopri, Rigel, ricerca, schede, link);
  * senza rete si apre lo stesso; le quattro qualità; «riduci movimento»; il film salvato come video è un MP4 intero e si può annullare. La voce di Rigel: nei film, nelle schede, nei video salvati, con la rete lenta o assente.
- * Le parti girano a quattro a quattro: circa quattro minuti in tutto. Serve Playwright.
+ * Le parti girano a tre a tre, ognuna col suo browser: circa quattro minuti in tutto. Serve Playwright.
  * I «salti» (tutti i film, un fotogramma dopo l'altro) vanno chiesti per nome, un processo per parte: circa sette minuti.   for n in 1 2 3 4; do node tools/kosmico/prova-inizio-schermo.cjs "" "salti $n" & done; wait
  * Uso: node tools/kosmico/prova-inizio-schermo.cjs [cartella di Kosmico] [nomi delle parti, separati da virgole]
  */
@@ -14,8 +14,9 @@ let male = 0;
 async function pagina(b, nome, o, fai) {
   const { w = 360, h = 780, lang = 'it-IT', cx: extra = {}, coda = '', prima = null, zitti = null } = o, righe = [], ok = (c, m, nota = '') => { if (!c) male++; righe.push(`${c ? '  ok  ' : '  NO  '}${nome}: ${m}${c ? '' : '  → ' + (typeof nota === 'string' ? nota : JSON.stringify(nota)).slice(0, 600)}`); };
   const cx = await b.newContext({ viewport: { width: w, height: h }, locale: lang, hasTouch: true, isMobile: true, ...extra }), p = await cx.newPage(), errori = []; p.on('pageerror', (e) => errori.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !(zitti && zitti.test(m.text() + m.location().url))) errori.push(m.text()); });
+  const vive = new Set(); p.on('request', (q) => vive.add(q)); for (const n of ['requestfinished', 'requestfailed']) p.on(n, (q) => vive.delete(q));
   try {
-    if (prima) await prima(p); await p.goto(`http://127.0.0.1:${srv.address().port}/?nointro&nocoach&nosw${coda}`); await p.waitForFunction('window.__k && window.__k.ready', null, { timeout: 90000 });
+    if (prima) await prima(p); await p.goto(`http://127.0.0.1:${srv.address().port}/?nointro&nocoach&nosw${coda}`, { timeout: 90000 }); await p.waitForFunction('window.__k && window.__k.ready', null, { timeout: 90000 });
     await p.evaluate(() => {
       window.A = window.__k.app; window.I = A.inizio; window.attesa = (ms) => new Promise((y) => setTimeout(y, ms)); window.finche = async (f, ms = 90000) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await attesa(40); return !!f(); };
       window.leggera = () => { A.setQuality('essenziale'); A.R.autoScale = 0.5; A.R.resize(true); };                                    // l'interfaccia si prova con il disegno rimpicciolito: qui non c'è una scheda grafica
@@ -35,7 +36,10 @@ async function pagina(b, nome, o, fai) {
         for (const e of I.root.querySelectorAll('button, input')) { const k = r(e); if (k && !e.closest('.in-chips') && (k[3] - k[1] < 26 || k[2] - k[0] < 30)) out.push(`tasto piccolo ${e.className} ${Math.round(k[2] - k[0])}×${Math.round(k[3] - k[1])}`); } return out; };
     });
     await fai(p, ok);
-  } catch (e) { ok(false, 'la prova si è fermata', String(e).slice(0, 420)); }
+  } catch (e) {          // si dice anche che cosa stava facendo la pagina: un file che non arriva, o la pagina ferma
+    const st = await Promise.race([p.evaluate(() => `${document.readyState}, ${window.__app ? (window.__app.ready ? 'pronta' : 'in avvio') : 'senza app'}`), new Promise((y) => setTimeout(() => y('non risponde'), 5000))]).catch((x) => String(x).slice(0, 60));
+    ok(false, 'la prova si è fermata', `${String(e).slice(0, 200)} · pagina: ${st} · in sospeso: ${[...vive].map((q) => q.url().split('/').slice(3).join('/')).slice(0, 6).join(' ') || 'niente'}`);
+  }
   ok(!errori.length, 'nessun errore', errori.slice(0, 3)); await cx.close(); return righe.join('\n');
 }
 
@@ -46,7 +50,7 @@ const galleria = async (p, ok) => {
   const g = await p.evaluate(async () => { const out = [], viste = {}; A.paused = true; for (const t of I.da.TEORIE) { I.scegli(t.id); await finche(() => I.s.scu && !I.s.scu.vuota && I.forma, 4000); await attesa(30); for (let i = 0; i < 12; i++) I.passo(0.25); const q = guarda(); viste[t.id] = q; out.push({ id: t.id, m: +media(q).toFixed(1), b: q.bianchi, nome: I.d.nome.textContent, s: scritte('gal'), segni: I.S ? I.S.length : 0 }); } let simili = []; const K = Object.keys(viste); K.forEach((a, i) => K.slice(i + 1).forEach((b) => { const d = diff(viste[a], viste[b]); if (d < 0.6) simili.push([a, b, d.toFixed(2)]); })); return { out, simili, gl: gl() }; });
   ok(!g.gl && g.out.every((x) => x.m > 2 && x.m < 90 && x.b < 0.06), `ogni scultura si vede (luminosità da ${Math.min(...g.out.map((x) => x.m))} a ${Math.max(...g.out.map((x) => x.m))})`, g.out.map((x) => [x.id, x.m, x.b])); ok(!g.simili.length, 'e sono tutte diverse', g.simili);
   ok(new Set(g.out.map((x) => x.nome)).size === 15 && g.out.every((x) => !x.s.length && x.segni > 1), 'nome, autori, idea e tasti ci stanno, per tutte', g.out.filter((x) => x.s.length || x.segni < 2).map((x) => [x.id, x.s]));
-  const s = await p.evaluate(async () => { A.paused = false; I.scegli('rimbalzo'); I.scheda(); await attesa(400); const c = document.querySelector('.kp .kp-b, .kp .kp-body') || document.querySelector('.kp'), t = document.querySelector('.kp').textContent, link = [...document.querySelectorAll('.kp a')].map((a) => [a.href, a.target, a.rel]); let v = c; for (const e of document.querySelectorAll('.kp *')) if (e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)) v = e; v.scrollTop = 1e6; await attesa(100); const u = v.lastElementChild.getBoundingClientRect(); return { pila: pile(), t: t.length, link, fondo: u.bottom <= innerHeight + 2, scorre: v.scrollTop > 0 }; });
+  const s = await p.evaluate(async () => { A.paused = false; I.scegli('rimbalzo'); I.scheda(); await attesa(900); const c = document.querySelector('.kp .kp-b, .kp .kp-body') || document.querySelector('.kp'), t = document.querySelector('.kp').textContent, link = [...document.querySelectorAll('.kp a')].map((a) => [a.href, a.target, a.rel]); let v = c; for (const e of document.querySelectorAll('.kp *')) if (e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY)) v = e; v.scrollTop = 1e6; await attesa(100); const u = v.lastElementChild.getBoundingClientRect(); return { pila: pile(), t: t.length, link, fondo: u.bottom <= innerHeight + 2, scorre: v.scrollTop > 0 }; });
   ok(s.pila === 'inizio>inizio-scheda' && s.t > 1200 && s.link.length && s.link.every((l) => /^https:/.test(l[0]) && l[1] === '_blank' && /noopener/.test(l[2])) && s.fondo && s.scorre, '«Approfondisci» si legge fino in fondo, con le fonti', s);
 };
 
@@ -212,7 +216,9 @@ const voceVideo = async (p, ok) => {
 const PARTI = { galleria: [{}, galleria], immagini: [{}, immagini(['bigbang'])], 'immagini 2': [{}, immagini(['nulla', 'specchio', 'rimbalzo', 'ciclico', 'eoni', 'corde', 'bucomadre'])], 'immagini 3': [{}, immagini(['stazionario', 'statico', 'multi', 'gelo', 'strappo', 'crollo', 'vuoto'])], comandi: [{}, comandi], strade: [{}, strade], link: [{ coda: '#nascita=eoni' }, link], fretta: [{}, fretta], 'scritte dei video': [{}, scritte], 'salti 1': [{}, salti(['bigbang'])], 'salti 2': [{}, salti(['nulla', 'specchio', 'rimbalzo', 'ciclico', 'eoni'])], 'salti 3': [{}, salti(['corde', 'bucomadre', 'stazionario', 'statico', 'multi'])], 'salti 4': [{}, salti(['gelo', 'strappo', 'crollo', 'vuoto'])],
   '360×780': [{}, testi], '320×568': [{ w: 320, h: 568 }, testi], '780×360': [{ w: 780, h: 360 }, testi], '360×780 en': [{ lang: 'en-GB' }, testi], 'senza rete': [{ zitti: /univ\/|ERR_FAILED/, prima: (p) => p.route(/assets\/univ\//, (r) => r.abort()) }, senzaRete], qualità: [{}, qualita], calmo: [{ cx: { reducedMotion: 'reduce' } }, calmo], video: [{}, video], 'voce nel film': [{}, voce], 'voce lenta': [{}, voceLenta], 'voce nelle schede': [{}, voceSchede], 'voce in inglese': [{ lang: 'en-GB' }, voceInglese], 'voce nei video': [{}, voceVideo] };
 (async () => {
-  await new Promise((y) => srv.listen(0, '127.0.0.1', y)); const t0 = Date.now(), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
-  const da = Object.entries(PARTI).filter(([n]) => (solo.length ? solo.some((s) => n.startsWith(s)) : !n.startsWith('salti'))), lavora = async () => { let x; while ((x = da.shift())) console.log(await pagina(b, x[0], ...x[1])); }; await Promise.all([lavora(), lavora(), lavora(), lavora()]);
-  await b.close(); srv.close(); if (!solo.length) console.log('  --  i «salti» si chiedono per nome (vedi in cima al file)'); console.log(`${male ? `\n${male} cose non tornano` : '\nTutto a posto'} (${Math.round((Date.now() - t0) / 1000)} s)`); process.exit(male ? 1 : 0);
+  await new Promise((y) => srv.listen(0, '127.0.0.1', y)); const t0 = Date.now();
+  const da = Object.entries(PARTI).filter(([n]) => (solo.length ? solo.some((s) => n.startsWith(s)) : !n.startsWith('salti'))), lavora = async () => {      // ogni parte col suo browser: «testi» manda alla grafica migliaia di fotogrammi, e qui, senza scheda grafica, restano 30 s di lavoro in coda: la parte dopo, nello stesso browser, aspettava e scadeva
+    let x; while ((x = da.shift())) { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); console.log(await pagina(b, x[0], ...x[1])); await b.close(); }
+  }; await Promise.all([lavora(), lavora(), lavora()]);
+  srv.close(); if (!solo.length) console.log('  --  i «salti» si chiedono per nome (vedi in cima al file)'); console.log(`${male ? `\n${male} cose non tornano` : '\nTutto a posto'} (${Math.round((Date.now() - t0) / 1000)} s)`); process.exit(male ? 1 : 0);
 })();

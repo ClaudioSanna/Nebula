@@ -120,6 +120,8 @@ export class Intro {
     this._nar = null; this._narTok = 0;          // la voce: null = volo muto; altrimenti { i: tratto in corso, busy: sta parlando, free: da quando si può passare oltre, D: secondi del tratto, tok }
     this.alt = new AltareApertura(app);          // l'altare com'era, in tre dimensioni, sotto la mappa
     this._buildDom();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this._rientra(); });
+    window.addEventListener('hashchange', () => { if (this.active && location.hash.length > 1) this.finish('skip'); });      // un link toccato durante l'apertura: la si lascia, e chi lo sa leggere (ascolta dopo) porta lì
     onLang(() => { if (this.active) { this._texts(); this._caption(true); if (this._nar && getLang() !== 'it') this._noNar(); } });
   }
 
@@ -266,6 +268,8 @@ export class Intro {
   async start() {
     const app = this.app;
     if (!this._loaded) await this.load();
+    if (app.studio) app.studio.lascia();
+    if (app.ready) app.panels.push('apertura', () => this.finish('skip'), true);          // rivista dall'elenco: Indietro la salta (la prima volta è la prima schermata, e Indietro esce)
     this._resize();
     this.colors = this._colors();
     this.active = true; this.mode = this._wantVoice() ? 'wait' : 'play'; this.e = E0; this._k = null;       // 'wait': il volo parte quando si sa se la voce può parlare
@@ -305,9 +309,12 @@ export class Intro {
     c.on = true; c.D = list.map((x) => 0.8 + x.length / 20); c.t0 = 0; this._caption(true);
     if (!this._nar) return;                                                   // in silenzio: le frasi restano il tempo di leggerle
     if (!rg.planMs(list, L)) { this.$('#is-voice').hidden = true; return; }
-    c.D = list.map((x) => rg.planMs([x], L) / 1000 + 0.4); c.t0 = performance.now();
+    c.D = list.map((x) => rg.planMs([x], L) / 1000 + 0.4); c.t0 = performance.now(); const giro = c.giro = {};
     rg.say(list.slice(from), { id: 'intro', onPart: (j) => { if (this.ciao !== c) return; c.i = from + j; c.k = 0; c.t0 = performance.now(); this._caption(true); } })
-      .then((ok) => { if (this.ciao === c && ok !== false) { c.i = list.length - 1; c.k = 1; c.fine = performance.now() + 450; } });
+      .then((ok) => {
+        if (this.ciao !== c || c.giro !== giro) return;
+        if (ok !== false) { c.i = list.length - 1; c.k = 1; c.fine = performance.now() + 450; } else c.t0 = 0;      // l'ha fermata il telefono (una chiamata, le cuffie staccate, l'app in secondo piano): il saluto va avanti in silenzio. Prima aspettava per sempre una frase che non finiva
+      });
   }
   _ciaoStep(dt) {
     const app = this.app, nav = app.nav, c = this.ciao, last = SALUTO.length - 1;
@@ -413,9 +420,11 @@ export class Intro {
     const rg = this.app.rigel, nv = this._nar, list = parts(narrazione(SEGS[i].id, 'it')), ms = rg.planMs(list, 'it'), tok = ++nv.tok;
     nv.i = i; nv.D = ms / 1000; nv.busy = false;
     if (!ms) return;                                                          // questo tratto non ha la registrazione: si va avanti in silenzio, al passo di sempre
-    nv.busy = true;
-    rg.say(list, { id: 'intro' }).then(() => { if (nv.tok === tok) { nv.busy = false; nv.free = performance.now() + 350; } });
+    nv.busy = true; nv.muta = false;
+    rg.say(list, { id: 'intro' }).then((ok) => { if (nv.tok === tok) { nv.busy = false; nv.muta = !ok; nv.free = performance.now() + 350; } });
   }
+  // si torna nell'app dopo esserne usciti: se la voce era stata interrotta, riprende la frase del saluto o il tratto in corso
+  _rientra() { const rg = this.app.rigel; if (!this.active || this.mode !== 'play' || !this._nar || rg.speaking) return; if (this.ciao) { if (!this.ciao.fine) this.ciao.on = false; } else if (this._nar.muta) { this._nar.i = -1; this._nar.free = 0; } }
   // fermi o finiti: la voce tace
   _stopVoice() { const rg = this.app.rigel; if (rg && rg._cur && rg._cur.id === 'intro') rg.stop(); if (this._nar) this._nar.busy = false; }
 
@@ -470,7 +479,7 @@ export class Intro {
   // fine del viaggio: 'end' (arrivato), 'skip' (salta alla galassia), 'user' (resta dov'è)
   finish(how) {
     if (!this.active) return;
-    const app = this.app, nav = app.nav, m = this.m, e = this.ev;
+    const app = this.app, nav = app.nav, m = this.m, e = this.ev; app.panels.pop('apertura');
     this.active = false; this.mode = 'idle'; nav.presa = null; this.m = this._fermo(); this.alt.smonta();
     this._narTok++; this._stopVoice(); this._nar = null; this._ciaoOff(); this.$('#is-gate').hidden = true;
     this._conIss = !!this.iss; this.iss = null; if (how !== 'user' && app.bodies.stazione) app.bodies.stazione.volte = 1;

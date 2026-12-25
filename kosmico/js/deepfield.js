@@ -46,7 +46,7 @@ export class DeepField {
       e1[o] = basis.e1[0]; e1[o + 1] = basis.e1[1]; e1[o + 2] = basis.e1[2]; e1[o + 3] = hashStr(d.id) * 100;
       e2[o] = basis.e2[0]; e2[o + 1] = basis.e2[1]; e2[o + 2] = basis.e2[2]; e2[o + 3] = (d.glow ?? GLOW[d.style]);
       misc[o] = (d.style === 'bh' || d.style === 'pulsar' || d.style === 'hyper') ? 1 : 0;
-      misc[o + 1] = tilted ? 1 : 0;
+      misc[o + 1] = tilted ? 1 : 0; misc[o + 2] = A.nelDisco(d, distPc) ? 1 : 0;
     });
     // un rettangolo (due triangoli) per oggetto: nessun limite alla dimensione, a differenza degli sprite a punto
     const g = new THREE.BufferGeometry();
@@ -66,7 +66,7 @@ export class DeepField {
     this.index = new Map(items.map((d, i) => [d.id, i])); this.aE2 = g.getAttribute('aE2'); this.glow = items.map((d) => d.glow ?? GLOW[d.style]);
     this.uniforms = {
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
-      uHalfH: { value: 400 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uCorsa: { value: new THREE.Vector3() }, uGira: { value: new THREE.Vector3() }, uVicino: { value: new THREE.Vector4(0, 0, 0, -1) },
+      uHalfH: { value: 400 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uCorsa: { value: new THREE.Vector3() }, uGira: { value: new THREE.Vector3() }, uGiro: { value: new THREE.Matrix3() }, uSu: { value: new THREE.Vector3() }, uCentro: { value: new THREE.Vector3() }, uVicino: { value: new THREE.Vector4(0, 0, 0, -1) },
     };
     const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.DEEP_VERT, fragmentShader: S.DEEP_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
     this.points = new THREE.Mesh(g, m);
@@ -89,6 +89,7 @@ export class DeepField {
     const u = this.uniforms;
     if (moto) { u.uCorsa.value.copy(moto.uCorsa.value); u.uGira.value.copy(moto.uGira.value); }
     u.uCam.value.set(view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC);
+    const G = A.galassia(view.jd); u.uCentro.value.set(...(G ? G.centro : [0, 0, 0])); u.uSu.value.set(...(G ? G.su : [0, 0, 0])); if (!G) u.uGiro.value.identity(); else { const x = G.gira([1, 0, 0]), y = G.gira([0, 1, 0]), z = G.gira([0, 0, 1]); u.uGiro.value.set(x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]); }
     const da = view.da, q = da && da.t && da.t.deep ? this.index.get(da.t.id) : undefined;
     if (q === undefined) u.uVicino.value.w = -1; else u.uVicino.value.set(-da.v[0] / PC, -da.v[1] / PC, -da.v[2] / PC, q);
     u.uView.value.copy(view.viewFromEq);

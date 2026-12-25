@@ -41,6 +41,8 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* è già scura: senza dirlo, i browser con il «tema scuro per i siti» (Samsung Internet, Chrome) ne ricolorano i pezzi chiari: le scritte sui tasti dorati, il cuore della stella di Rigel */
+html { color-scheme: dark; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--f-ui); overflow: hidden; overscroll-behavior: none; -webkit-font-smoothing: antialiased; text-size-adjust: 100%; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -189,14 +191,26 @@ body.studio-on #audio-box, body.intro #audio-box { display: none; }
   #chip-bh:not([hidden]) { display: contents; } .chip.bh .bh-riga { order: 1; flex: 1 1 auto; margin: 0; gap: 4px; } .chip.bh .chip-act { order: 2; margin-left: auto; } .chip.bh .sn-tempo:not([hidden]) { order: 3; flex: 1 0 100%; margin: 0; display: flex; align-items: center; gap: 14px; } .sn-tempo .sn-quando { flex: 0 0 206px; }
 }
 
+/* coricato, su un telefono: accanto ai tasti il nome non ci stava (spariva). Il nome sopra con la X nell'angolo, i tasti sotto, nella stessa altezza di prima */
+@media (max-height: 560px) and (max-width: 960px) and (orientation: landscape) {
+  #hud:not(.editing) .chip:not(.bh) { flex-wrap: wrap; gap: 4px 8px; padding: 8px 10px 8px 14px; } #hud:not(.editing) .chip:not(.bh) .chip-main { flex: 1 0 100%; padding-right: 34px; } #hud:not(.editing) .chip:not(.bh) .chip-act { width: 100%; justify-content: flex-end; }
+  #hud:not(.editing) .chip:not(.bh) #chip-x { position: absolute; top: 6px; right: 6px; } .chip:not(.bh) .chip-lead { -webkit-line-clamp: 1; } .chip:not(.bh) .chip-name { margin: 0; padding-bottom: .1em; }
+}
+
 /* ------------------------------------------------------------------ barra del tempo */
 #timebar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 8px); width: min(calc(100% - 2 * var(--gut) - var(--safe-l) - var(--safe-r)), 640px); height: var(--tb-h); padding: 6px 8px; border-radius: var(--r); display: flex; align-items: center; gap: 6px; background: var(--panel); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); border: 1px solid var(--line); }
 #timebar .ib { flex: none; }
-.datebtn { flex: 1; min-width: 0; height: 44px; text-align: left; padding: 0 8px; border-radius: var(--r-sm); font-family: var(--f-mono); font-size: .82rem; letter-spacing: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* il giorno e l'ora: su una riga se ci stanno, altrimenti l'ora va sotto (mai tagliata) */
+.datebtn { flex: 1; min-width: 0; height: 44px; text-align: left; padding: 0 0 0 8px; border-radius: var(--r-sm); font-family: var(--f-mono); font-size: .82rem; line-height: 1.32; letter-spacing: 0; color: var(--ink); overflow: hidden; white-space: nowrap; }
+#t-date { container-type: inline-size; }
+#t-date-txt { display: flex; flex-wrap: wrap; column-gap: .62em; font-size: min(1em, calc(100cqw / var(--n, 11) / .605)); }      /* una data lunghissima («18/08/15997 a.C.») si rimpicciolisce quel che basta */
 .datebtn:hover { background: var(--line2); }
-.speedbtn { flex: none; height: 38px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--line2); font-size: .76rem; letter-spacing: var(--cap-ls); text-transform: var(--cap); color: var(--ink2); }
+.speedbtn { flex: none; height: 38px; max-width: 94px; padding: 0 9px; border-radius: var(--r-sm); border: 1px solid var(--line2); font-size: .76rem; line-height: 1.16; letter-spacing: var(--cap-ls); text-transform: var(--cap); color: var(--ink2); white-space: normal; }
+@media (max-width: 345px) { .datebtn { padding-left: 4px; font-size: .76rem; } .speedbtn { max-width: 68px; padding: 0 4px; font-size: .64rem; line-height: 1.06; } }
+@media (min-width: 640px) { .speedbtn { max-width: none; padding: 0 12px; white-space: nowrap; } }
 .speedbtn:hover { border-color: var(--ink2); color: var(--ink); }
 #t-input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; left: 40px; bottom: 0; }
+#timebar.su { z-index: 7; }      /* con il menu aperto passa davanti alle freccette dei lati */
 .pop { position: absolute; bottom: calc(100% + 8px); right: 0; padding: 8px; border-radius: var(--r); display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; background: var(--panel-solid); border: 1px solid var(--line); min-width: 220px; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); }
 .pop button { padding: 9px 10px; border-radius: var(--r-sm); font-size: .8rem; text-align: left; color: var(--ink2); font-family: var(--f-mono); }
 .pop button:hover, .pop button.on { background: var(--accent); color: var(--accent-ink); }
@@ -354,7 +368,7 @@ body.map-on #labels { visibility: hidden; }
 .msg-in { text-align: center; width: min(320px, 80vw); } .msg-logo { width: 64px; height: 64px; margin: 0 auto 14px; color: var(--ink); } .msg-logo svg { width: 100%; height: 100%; }
 .msg-title { font-family: var(--f-disp); font-size: 2.3rem; font-weight: var(--disp-w); letter-spacing: .06em; text-transform: var(--cap); } .msg-sub { color: var(--ink2); font-size: .86rem; margin: 6px 0 18px; min-height: 1.2em; }
 .msg-bar { height: 2px; background: var(--line2); border-radius: 2px; overflow: hidden; } .msg-bar i { display: block; height: 100%; width: 8%; background: var(--accent); transition: width .5s ease; }
-.msg-err { color: var(--danger); font-size: .9rem; line-height: 1.5; margin-top: 14px; }
+.msg-err { color: var(--ink); font-size: .92rem; line-height: 1.5; margin: 14px 0 20px; text-wrap: pretty; } .msg-err small { display: block; margin-top: 8px; font-size: .74rem; color: var(--ink3); overflow-wrap: anywhere; } .msg-err .btn { display: block; margin: 18px auto 0; min-width: 132px; height: 46px; } .msg-err + .msg-bar { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
@@ -409,9 +423,10 @@ body.calm-on #tour-ret, body.calm-on #tour-big { opacity: 0 !important; }
 #hud.studio #crumbs, #hud.studio #ruler, #hud.studio #fabs, #hud.studio .lato, #hud.studio #timebar, #hud.studio #chip, body.studio-on #tourbar, body.studio-on #snd { display: none !important; }
 body.studio-on #labels { display: none; } body.studio-on #app { background: #000; }
 #studio .seg button { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
-#studio .st-l { width: 64px; } #studio .set-h { margin-bottom: 0; } #studio .set-h h2 { font-size: 1.2rem; }
+#studio .st-l { width: 78px; letter-spacing: .03em; } #studio .set-h { margin-bottom: 0; } #studio .set-h h2 { font-size: 1.2rem; }
 .st-hint { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; font-size: .82rem; color: var(--ink2); } .st-hint .btn { height: 34px; padding: 0 14px; }
-.pop .set-note { grid-column: 1 / -1; margin: 4px 4px 0; max-width: 300px; } .pop { max-height: 60vh; overflow-y: auto; }
+.pop .set-note { grid-column: 1 / -1; margin: 4px 4px 0; max-width: 300px; } .pop { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; } .pop.uno { grid-template-columns: 1fr; }
+@media (max-height: 560px) and (orientation: landscape) { .pop { grid-template-columns: repeat(4, auto); max-height: calc(100vh - var(--tb-h) - var(--safe-b) - 26px); } .pop.uno { grid-template-columns: 1fr 1fr; width: 100%; } .pop .set-note { max-width: none; } }      /* coricato: più largo che alto, così si vede tutto */
 #skybar { position: absolute; z-index: 6; left: calc(var(--gut) + var(--safe-l)); right: calc(var(--gut) + var(--safe-r)); bottom: calc(var(--tb-h) + var(--safe-b) + 14px); max-width: 600px; margin: 0 auto; padding: 12px 14px 10px; background: var(--panel); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); border: 1px solid var(--line); border-radius: var(--r); }
 #skybar[hidden] { display: none; }
 #hud.sky #chip, #hud.sky #fabs, #hud.sky #ruler, #hud.sky .lato:not(.au) { display: none !important; }
@@ -639,6 +654,8 @@ body.studio-on #labels { display: none; } body.studio-on #app { background: #000
 .nm-t b { display: block; font-size: 1rem; line-height: 1.25; }
 .nm-s { font-size: .76rem; line-height: 1.35; color: var(--ink2); margin-top: 2px; }
 .nm-orig { flex: none; max-width: 36%; font-size: 1.05rem; line-height: 1.2; color: var(--c); opacity: .95; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* schermi strettissimi, o caratteri grandi scelti in Android: il nome nella sua scrittura va sotto, a tutta larghezza; e nelle Impostazioni le quattro qualità vanno a capo («Ultra» restava fuori) */
+@media (max-width: 335px) { .nm-row { flex-wrap: wrap; row-gap: 6px; } .nm-orig { order: 9; flex: 1 0 100%; max-width: none; padding-left: 52px; } #settings .seg { flex-wrap: wrap; } #settings .seg button { flex: 1 1 40%; } }
 .nm-card.open .cal-chev { transform: rotate(180deg); }
 .nm-more-box { padding: 0 14px 14px; }
 .nm-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 2px 0 6px; }
@@ -749,7 +766,7 @@ body.studio-on #edbar { display: none !important; }
 .lab-chips .pill.on { background: hsl(var(--hue) 72% 64%); color: #0a0d18; border-color: transparent; }
 .lab-stage { position: relative; width: 100%; height: min(calc(100vw - 36px), 54vh, 440px); min-height: 240px; border-radius: var(--r); background: radial-gradient(120% 120% at 50% 50%, rgba(40, 60, 120, .26), rgba(0, 0, 0, .4)); border: 1px solid var(--line2); overflow: hidden; }
 .lab-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
-.lab-hint { position: absolute; left: 10px; top: 8px; right: 84px; font-size: .72rem; line-height: 1.3; color: var(--ink2); opacity: .85; pointer-events: none; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+.lab-hint { margin: 0 2px 7px; font-size: .76rem; line-height: 1.3; color: var(--ink2); }      /* sopra il disegno, non dentro: copriva le note dei pianeti */
 .lab-zoom { position: absolute; right: 6px; top: 6px; display: flex; gap: 4px; }
 .lab-zoom .ib { background: rgba(255, 255, 255, .08); border: 1px solid var(--line2); }
 .lab-info { margin: 12px 0 4px; min-height: 92px; }
@@ -959,6 +976,9 @@ body.altare-on #hud * { pointer-events: none !important; }
 #altare.carica .ac-top { position: relative; z-index: 4; } .ac-att > div { display: grid; justify-items: center; gap: 18px; } .ac-velo { width: 168px; height: auto; color: #d9c7a4; } .ac-velo > * { fill: currentColor; opacity: 0; transform: translateY(-9px); transition: opacity .3s, transform .45s cubic-bezier(.3, 1.3, .5, 1); } .ac-velo > .su { opacity: 1; transform: none; } .ac-velo rect:nth-child(3n) { fill: #bfae8c; } .ac-velo rect:nth-child(5n + 1) { fill: #ece0c6; } .ac-passo { margin: 0; font-size: .86rem; color: var(--ink2); }
 .ac-pc.cal li::before { content: '='; color: hsl(205 85% 72%); } .ac-p h3 .in-st { font-size: .78rem; padding: 4px 12px 5px; } .ac-f img { display: block; margin: 0 auto 14px; max-width: 100%; max-height: 62vh; border-radius: 14px; }
 @media (max-height: 700px) { .ac-testo { font-size: .84rem; line-height: 1.4; } .ac-pan { padding-top: 12px; } }
+@media (max-height: 600px) and (orientation: portrait) { .ac-lato { top: calc(var(--safe-t) + 56px); gap: 2px; } #altare .ac-lato .calm-b { width: 42px; height: 42px; } }
 @media (orientation: landscape) and (max-height: 560px) { .ac-pan { position: absolute; right: 0; top: 0; bottom: 0; width: 46%; overflow-y: auto; padding-top: calc(var(--safe-t) + 12px); border-radius: 20px 0 0 20px; } #altare.solo .ac-pan { transform: translateX(102%); } .ac-top { margin-right: 46%; } .ac-lato { right: calc(46% + 10px); } .ac-testo { min-height: 0; } .ac-aiuto { margin: auto 50% 10px 20px; } }
 @media (orientation: landscape) and (min-height: 561px) and (min-width: 860px) { .ac-pan { position: absolute; right: 18px; bottom: 18px; width: 400px; padding: 18px; border-radius: 22px; } }
 body.studio-on #altare { display: none !important; }
+/* gli stessi schermi strettissimi: i tasti del viaggio stanno nella barra, nel film «Approfondisci» si legge intero, i tasti dell'altare non si toccano */
+@media (max-width: 335px) { .brand .wm { font-size: 1.1rem; } .tour-btns { gap: 1px; } .tour-btns .ib { width: 37px; } .tour-btns .btn { padding-left: 10px; padding-right: 10px; } .in-ora { display: none; } .ac-lato { top: calc(var(--safe-t) + 78px); gap: 4px; } }
