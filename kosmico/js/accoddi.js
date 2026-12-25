@@ -36,17 +36,18 @@ export class Accoddi {
     const ok = (r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); };
     return this._C ||= Promise.all([new THREE.TextureLoader().loadAsync('./assets/accoddi/orizzonte.png'), fetch('./assets/accoddi/rilievo.bin').then(ok)]).then(([o, b]) => { const d = new DataView(b); return [o, Float32Array.from({ length: b.byteLength / 2 }, (_, i) => d.getInt16(i * 2, true) / 10)]; }).catch((e) => { this._C = null; throw e; });
   }
-  async _fai(g) { for (;;) { const t = performance.now(); let r; do { r = g.next(); this.fatti++; } while (!r.done && performance.now() - t < this.fretta); if (r.done) return r.value; await attesa(); } }
+  async _fai(g, s = null) { for (;;) { if (s && s.via) return null; const t = performance.now(); let r; do { r = g.next(); this.fatti++; } while (!r.done && performance.now() - t < this.fretta); if (r.done) return r.value; await attesa(); } }
   _coda(f) { const p = (this._fila || Promise.resolve()).then(f); this._fila = p.catch(() => {}); return p; }
+  // se nel frattempo è cambiata la qualità dell'immagine, si ricomincia con quella nuova
+  giusta() { if (this.s && !this.attivo && !this._sotto && this.s.q !== this.app.R.quality) this._butta(); }
   scena() {
-    if (this.s && !this.attivo && this.s.q !== this.app.R.quality) this._butta();
     return this._S ||= this._coda(async () => {
       await this._moduli(); const [orizzonte, rilievo] = await this._carte(), s = new this.sc.Altare(this.app.R.quality); s.gal = [galToEqVec(0, 0), galToEqVec(90, 0), galToEqVec(0, 90)];
       await this._fai(s.prepara({ stelle: this.app.stars.data.f, orizzonte, rilievo, nubi: this.nubi(), tinta: (bv) => starTint(bvToTemp(bv)) })); await this._fai(s.invia(this.app.R.gl)); return (this.s = s);
     }).catch((e) => { this._S = null; throw e; });
   }
-  pietre(id) { return (this._P ||= {})[id] ||= this.scena().then((s) => this._coda(async () => { await this._fai(s.costruisci(id)); await this._fai(s.invia(this.app.R.gl)); })).catch((e) => { this._P[id] = null; throw e; }); }
-  _butta() { if (this.s) this.s.libera(); this.s = this._S = null; this._P = {}; }
+  pietre(id) { return (this._P ||= {})[id] ||= this.scena().then((s) => this._coda(async () => { await this._fai(s.costruisci(id), s); if (!s.via) await this._fai(s.invia(this.app.R.gl), s); })).catch((e) => { this._P[id] = null; throw e; }); }
+  _butta() { if (this.s) { this.s.via = true; this.s.libera(); } this.s = this._S = null; this._P = {}; }
   // i programmi della scheda grafica si preparano prima di far vedere qualcosa
   async compila() { const R = this.app.R, s = this.s, b = R.gl.getRenderTarget(); try { R.gl.setRenderTarget(R.composer.readBuffer); const p = [s.A, s.B].map((x) => R.gl.compileAsync(x, s.cam)); R.gl.setRenderTarget(s.rt); p.push(R.gl.compileAsync(s.O, s.oc)); R.gl.setRenderTarget(b); await Promise.race([Promise.all(p), new Promise((y) => setTimeout(y, 4000))]); } catch (e) { R.gl.setRenderTarget(b); } }
   // la scena prende (o restituisce) lo schermo; i bordi delle pietre si levigano con quattro campioni per punto
@@ -59,7 +60,7 @@ export class Accoddi {
     const app = this.app, R = app.R, [ep, mo] = dove || ['grande']; if (this.attivo) { if (this.pronto) this.vaiA(ep, mo); return; }
     if (app.paused) { if (da) this.smonta(); app.panels.toast(T('Chiudi prima ciò che è aperto.', 'Close what is open first.')); return; }
     if (app.inizio && app.inizio.attivo) app.inizio.chiudi(); if (app.tours && app.tours.active) app.tours.stop(true); if (app.sky && app.sky.active) app.sky.exit(true); app.ui.closeSheet(); app.ui.clearSel(); if (app.rigel) { app.rigel.hideBubble && app.rigel.hideBubble(); app.rigel.stop(); }
-    if (!this.root) this._build(); clearTimeout(this._via); const giro = this._giro = {}; this.attivo = true; this.pronto = false; this._suono = app.sound.prestito(); app.sound.setQuiet(true); this.d.tit.textContent = 'Monte d’Accoddi'; this.d.sub.textContent = ''; this._fila2 = null;
+    if (!this.root) this._build(); this.giusta(); clearTimeout(this._via); const giro = this._giro = {}; this.attivo = true; this.pronto = false; this._suono = app.sound.prestito(); app.sound.setQuiet(true); this.d.tit.textContent = 'Monte d’Accoddi'; this.d.sub.textContent = ''; this._fila2 = null;
     document.body.classList.add('altare-on'); this.root.hidden = false; void this.root.offsetWidth; this.root.className = da ? 'on' : 'on carica'; awake.hold('altare'); app.panels.push('altare', () => this.chiudi()); this.fretta = 14; this._posa0(); app.emit('audio');
     try { await this._moduli(); const E = this.da.EPOCHE.some((e) => e.id === ep) ? ep : 'grande', f0 = this.fatti; this._conta = () => (this.fatti - f0) / 640; await this.pietre(E); if (this._giro !== giro) return; await this.compila(); if (this._giro !== giro) return; this.epoca = E; }
     catch (e) { if (this._giro === giro) { console.warn('altare', e); app.panels.toast(T('La prima volta questa parte va scaricata: serve la rete.', 'The first time, this part must be downloaded: you need a connection.'), 4200); this.chiudi(); } return; }
@@ -182,7 +183,12 @@ export class Accoddi {
   // quanto schermo resta libero: l'altare sta al centro di quello
   _misura(subito = false) {
     if (!this.root) return; const w = this.root.clientWidth, h = this.root.clientHeight, r = this.pan.getBoundingClientRect(), R = this.root.getBoundingClientRect(), lato = r.left - R.left > w * 0.3, su = 50; let x0 = 0, x1 = w, y0 = 0, y1 = h; if (!this.solo) { if (lato) x1 = r.left - R.left; else y1 = r.top - R.top; y0 = su; }
-    this.fine = [(x0 + x1) / w - 1, 1 - (y0 + y1) / h]; this.lato = lato && !this.solo ? x1 : 0; const kb = this.b.manda.getBoundingClientRect(); this._tasti = kb.bottom - R.top + 8; const lw = x1 - x0, lh = y1 - y0; this.quanto = Math.max(0.72 * h / lw, h / lh * (lw / lh > 1.1 ? 0.9 : 1)); if (subito) { this.cen = [...this.fine]; this.tanK = this.quanto; }
+    this.fine = [(x0 + x1) / w - 1, 1 - (y0 + y1) / h]; this.lato = lato && !this.solo ? x1 : 0; const kb = this.b.manda.getBoundingClientRect(); this._tasti = kb.bottom - R.top + 8; const lw = x1 - x0, lh = y1 - y0; this.quanto = Math.max(0.72 * h / lw, h / lh * (lw / lh > 1.1 ? 0.9 : 1)); if (subito) { this.cen = [...this.fine]; this.tanK = this.quanto; this._vc = [0, 0, 0]; }
+  }
+
+  // l'inquadratura raggiunge lo spazio libero partendo piano e fermandosi piano (una molla smorzata al punto giusto)
+  _centra(dt) {
+    const w = 6.5, k = Math.exp(-w * dt), V = this._vc ||= [0, 0, 0], X = [...this.cen, this.tanK], F = [...this.fine, this.quanto]; for (let i = 0; i < 3; i++) { const d = X[i] - F[i], u = (V[i] + w * d) * dt; X[i] = F[i] + (d + u) * k; V[i] = (V[i] - w * u) * k; } this.cen = [X[0], X[1]]; this.tanK = X[2];
   }
 
   // ------------------------------------------------------------------------------------- i nomi sulle cose e sulle stelle
@@ -232,7 +238,7 @@ export class Accoddi {
     if (v.tipo === 'sali' && v.sole && !this.volo && !this.tm && !this.annoV && v.t < 26) { const [a, b, c] = v.C.ore; this._ora(v.s < 1 ? lerp(a, b, v.s) : lerp(b, c, smoothstep(0, 26, v.t))); muove = true; }
     s.continua = muove || s.cambia;
     // la camera
-    let q = this._posa(v); if (this.volo) { const f = this.volo; f.t = Math.min(1, f.t + dt / f.d); q = this._mescola(f.A, q, f.calmo ? 1 - (1 - f.t) ** 1.7 * (1 - f.t * 0.4) : f.t); if (f.t >= 1) this.volo = null; } this.s.u.uVola.value = this.volo ? Math.sin(Math.PI * this.volo.t) ** 0.7 : 0; this.qui = q; const e = 1 - Math.exp(-dt * 5); for (const i of [0, 1]) this.cen[i] += (this.fine[i] - this.cen[i]) * e; this.tanK += (this.quanto - this.tanK) * e; this.tan = Math.tan(q.f * DEG / 2) * this.tanK; this._fondo = this.solo ? h : h * (1 - this.fine[1]) - 50;
+    let q = this._posa(v); if (this.volo) { const f = this.volo; f.t = Math.min(1, f.t + dt / f.d); q = this._mescola(f.A, q, f.calmo ? 1 - (1 - f.t) ** 1.7 * (1 - f.t * 0.4) : f.t); if (f.t >= 1) this.volo = null; } this.s.u.uVola.value = this.volo ? Math.sin(Math.PI * this.volo.t) ** 0.7 : 0; this.qui = q; this._centra(dt); this.tan = Math.tan(q.f * DEG / 2) * this.tanK; this._fondo = this.solo ? h : h * (1 - this.fine[1]) - 50;
     s.centro[0] = this.cen[0]; s.centro[1] = this.cen[1]; s.cam.fov = Math.atan(this.tan) * 2 / DEG; s.cam.position.set(...q.p); s.cam.rotation.set(q.b, -q.a, 0, 'YXZ'); s.passo(dt, w, h, R.pix); this._segni(dt || 1, w, h); R.render(lerp(0.65, 0.4, s.u.uBuio.value));
   }
 

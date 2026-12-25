@@ -18,7 +18,7 @@ export class AltareApertura {
   get cresci() { const s = this.app.altare.s; return s && s.stati.grande ? s.stati.grande.cresci : 0; }
   // le pietre si mettono in cantiere, a pezzetti così piccoli che il saluto non se ne accorge
   prepara() {
-    const al = this.app.altare; this.pronto = this.finito = false; this.k = this.p = this.vp = this.w = 0; if (!al || this.app.R.quality === 'essenziale') return; const giro = this._giro = {}; al.tieni();
+    const al = this.app.altare; this.pronto = this.finito = false; this.k = this.p = this.vp = this.w = 0; if (!al || this.app.R.quality === 'essenziale') return; const giro = this._giro = {}; al.tieni(); al.giusta();
     al.fretta = 4; al.pietre('grande').then(() => this._giro === giro && al.compila()).then(() => { if (this._giro === giro) this.pronto = true; }).catch(() => { /* resta la mappa */ });
   }
   _monta() {
