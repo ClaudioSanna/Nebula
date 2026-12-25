@@ -3,7 +3,7 @@
  * Serve perché un MP3 perfetto può uscire «come da una telefonata»: su Android Chrome apre l'uscita audio con la frequenza del primo suono e ci fa passare anche i successivi
  * finché quel lettore resta aperto. Fino alla versione 23 il primo suono era un silenzio a 8.000 campioni al secondo, e l'inizio dell'apertura perdeva tutto sopra i 4.000 Hz.
  * Senza uscita audio (--disable-audio-output) Chrome segue la stessa regola di Android anche su un computer; la prima prova lo verifica: lì la voce DEVE risultare ovattata.
- * Circa un minuto. Serve Playwright con Chromium completo.
+ * Si prova l'apertura, e Monte d'Accoddi com'era aperto da un link. Un minuto e mezzo. Serve Playwright con Chromium completo.
  * Uso: node tools/kosmico/prova-uscita-voce.cjs [cartella di Kosmico]      esce con 1 se una frase è ovattata
  */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
@@ -55,9 +55,11 @@ async function scena({ libero, vai }) {
     ['controllo: dopo un silenzio a 8.000 la voce è ovattata', { libero: true, vai: banco(8000) }, (d) => d.every((x) => x < -35)],
     ['apertura, app installata: la voce parte da sola', { libero: true, vai: async (p, U) => { await p.goto(U + '/?nocoach&nosw'); return FRASI; } }, (d) => d.every((x) => x > -25)],
     ['apertura, nel browser: «Tocca per cominciare»', { libero: false, vai: async (p, U) => { await p.goto(U + '/?nocoach&nosw'); await p.waitForSelector('#is-go', { state: 'visible', timeout: 60000 }); await p.click('#is-go'); return FRASI; } }, (d) => d.every((x) => x > -25)],
-  ];
-  await Promise.all(prove.map(async ([nome, sc, bene]) => { let r; try { r = await scena(sc); } catch (e) { male++; console.log('FAIL ' + nome + '  ' + String(e).split('\n')[0]); return; }
-    const ok = bene(r.db) && !r.errori.length; if (!ok) male++; console.log((ok ? 'ok   ' : 'FAIL ') + nome + '  acuti (dB): ' + r.db.map((x) => x.toFixed(1)).join('  ') + (r.errori.length ? '  errori: ' + r.errori.slice(0, 2).join(' | ') : '')); }));
+    ['Monte d’Accoddi com’era, da un link: parla al primo tocco', { libero: false, vai: async (p, U) => { await p.goto(U + '/?nointro&nocoach&nosw#altare=grande'); await p.waitForFunction(() => { const a = window.__app && window.__app.altare; return a && a.pronto && a._resta; }, null, { timeout: 60000 }); await p.mouse.click(150, 260); return 1; } }, (d) => d.every((x) => x > -25)],
+  ], coda = prove.slice();
+  const una = async ([nome, sc, bene]) => { let r; try { r = await scena(sc); } catch (e) { male++; console.log('FAIL ' + nome + '  ' + String(e).split('\n')[0]); return; }
+    const ok = bene(r.db) && !r.errori.length; if (!ok) male++; console.log((ok ? 'ok   ' : 'FAIL ') + nome + '  acuti (dB): ' + r.db.map((x) => x.toFixed(1)).join('  ') + (r.errori.length ? '  errori: ' + r.errori.slice(0, 2).join(' | ') : '')); };
+  await Promise.all([0, 1, 2].map(async () => { while (coda.length) await una(coda.shift()); }));       // tre browser alla volta
   if (typeof silenzio === 'function') { const hz = Buffer.from(silenzio().split(',')[1], 'base64').readUInt32LE(24), ok = hz >= 44100; if (!ok) male++; console.log((ok ? 'ok   ' : 'FAIL ') + 'il silenzio di sblocco non è più basso della voce  ' + hz + ' Hz'); }
   console.log(male ? `\n${male} PROVE FALLITE` : '\nla voce esce com’è nel file'); srv.close(); process.exit(male ? 1 : 0);
 })();
