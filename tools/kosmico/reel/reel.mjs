@@ -39,8 +39,8 @@ const nomi = (ids, oro = {}) => (K, x, t) => {
 
 export const REEL = [
   // ---------------------------------------------------------------- da vicino
-  { id: 'ombra', rubrica: 'Da vicino', nota: 'M87*, simulazione', titolo: 'Questa è|l’ombra di un|buco nero', voci: ['ulnjzo5cvv', '28nt5ydfor3'], oro: ['6,5 miliardi di Soli', 'anello di fotoni,'],
-    scena: () => ({ prepara: async (K) => { await K.app.buchi.prepara(K.app.R); K.piano('m87bh', [[0, 0.92, 1.9, 0.15], ['ci starebbero', 1.22, 2.2, 0.17], ['La zona nera', 0.86, 2.45, 0.2], ['Attorno corre', 0.58, 2.75, 0.28], [K.D, 0.46, 3.0, 0.36]]); } }) },
+  { id: 'ombra', rubrica: 'Da vicino', nota: 'M87*, simulazione', titolo: 'Questa è|l’ombra di un|buco nero', bagliore: 0.35, voci: ['ulnjzo5cvv', '28nt5ydfor3'], oro: ['6,5 miliardi di Soli', 'anello di fotoni,'],
+    scena: () => ({ prepara: async (K) => { await K.app.buchi.prepara(K.app.R); for (const i of K.app.buchi.items) i.d = { ...i.d, cielo: { ...i.d.cielo, luce: i.d.cielo.luce * 3 } }; K.piano('m87bh', [[0, 0.92, 1.9, 0.15], ['ci starebbero', 1.22, 2.2, 0.17], ['La zona nera', 0.86, 2.45, 0.2], ['Attorno corre', 0.58, 2.75, 0.28], [K.D, 0.46, 3.0, 0.36]]); } }) },
   { id: 'anelli', rubrica: 'Da vicino', nota: 'Saturno', titolo: 'Quanto sono|spessi gli anelli|di Saturno?', titoloFine: 3.4, voci: [{ k: '1bz7mkup4o0', dopo: 0.7 }, '1hadj6no7xf'], coda: 1.4, oro: ['una decina di metri.', 'sottilissimi.'],
     scena: () => ({ prepara: async (K) => { K.data(2017, 9, 15); const L = K.luce('saturn', 1, 0.55, 0.42); K.piano('saturn', [[0, 1.25, L.yaw, 0.46], ['ma in', 1.05, L.yaw + 0.22, 0.34], ['una decina', 0.92, L.yaw + 0.4, 0.09], ['sottilissimi.', 0.86, L.yaw + 0.56, 0.0], [K.D, 0.84, L.yaw + 0.66, -0.012]]); } }) },
   { id: 'albe', rubrica: 'Da vicino', nota: 'Stazione Spaziale', titolo: 'Qui il Sole|sorge sedici volte|al giorno', voci: ['1nkpl3h3u32'], oro: ['sedici albe', 'Sardegna compresa.'], livelli: {},

@@ -47,7 +47,7 @@ const misura = (w, h) => { app.R.forceSize = { w, h }; app.R.resize(true); };
 async function allestisci(r, w, h) {
   if (app.intro && app.intro.active && !r.apertura) app.intro.finish('skip'); app.paused = true; app.rigel.cfg.introVoice = false; app.sound.keepAwake = true;
   Object.assign(app.layers, { constellations: false, orbits: false, labels: false, belts: true, markers: false, smallOrbits: false, gravity: false }, r.livelli || {});
-  app.setQuality(r.qualita || 'cinema'); misura(w, h); app.jd = GIORNO / 864e5 + 2440587.5; app.playing = true; app.speed = 1; app.mix = app.mixTarget = r.vera ? 1 : 0;
+  app.setQuality(r.qualita || 'cinema'); if (r.bagliore != null) { const q = { ...app.R.q, bloom: app.R.q.bloom * r.bagliore }; Object.defineProperty(app.R, 'q', { get: () => q, configurable: true }); } misura(w, h); app.jd = GIORNO / 864e5 + 2440587.5; app.playing = true; app.speed = 1; app.mix = app.mixTarget = r.vera ? 1 : 0;
 }
 // prima di girare: le mappe arrivano, le dissolvenze finiscono. Il tempo del cielo intanto sta fermo, e i passi sono sempre gli stessi, così ogni processo parte uguale
 async function scalda(K, n = 26) {
