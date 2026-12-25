@@ -53,21 +53,27 @@ export class Via {
   // punto e normale (verso fuori) alla distanza s dall'inizio
   a(s) {
     const S = this.S, o = this.o; let u = s; if (this.chiusa) u = ((s % this.L) + this.L) % this.L; else u = clamp(s, 0, this.L); let i = this._i; if (u < S[i - 1] || u > S[i]) { let a = 1, b = S.length - 1; while (a < b) { const m = (a + b) >> 1; if (S[m] < u) a = m + 1; else b = m; } i = this._i = a; }
-    const t = (u - S[i - 1]) / (S[i] - S[i - 1] || 1), p = this.Q[i - 1], q = this.Q[i], m = this.N[i - 1], n = this.N[i]; o[0] = p[0] + (q[0] - p[0]) * t; o[1] = p[1] + (q[1] - p[1]) * t; o[2] = m[0] + (n[0] - m[0]) * t; o[3] = m[1] + (n[1] - m[1]) * t;
+    const t = this._t = (u - S[i - 1]) / (S[i] - S[i - 1] || 1), p = this.Q[i - 1], q = this.Q[i], m = this.N[i - 1], n = this.N[i]; o[0] = p[0] + (q[0] - p[0]) * t; o[1] = p[1] + (q[1] - p[1]) * t; o[2] = m[0] + (n[0] - m[0]) * t; o[3] = m[1] + (n[1] - m[1]) * t;
     if (!this.chiusa && s !== u) { o[0] -= o[3] * (s - u); o[1] += o[2] * (s - u); } return o;        // oltre le estremità si va dritti
   }
 }
+// la stessa pianta, più stretta di d metri: serve ai muri che rientrano salendo, così gli angoli restano netti fino in cima
+export function stretta(P, d, r = 0.6, chiusa = false) {
+  const n = P.length, N = P.map((p, i) => { const q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; });
+  return new Via(P.map((p, i) => { const a = !chiusa && !i ? N[0] : N[(i + n - 1) % n], b = !chiusa && i === n - 1 ? N[n - 2] : N[i], k = d / (1 + a[0] * b[0] + a[1] * b[1]); return [p[0] - (a[0] + b[0]) * k, p[1] - (a[1] + b[1]) * k, ...(p[2] === undefined ? [] : [p[2]])]; }), r, chiusa);
+}
+export const quadro = (x0, y0, x1, y1) => [[x1, y0], [x1, y1], [x0, y1], [x0, y0]];
 export const rettangolo = (x0, y0, x1, y1, r = 0.5) => new Via([[x1, y0], [x1, y1], [x0, y1], [x0, y0]], r, true);
 
 // ------------------------------------------------------------------------------------- la pelle di pietre
 // f(u, v, o): scrive in o posizione e normale (6 numeri); L larghezza, H(u) altezza; pietra(v, u) quanto è alta una pietra in quel punto
-export function* pelle(C, { f, L, H, giro = false, pietra, mat = 0, seme = 1, sporge = 1, fuga = 0.012, largo = 1, dett = 1, ao = null, salta = null, sfuma = 0.3, giu = 0.12, tondo = 1 }) {
+export function* pelle(C, { f, L, H, giro = false, pietra, mat = 0, seme = 1, sporge = 1, fuga = 0.012, largo = 1, dett = 1, ao = null, salta = null, sfuma = 0.3, giu = 0.12, tondo = 1, malta = 0 }) {
   const R = mulberry32(seme), X = [], Y = [], W = [], S = []; let hm = 0; for (let i = 0; i <= 160; i++) hm = Math.max(hm, H(i / 160 * L));
   for (let v = 0; v < hm;) {
     const h = pietra(v, 0) * (0.84 + 0.32 * R());
     for (let u = -R() * h; u < L;) {
-      const p = pietra(v, u), w = p * (0.8 + 0.95 * R() * R() + 0.2 * R()) * largo, x = u + w / 2, y = v + h / 2 + (R() - 0.5) * 0.42 * h, z = R(); u += w;
-      if (x < 0 || x > L || y - 0.3 * h > H(x)) continue; X.push(x); Y.push(y); S.push(p); W.push((0.5 * Math.sqrt(p * w) * (z < 0.13 ? 1.42 : z > 0.8 ? 0.68 : 0.88 + 0.26 * R())) ** 2);
+      const p = pietra(v, u), w = p * (0.72 + 1.15 * R() * R() + 0.25 * R()) * largo, x = u + w / 2, y = v + h / 2 + (R() - 0.5) * 0.42 * h, z = R(); u += w;
+      if (x < 0 || x > L || y - 0.3 * h > H(x)) continue; X.push(x); Y.push(y); S.push(p); W.push((0.5 * Math.sqrt(p * w) * (z < 0.13 ? 1.5 : z > 0.78 ? 0.6 : 0.85 + 0.32 * R())) ** 2);
     }
     v += h * 0.9;
   }
@@ -82,28 +88,30 @@ export function* pelle(C, { f, L, H, giro = false, pietra, mat = 0, seme = 1, sp
     for (let k = primo(x - r); k < n && x0[k] < x + r; k++) vis(ord[k], 0); if (giro) { if (x < r) for (let k = primo(x - r + L); k < n; k++) vis(ord[k], -L); if (x > L - r) for (let k = 0; k < n && x0[k] < x + r - L; k++) vis(ord[k], L); }
   };
   const centro = () => { let a = 0, cx = 0, cy = 0; for (let i = 0; i < nA; i += 2) { const j = (i + 2) % nA, k = A[i] * A[j + 1] - A[j] * A[i + 1]; a += k; cx += (A[i] + A[j]) * k; cy += (A[i + 1] + A[j + 1]) * k; } return a > 1e-9 ? [a / 2, cx / (3 * a), cy / (3 * a)] : null; };
-  for (let g = 0; g < 2; g++) { const M = new Float64Array(2 * n); for (let i = 0; i < n; i++) { cella(i); const c = nA ? centro() : null; M[2 * i] = c ? lerp(X[i], c[1], 0.8) : X[i]; M[2 * i + 1] = c ? lerp(Y[i], c[2], 0.8) : Y[i]; if (i % 400 === 399) yield; } for (let i = 0; i < n; i++) { X[i] = M[2 * i]; Y[i] = M[2 * i + 1]; } ord.sort((a, b) => X[a] - X[b]); for (let i = 0; i < n; i++) x0[i] = X[ord[i]]; }
-  const o = new Float64Array(6), rr = new Float64Array(24), r2 = new Float64Array(24), PR = [[0.86, -0.5, 0.06], [1, -0.12, 0.36], [0.93, 0.13, 0.86], [0.62, 0.27, 1]];
+  for (let g = 0; g < 1; g++) { const M = new Float64Array(2 * n); for (let i = 0; i < n; i++) { cella(i); const c = nA ? centro() : null; M[2 * i] = c ? lerp(X[i], c[1], 0.75) : X[i]; M[2 * i + 1] = c ? lerp(Y[i], c[2], 0.75) : Y[i]; if (i % 300 === 299) yield; } for (let i = 0; i < n; i++) { X[i] = M[2 * i]; Y[i] = M[2 * i + 1]; } ord.sort((a, b) => X[a] - X[b]); for (let i = 0; i < n; i++) x0[i] = X[ord[i]]; }
+  const o = new Float64Array(6), rr = new Float64Array(24), r2 = new Float64Array(24), T = new Float64Array(12), PR = [[0.88, -0.5, 0.05], [1, -0.1, 0.3], [0.94, 0.15, 0.85], [0.6, 0.27, 1]];
   for (let i = 0; i < n; i++) {
     cella(i); const c = nA > 5 ? centro() : null; if (!c || c[0] < 0.012 * S[i] * S[i]) continue; const [ar, cx, cy] = c, sz = Math.sqrt(ar); f(cx, cy, o); if (salta && salta(o[0], o[1], o[2], sz)) continue;
-    const K = Math.round((sz > 0.46 ? 13 : sz > 0.2 ? 10 : 8) * dett), th = R() * TAU; let ri = 1e9;
+    const K = Math.round((sz > 0.46 ? 14 : sz > 0.2 ? 10 : 8) * dett), th = R() * TAU; let ri = 1e9;
     for (let k = 0; k < K; k++) { const a = th + k / K * TAU, x = Math.cos(a), y = Math.sin(a); let r = 1e9; for (let e = 0; e < nA; e += 2) { const q = (e + 2) % nA, nx = A[q + 1] - A[e + 1], ny = A[e] - A[q], d = nx * x + ny * y; if (d > 1e-9) r = Math.min(r, (nx * (A[e] - cx) + ny * (A[e + 1] - cy)) / d); } rr[k] = r; ri = Math.min(ri, r); }
-    for (let k = 0; k < K; k++) rr[k] = Math.min(rr[k], ri * 2.3); for (let g = 0; g < 2; g++) { for (let k = 0; k < K; k++) r2[k] = Math.min(rr[k], 0.27 * rr[(k + 1) % K] + 0.27 * rr[(k + K - 1) % K] + 0.46 * rr[k]); rr.set(r2); }
-    const gonfio = sporge * (0.72 + 0.6 * R()), tx = (R() - 0.5) * 0.34, ty = (R() - 0.6) * 0.34, fuori = (R() - 0.45) * 0.14 * sz * sporge, z = ao ? ao(cx, cy) : 1, n0 = C.n, m0 = C.m; C.pietra(o[0] + o[3] * 0.1, o[1], o[2] + o[5] * 0.1, mat, R());
-    const giri = dett < 0.75 && sz < 0.4 ? [PR[0], PR[1], PR[3]] : PR;
+    for (let k = 0; k < K; k++) rr[k] = Math.min(rr[k], ri * 2.6); for (let k = 0; k < K; k++) r2[k] = Math.min(rr[k], 0.2 * rr[(k + 1) % K] + 0.2 * rr[(k + K - 1) % K] + 0.6 * rr[k]); rr.set(r2);
+    // ogni masso: una faccia inclinata a caso e tre tagli che gli tolgono la rotondità
+    const gonfio = sporge * (0.7 + 0.65 * R()), tx = (R() - 0.5) * 0.42, ty = (R() - 0.62) * 0.4, fuori = (R() - 0.45) * 0.2 * sz * sporge, z = ao ? ao(cx, cy) : 1, n0 = C.n, m0 = C.m; C.pietra(o[0] + o[3] * 0.1, o[1], o[2] + o[5] * 0.1, mat, R());
+    for (let q = 0; q < 3; q++) { const a = th + (q + 0.7 * R()) * TAU / 3, p = 0.35 + 0.75 * R(); T[4 * q] = Math.cos(a) * p; T[4 * q + 1] = Math.sin(a) * p; T[4 * q + 2] = (0.2 + 0.24 * R()) * sz * tondo; }
+    const giri = dett < 0.75 && sz < 0.4 ? [PR[0], PR[1], PR[3]] : PR, quota = (x, y, d) => { let e = d * gonfio * sz * tondo; for (let q = 0; q < 12; q += 4) e = Math.min(e, T[q + 2] * gonfio - T[q] * x - T[q + 1] * y); return e; };
     for (const [s, d, b] of giri) for (let k = 0; k < K; k++) {
-      const a = th + k / K * TAU, q = Math.max(0.01, rr[k] - fuga) * s * (1 + 0.07 * (R() - 0.5)), x = Math.cos(a) * q, y = Math.sin(a) * q; f(cx + x, cy + y, o); const e = d > 0 ? d * gonfio * sz * tondo + (tx * x + ty * y) + (R() - 0.5) * 0.075 * sz * gonfio + fuori : d * sz * (s > 0.99 ? Math.min(1, gonfio) : 1) + (s > 0.99 ? fuori : 0);
-      C.v(o[0] + o[3] * e, o[1] + o[4] * e, o[2] + o[5] * e, b * z, sz * 0.7);
+      const a = th + k / K * TAU, q = Math.max(0.01, rr[k] - fuga) * s * (1 + 0.12 * (R() - 0.5)), x = Math.cos(a) * q, y = Math.sin(a) * q; f(cx + x, cy + y, o); const e = d > 0 ? quota(x, y, d) + (tx * x + ty * y) + (R() - 0.5) * 0.09 * sz * gonfio + fuori : d * sz * (s > 0.99 ? Math.min(1, gonfio) : 1) + (s > 0.99 ? fuori : 0);
+      C.v(o[0] + o[3] * e, o[1] + o[4] * e, o[2] + o[5] * e, (b + (1 - b) * malta) * z, sz * 0.7);
     }
-    f(cx, cy, o); const e = 0.33 * gonfio * sz * tondo + fuori, u = C.v(o[0] + o[3] * e, o[1] + o[4] * e, o[2] + o[5] * e, z, sz * 0.7), G = giri.length;
+    f(cx, cy, o); const e = quota(0, 0, 0.3) + fuori, u = C.v(o[0] + o[3] * e, o[1] + o[4] * e, o[2] + o[5] * e, z, sz * 0.7), G = giri.length;
     for (let g = 0; g < G - 1; g++) for (let k = 0; k < K; k++) { const l = (k + 1) % K; C.q(n0 + g * K + k, n0 + g * K + l, n0 + (g + 1) * K + l, n0 + (g + 1) * K + k); } for (let k = 0; k < K; k++) C.t(n0 + (G - 1) * K + k, n0 + (G - 1) * K + (k + 1) % K, u);
     C.norm(n0, m0); if (i % 120 === 119) yield;
   }
 }
 
 // un muro lungo una via: y0 e y1 (altezza ai piedi e in cima, funzioni della distanza), scarpa = quanto rientra per ogni metro
-export function* muro(C, { via, y0 = () => 0, y1, scarpa = 0.12, fondo = MAT.terra, ...o }) {
-  const k = 1 / Math.hypot(1, scarpa), f = (u, v, r) => { const p = via.a(u); r[0] = p[0] - p[2] * v * scarpa; r[1] = y0(u) + v; r[2] = -(p[1] - p[3] * v * scarpa); r[3] = p[2] * k; r[4] = scarpa * k; r[5] = -p[3] * k; };
+export function* muro(C, { via, cima = null, alto = 1, y0 = () => 0, y1, scarpa = 0.12, fondo = MAT.terra, ...o }) {
+  const k = 1 / Math.hypot(1, scarpa), f = (u, v, r) => { const p = via.a(u); if (cima) { const a = cima.Q[via._i - 1], b = cima.Q[via._i], t = via._t, z = v / alto; r[0] = p[0] + (a[0] + (b[0] - a[0]) * t - p[0]) * z; r[1] = y0(u) + v; r[2] = -(p[1] + (a[1] + (b[1] - a[1]) * t - p[1]) * z); r[3] = p[2] * k; r[4] = scarpa * k; r[5] = -p[3] * k; return; } r[0] = p[0] - p[2] * v * scarpa; r[1] = y0(u) + v; r[2] = -(p[1] - p[3] * v * scarpa); r[3] = p[2] * k; r[4] = scarpa * k; r[5] = -p[3] * k; };
   if (fondo !== null) lenzuolo(C, { f, L: via.L, H: (u) => y1(u) - y0(u) - 0.06, nu: Math.ceil(via.L / 0.7), nv: 4, mat: fondo, dentro: 0.2 * o.pietra(0, 0) + 0.05, ao: () => 0.16 });       // dietro alle pietre, la terra: chiude le fessure
   yield* pelle(C, { f, L: via.L, H: (u) => y1(u) - y0(u), giro: via.chiusa, ...o });
 }
@@ -114,12 +122,12 @@ export function lenzuolo(C, { f, L, H, nu, nv, mat, dentro = 0, ao = () => 1, am
   const w = nu + 1; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) C.q(n0 + j * w + i, n0 + j * w + i + 1, n0 + (j + 1) * w + i + 1, n0 + (j + 1) * w + i); C.norm(n0, m0);
 }
 // un ripiano fra due contorni (quello interno può mancare): nu spicchi attorno al centro c
-export function ripiano(C, { fuori, dentro = null, ro = 0, ri = 0, c, y, yi = null, nu = 220, nv = 6, mat = MAT.terra, amp = 0.05, ao = null, giu = 0, da = 0, a = TAU }) {
+export function ripiano(C, { fuori, dentro = null, ro = 0, ri = 0, c, y, yi = null, nu = 220, nv = 6, mat = MAT.terra, amp = 0.05, ao = null, giu = 0, da = 0, a = TAU, orlo = null }) {
   const raggio = (via, rientra, an) => { const x = Math.cos(an), z = Math.sin(an); let m = 0; const Q = via.Q; for (let i = 1; i < Q.length + (via.chiusa ? 0 : 1); i++) { const p = Q[i - 1], q = Q[i % Q.length], ax = p[0] - c[0], ay = p[1] - c[1], dx = q[0] - p[0], dy = q[1] - p[1], D = x * dy - z * dx; if (Math.abs(D) < 1e-9) continue; const t = (ax * dy - ay * dx) / D, s = (ax * z - ay * x) / D; if (t > 0 && s >= -1e-6 && s <= 1 + 1e-6) m = Math.max(m, t); } return Math.max(0, m - rientra); };
   const n0 = C.n, m0 = C.m, w = nu + 1; C.pietra(0, 0, 0, mat, 0.5);
   for (let i = 0; i <= nu; i++) {
-    const an = da + (a - da) * i / nu, A = raggio(fuori, ro, an), B = dentro ? raggio(dentro, ri, an) : 0;
-    for (let j = 0; j <= nv; j++) { const t = j / nv, k = dentro ? t * t * (3 - 2 * t) * 0.5 + t * 0.5 : 1 - (1 - t) ** 1.7, r = lerp(A, B, k), x = c[0] + Math.cos(an) * r, yy = c[1] + Math.sin(an) * r, h = (yi === null ? y : lerp(y, yi, t)) + amp * rum(x * 0.9, yy * 0.9, 7) + 0.4 * amp * rum(x * 3.1, yy * 3.1, 3) - (j ? 0 : giu); C.p = [x, h, -yy]; C.v(x, h, -yy, ao ? ao(x, yy, t) : 1); }
+    const an = da + (a - da) * i / nu, A = raggio(fuori, ro, an), B = dentro ? raggio(dentro, ri, an) : 0, ho = orlo ? orlo(c[0] + Math.cos(an) * A, c[1] + Math.sin(an) * A) : 0;
+    for (let j = 0; j <= nv; j++) { const t = j / nv, k = dentro ? t * t * (3 - 2 * t) * 0.5 + t * 0.5 : 1 - (1 - t) ** 1.7, r = lerp(A, B, k), x = c[0] + Math.cos(an) * r, yy = c[1] + Math.sin(an) * r, h = (orlo ? lerp(ho, y, smoothstep(0, 0.8, t)) : yi === null ? y : lerp(y, yi, t)) + amp * rum(x * 0.9, yy * 0.9, 7) + 0.4 * amp * rum(x * 3.1, yy * 3.1, 3) - (j ? 0 : giu); C.p = [x, h, -yy]; C.v(x, h, -yy, ao ? ao(x, yy, t) : 1); }
   }
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const p = n0 + i * (nv + 1) + j; C.q(p, p + nv + 1, p + nv + 2, p + 1); } C.norm(n0, m0); void w;
 }
@@ -140,4 +148,16 @@ export function tronco(C, p, q, r, { r1 = r, K = 7, mat = MAT.legno, caso = 0.5,
   for (let j = 0; j <= M; j++) { const s = j / M, w = lerp(r, r1, s), ox = storto * l * 0.3 * rum(s * 2.3, seme * 3.1) * Math.sin(s * Math.PI), oy = storto * l * 0.3 * rum(s * 2.3, seme * 3.1 + 40) * Math.sin(s * Math.PI); for (let i = 0; i < K; i++) { const an = i / K * TAU, x = Math.cos(an) * w * (1 + 0.1 * hh(i, j, seme)) + ox, y = Math.sin(an) * w * (1 + 0.1 * hh(i, j, seme + 9)) + oy; C.v(p[0] + d[0] * s + U[0] * x + V[0] * y, p[1] + d[1] * s + U[1] * x + V[1] * y, p[2] + d[2] * s + U[2] * x + V[2] * y, ao, s); } }
   for (let j = 0; j < M; j++) for (let i = 0; i < K; i++) { const g = (i + 1) % K; C.q(n0 + j * K + i, n0 + j * K + g, n0 + (j + 1) * K + g, n0 + (j + 1) * K + i); } C.norm(n0, m0);
   if (tappi) for (const [j, s] of [[0, -1], [M, 1]]) { const n1 = C.n, m1 = C.m, c = s < 0 ? p : q; for (let i = 0; i < K; i++) { const o = 3 * (n0 + j * K + i); C.v(C.P[o], C.P[o + 1], C.P[o + 2], ao, 0.5); } const z = C.v(c[0], c[1], c[2], ao, 0.5); for (let i = 0; i < K; i++) if (s > 0) C.t(n1 + i, n1 + (i + 1) % K, z); else C.t(n1 + (i + 1) % K, n1 + i, z); C.norm(n1, m1); }
+}
+// una falda di paglia: file di mannelli che si coprono, ognuna spessa in basso; il bordo inferiore è irregolare e sfrangiato
+export function paglia(C, { f, L, H, file = 7, spesso = 0.11, seme = 1, passo = 0.16, ao = 0.95 }) {
+  const o = new Float64Array(6), nu = Math.ceil(L / passo), PV = [[0, -0.6, 0.35], [0.004, 0.15, 0.55], [0.03, 0.8, 0.85], [0.12, 1, 1], [0.45, 0.72, 1], [1.12, 0.1, 0.8]];       // [quanto su nella fila, quanto spesso, luce]
+  for (let r = 0; r < file; r++) {
+    const v0 = r / file * H, dv = H / file, n0 = C.n, m0 = C.m; C.pietra(0, 0, 0, 6, hh(r, seme, 5) * 0.5 + 0.5);
+    for (let i = 0; i <= nu; i++) { const u = i / nu * L, fr = 0.055 * rum(u * 2.3, r * 7 + seme) + 0.04 * rum(u * 9, r * 7 + seme, 3) - (r ? 0 : 0.05), g = 1 + 0.35 * rum(u * 1.6, r * 3 + seme, 9) + 0.3 * rum(u * 7, r + seme, 2); for (const [k, s, l] of PV) { const v = v0 + k * dv + fr * (1 - k), e = s * spesso * (s > 0 ? g : 1); f(u, v, o); C.p = [o[0], o[1], o[2]]; C.v(o[0] + o[3] * e, o[1] + o[4] * e, o[2] + o[5] * e, l * ao, 0.3); } }
+    const w = PV.length; for (let i = 0; i < nu; i++) for (let j = 0; j < w - 1; j++) { const p = n0 + i * w + j; C.q(p, p + w, p + w + 1, p + 1); } C.norm(n0, m0);
+    // i fili che sporgono dal bordo
+    const m1 = C.m, n1 = C.n, nf = Math.ceil(L / 0.055); for (let i = 0; i < nf; i++) { const u = (i + 0.5 + 0.8 * hh(i, r, seme) * 0.5) / nf * L, l = 0.05 + 0.10 * (hh(i, r, seme + 3) * 0.5 + 0.5), h = 0.45 + 0.5 * (hh(i, r, seme + 8) * 0.5 + 0.5), fr = 0.055 * rum(u * 2.3, r * 7 + seme) - (r ? 0 : 0.05), q = [[u - 0.016, v0 + fr + 0.05, h], [u + 0.016, v0 + fr + 0.05, h], [u + 0.03 * hh(i, r, seme + 6), v0 + fr - l, h * 0.75]]; for (const [a, v, e] of q) { f(a, v, o); C.p = [o[0], o[1], o[2]]; C.v(o[0] + o[3] * e * spesso, o[1] + o[4] * e * spesso, o[2] + o[5] * e * spesso, 0.85, 0.9); } C.t(n1 + 3 * i, n1 + 3 * i + 2, n1 + 3 * i + 1); C.t(n1 + 3 * i, n1 + 3 * i + 1, n1 + 3 * i + 2); }
+    for (let i = n1; i < C.n; i++) { f(0, v0, o); C.N[4 * i] = o[3] * 127; C.N[4 * i + 1] = o[4] * 127; C.N[4 * i + 2] = o[5] * 127; } void m1;
+  }
 }
