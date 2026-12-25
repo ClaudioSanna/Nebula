@@ -49,38 +49,38 @@ export function* villaggio() {
 
 // ------------------------------------------------------------------------------------- le piante. Le foglie sono rametti: piccoli rombi disposti attorno a più chiome, illuminati come se la chioma fosse un volume
 const TIPI = {
-  olivastro: { h: 4.6, chiome: 11, r: [0.85, 1.35], largo: 1.9, base: 1.75, colore: 0.75, piega: 0.55, tronchi: 2 },
-  leccio: { h: 6.6, chiome: 14, r: [1.1, 1.75], largo: 2.5, base: 2.5, colore: 0.2, piega: 0.2, tronchi: 1 },
+  olivastro: { h: 4.7, chiome: 12, r: [0.95, 1.45], largo: 1.75, base: 1.25, colore: 0.75, piega: 0.55, tronchi: 2 },
+  leccio: { h: 6.6, chiome: 14, r: [1.25, 1.95], largo: 2.35, base: 1.7, colore: 0.2, piega: 0.2, tronchi: 1 },
   lentisco: { h: 1.5, chiome: 8, r: [0.55, 0.85], largo: 1.15, base: 0.35, colore: 0.42, piega: 0.12, tronchi: 0 },
 };
-export function* pianta(tipo, foglie, lato, seme = 1) {
+export function* pianta(tipo, foglie, lato, seme = 1, lontana = false) {
   const T = TIPI[tipo], C = new Cava(foglie * 4 + 3000, foglie * 6 + 12000), R = mulberry32(seme * 31 + 7), K = [];
-  for (let i = 0; i < T.chiome; i++) { const a = i * 2.4 + R(), d = Math.sqrt((i + 0.5) / T.chiome) * T.largo, r = lerp(...T.r, R()), y = T.base + (T.h - T.base - r) * (1 - (d / T.largo) ** 2 * 0.75) * (0.75 + 0.35 * R()); K.push([Math.cos(a) * d + T.piega * y * 0.42, y + r * 0.2, Math.sin(a) * d + T.piega * y * 0.30, r]); }
+  const nk = lontana ? Math.round(T.chiome * 0.6) : T.chiome, gr = lontana ? 1.2 : 1; for (let i = 0; i < nk; i++) { const a = i * 2.4 + R(), d = Math.sqrt((i + 0.5) / nk) * T.largo, r = lerp(...T.r, R()) * gr, y = T.base + (T.h - T.base - r) * (1 - (d / T.largo) ** 2 * 0.75) * (0.75 + 0.35 * R()); K.push([Math.cos(a) * d + T.piega * y * 0.42, y + r * 0.2, Math.sin(a) * d + T.piega * y * 0.30, r]); }
   if (T.tronchi) for (let q = 0; q < T.tronchi; q++) { const g = [0.18 * q + 0.1 * (R() - 0.5), -0.15, 0.2 * q - 0.1], m = [g[0] + 0.25 * (R() - 0.3) + T.piega * 0.6, T.base * 0.85, g[2] + 0.3 * (R() - 0.3) + T.piega * 0.4]; tronco(C, g, m, 0.21 - 0.05 * q, { r1: 0.14, K: 8, mat: SCORZA, caso: 0.4, seme: seme + q, storto: 0.16, ao: 0.8, tappi: false }); for (let i = q; i < K.length; i += T.tronchi) if (i % 2 === 0 || q) tronco(C, m, [K[i][0], K[i][1], K[i][2]], 0.10, { r1: 0.03, K: 5, mat: SCORZA, caso: 0.4, seme: i, storto: 0.2, ao: 0.6, tappi: false }); }
-  for (const [i, k] of K.entries()) masso(C, [k[0], k[1], k[2]], [k[3] * 0.74, k[3] * 0.6, k[3] * 0.74], { p: 2, N: 2, amp: 0.1, mat: FOGLIA, r: 0.05, seme: i, ao: 0.28, piedi: 0.4 }); yield;
+  for (const [i, k] of K.entries()) masso(C, [k[0], k[1], k[2]], [k[3] * 0.74, k[3] * 0.6, k[3] * 0.74], { p: 2, N: lontana ? 1 : 2, amp: 0.1, mat: FOGLIA, r: 0.05, seme: i, ao: 0.28, piedi: 0.4 }); yield;
   const tot = K.reduce((s, k) => s + k[3] ** 2, 0); for (const [ki, k] of K.entries()) { const n = Math.round(foglie * k[3] ** 2 / tot); for (let i = 0; i < n; i++) {
     const y = 1 - 1.75 * (i + 0.5) / n, a = i * 2.39996 + ki, s = Math.sqrt(Math.max(0, 1 - y * y)), dx = s * Math.cos(a), dz = s * Math.sin(a), q = 0.78 + 0.3 * R() + 0.10 * rum(dx * 2.2 + ki, y * 2.2, dz * 2.2), X = k[0] + dx * k[3] * q, Y = k[1] + y * k[3] * 0.82 * q, Z = k[2] + dz * k[3] * q; if (Y < 0.05) continue;
     const nx = dx + 0.9 * (R() - 0.5), ny = y + 0.35 + 0.9 * (R() - 0.5), nz = dz + 0.9 * (R() - 0.5), l = 1 / Math.hypot(nx, ny, nz), ux = -nz * l, uz = nx * l, ul = 1 / (Math.hypot(ux, uz) || 1), g = R() * TAU, U = [ux * ul, 0, uz * ul], N = [nx * l, ny * l, nz * l], V = [N[1] * U[2] - N[2] * U[1], N[2] * U[0] - N[0] * U[2], N[0] * U[1] - N[1] * U[0]], w = lato * (0.7 + 0.6 * R()), A = U.map((e, j) => e * Math.cos(g) + V[j] * Math.sin(g)), B = U.map((e, j) => -e * Math.sin(g) + V[j] * Math.cos(g));
     let aper = 1; for (const [kj, z] of K.entries()) if (kj !== ki) aper *= smoothstep(0.55, 1.15, Math.hypot(X - z[0], Y - z[1], Z - z[2]) / z[3]) * 0.55 + 0.45; const luce = clamp((0.42 + 0.58 * smoothstep(-0.7, 0.7, y)) * aper * (0.6 + 0.5 * smoothstep(0.8, 1.1, q)), 0.08, 1), n0 = C.n; C.pietra(X, Y, Z, FOGLIA, 0.12 + 0.88 * R());
     for (const [p, r] of [[-1, 0], [0, 0.42], [1, 0], [0, -0.42]]) { C.v(X + A[0] * p * w + B[0] * r * w, Y + A[1] * p * w + B[1] * r * w, Z + A[2] * p * w + B[2] * r * w, luce, T.colore); } const no = [dx + 0.5 * N[0], y + 0.35 + 0.5 * N[1], dz + 0.5 * N[2]], nl = 127 / Math.hypot(...no); for (let j = n0; j < n0 + 4; j++) { C.N[4 * j] = no[0] * nl; C.N[4 * j + 1] = no[1] * nl; C.N[4 * j + 2] = no[2] * nl; }
     C.q(n0, n0 + 1, n0 + 2, n0 + 3); } yield; }
-  return C.fine();
+  return C.fine(true);
 }
 // la palma nana: ventagli rigidi che partono da terra
 export function palma(seme = 1) {
   const C = new Cava(4000, 9000), R = mulberry32(seme); for (let i = 0; i < 15; i++) { const a = i * 2.4 + R(), el = 0.35 + 0.95 * R(), g = 0.35 + 0.4 * R(), d = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)], c = d.map((x) => x * g), s = [-Math.sin(a), 0, Math.cos(a)]; tronco(C, [0, 0, 0], c, 0.012, { K: 3, mat: FOGLIA, caso: 0.6, tappi: false }); C.pietra(c[0], c[1], c[2], FOGLIA, 0.3 + 0.6 * R()); const up = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]], n0 = C.n;
     for (let k = 0; k < 13; k++) { const t = (k - 6) / 6 * 1.75, l = 0.34 * (0.75 + 0.25 * Math.cos(t)), dir = (q) => d.map((x, j) => x * Math.cos(q) + s[j] * Math.sin(q)), e = dir(t), w0 = dir(t - 0.10), w1 = dir(t + 0.10), n1 = C.n; C.v(c[0], c[1], c[2], 0.45, 0.5); C.v(...c.map((x, j) => x + w0[j] * l * 0.55 + up[j] * 0.02), 0.9, 0.5); C.v(...c.map((x, j) => x + e[j] * l - (j === 1 ? 0.03 : 0)), 1, 0.5); C.v(...c.map((x, j) => x + w1[j] * l * 0.55 - up[j] * 0.02), 0.9, 0.5); C.q(n1, n1 + 1, n1 + 2, n1 + 3); }
-    for (let j = n0; j < C.n; j++) { C.N[4 * j] = d[0] * 60; C.N[4 * j + 1] = 110; C.N[4 * j + 2] = d[2] * 60; } } return C.fine();
+    for (let j = n0; j < C.n; j++) { C.N[4 * j] = d[0] * 60; C.N[4 * j + 1] = 110; C.N[4 * j + 2] = d[2] * 60; } } return C.fine(true);
 }
 // dove crescono: vicino all'altare è pascolo (solo cespugli bassi e pochi alberi presso le capanne), la macchia comincia oltre i cento metri. Restituisce [x, z, scala, giro, tinta]
-export function dove(antico) {
+export function dove(antico, mac = () => 1) {
   const R = mulberry32(antico ? 12 : 19), F = { olivastro: [], leccio: [], lentisco: [], palma: [], olivastroL: [], leccioL: [], lentiscoL: [] }, libero = (x, y, m) => !dentroPianta(x, y, m) && Object.values(POSTI).every((p) => Math.hypot(x - p[0], y - p[1]) > 4) && (!antico || CAPANNE.every((h) => Math.hypot(x - h.c[0], y - h.c[1]) > (h.t || h.a) + 1 + m * 0.4));
   const metti = (k, x, y, s) => F[k].push([x, -y, s, k.startsWith('l') && !k.startsWith('leccio') ? R() * TAU : (R() - 0.5) * 0.9, R()]), bosco = (x, y) => rum(x * 0.012, y * 0.012, antico ? 3 : 8) + 0.5 * rum(x * 0.035, y * 0.035, 5);
   if (antico) { for (const [x, y, s] of [[36, 34, 1], [47, 9, 0.9], [-45, 16, 1.05], [-31, 33, 0.95]]) metti('olivastro', x, y, s); for (const [x, y, s] of [[20, 51, 1], [-47, 30, 0.95]]) metti('leccio', x, y, s); } else for (const [x, y, s] of [[40, 40, 0.9], [-44, 38, 1], [52, 6, 0.85]]) metti('olivastro', x, y, s);
   for (let i = 0; i < 900 && F.lentisco.length < (antico ? 46 : 18); i++) { const a = R() * TAU, d = 34 + 66 * Math.sqrt(R()), x = Math.cos(a) * d, y = 8 + Math.sin(a) * d; if (libero(x, y, 6) && bosco(x, y) > 0.12 && Math.abs(x) > 9) metti('lentisco', x, y, 0.45 + 0.5 * R()); }
   for (let i = 0; i < 900 && F.palma.length < (antico ? 60 : 26); i++) { const a = R() * TAU, d = 22 + 66 * Math.sqrt(R()), x = Math.cos(a) * d, y = 6 + Math.sin(a) * d; if (libero(x, y, 3) && bosco(x, y) > -0.1) metti('palma', x, y, 0.8 + 0.7 * R()); }
-  for (let i = 0; i < 9000 && F.lentiscoL.length < 520; i++) { const a = R() * TAU, d = 104 + 640 * R() ** 1.5, x = Math.cos(a) * d, y = Math.sin(a) * d; if (bosco(x, y) > (antico ? 0.1 : 0.42)) metti('lentiscoL', x, y, 0.9 + 1.2 * R()); }
-  for (let i = 0; i < 9000 && F.olivastroL.length < 120; i++) { const a = R() * TAU, d = 108 + 560 * R() ** 1.3, x = Math.cos(a) * d, y = Math.sin(a) * d; if (bosco(x, y) > (antico ? 0.25 : 0.5)) metti('olivastroL', x, y, 0.75 + 0.6 * R()); }
-  for (let i = 0; i < 9000 && F.leccioL.length < 90; i++) { const a = R() * TAU, d = 120 + 560 * R() ** 1.3, x = Math.cos(a) * d, y = Math.sin(a) * d; if (bosco(x + 300, y) > (antico ? 0.35 : 0.6)) metti('leccioL', x, y, 0.75 + 0.6 * R()); }
+  // lontano: quasi tutto nella macchia, qualche pianta sparsa nei pascoli
+  const lontano = (k, n, d0, d1, e, s0, s1, rado) => { for (let i = 0; i < 16000 && F[k].length < n; i++) { const a = R() * TAU, d = d0 + d1 * R() ** e, x = Math.cos(a) * d, y = Math.sin(a) * d; if (R() < rado + (1 - rado) * mac(x, -y)) metti(k, x, y, s0 + s1 * R()); } };
+  lontano('lentiscoL', antico ? 1300 : 520, 102, 640, 1.35, 0.9, 1.5, 0.05); lontano('olivastroL', antico ? 170 : 110, 108, 600, 1.2, 0.75, 0.6, 0.10); lontano('leccioL', antico ? 210 : 80, 120, 620, 1.2, 0.75, 0.7, 0.03);
   return F;
 }

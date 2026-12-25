@@ -257,7 +257,8 @@ export class Kosmico {
     const view = this.R.makeView(this.nav.cam, this.jd);
     this.view = view;
     // finché la mappa dell'apertura copre tutto lo schermo, il cielo 3D sotto non si disegna
-    if (!(intro && this.intro.mapAlpha > 0.995)) this.draw(view);
+    if (intro && this.intro.alt.su) this.intro.alt.disegna();                 // Monte d'Accoddi com'era, sotto la mappa
+    else if (!(intro && this.intro.mapAlpha > 0.995)) this.draw(view);
     this.stats.frames++;
     this._saveT = (this._saveT || 0) + dt;
     if (this._saveT > 4) { this._saveT = 0; this.saveState(); }

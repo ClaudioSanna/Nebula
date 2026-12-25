@@ -42,10 +42,10 @@ export class Accoddi {
     if (this.s && !this.attivo && this.s.q !== this.app.R.quality) this._butta();
     return this._S ||= this._coda(async () => {
       await this._moduli(); const [orizzonte, rilievo] = await this._carte(), s = new this.sc.Altare(this.app.R.quality); s.gal = [galToEqVec(0, 0), galToEqVec(90, 0), galToEqVec(0, 90)];
-      await this._fai(s.prepara({ stelle: this.app.stars.data.f, orizzonte, rilievo, nubi: this.nubi(), tinta: (bv) => starTint(bvToTemp(bv)) })); return (this.s = s);
+      await this._fai(s.prepara({ stelle: this.app.stars.data.f, orizzonte, rilievo, nubi: this.nubi(), tinta: (bv) => starTint(bvToTemp(bv)) })); await this._fai(s.invia(this.app.R.gl)); return (this.s = s);
     }).catch((e) => { this._S = null; throw e; });
   }
-  pietre(id) { return (this._P ||= {})[id] ||= this.scena().then((s) => this._coda(() => this._fai(s.costruisci(id)))).catch((e) => { this._P[id] = null; throw e; }); }
+  pietre(id) { return (this._P ||= {})[id] ||= this.scena().then((s) => this._coda(async () => { await this._fai(s.costruisci(id)); await this._fai(s.invia(this.app.R.gl)); })).catch((e) => { this._P[id] = null; throw e; }); }
   _butta() { if (this.s) this.s.libera(); this.s = this._S = null; this._P = {}; }
   // i programmi della scheda grafica si preparano prima di far vedere qualcosa
   async compila() { const R = this.app.R, s = this.s, b = R.gl.getRenderTarget(); try { R.gl.setRenderTarget(R.composer.readBuffer); const p = [s.A, s.B].map((x) => R.gl.compileAsync(x, s.cam)); R.gl.setRenderTarget(s.rt); p.push(R.gl.compileAsync(s.O, s.oc)); R.gl.setRenderTarget(b); await Promise.race([Promise.all(p), new Promise((y) => setTimeout(y, 4000))]); } catch (e) { R.gl.setRenderTarget(b); } }
@@ -70,8 +70,11 @@ export class Accoddi {
   chiudi() {
     if (!this.root || !this.attivo || this._esce) return; const app = this.app; this._giro = null; this._salva(); this.root.classList.remove('on'); app.panels.pop('altare'); awake.release('altare'); app.sound.setQuiet(false); if (this._suono) this._suono(); this._suono = null;
     const fine = () => { this._esce = false; this.smonta(); this.attivo = this.pronto = false; document.body.classList.remove('altare-on'); app.emit('audio'); };
-    if (this.pronto) { this._esce = true; app.panels.fade(fine); } else fine(); clearTimeout(this._via); this._via = setTimeout(() => { if (!this.root.classList.contains('on')) this.root.hidden = true; }, 480); clearTimeout(this._dopo); this._dopo = setTimeout(() => { if (!this.attivo && !(app.intro && app.intro.active)) this._butta(); }, 120000);       // dopo due minuti si libera la memoria
+    if (this.pronto) { this._esce = true; app.panels.fade(fine); } else fine(); clearTimeout(this._via); this._via = setTimeout(() => { if (!this.root.classList.contains('on')) this.root.hidden = true; }, 480); this.riponi();
   }
+  // le pietre servono (all'apertura): non si buttano; e non servono più: dopo due minuti si libera la memoria
+  tieni() { clearTimeout(this._dopo); }
+  riponi() { clearTimeout(this._dopo); this._dopo = setTimeout(() => { if (!this.attivo && !this._sotto) this._butta(); }, 120000); }
 
   // ------------------------------------------------------------------------------------- la struttura
   _build() {

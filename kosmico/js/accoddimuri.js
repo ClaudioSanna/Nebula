@@ -27,7 +27,8 @@ export class Cava {
     }
     for (let i = 0; i < k; i++) { const x = T[3 * i], y = T[3 * i + 1], z = T[3 * i + 2], l = 127 / (Math.hypot(x, y, z) || 1), o = 4 * (n0 + i); this.N[o] = x * l; this.N[o + 1] = y * l; this.N[o + 2] = z * l; }
   }
-  fine() { return { P: this.P.slice(0, 3 * this.n), N: this.N.slice(0, 4 * this.n), A: this.A.slice(0, 4 * this.n), Q: this.Q.slice(0, 4 * this.n), I: this.I.slice(0, this.m), n: this.n, m: this.m }; }
+  // le liste finite: viste sulla memoria della cava (niente copie: sono milioni di numeri); con `copia`, liste piccole tutte loro
+  fine(copia = false) { const f = copia ? 'slice' : 'subarray', q = this; return { P: q.P[f](0, 3 * q.n), N: q.N[f](0, 4 * q.n), A: q.A[f](0, 4 * q.n), Q: q.Q[f](0, 4 * q.n), I: q.I[f](0, q.m), n: q.n, m: q.m }; }
 }
 
 // rumore di valore in tre dimensioni, −1..1
