@@ -46,7 +46,7 @@ export class TextureBank {
     this.map.set(key, rec);
     const tryLoad = (names) => {
       const name = names.shift();
-      if (!name) return;
+      if (!name) { setTimeout(() => this.map.delete(key), 6000); return; }       // la rete è mancata: si richiederà (prima il pianeta restava liscio fino al riavvio)
       this.loader.load(this.base + name, (t) => {
         t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
@@ -288,7 +288,7 @@ export class BodyRenderer {
       uLogFc: { value: 0 }, uProj: { value: new THREE.Vector2() },
       uC: { value: new THREE.Vector3() }, uR: { value: 1 }, uFlat: { value: 1 }, uRot: { value: new THREE.Matrix3() }, uExtR: { value: 1 },
       uSunC: { value: new THREE.Vector3() }, uSunR: { value: 1 }, uKind: { value: a.kind }, uTex: { value: this.tex.gray }, uTex2: { value: this.tex.gray }, uHasTex: { value: 0 },
-      uColA: { value: new THREE.Color(...(a.colA || [0.5, 0.5, 0.5])) }, uColB: { value: new THREE.Color(...(a.colB || [0.7, 0.7, 0.7])) }, uColC: { value: new THREE.Color(...(a.colC || [0.4, 0.4, 0.4])) },
+      uColA: { value: new THREE.Color(...(a.colA || [0.5, 0.5, 0.5])) }, uColB: { value: new THREE.Color(...(a.colB || (a.kind === 0 && b.markerColor ? b.markerColor.map((x) => 0.45 * x) : [0.7, 0.7, 0.7]))) }, uColC: { value: new THREE.Color(...(a.colC || [0.4, 0.4, 0.4])) },
       uParam: { value: new THREE.Vector4(1, a.crat ?? 1, a.seed ?? (b.hyg > 0 ? 1 + (b.hyg % 89) * 0.37 : 1), 0) },
       uAtmCol: { value: new THREE.Color(...(a.atm ? a.atm.slice(0, 3) : [0, 0, 0])) },
       uAtmH: { value: new THREE.Vector3(a.atm ? a.atm[3] : 0, a.atm ? a.atm[4] : 0, 0) },
@@ -328,6 +328,7 @@ export class BodyRenderer {
     const toViewFrom = (o, b) => (G ? toView([b.dpos[0] + o.dposFlat[0] - b.dposFlat[0], b.dpos[1] + o.dposFlat[1] - b.dposFlat[1], b.dpos[2] + o.dposFlat[2] - b.dposFlat[2]]) : toView(o.dpos));
     const halfH = view.height / 2;
     const pxPerRad = view.proj[1] * halfH;     // px per unità di tan
+    const [PX, PY] = view.proj, LX = Math.hypot(PX, 1), LY = Math.hypot(PY, 1);
     this.logFc = 2 / Math.log2(view.far + 1);
     const sun = w.sun, sunV = toView(sun.dpos);
     const draw = [];
@@ -356,7 +357,8 @@ export class BodyRenderer {
       const rec = this._meshFor(b);
       const near = d < extR * 1.6;
       // da molto vicino (la Terra vista dalla Stazione) il centro del corpo può stare quasi alle spalle mentre il suo orizzonte è in vista: si disegna sempre
-      const visible = big && (near || (inFront && Math.abs(ndcX) < 1.0 + (extR / d) * view.proj[1] + 0.2 && Math.abs(ndcY) < 1.0 + (extR / d) * view.proj[1] + 0.2));
+      // è in vista finché un suo pezzo sta di qua da ogni lato dello schermo (distanza esatta dal piano del lato). Prima il lato si misurava con l'altezza: sullo schermo in piedi Saturno, visto da Encelado, spariva quando ne copriva ancora il 40%
+      const visible = big && (near || (c[2] < extR && (Math.abs(c[0]) * PX + c[2]) / LX < extR * 1.05 && (Math.abs(c[1]) * PY + c[2]) / LY < extR * 1.05));
       if (visible && b.visible && b.active !== false) {
         const u = rec.uniforms;
         u.uLogFc.value = this.logFc; u.uProj.value.set(view.proj[0], view.proj[1]);
@@ -380,7 +382,10 @@ export class BodyRenderer {
         u.uParam.value.w = b.app.kind === 4 ? this.world.nubi : this.world.ribolle;
         // texture
         const tk = b.app.tex;
-        if (tk) { const t = this.tex.get(tk, b.app.kind !== 4); u.uTex.value = t; u.uHasTex.value = this.tex.isReady(tk) ? 1 : 0; }
+        if (tk) {                                             // la mappa della superficie, se arriva quando il corpo si vede già bene, entra in dissolvenza
+          u.uTex.value = this.tex.get(tk, b.app.kind !== 4); const c1 = this.tex.isReady(tk);
+          rec.mappa = !c1 ? 0 : rec.mappa === undefined || rpx < 4 ? 1 : Math.min(1, rec.mappa + (opts.dt || 0) / 0.7); u.uHasTex.value = rec.mappa;
+        }
         // occultatori: corpi dello stesso sistema
         let oi = 0;
         const occ = u.uOcc.value;

@@ -440,7 +440,7 @@ uniform float uSunR;         // raggio del Sole
 uniform int   uKind;         // 0 texture, 1 roccia procedurale, 2 gigante gassoso, 3 stella, 4 Terra, 5 Venere, 6 gigante di ghiaccio, 7 nube densa arancio (Titano)
 uniform sampler2D uTex;
 uniform sampler2D uTex2;
-uniform float uHasTex;
+uniform float uHasTex;       // quanto si vede la mappa: 0 finché non è arrivata, poi sale a 1
 uniform vec3  uColA, uColB, uColC;
 uniform vec4  uParam;        // x: contrasto, y: densità crateri, z: seme, w: tempo (s)
 uniform vec3  uAtmCol;
@@ -583,7 +583,7 @@ void main(){
     vec3 spec = vec3(0.0);
     float nightLights = 0.0;
     if (uKind == 0){
-      albedo = pow(texSample(uTex, nB), vec3(2.2));
+      albedo = mix(uColB, pow(texSample(uTex, nB), vec3(2.2)), uHasTex);      // finché la mappa non arriva, il suo colore di lontano
       float dn = vnoise(nB * 220.0) * 0.6 + vnoise(nB * 900.0) * 0.4;
       albedo *= 0.82 + 0.36 * dn;
     } else if (uKind == 1){
@@ -597,15 +597,14 @@ void main(){
       float swirl = fbm(vec3(nB.xy * 4.0, lat * 18.0) + vec3(0.0, 0.0, uParam.w * 0.0));
       float turb = fbm3(vec3(nB.xy * 7.0, lat * 40.0 + swirl * 2.0));
       vec3 base;
-      if (uHasTex > 0.5){
-        vec3 tv = texSample(uTex, nB);
-        base = pow(tv, vec3(2.2));
-        float lonn = atan(nB.y, nB.x);
-        base *= 0.85 + 0.3 * vnoise(vec3(nB.xy * 60.0, lat * 160.0));
-      } else {
+      if (uHasTex < 1.0){
         float band = 0.5 + 0.5 * sin(lat * (uKind == 2 ? 26.0 : 9.0) + swirl * 2.5 + uParam.z);
         base = mix(uColA, uColB, band);
         base = mix(base, uColC, turb * 0.7);
+      }
+      if (uHasTex > 0.0){
+        vec3 tv = pow(texSample(uTex, nB), vec3(2.2)) * (0.85 + 0.3 * vnoise(vec3(nB.xy * 60.0, lat * 160.0)));
+        base = uHasTex < 1.0 ? mix(base, tv, uHasTex) : tv;
       }
       albedo = base;
     } else if (uKind == 3){
@@ -622,7 +621,7 @@ void main(){
       emissive = uStarL;
     } else if (uKind == 4){
       // mappa dati: R terraferma, G quota/aridità, B profondità del mare
-      vec3 dm = texSample(uTex, nB);
+      vec3 dm = mix(vec3(0.0, 0.0, 0.4), texSample(uTex, nB), uHasTex);      // finché la mappa non arriva è tutta oceano; poi le terre affiorano
       float dett = fini(nB, 520.0, foot);
       float landM = smoothstep(0.30, 0.62, dm.r + dett * 0.30);
       float ar = dm.g;

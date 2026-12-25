@@ -341,12 +341,13 @@ export class Kosmico {
     const out = 1 - smoothstep(1.5e19, 5e19, dSunKm);
     const markFade = (imp) => imp <= 2 ? out : imp <= 3 ? far(50, 70) : far(4, 6);
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts && !this.gravity.on; this.bodies.showMarkers = this.layers.markers;
-    this.bodies.update(view, { dayDim: day, markFade, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, gravity: this.gravity, gravTarget: this.nav.target, gravDist: this.nav.dist, belts: { main: far(28, 60), trojan: far(28, 60), kuiper: near(2, 5) * far(1.5e4, 5e4), oort: near(2e3, 6e3) * far(2e6, 5e6) } });
+    this.bodies.update(view, { dt: this.dt || 0, dayDim: day, markFade, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, gravity: this.gravity, gravTarget: this.nav.target, gravDist: this.nav.dist, belts: { main: far(28, 60), trojan: far(28, 60), kuiper: near(2, 5) * far(1.5e4, 5e4), oort: near(2e3, 6e3) * far(2e6, 5e6) } });
     const discs = this.bodies.items.filter((i) => i.rpx > 12 && i.body.visible && i.body.active !== false && i.body.kind !== 'star' && i.body.kind !== 'probe').sort((a, b) => b.rpx - a.rpx).slice(0, 2)
       .map((i) => { const v = vsub(i.body.dpos, view.cam), d = vlen(v); return { dir: vscale(v, 1 / d), ang: Math.asin(Math.min(1, i.body.drad / d)) }; });
     { const t = this.nav.flight ? this.nav.flight.target : this.nav.target; this.stars.uniforms.uHero.value = t && t.hyg >= 0 ? t.hyg : -1; }
     this.stars.update(view, this.exposure + starPiu, starFade * (1 - day), this.bodies.starSkips, discs, this.dt);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
-    const tgt = this.nav.flight ? this.nav.flight.target : this.nav.target;
+    const tgt = this.nav.flight ? this.nav.flight.target : this.nav.target, mappa = tgt && tgt.app && tgt.app.tex;
+    if (mappa) this.bodies.tex.get(mappa, tgt.app.kind !== 4);                     // appena si parte per un mondo se ne chiede la mappa: all'arrivo c'è già
     this.volumes.update(view, tgt && tgt.id, this.dt || 0.016);
     this.deepfield.update(view, 1, this.stars.uniforms);
     this.cosmos.update(view, this.dt || 0.016, this.R.quality, !!(tgt && tgt.deep && tgt.deep.far), this.nav.dist);

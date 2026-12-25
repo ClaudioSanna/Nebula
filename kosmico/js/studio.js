@@ -234,7 +234,7 @@ export class Studio {
     // la musica: si prende dalla presa a valle del compressore (stesso livello qualunque sia il volume del telefono)
     const voice = this._wantVoice(true) && (isTour || m.kind === 'scheda' ? true : false);
     const wantAudio = this._wantAudio();
-    if (wantAudio && app.sound.ctx.state === 'suspended') { try { await app.sound.ctx.resume(); } catch (e) { /* si registra lo stesso */ } }
+    if (wantAudio && app.sound.ctx.state !== 'running') { try { await app.sound.ctx.resume(); } catch (e) { /* si registra lo stesso */ } }
     const stream = src.captureStream(st.fps);
     let aTracks = wantAudio ? app.sound.recTracks() : [], tap = null;
     if (voice) {                         // voce e musica nella stessa traccia

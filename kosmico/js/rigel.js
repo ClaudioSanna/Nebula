@@ -81,6 +81,7 @@ export class Rigel {
     const plan = this._plan(list, L);                                           // le registrazioni, se ci sono tutte
     const tell = (stato, why) => { if (o.onSource) { try { o.onSource(stato, why || ''); } catch (e) { /* niente */ } } };
     if (!plan) { tell('none', this._whyNot(L)); return Promise.resolve(false); }
+    if (document.hidden) return Promise.resolve(false);                         // con l'app in secondo piano non si comincia mai a parlare
     this.stop(true);
     if (!list.length) return Promise.resolve(true);
     const token = ++this._tok;

@@ -120,6 +120,7 @@ export class Intro {
     this._nar = null; this._narTok = 0;          // la voce: null = volo muto; altrimenti { i: tratto in corso, busy: sta parlando, free: da quando si può passare oltre, D: secondi del tratto, tok }
     this.alt = new AltareApertura(app);          // l'altare com'era, in tre dimensioni, sotto la mappa
     this._buildDom();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this._rientra(); });
     window.addEventListener('hashchange', () => { if (this.active && location.hash.length > 1) this.finish('skip'); });      // un link toccato durante l'apertura: la si lascia, e chi lo sa leggere (ascolta dopo) porta lì
     onLang(() => { if (this.active) { this._texts(); this._caption(true); if (this._nar && getLang() !== 'it') this._noNar(); } });
   }
@@ -308,9 +309,12 @@ export class Intro {
     c.on = true; c.D = list.map((x) => 0.8 + x.length / 20); c.t0 = 0; this._caption(true);
     if (!this._nar) return;                                                   // in silenzio: le frasi restano il tempo di leggerle
     if (!rg.planMs(list, L)) { this.$('#is-voice').hidden = true; return; }
-    c.D = list.map((x) => rg.planMs([x], L) / 1000 + 0.4); c.t0 = performance.now();
+    c.D = list.map((x) => rg.planMs([x], L) / 1000 + 0.4); c.t0 = performance.now(); const giro = c.giro = {};
     rg.say(list.slice(from), { id: 'intro', onPart: (j) => { if (this.ciao !== c) return; c.i = from + j; c.k = 0; c.t0 = performance.now(); this._caption(true); } })
-      .then((ok) => { if (this.ciao === c && ok !== false) { c.i = list.length - 1; c.k = 1; c.fine = performance.now() + 450; } });
+      .then((ok) => {
+        if (this.ciao !== c || c.giro !== giro) return;
+        if (ok !== false) { c.i = list.length - 1; c.k = 1; c.fine = performance.now() + 450; } else c.t0 = 0;      // l'ha fermata il telefono (una chiamata, le cuffie staccate, l'app in secondo piano): il saluto va avanti in silenzio. Prima aspettava per sempre una frase che non finiva
+      });
   }
   _ciaoStep(dt) {
     const app = this.app, nav = app.nav, c = this.ciao, last = SALUTO.length - 1;
@@ -419,6 +423,8 @@ export class Intro {
     nv.busy = true;
     rg.say(list, { id: 'intro' }).then(() => { if (nv.tok === tok) { nv.busy = false; nv.free = performance.now() + 350; } });
   }
+  // si torna nell'app dopo esserne usciti: la voce, che si era fermata, riprende la frase del saluto o il tratto in corso
+  _rientra() { const rg = this.app.rigel; if (!this.active || this.mode !== 'play' || !this._nar || rg.speaking) return; if (this.ciao) { if (!this.ciao.fine) this.ciao.on = false; } else { this._nar.i = -1; this._nar.free = 0; } }
   // fermi o finiti: la voce tace
   _stopVoice() { const rg = this.app.rigel; if (rg && rg._cur && rg._cur.id === 'intro') rg.stop(); if (this._nar) this._nar.busy = false; }
 

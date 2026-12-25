@@ -137,12 +137,13 @@ const tx = (o) => o[getLang()] ?? o.it;
 
 export class Tours {
   constructor(app) {
-    this.app = app; this.tour = null; this.i = 0; this.auto = true; this.timer = 0; this.pn = null;
+    this.app = app; this.tour = null; this.i = 0; this.auto = true; this.timer = 0; this.pn = null; this._giro = 0; this._giunta = false; this._muta = -1;
     this._build();
     app.on('frame', (view, dt) => this._frame(view, dt));
     onLang(() => { this._buildList(); this._refreshBar(); });
     // Il dito esplora e il viaggio continua: a fermarlo è «Pausa». Aspetta da solo soltanto se si parte per un altro posto (il percorso in alto, la ricerca, due tocchi su un altro corpo)
     app.nav.on('flightstart', () => { const f = app.nav.flight; if (this.tour && this.auto && f && !f.guida) this.ferma(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this._rientra(); });
   }
   get active() { return !!this.tour; }
 
@@ -236,15 +237,19 @@ export class Tours {
   // la voce, accesa o spenta anche a metà strada: dal tasto nella barra o dai comandi dell'audio (senza un viaggio in corso è solo la scelta per i prossimi)
   voce(v) {
     const s = this.tour && this.tour.steps[this.i]; this.app.rigel.setAuto(v); if (!s) return;
-    clearTimeout(this.timer); this._said = null; this._refreshBar(); this._speak(s, this.i); if (this.auto) this._after();
+    clearTimeout(this.timer); this._said = null; this._refreshBar(); this._speak(s, this.i); this._riparti();
   }
+  // dopo aver cambiato qualcosa a metà tappa si rifanno i conti di quando passare alla prossima; se si sta ancora volando ci pensa l'arrivo
+  _riparti() { const f = this.app.nav.flight; if (this.auto && (this._giunta || !f || !f.guida)) this._after(); }
+  // Fuori dall'app il viaggio aspetta, e tornando la voce riprende la tappa da capo. Prima andava avanti a tempo: Rigel ricominciava a parlare da solo, con il telefono in tasca
+  _rientra() { const T = this.tour, s = T && T.steps[this.i]; if (!s || this._muta !== this.i) return; this._speak(s, this.i); this._riparti(); }
   // di nuovo l'inquadratura della tappa, dopo averla esplorata
   torna() { const T = this.tour, s = T && T.steps[this.i], e = this._ent; if (e && !this.app.nav.flight) this.app.fly(e, { ...this.viewOf(s, e, T.custom), guida: true }); }
   _go(i) {
     const T = this.tour; if (!T) return;
     i = Math.max(0, Math.min(T.steps.length - 1, i)); this.i = i;
     const s = T.steps[i], app = this.app;
-    clearTimeout(this.timer); if (app.rigel) app.rigel.stop();
+    clearTimeout(this.timer); this._giro++; this._giunta = false; if (app.rigel) app.rigel.stop();
     if (s.year !== undefined) { app.jd = Y(s.year); app.speed = s.speed ?? 1; app.playing = true; this._touched = true; }
     else if (s.jd !== undefined) { app.jd = s.jd; app.speed = s.speed ?? 1; app.playing = true; this._touched = true; }
     else if (T.custom && this._touched) { app.jd = jdFromMs(Date.now()); app.speed = 1; app.playing = true; this._touched = false; }     // una tappa senza data torna all'adesso
@@ -286,27 +291,28 @@ export class Tours {
   }
   // la voce racconta la tappa (se l'hai accesa); `_said` dice quando ha finito, così il viaggio non va avanti a metà frase
   _speak(s, i) {
-    const rg = this.app.rigel; this._said = null;
+    const rg = this.app.rigel; this._said = null; this._muta = -1;
     if (!rg || !rg.auto) return;
     const node = this.bar.querySelector('.tour-txt'), text = tx({ it: s.it, en: s.en });
     this._saidAt = Date.now();
     this._said = rg.narrate(text, node, 'tour');                     // solo la tappa: la voce non si presenta
+    if (this._said) this._said.then((ok) => { if (!ok && document.hidden && this.i === i) this._muta = i; });       // si è usciti dall'app a metà frase: la si ridice tornando
   }
   _after() {
     const T = this.tour; if (!T) return;
     const s = T.steps[this.i], words = tx({ it: s.it, en: s.en }).split(/\s+/).length;
-    clearTimeout(this.timer);
+    clearTimeout(this.timer); this._giunta = true; const giro = ++this._giro;                 // vale solo l'ultimo conto: spegnendo la voce a metà ne restavano due, e il viaggio saltava una tappa
     if (!this.auto) return;
     const go = () => {
-      if (this.tour !== T || !this.auto) return;
-      if (this.app.nav.inMano) { this.timer = setTimeout(go, 300); return; }                  // il dito sta esplorando: il corpo non gli si toglie da sotto, si riparte appena si alza
+      if (this.tour !== T || !this.auto || giro !== this._giro) return;
+      if (this.app.nav.inMano || document.hidden) { this.timer = setTimeout(go, 300); return; }                  // il dito sta esplorando (il corpo non gli si toglie da sotto, si riparte appena si alza) o l'app è in secondo piano
       if (this.i < T.steps.length - 1) this._go(this.i + 1); else this._finish();
     };
     const minMs = Math.max(4500, words * 330) * (T.pace || 1);              // «adagio», «andante», «allegro»: lo sceglie chi costruisce il viaggio
     if (this._said) {
-      const i0 = this.i, t0 = this._saidAt || Date.now();
+      const t0 = this._saidAt || Date.now();
       this._said.then((ok) => {
-        if (this.tour !== T || this.i !== i0 || !this.auto) return;
+        if (this.tour !== T || giro !== this._giro || !this.auto) return;
         const spent = Date.now() - t0;
         this.timer = setTimeout(go, ok ? Math.max(1200, minMs * 0.55 - spent) : minMs * 0.5);         // la voce ha finito (o è stata fermata): una breve pausa e si prosegue
       });
@@ -330,7 +336,7 @@ export class Tours {
     const prog = el('div', { class: 'tour-prog' }); const fill = el('i'); fill.style.width = ((this.i + 1) / n * 100) + '%'; prog.append(fill);
     const btns = el('div', { class: 'tour-btns' },
       el('button', { class: 'ib', html: ICONS.left, 'aria-label': u('prev'), onclick: () => { this.auto = false; this._go(this.i - 1); } }),
-      el('button', { class: 'ib', html: this.auto ? ICONS.pause : ICONS.play, 'aria-label': this.auto ? u('pause') : u('play'), onclick: () => { if (this.auto) { this.ferma(); return; } this.auto = true; this._speak(s, this.i); this._after(); this._refreshBar(); } }),
+      el('button', { class: 'ib', html: this.auto ? ICONS.pause : ICONS.play, 'aria-label': this.auto ? u('pause') : u('play'), onclick: () => { if (this.auto) { this.ferma(); return; } this.auto = true; this._speak(s, this.i); this._riparti(); this._refreshBar(); } }),
       el('button', { class: 'ib', html: ICONS.right, 'aria-label': u('next'), onclick: () => { if (this.i < n - 1) this._go(this.i + 1); else this.stop(); } }),
       el('button', { class: 'btn', onclick: () => { const e = this.app.find(s.to); if (e && this.app.ui) { this.auto = false; clearTimeout(this.timer); this.app.ui.select(e); this.app.ui.openSheet(); this._refreshBar(); } } }, u('card')),
       this.app.editor && this.app.editor.get(T.id)                     // un viaggio tuo si ritocca da qui, alla tappa che stai guardando (il video si fa dalla sua scheda)

@@ -3,11 +3,12 @@
  * e il successivo (lampi, sparizioni) o i salti improvvisi. Serve Playwright.
  * Uso: node tools/kosmico/prova-sfarfallii.cjs [--solo nome,nome] [--foto cartella] [--da fotogramma da cui salvare le foto] [--soglia 9]
  *      [--data 2026-06-21T12:00:00Z]  la data del cielo: è fissa, perché l'esito non dipenda dall'ora in cui si fa la prova (con un'altra si esplora un altro cielo)
+ *      [--qualita essenziale|equilibrata|cinema|ultra]  di norma «equilibrata», quella con cui parte l'app
  *      [--tra 60-90,220-230]  disegna e controlla solo quei fotogrammi (gli altri si percorrono senza disegnarli: per guardare in fretta un punto preciso)
  */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
-const ROOT = path.resolve(__dirname, '../../kosmico'), SOLO = (arg('solo', '') || '').split(',').filter(Boolean), FOTO = arg('foto', ''), DA = +arg('da', 0), SOGLIA = +arg('soglia', 9), JD = Date.parse(arg('data', '2026-06-21T12:00:00Z')) / 864e5 + 2440587.5, TRA = (arg('tra', '') || '').split(',').filter(Boolean).map((x) => x.split('-').map(Number));
+const ROOT = path.resolve(__dirname, '../../kosmico'), SOLO = (arg('solo', '') || '').split(',').filter(Boolean), FOTO = arg('foto', ''), DA = +arg('da', 0), SOGLIA = +arg('soglia', 9), QUALITA = arg('qualita', ''), JD = Date.parse(arg('data', '2026-06-21T12:00:00Z')) / 864e5 + 2440587.5, TRA = (arg('tra', '') || '').split(',').filter(Boolean).map((x) => x.split('-').map(Number));
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 // [nome, preparazione, fotogrammi, cosa succede a ogni fotogramma (i, n)] · uno zoom parte con l'oggetto tutto nello schermo: da più vicino della distanza minima (attorno alla Terra ingrandita, 153 000 km) la camera starebbe ferma al suo limite e poi scatterebbe
 const giro = (id, d, da = 0.012, p = 0.3) => [`k.goto(${JSON.stringify(id)}, ${d}, 0.4, ${p})`, 90, `k.app.nav.yaw += ${da}`];
@@ -38,6 +39,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
   const page = await b.newPage({ viewport: { width: 300, height: 600 }, locale: 'it-IT' });
   page.on('pageerror', (e) => console.log('ERRORE', e.message));
   await page.goto(`http://127.0.0.1:${srv.address().port}/?nointro&nocoach&nosw`); await page.waitForFunction('window.__k && window.__k.ready', null, { timeout: 90000 });
+  if (QUALITA) await page.evaluate((q) => window.__k.app.setQuality(q), QUALITA);
   let tot = 0;
   // rotte: solo numeri, senza disegnare. In nessun fotogramma la camera può cambiare distanza di oltre un settimo: più di così è uno scatto (a metà volo la meta
   // diventa il bersaglio, e la distanza minima di un oggetto immenso spingeva fuori la camera di colpo)
@@ -70,6 +72,26 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     }, JD);
     const no = R.filter((r) => !(r.max < 0.05)); tot += no.length; console.log(`${no.length ? 'FAIL' : 'ok  '} luce  un giro intero attorno a ${R.length / 2} corpi, il cambio più brusco del bagliore è ${Math.max(...R.map((r) => r.max))} su 0,85`);
     for (const r of no.slice(0, 12)) console.log('     ', JSON.stringify(r));
+  }
+  // bordi: solo numeri, senza disegnare. Dalle lune, un giro intero col pianeta grande che entra ed esce dallo schermo in piedi: finché un suo pezzo si vede deve essere disegnato
+  // (prima di Kosmico 30 Saturno, visto da Encelado, spariva quando copriva ancora il 40% dello schermo)
+  if (!SOLO.length || SOLO.includes('bordi')) {
+    const R = await page.evaluate((jd) => {
+      const k = window.__k, app = k.app, G = app.R.gl, disegna = G.render, out = []; k.pause(true); k.setSpeed(1); app.nav.cancelFlight(); app.jd = jd; app.step(1e-3); G.render = () => {};
+      for (const [id, chi] of [['io', 'jupiter'], ['enceladus', 'saturn'], ['phobos', 'mars'], ['moon', 'earth'], ['triton', 'neptune'], ['miranda', 'uranus'], ['charon', 'pluto'], ['iss', 'earth']]) {
+        const T = app.find(id), B = app.world.bodies.find((b) => b.id === chi), M = app.bodies._meshFor(B); let persa = 0, visto = 0;
+        for (const [m, p] of [[1, 0.15], [2, 0.05], [0.7, -0.1]]) {
+          k.goto(id, app.ui.cat.viewDistFor(T) * m, 0, p); app.updatePlaces(); for (let i = 0; i < 3; i++) app.step(1 / 60);
+          for (let i = 0; i < 315; i++) {
+            app.nav.yaw = i * 0.02; app.step(1 / 60); const s = B.screen, P = M.uniforms.uProj.value; if (M.mesh.visible) { visto++; continue; } if (!s.front || s.rpx < 0.7) continue;
+            const a = (B.app.ring ? B.app.ring.out / B.R : 1) * B.drad / s.d, x = Math.abs(s.c[0]) * P.x / -s.c[2] - a * P.x, y = Math.abs(s.c[1]) * P.y / -s.c[2] - a * P.y; if (x < 1 && y < 1) persa = Math.max(persa, Math.min(1 - x, 2 * a * P.x) / 2);
+          }
+        }
+        out.push({ id, chi, persa: +persa.toFixed(2), visto });
+      }
+      G.render = disegna; return out;
+    }, JD);
+    const no = R.filter((r) => r.persa > 0 || !r.visto); tot += no.length; console.log(`${no.length ? 'FAIL' : 'ok  '} bordi  dalle lune il pianeta grande si vede finché ne resta un pezzo sullo schermo${no.length ? ': ' + no.map((r) => `${r.chi} da ${r.id} sparisce quando ne copre ancora il ${Math.round(r.persa * 100)}%`).join(', ') : ''}`);
   }
   for (const [nome, [prep, n, passo]] of Object.entries(PROVE)) {
     if (SOLO.length && !SOLO.includes(nome)) continue;

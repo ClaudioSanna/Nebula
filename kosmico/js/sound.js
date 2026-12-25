@@ -39,6 +39,7 @@ export class Sound {
     app.on('frame', (v, dt) => this.frame(dt));
     onLang(() => this._label());
     document.addEventListener('visibilitychange', () => this._vis());
+    document.addEventListener('pointerdown', () => { if (this.on && this.ctx && this.ctx.state !== 'running' && document.visibilityState === 'visible') this._sveglia(); }, { capture: true, passive: true });      // dopo una chiamata, al primo tocco
   }
   get S() { return this.app.ui ? this.app.ui.s : SUONO_DEFAULT; }
   get tuned() { return this.S.soundTune !== 'fedele'; }
@@ -59,14 +60,14 @@ export class Sound {
     if (v) {
       this._init(); if (!this.ctx) return;
       this.on = true;
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
       this.rig.volume(this._vol(), this.ctx.currentTime, 0.45);
       this.key = null; this.moodId = null; this.acc = 1; this.atmOn = false;
     } else {
       this.on = false;
       if (this.rig) this.rig.volume(0);
       this._avviso();
-      setTimeout(() => { if (!this.on && this.ctx && this.ctx.state === 'running') { this._silence(); this.ctx.suspend().catch(() => {}); } }, 900);
+      setTimeout(() => { if (!this.on && this.ctx && this.ctx.state === 'running') { this._silence(); this._dormi(); } }, 900);
     }
     if (this.app.ui) { this.app.ui.s.sound = this.on; this.app.ui._save(); }
     this.app.emit('audio');
@@ -77,9 +78,13 @@ export class Sound {
   _silence() { if (this.live) this.live.clear(); this.layers.clear(); this.atmOn = false; this.voices = []; }
   _vis() {
     if (!this.ctx || !this.on) return;
-    if (document.visibilityState === 'hidden' && !this.keepAwake && !this.cap) { this.rig.volume(0); setTimeout(() => { if (document.visibilityState === 'hidden' && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }, 400); }
-    else if (document.visibilityState === 'visible' && this.ctx.state === 'suspended') { this.ctx.resume().then(() => { if (this.on && !this.cap) this.rig.volume(this._vol()); }).catch(() => {}); }
+    if (document.visibilityState === 'hidden' && !this.keepAwake && !this.cap) { this.rig.volume(0); setTimeout(() => { if (document.visibilityState === 'hidden') this._dormi(); }, 400); }
+    else if (document.visibilityState === 'visible') this._sveglia();
   }
+  // Il contesto audio si ferma e riparte con un attimo di ritardo, e il telefono può fermarlo da sé (una chiamata): si guarda sempre com'è davvero, e il volume si rimette ogni volta.
+  // Prima, uscendo dall'app e rientrando in meno di mezzo secondo, la musica restava muta con l'icona accesa
+  _sveglia() { const c = this.ctx, su = () => { if (this.on && !this.cap) this.rig.volume(this._vol()); }; if (c.state === 'running') su(); else c.resume().then(su).catch(() => {}); }
+  _dormi() { const c = this.ctx; if (c.state === 'running') c.suspend().then(() => { if (this.on && document.visibilityState === 'visible') this._sveglia(); }).catch(() => {}); }
   // preferenze: ogni cambio ricostruisce le note
   set(k, v) { this.S[k] = v; if (this.app.ui) this.app.ui._save(); this.key = null; this.acc = 1; if (k === 'soundAtm' && !v) this._atmStop(); if (k === 'soundColor' || k === 'soundTune') this._atmStop(); }
 
