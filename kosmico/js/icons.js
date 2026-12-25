@@ -41,6 +41,9 @@ export const ICONS = {
   nova: P('<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 7.2V2.8M12 21.2v-4.4M16.8 12h4.4M2.8 12h4.4M15.4 8.6l3-3M5.6 18.4l3-3M15.4 15.4l3 3M5.6 5.6l3 3"/>'),
   quasar: P('<ellipse cx="12" cy="12" rx="8.8" ry="3"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M12 8.2V2.6M12 21.4v-5.6M10.4 4.4 12 2.6l1.6 1.8M10.4 19.6l1.6 1.8 1.6-1.8"/>'),
   sparkle: P('<path d="M11 3.8l1.9 5.3 5.3 1.9-5.3 1.9L11 18.2l-1.9-5.3L3.8 11l5.3-1.9z"/><path d="M18.6 3.4v3.2M17 5h3.2M18.2 15.4v3M16.7 16.9h3"/>'),
+  // l'altare a gradoni con la rampa davanti; e un cartellino per i nomi
+  altare: P('<path d="M2.8 19.6h18.4M4.6 19.6v-4.4h14.8v4.4M7.4 15.2v-3.4h9.2v3.4M9.8 11.8V8.6L12 6l2.2 2.6v3.2M10.7 15.2 9.3 19.6M13.3 15.2l1.4 4.4"/>'),
+  nomi: P('<path d="M4 11.4V5.6A1.6 1.6 0 0 1 5.6 4h5.8l8.4 8.4-7.4 7.4z"/><circle cx="8.4" cy="8.4" r="1.2" fill="currentColor"/>'),
   star: P('<path d="M12 4.2l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>'),
   calendar: P('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
   book: P('<path d="M5 4.5h8.2A2.8 2.8 0 0 1 16 7.3V20H7.8A2.8 2.8 0 0 1 5 17.2z"/><path d="M16 7h3v13h-3M8.5 9h4.5M8.5 12h4.5"/>'),

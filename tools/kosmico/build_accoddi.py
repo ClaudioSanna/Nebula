@@ -2,7 +2,7 @@
 """Il paesaggio vero attorno a Monte d'Accoddi, dai dati altimetrici pubblici (Terrain Tiles su AWS: SRTM, EU-DEM Copernicus, GMTED, ETOPO1).
 Scrive kosmico/assets/accoddi/orizzonte.png: due fasce una sopra l'altra, 3072 colonne (azimut da nord verso est) per 96 righe (altezza da +1,9° a -0,5°)
   sopra: R distanza (logaritmica, da 1,5 a 220 km), G e B pendenza verso est e verso nord · sotto: R quanto c'è di terra (0 cielo), G mare, B quota
-e kosmico/assets/accoddi/rilievo.png: 129 x 129 quote su 4,8 km di lato (centro sull'altare, nord in alto): R*256+G in decimetri, meno 1000, rispetto all'altare; B mare
+e kosmico/assets/accoddi/rilievo.bin: 129 x 129 quote su 4,8 km di lato (centro sull'altare, nord in alto), interi a 16 bit in decimetri rispetto all'altare
 Uso: python3 tools/kosmico/build_accoddi.py [cartella dei riquadri]   (serve numpy e Pillow)"""
 import math, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -75,5 +75,5 @@ ot = np.zeros((H * 2, W, 3), np.uint8); f = lambda a: np.clip(np.round(a * 255),
 ot[:H, :, 0] = f(riempi(med('t'))); ot[:H, :, 1] = f(0.5 + riempi(med('e'))); ot[:H, :, 2] = f(0.5 + riempi(med('n'))); ot[H:, :, 0] = f(P / (SOPRA * 2)); ot[H:, :, 1] = f(riempi(med('m'))); ot[H:, :, 2] = f(riempi(med('q')))
 Image.fromarray(ot).save(os.path.join(OUT, 'orizzonte.png'), optimize=True)
 N, L = 129, 4800.0; g = (np.arange(N) / (N - 1) - 0.5) * L; X, Y = np.meshgrid(g, -g); la = LAT + np.degrees(Y / R); lo = LON + np.degrees(X / R / math.cos(math.radians(LAT))); h = quota(la, lo, 14); v = np.clip(np.round((np.maximum(h, 0) - q0) * 10) + 1000, 0, 65535).astype(int)
-Image.fromarray(np.dstack([v // 256, v % 256, (h <= 0.6) * 255]).astype(np.uint8)).save(os.path.join(OUT, 'rilievo.png'), optimize=True)
-print('quota dell\'altare %.1f m; dintorni da %.0f a %.0f m' % (q0, h.min() - q0, h.max() - q0), {n: os.path.getsize(os.path.join(OUT, n)) for n in ('orizzonte.png', 'rilievo.png')})
+(v - 1000).astype('<i2').tofile(os.path.join(OUT, 'rilievo.bin'))
+print('quota dell\'altare %.1f m; dintorni da %.0f a %.0f m' % (q0, h.min() - q0, h.max() - q0), {n: os.path.getsize(os.path.join(OUT, n)) for n in ('orizzonte.png', 'rilievo.bin')})

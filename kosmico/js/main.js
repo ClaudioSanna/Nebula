@@ -41,6 +41,7 @@ import { Editor } from './editor.js';
 import { Lab } from './lab.js';
 import { Calm } from './calm.js';
 import { Inizio } from './inizio.js';
+import { Accoddi } from './accoddi.js';
 import { SunLife } from './sunlife.js';
 import { Mixer } from './mixer.js';
 export { Place };
@@ -147,6 +148,7 @@ export class Kosmico {
     this.lab = new Lab(this);
     this.calm = new Calm(this);
     this.inizio = new Inizio(this);
+    this.altare = new Accoddi(this);
     this.sunlife = new SunLife(this);
     this.mixer = new Mixer(this);
     this.hub = new Hub(this);
@@ -160,8 +162,10 @@ export class Kosmico {
     if (tlink) this.editor._clearHash();
     const nlink = this.inizio.dalLink(location.hash);    // un link a una teoria sulla nascita dell'universo
     if (nlink) this.share._clearHash();
+    const alink = this.altare.dalLink(location.hash);    // un link all'altare com'era
+    if (alink) this.share._clearHash();
     let seen = false; try { seen = !!localStorage.getItem(STORE_SEEN); } catch (e) { /* niente */ }
-    if (link || tlink || nlink) this.restoreState();
+    if (link || tlink || nlink || alink) this.restoreState();
     else if (!q.has('nointro')) {
       if (q.has('intro') || !seen) await this.intro.start();
       else this.restoreState();
@@ -175,6 +179,7 @@ export class Kosmico {
     this.emit('ready');
     if (tlink) setTimeout(() => this.editor.offer(tlink), 900);
     if (nlink) setTimeout(() => this.inizio.apri(nlink), 500);
+    if (alink) setTimeout(() => this.altare.apri(alink), 500);
     if (link) setTimeout(() => { if (!this.share.apply(link, { first: true })) this.panels.toast({ it: 'Non trovo il luogo di questo link.', en: 'I cannot find the place of this link.' }); }, 700);
     requestAnimationFrame(this.frame);
     setTimeout(() => { const m = document.getElementById('msg'); if (m) m.classList.add('done'); }, 350);
@@ -235,6 +240,7 @@ export class Kosmico {
   step(dt) {
     this.R.resize();
     if (this.inizio && this.inizio.attivo) { if (!this.inizio.ripresa) this.inizio.passo(dt); this.stats.frames++; return; }          // «Come è nato l'universo» disegna al posto del cielo
+    if (this.altare && this.altare.attivo) { this.altare.passo(dt); this.stats.frames++; return; }                                             // e così Monte d'Accoddi com'era
     if (this.playing) this.jd += dt * this.speed / 86400;
     this.mix += (this.mixTarget - this.mix) * (1 - Math.exp(-dt * 3.2));
     if (Math.abs(this.mix - this.mixTarget) < 1e-4) this.mix = this.mixTarget;

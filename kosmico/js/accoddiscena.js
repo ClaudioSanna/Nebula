@@ -29,13 +29,13 @@ const V_PIETRE = /* glsl */ `precision highp float; in vec3 aP; in vec4 aN, aA, 
 #ifdef PIANTE
 in vec4 aI; in vec2 aJ;                                            // dove cresce (e quanto è grande), com'è girata, tinta
 #endif
-out vec3 vP, vN, vL; out vec4 vA; flat out int vM;
+out vec3 vP, vN, vL; out vec4 vA; out float vK; flat out int vM;
 void main(){
-  vM = int(aA.z * 255.0 + 0.5); vec3 q = aQ.xyz / 200.0, p = aP; vA = aA; vN = aN.xyz; vL = aP;
+  vK = 1.0; vM = int(aA.z * 255.0 + 0.5); vec3 q = aQ.xyz / 200.0, p = aP; vA = aA; vN = aN.xyz; vL = aP;
 #ifndef PIANTE
   if (uCresci < 1.0){                                              // l'altare si costruisce dal basso: ogni pietra scende al suo posto quando tocca a lei
-    bool foglio = vM == 2 || vM == 9 || vM == 4 || vM == 11; float t = clamp(q.y / uAlto, 0.0, 1.15) * 0.72 + (foglio ? 0.1 : aA.y * 0.16), a = clamp((uCresci * 1.12 - t) / 0.12, 0.0, 1.0); a = a * a * (3.0 - 2.0 * a);
-    if (foglio) p.y = mix(-0.6, p.y, a); else p = q + (p - q) * a + vec3(0.0, (1.0 - a) * (1.0 - a) * 2.5 * step(0.001, a), 0.0);
+    bool foglio = vM == 2 || vM == 9 || vM == 4 || vM == 11; float t = clamp(q.y / uAlto, 0.0, 1.15) * 0.72 + (foglio ? 0.1 : vM == 6 ? 0.15 + aA.y * 0.02 : aA.y * 0.16), a = clamp((uCresci * 1.12 - t) / 0.12, 0.0, 1.0); a = a * a * (3.0 - 2.0 * a);
+    if (foglio) p.y = mix(-0.6, p.y, a); else { p = q + (p - q) * a + vec3(0.0, (1.0 - a) * (1.0 - a) * 2.5 * step(0.001, a), 0.0); if (vM > 2 && vM != 7 && vM != 8) vK = a; }      // paglia, legno e intonaci non sono pietre: avanzano dal basso con un bordo
   }
 #endif
   if (q.x > uTaglio.x && (vM < 2 || vM == 7)){ float a = clamp((uTaglio.y - q.y + aA.y * 0.5) / 0.9, 0.0, 1.0); p = q + (p - q) * a + vec3(0.0, (1.0 - a) * 0.8 * step(0.001, a), 0.0); }       // «guarda dentro»: la metà est si smonta dall'alto
@@ -45,7 +45,7 @@ void main(){
   vP = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const F_PIETRE = /* glsl */ `${LUCE}
-in vec3 vP, vN, vL; in vec4 vA; flat in int vM; layout(location = 0) out vec4 o; uniform float uEta, uTratti; uniform sampler2D uTerra, uPrato; uniform vec3 uTerraM, uPratoM; uniform vec2 uTaglio; uniform vec4 uFori;
+in vec3 vP, vN, vL; in vec4 vA; in float vK; flat in int vM; layout(location = 0) out vec4 o; uniform float uEta, uTratti; uniform sampler2D uTerra, uPrato; uniform vec3 uTerraM, uPratoM; uniform vec2 uTaglio; uniform vec4 uFori;
 vec3 calcare(float r, vec4 a, vec4 b, vec4 k, vec3 n, float eta){
   vec3 c = mix(vec3(0.27, 0.215, 0.15), vec3(0.40, 0.355, 0.28), r); c = mix(c, vec3(0.40, 0.27, 0.16), smoothstep(0.55, 0.85, fract(r * 7.3)) * 0.45);          // il calcare della Nurra: crema, grigio, qualche faccia rosata di ferro
   c *= 0.62 + 0.75 * a.a; c = mix(c, c * vec3(0.36, 0.32, 0.28), smoothstep(0.46, 0.24, b.a) * 0.85);                                                         // i vuoti scuri della pietra
@@ -55,7 +55,7 @@ vec3 calcare(float r, vec4 a, vec4 b, vec4 k, vec3 n, float eta){
   return c;
 }
 void main(){
-  if (vP.x > uTaglio.x && vP.y > uTaglio.y && vM > 1 && vM != 7) discard;
+  if (vK < 0.03 || (vP.x > uTaglio.x && vP.y > uTaglio.y && vM > 1 && vM != 7)) discard;
   float r = vA.y, ao = vA.x, dist = length(vP - uOcchio); vec3 n = normalize(vN), sp = vL + r * vec3(3.7, 9.1, 5.3);
   if (vM == 2 || vM == 9 || vM == 11 || vM == 3 || vM == 4) sp = vL;
   vec4 a = texture(uRoccia, sp * 0.40), b = texture(uRoccia, sp * 1.7 + 0.31), k = texture(uRoccia, sp * 0.105 + 0.7); vec3 g = (a.rgb - 0.5) * 1.9 + (b.rgb - 0.5) * 2.3, c; float ru = 1.0, avv = 0.0; float vic = smoothstep(9.0, 2.0, dist); vec4 f = vec4(0.5);
@@ -80,7 +80,7 @@ void main(){
   float om = ombra(vP, normalize(vN)); vec3 l = illumina(c, vP, n, ao, om, avv); if (vM == 12) l += c * vec3(1.5, 1.7, 0.5) * uSoleC * om * ao * pow(max(0.0, dot(normalize(vP - uOcchio), uSole)), 5.0);       // le foglie in controluce
   o = vec4(lontano(l, vP), 1.0);
 }`;
-const F_BUIO = /* glsl */ `precision highp float; precision highp int; in vec3 vP; flat in int vM; uniform vec2 uTaglio; layout(location = 0) out vec4 o; void main(){ if (vP.x > uTaglio.x && vP.y > uTaglio.y && vM > 1 && vM != 7) discard; o = vec4(1.0); }`;
+const F_BUIO = /* glsl */ `precision highp float; precision highp int; in vec3 vP; in float vK; flat in int vM; uniform vec2 uTaglio; layout(location = 0) out vec4 o; void main(){ if (vK < 0.03 || vP.x > uTaglio.x && vP.y > uTaglio.y && vM > 1 && vM != 7) discard; o = vec4(1.0); }`;
 
 // ----------------------------------------------------------------------------------------------- il suolo
 const SUOLO = /* glsl */ `uniform sampler2D uMappa, uMappa2, uPrato, uTerra; uniform float uCampi, uSecco, uMisto; uniform vec3 uPratoM, uTerraM;
@@ -134,12 +134,12 @@ const F_FIORI = /* glsl */ `precision highp float; in vec2 vU; in vec3 vL2; in f
 void main(){ float r = length(vU), a = atan(vU.y, vU.x); bool pap = vTipo > 0.93, gia = vTipo > 0.70 && !pap; float b = pap ? 0.95 : 0.78 + 0.2 * abs(sin(a * 5.5)); if (r > b) discard; vec3 c = pap ? mix(vec3(0.62, 0.025, 0.012), vec3(0.05, 0.01, 0.01), smoothstep(0.35, 0.2, r)) : gia ? vec3(0.78, 0.55, 0.03) : r < 0.32 ? vec3(0.85, 0.55, 0.04) : vec3(0.62, 0.60, 0.56); o = vec4(c * vL2, 1.0); }`;
 
 // ----------------------------------------------------------------------------------------------- il cielo, con l'orizzonte vero e le nuvole
-const V_CIELO = /* glsl */ `precision highp float; in vec2 aCorner; uniform mat3 uR; uniform vec2 uP; out vec3 vDir; void main(){ vDir = uR * vec3(aCorner / uP, -1.0); gl_Position = vec4(aCorner, 0.0, 1.0); }`;
+const V_CIELO = /* glsl */ `precision highp float; in vec2 aCorner; uniform mat3 uR; uniform vec2 uP, uCentro; out vec3 vDir; void main(){ vDir = uR * vec3((aCorner - uCentro) / uP, -1.0); gl_Position = vec4(aCorner, 0.0, 1.0); }`;
 const F_CIELO = /* glsl */ `precision highp float; precision highp int; precision highp sampler3D;
 ${ARIA}
-in vec3 vDir; layout(location = 0) out vec4 o; uniform sampler3D uRoccia, uNubi; uniform sampler2D uOriz; uniform vec3 uSoleC, uSh0, uSh1, uSh2, uRimbalzo; uniform float uT, uNuvole, uBuio, uCampi, uVia; uniform vec3 uOcchio; uniform mat3 uGal;
+in vec3 vDir; layout(location = 0) out vec4 o; uniform sampler3D uRoccia, uNubi; uniform sampler2D uOriz; uniform vec3 uSoleC, uSh0, uSh1, uSh2, uRimbalzo; uniform float uTn, uNuvole, uBuio, uCampi, uVia; uniform vec3 uOcchio; uniform mat3 uGal;
 #define TAU 6.2831853
-float nube(vec2 p){ vec4 a = texture(uNubi, vec3(p * 0.11, 0.2 + uT * 0.0008)), b = texture(uNubi, vec3(p * 0.37 + 0.3, 0.6)), c = texture(uNubi, vec3(p * 1.3, 0.1)); return a.r * 0.62 + b.r * 0.27 + c.r * 0.11; }
+float nube(vec2 p){ vec4 a = texture(uNubi, vec3(p * 0.11, 0.2 + uTn * 0.0008)), b = texture(uNubi, vec3(p * 0.37 + 0.3, 0.6)), c = texture(uNubi, vec3(p * 1.3, 0.1)); return a.r * 0.62 + b.r * 0.27 + c.r * 0.11; }
 vec3 lattea(vec3 d){                                               // la Via Lattea, nelle sue coordinate: il rigonfiamento, le nubi di stelle, la grande fenditura scura
   vec3 g = uGal * d; float l = atan(g.y, g.x), b = asin(clamp(g.z, -1.0, 1.0)); vec4 a = texture(uNubi, g * 0.9 + 0.2), c = texture(uNubi, g * 2.7 + 0.5), e = texture(uNubi, g * 7.0); float cl = 0.5 + 0.5 * cos(l), la = 0.10 + 0.10 * cl * cl, st = exp(-pow(abs(b) / la, 1.35)) * (0.22 + 0.9 * pow(cl, 3.0)) + 1.0 * exp(-(b * b / 0.030 + l * l / 0.10));
   float po = exp(-pow((b - 0.018 * sin(l * 3.0) - 0.05 * (a.g - 0.5)) / (0.030 + 0.045 * cl * a.r), 2.0)) * smoothstep(0.25, 0.65, c.g * 0.6 + a.r * 0.5) * (0.35 + 0.75 * cl); st *= (0.55 + 0.9 * c.r) * (0.75 + 0.5 * e.r); return (mix(vec3(0.62, 0.72, 1.0), vec3(1.0, 0.80, 0.56), smoothstep(0.35, 1.0, cl) * exp(-abs(b) * 3.0)) * st * (1.0 - 0.88 * clamp(po, 0.0, 1.0))); }
@@ -148,7 +148,7 @@ void main(){
   if (uBuio > 0.001){ float ext = exp(-0.22 / max(0.03, d.y + 0.02)); c += lattea(d) * uVia * uBuio * ext; }
   float sd = dot(d, uSole), disco = smoothstep(cos(0.0056), cos(0.0044), sd); c += uSoleC * 60.0 * disco * smoothstep(-0.02, 0.02, d.y);
   if (d.y > 0.004 && uNuvole > 0.02){                               // nuvole basse e sparse, illuminate dal Sole di quell'ora
-    vec2 p = d.xz / (d.y + 0.07) * 2.6 + vec2(uT * 0.004, uT * 0.0015); float n = nube(p), k = smoothstep(0.70 - 0.22 * uNuvole, 0.90 - 0.16 * uNuvole, n); float m = nube(p + uSoleAz * 0.35), lu = clamp(0.62 + (n - m) * 3.2, 0.1, 1.25), q = k * smoothstep(0.004, 0.10, d.y) * 0.92 * smoothstep(0.02, 0.2, uNuvole);
+    vec2 p = d.xz / (d.y + 0.07) * 2.6 + vec2(uTn * 0.004, uTn * 0.0015); float n = nube(p), k = smoothstep(0.70 - 0.22 * uNuvole, 0.90 - 0.16 * uNuvole, n); float m = nube(p + uSoleAz * 0.35), lu = clamp(0.62 + (n - m) * 3.2, 0.1, 1.25), q = k * smoothstep(0.004, 0.10, d.y) * 0.92 * smoothstep(0.02, 0.2, uNuvole);
     vec3 s = uSoleC * (0.55 * lu + 1.1 * pow(max(0.0, sd), 24.0) * (1.0 - k)) * 1.25 + (uSh0 * 1.15 + uRimbalzo * 0.3) + uNotte * 2.0; s = mix(cielo(normalize(vec3(d.x, max(d.y, 0.02), d.z)), 1.6), s, smoothstep(0.02, 0.28, d.y) * 0.75 + 0.2); c = mix(c, s, q); }
   if (el < 1.95){                                                  // il profilo vero delle colline attorno all'altare
     float A = fract((103.0 - az * 57.29578) / 360.0), v = clamp((1.9 - el) / 2.4, 0.0, 1.0) * 0.98958 + 0.005208; vec3 a = textureLod(uOriz, vec2(A, v * 0.5), 0.0).rgb, b = textureLod(uOriz, vec2(A, v * 0.5 + 0.5), 0.0).rgb;
@@ -159,8 +159,13 @@ void main(){
       c = mix(c, aria(lz, d, D * 0.9), smoothstep(0.08, 0.92, b.r)); } }
   o = vec4(c, 1.0);
 }`;
-const V_STELLE = /* glsl */ `precision highp float; in vec3 aP; in vec4 aC; uniform mat4 projectionMatrix; uniform mat3 uInv, uCiel; uniform float uPix, uBuio; out vec3 vC; out float vR;
-void main(){ vec3 d = uCiel * aP; float ext = exp(-0.20 / max(0.035, d.y + 0.015)) / exp(-0.20); vec3 v = uInv * d; gl_Position = projectionMatrix * vec4(v * 100.0, 1.0); float f = aC.w * ext * smoothstep(-0.004, 0.012, d.y), l = 1.9 * pow(f, 0.60) * uBuio, s = clamp(1.55 + 2.1 * pow(f, 0.33), 1.6, 5.0) * uPix; vR = s; gl_PointSize = s; vC = mix(aC.rgb, vec3(1.0, 0.75, 0.5), clamp(0.4 - d.y * 2.0, 0.0, 0.4)) * l * 3.4 * uPix * uPix / (s * s) * 2.6; if (l < 0.004 || v.z > 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
+const DIETRO = /* glsl */ `uniform sampler2D uOriz; float libero(vec3 d){ float el = asin(clamp(d.y, -1.0, 1.0)) * 57.29578; if (el > 1.95) return 1.0; float A = fract((103.0 - atan(-d.z, d.x) * 57.29578) / 360.0), v = clamp((1.9 - el) / 2.4, 0.0, 1.0) * 0.98958 + 0.005208; return (1.0 - smoothstep(0.1, 0.9, textureLod(uOriz, vec2(A, v * 0.5 + 0.5), 0.0).r)) * smoothstep(-0.004, 0.004, d.y); }`;       // le colline coprono anche le stelle
+const V_STELLE = /* glsl */ `precision highp float; in vec3 aP, aV; in vec4 aC; uniform mat4 projectionMatrix; uniform mat3 uInv, uCiel; uniform float uPix, uBuio, uAnni; out vec3 vC; out float vR; ${DIETRO}
+void main(){ vec3 d = uCiel * normalize(aP + aV * uAnni); float ext = exp(-0.20 / max(0.035, d.y + 0.015)) / exp(-0.20); vec3 v = uInv * d; gl_Position = projectionMatrix * vec4(v * 100.0, 1.0); float f = aC.w * ext * libero(d), l = 1.9 * pow(f, 0.60) * uBuio, s = clamp(1.55 + 2.1 * pow(f, 0.33), 1.6, 5.0) * uPix; vR = s; gl_PointSize = s; vC = mix(aC.rgb, vec3(1.0, 0.75, 0.5), clamp(0.4 - d.y * 2.0, 0.0, 0.4)) * l * 3.4 * uPix * uPix / (s * s) * 2.6; if (l < 0.004 || v.z > 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
+// le scie: come in una fotografia a lunga posa, ogni stella lascia dietro di sé l'arco che ha percorso attorno al polo
+const V_SCIE = /* glsl */ `precision highp float; in float aK; in vec3 aP, aV; in vec4 aC; uniform mat4 projectionMatrix; uniform mat3 uInv, uCiel; uniform vec3 uPolo; uniform float uScia, uBuio, uAnni; out vec3 vC; ${DIETRO}
+void main(){ vec3 d = uCiel * normalize(aP + aV * uAnni); float a = aK * uScia, c = cos(a), s = sin(a); d = d * c + cross(uPolo, d) * s + uPolo * dot(uPolo, d) * (1.0 - c); float ext = exp(-0.20 / max(0.035, d.y + 0.015)) / exp(-0.20), f = aC.w * ext * libero(d); vec3 v = uInv * d; gl_Position = projectionMatrix * vec4(v * 100.0, 1.0); if (v.z > -0.02) gl_Position = vec4(v.xy * 100.0, 2.0, 1.0); vC = aC.rgb * 0.62 * pow(f, 0.42) * uBuio * sqrt(max(0.0, 1.0 - aK)) * smoothstep(0.0, 0.05, uScia); }`;
+const F_SCIE = /* glsl */ `precision highp float; in vec3 vC; layout(location = 0) out vec4 o; void main(){ o = vec4(vC, 1.0); }`;
 const F_STELLE = /* glsl */ `precision highp float; in vec3 vC; in float vR; layout(location = 0) out vec4 o; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float g = exp(-r * r * 4.2) * smoothstep(1.0, 0.7, r); o = vec4(vC * g, 1.0); }`;
 
 // ----------------------------------------------------------------------------------------------- fiamme, scintille e fumo
@@ -224,10 +229,10 @@ const attr = (g, n, a, k, norm = false) => g.setAttribute(n, new THREE.BufferAtt
 
 export class Altare {
   constructor(qualita = 'equilibrata') {
-    this.q = qualita; this.A = new THREE.Scene(); this.B = new THREE.Scene(); this.O = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(50, 0.5, 0.25, 7000); this.stati = {}; this.t = 0; this.anno = -2800; this.stagione = 35; this.ora = 18; this.fuoco = 0; this.nuvole = 0.55; this.dentro = 0; this.vuole = false; this.misto = 1; this.cambia = false;
+    this.q = qualita; this.A = new THREE.Scene(); this.B = new THREE.Scene(); this.O = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(50, 0.5, 0.25, 7000); this.stati = {}; this.t = 0; this.anno = -2800; this.stagione = 35; this.ora = 18; this.fuoco = 0; this.nuvole = 0.55; this.dentro = 0; this.vuole = false; this.misto = 1; this.cambia = false; this.centro = [0, 0]; this.continua = false; this.corre = false; this.n = 0; this.tn = 0;
     const u = this.u = { uCielo: sc(null), uSole: sc(v3(0, 1, 0)), uSoleAz: sc(new THREE.Vector2(0, 1)), uLume: sc(1), uNotte: sc(v3()), uOcchio: sc(v3()), uSoleC: sc(v3()), uSh0: sc(v3()), uSh1: sc(v3()), uSh2: sc(v3()), uRimbalzo: sc(v3()), uOmbraM: sc(new THREE.Matrix4()), uOmbra: sc(null), uOmbraP: sc(1 / 2048), uT: sc(0), uF: sc(Array.from({ length: 8 }, () => new THREE.Vector4())), uRoccia: sc(null), uNubi: sc(null),
       uCresci: sc(1), uAlto: sc(ALTEZZA), uEta: sc(0.35), uTratti: sc(0), uTaglio: sc(new THREE.Vector2(99, 99)), uFori: sc(new THREE.Vector4(POSTI.tavola[0], -POSTI.tavola[1], 0, 1)), uMappa: sc(null), uMappa2: sc(null), uMisto: sc(0), uCampi: sc(0), uLato: sc(44), uAltE: sc(0.085), uSecco: sc(0), uFiamma: sc(0), uPrato: sc(null), uTerra: sc(null), uPratoM: sc(v3(1, 1, 1)), uTerraM: sc(v3(1, 1, 1)),
-      uR: sc(new THREE.Matrix3()), uInv: sc(new THREE.Matrix3()), uP: sc(new THREE.Vector2(1, 1)), uOriz: sc(null), uNuvole: sc(0.55), uBuio: sc(0), uVia: sc(0.085), uGal: sc(new THREE.Matrix3()), uCiel: sc(new THREE.Matrix3()), uPix: sc(1) };
+      uR: sc(new THREE.Matrix3()), uInv: sc(new THREE.Matrix3()), uP: sc(new THREE.Vector2(1, 1)), uCentro: sc(new THREE.Vector2()), uOriz: sc(null), uNuvole: sc(0.55), uBuio: sc(0), uVia: sc(0.085), uGal: sc(new THREE.Matrix3()), uCiel: sc(new THREE.Matrix3()), uPix: sc(1), uPolo: sc(v3(...versoScena(0, LAT * DEG))), uScia: sc(0), uAnni: sc(-4800), uTn: sc(0) };
     this.tab = new THREE.DataTexture(new Float32Array(NC * NC * 2 * 4), NC, NC * 2, THREE.RGBAFormat, THREE.FloatType); this.tab.minFilter = this.tab.magFilter = THREE.LinearFilter; u.uCielo.value = this.tab;
   }
   _mat(v, f, o = {}) { return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: this.u, ...o }); }
@@ -247,13 +252,14 @@ export class Altare {
   _cielo(oriz, stelle, tinta) {
     const g = new THREE.BufferGeometry(); attr(g, 'aCorner', new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2); g.setAttribute('position', g.getAttribute('aCorner')); g.setIndex([0, 1, 2, 0, 2, 3]); g.boundingSphere = LUNGI; if (oriz) { oriz.wrapS = THREE.RepeatWrapping; oriz.minFilter = oriz.magFilter = THREE.LinearFilter; oriz.generateMipmaps = false; oriz.flipY = false; oriz.colorSpace = THREE.NoColorSpace; oriz.needsUpdate = true; this.u.uOriz.value = oriz; }
     const m = new THREE.Mesh(g, this._mat(V_CIELO, F_CIELO, { depthTest: false, depthWrite: false })); m.frustumCulled = false; this.A.add(m);
-    if (stelle) { this.dati = stelle; this.tinta = tinta; const s = new THREE.BufferGeometry(); s.boundingSphere = LUNGI; this.stelle = new THREE.Points(s, this._mat(V_STELLE, F_STELLE, { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })); this.stelle.frustumCulled = false; this.stelle.renderOrder = 2; this.A.add(this.stelle); this.epoca(this.anno); }
+    if (!stelle) return; const f = stelle, P = [], V = [], C = [], n = f.length / 8; let forti = 0;       // le stelle vere più luminose di 6,4: posizione di oggi e moto proprio (a portarle nell'anno giusto pensa lo shader, e la precessione è in `luce`)
+    for (const [lo, hi] of [[-9, 4.7], [4.7, 6.4]]) { for (let i = 0; i < n; i++) { const o = i * 8, d = Math.hypot(f[o], f[o + 1], f[o + 2]); if (d < 1e-3) continue; const mag = f[o + 6] + 5 * Math.log10(d / 10); if (!(mag >= lo && mag < hi)) continue; P.push(f[o] / d, f[o + 1] / d, f[o + 2] / d); V.push(f[o + 3] / d, f[o + 4] / d, f[o + 5] / d); const c = tinta(f[o + 7]), k = Math.max(...c); C.push(c[0] / k, c[1] / k, c[2] / k, 10 ** (-0.4 * mag)); } forti ||= P.length / 3; }
+    const somma = { depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }, s = new THREE.BufferGeometry(); attr(s, 'aP', new Float32Array(P), 3); attr(s, 'aV', new Float32Array(V), 3); attr(s, 'aC', new Float32Array(C), 4); s.setAttribute('position', s.getAttribute('aP')); s.boundingSphere = LUNGI; this.stelle = new THREE.Points(s, this._mat(V_STELLE, F_STELLE, somma)); this.stelle.frustumCulled = false; this.stelle.renderOrder = 2; this.A.add(this.stelle);
+    const t = new THREE.InstancedBufferGeometry(); attr(t, 'aK', Float32Array.from({ length: 57 }, (_, i) => i / 56), 1); t.setAttribute('position', t.getAttribute('aK')); for (const [k, a, m] of [['aP', P, 3], ['aV', V, 3], ['aC', C, 4]]) t.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(a.slice(0, forti * m)), m)); t.instanceCount = forti; t.boundingSphere = LUNGI; this.scie = new THREE.Line(t, this._mat(V_SCIE, F_SCIE, somma)); this.scie.frustumCulled = false; this.scie.renderOrder = 1; this.scie.visible = false; this.A.add(this.scie);
   }
-  // le stelle vere più luminose di 6,4, portate all'anno chiesto (moto proprio; alla precessione pensa `luce`)
-  epoca(anno) {
-    this.anno = anno; if (!this.stelle) return; const f = this.dati, n = f.length / 8, P = [], C = [], an = anno - 2000; for (let i = 0; i < n; i++) { const o = i * 8, x = f[o] + f[o + 3] * an, y = f[o + 1] + f[o + 4] * an, z = f[o + 2] + f[o + 5] * an, d = Math.hypot(x, y, z); if (d < 1e-3) continue; const mag = f[o + 6] + 5 * Math.log10(d / 10); if (!(mag < 6.4)) continue; P.push(x / d, y / d, z / d); const c = this.tinta(f[o + 7]), k = Math.max(...c); C.push(c[0] / k, c[1] / k, c[2] / k, 10 ** (-0.4 * mag)); }
-    const g = this.stelle.geometry; attr(g, 'aP', new Float32Array(P), 3); attr(g, 'aC', new Float32Array(C), 4); g.setAttribute('position', g.getAttribute('aP'));
-  }
+  epoca(anno) { this.anno = anno; this.u.uAnni.value = anno - 2000; }
+  // dove sta in cielo una stella di oggi (ascensione retta e declinazione in gradi, moto proprio in millesimi di secondo d'arco l'anno), nell'anno e all'ora della scena
+  punta(ra, de, pr = 0, pd = 0) { const an = (this.anno - 2000) / 3.6e6, d = (de + pd * an) * DEG, r = ra * DEG + pr * an * DEG / Math.cos(de * DEG); return appl(this.ciel, [Math.cos(d) * Math.cos(r), Math.cos(d) * Math.sin(r), Math.sin(d)]); }
   // quota del suolo in un punto della scena (rispetto all'altare): piana qui attorno, poi il rilievo vero
   quota(x, z) { const d = Math.hypot(x, z), k = smoothstep(55, 170, d); if (!k || !this.ril) return 0; const e = 0.97437 * x - 0.22495 * z, n = -0.22495 * x - 0.97437 * z, N = 129, a = clamp((e / 4800 + 0.5) * (N - 1), 0, N - 1.001), b = clamp((0.5 - n / 4800) * (N - 1), 0, N - 1.001), i = a | 0, j = b | 0, f = a - i, g = b - j, q = (X, Y) => this.ril[Y * N + X]; return k * lerp(lerp(q(i, j), q(i + 1, j), f), lerp(q(i, j + 1), q(i + 1, j + 1), f), g); }
   _suolo(ril) {
@@ -278,7 +284,8 @@ export class Altare {
       const m = new THREE.Mesh(g, this.pv[q].m); m.frustumCulled = false; m.visible = false; m.renderOrder = 3; this.B.add(m); this.vita[q].push(m); if (!n.endsWith('L')) { const o = new THREE.Mesh(g, this.pv[q].o); o.frustumCulled = false; o.visible = false; this.O.add(o); this.vita[q].push(o); const [R, f] = { olivastro: [3, 0.45], leccio: [3.6, 0.5], lentisco: [1.7, 0.6], palma: [0.55, 0.5] }[n]; for (const p of L) this.chiazze[q].push([p[0], p[1], R * p[2], f]); } } yield; }
     const g = villaggio(); let r; while (!(r = g.next()).done) yield; const c = r.value.corpo, b = this._geo(c), m = new THREE.Mesh(b, this.pv.case.m), o = new THREE.Mesh(b, this.pv.case.o); this._rilievo(this.alti = new Float32Array(140 * 140), c); m.frustumCulled = o.frustumCulled = m.visible = o.visible = false; m.renderOrder = 2; this.B.add(m); this.O.add(o); this.vita.antico.push(m, o);
   }
-  _geo(c) { const g = new THREE.BufferGeometry(); attr(g, 'aP', c.P, 3); attr(g, 'aN', c.N, 4, true); attr(g, 'aA', c.A, 4, true); attr(g, 'aQ', c.Q, 4); g.setAttribute('position', g.getAttribute('aP')); g.setIndex(new THREE.BufferAttribute(c.I, 1)); g.boundingSphere = LUNGI; return g; }
+  // (una volta mandate alla scheda grafica, le liste delle pietre non servono più: si libera la memoria)
+  _geo(c) { const g = new THREE.BufferGeometry(), via = function () { this.array = null; }; attr(g, 'aP', c.P, 3); attr(g, 'aN', c.N, 4, true); attr(g, 'aA', c.A, 4, true); attr(g, 'aQ', c.Q, 4); for (const k in g.attributes) g.attributes[k].onUpload(via); g.setAttribute('position', g.getAttribute('aP')); g.setIndex(new THREE.BufferAttribute(c.I, 1)); g.index.onUpload(via); g.boundingSphere = LUNGI; return g; }
 
   // quanto è alto il costruito, metro per metro (attorno all'altare): serve a non entrare nei muri con la camera e a sapere quali nomi si vedono
   _rilievo(A, c) { const P = c.P; for (let i = 0; i < P.length; i += 3) { const x = Math.round(P[i] + 70), z = Math.round(P[i + 2] + 70); if (x >= 0 && z >= 0 && x < 140 && z < 140) { const k = z * 140 + x; if (P[i + 1] > A[k]) A[k] = P[i + 1]; } } return A; }
@@ -340,10 +347,10 @@ export class Altare {
   }
   // si chiama prima di disegnare: rifà le ombre solo se il Sole o le pietre si sono mossi
   ombre(gl) {
-    if (!this.sporca || !this.rt || !this.id) return; this.sporca = false; const t = gl.getRenderTarget(), ac = gl.autoClear; gl.setRenderTarget(this.rt); gl.setClearColor(0xffffff, 1); gl.clear(true, true, false); if (this.alt > -0.03) gl.render(this.O, this.oc); gl.setRenderTarget(t); gl.autoClear = ac;
+    if (!this.sporca || !this.rt || !this.id || (this.continua && this.n - this._ult < 2)) return; this.sporca = false; this._ult = this.n; const t = gl.getRenderTarget(), ac = gl.autoClear; gl.setRenderTarget(this.rt); gl.setClearColor(0xffffff, 1); gl.clear(true, true, false); if (this.alt > -0.03) gl.render(this.O, this.oc); gl.setRenderTarget(t); gl.autoClear = ac;
   }
   passo(dt, w, h, pix) {
-    this.t += dt; if (dt) this._avanza(dt); const u = this.u, c = this.cam; u.uT.value = this.t; if (c.aspect !== w / h) { c.aspect = w / h; } c.updateProjectionMatrix(); c.updateMatrixWorld(true); const e = c.matrixWorld.elements; u.uOcchio.value.set(e[12], e[13], e[14]); u.uR.value.set(e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]); u.uInv.value.copy(u.uR.value).transpose(); u.uP.value.set(c.projectionMatrix.elements[0], c.projectionMatrix.elements[5]); u.uPix.value = pix;
+    this.t += dt; this.n++; if (dt) this._avanza(dt); this.tn += dt * (this.corre ? 45 : 1); this.u.uTn.value = this.tn; if (this.scie) this.scie.visible = this.u.uScia.value > 0.01 && this.u.uBuio.value > 0.01; const u = this.u, c = this.cam; u.uT.value = this.t; if (c.aspect !== w / h) { c.aspect = w / h; } c.updateProjectionMatrix(); { const [x, y] = this.centro, E = c.projectionMatrix.elements; E[8] = -x; E[9] = -y; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); u.uCentro.value.set(x, y); } c.updateMatrixWorld(true); const e = c.matrixWorld.elements; u.uOcchio.value.set(e[12], e[13], e[14]); u.uR.value.set(e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]); u.uInv.value.copy(u.uR.value).transpose(); u.uP.value.set(c.projectionMatrix.elements[0], c.projectionMatrix.elements[5]); u.uPix.value = pix;
     const f = this.fuoco * smoothstep(7 * DEG, -2 * DEG, this.alt) * (this.id && !this.vuole ? smoothstep(0.85, 1, this.stati[this.id].cresci) : 0); u.uFiamma.value = f; this.fiamme.visible = f > 0.01; for (let i = 0; i < 8; i++) { const q = this.fu && this.fu[i]; if (q && f > 0.01) { const g = 0.82 + 0.11 * Math.sin(this.t * 9.1 + i * 2.1) + 0.07 * Math.sin(this.t * 17.3 + i * 5.7); u.uF.value[i].set(q[0], q[1], q[2], q[3] * g * f * 0.33 * (0.35 + 0.65 * smoothstep(0, -8 * DEG, this.alt))); } else u.uF.value[i].set(0, -99, 0, 0); }
     const v = e[13] < 26; this.erba.visible = this.erba2.visible = this.fiori.visible = v;
   }

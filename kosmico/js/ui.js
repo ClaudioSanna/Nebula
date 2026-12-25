@@ -729,6 +729,7 @@ export class UI {
       body.querySelector('.card-head').append(lb); this.app.rigel._syncButtons();
       this.app.rigel.decorateCard(body.querySelector('.card'), lb);                        // e un altoparlante accanto alle sezioni che hanno la voce registrata
     }
+    if (this.selEnt.id === 'accoddi' && this.app.altare) body.querySelector('.card-head').append(el('button', { class: 'btn da-film', html: ICONS.altare + `<span>${getLang() === 'it' ? 'Com’era: guardalo in 3D' : 'As it was: see it in 3D'}</span>`, onclick: () => { this.closeSheet(); this.app.altare.apri(); } }));
     if (film) body.querySelector('.card-head').append(el('button', { class: 'btn da-film', html: ICONS.inizio + `<span>${getLang() === 'it' ? 'Guarda come è nato' : 'See how it was born'}</span>`, onclick: () => { this.closeSheet(); this.app.inizio.apri(...film); } }));
     const rel = this._relatives(this.sel);
     if (rel.length) {
@@ -847,8 +848,9 @@ export class UI {
     const w = n.split(' '), sta = (...v) => { const p = norm(v.join(' ')).split(' '); return w.every((x) => p.some((y) => y.startsWith(x))); }, voci = [];
     if (sta('come è nato l universo nascita origine inizio cosmo creazione teorie how was the universe born origin birth theories')) voci.push([getLang() === 'it' ? 'Come è nato l’universo?' : 'How was the universe born?', getLang() === 'it' ? 'Il film e quindici teorie' : 'The film and fifteen theories', undefined, false]);
     for (const t of D.TEORIE) if (sta(t.nome.it, t.nome.en, t.corto.it, t.corto.en, t.chi.it, t.id === 'bigbang' ? 'inflazione inflation' : t.id === 'multi' ? 'universi paralleli bolle' : t.id === 'corde' ? 'stringhe strings' : '')) voci.push([tr(t.nome), getLang() === 'it' ? 'Nascita dell’universo · film' : 'Birth of the universe · film', t.id, true]);
+    if (app.altare && sta('monte d accoddi com era altare ricostruzione tempio rosso ziggurat preistoria nuragico prenuragico altar reconstruction red temple')) voci.unshift([getLang() === 'it' ? 'Monte d’Accoddi com’era' : 'Monte d’Accoddi as it was', getLang() === 'it' ? 'Ricostruzione in 3D' : '3D reconstruction', 'altare', null]);
     if (!voci.length) return; const vuoto = !this.cat.search(text, 1).length; if (vuoto) { ul.innerHTML = ''; this._micStatus && this._micStatus(''); }
-    voci.slice(0, 5).forEach(([nome, sub, id, film], i) => ul.append(el('li', { class: vuoto && !i ? 'on' : '', onclick: () => { this.closeSearch(); app.inizio.apri(id, film); } }, el('span', { class: 'rn' }, nome), el('span', { class: 'rs' }, sub))));
+    voci.slice(0, 5).forEach(([nome, sub, id, film], i) => ul.append(el('li', { class: vuoto && !i ? 'on' : '', onclick: () => { this.closeSearch(); if (id === 'altare') app.altare.apri(); else app.inizio.apri(id, film); } }, el('span', { class: 'rn' }, nome), el('span', { class: 'rs' }, sub))));
   }
   goEntity(e) {
     this.closeSearch();
