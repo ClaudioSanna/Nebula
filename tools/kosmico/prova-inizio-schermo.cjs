@@ -217,9 +217,8 @@ const PARTI = { galleria: [{}, galleria], immagini: [{}, immagini(['bigbang'])],
   '360×780': [{}, testi], '320×568': [{ w: 320, h: 568 }, testi], '780×360': [{ w: 780, h: 360 }, testi], '360×780 en': [{ lang: 'en-GB' }, testi], 'senza rete': [{ zitti: /univ\/|ERR_FAILED/, prima: (p) => p.route(/assets\/univ\//, (r) => r.abort()) }, senzaRete], qualità: [{}, qualita], calmo: [{ cx: { reducedMotion: 'reduce' } }, calmo], video: [{}, video], 'voce nel film': [{}, voce], 'voce lenta': [{}, voceLenta], 'voce nelle schede': [{}, voceSchede], 'voce in inglese': [{ lang: 'en-GB' }, voceInglese], 'voce nei video': [{}, voceVideo] };
 (async () => {
   await new Promise((y) => srv.listen(0, '127.0.0.1', y)); const t0 = Date.now();
-  const da = Object.entries(PARTI).filter(([n]) => (solo.length ? solo.some((s) => n.startsWith(s)) : !n.startsWith('salti'))), lavora = async () => {      // ognuno col suo browser: in uno solo le pagine si aspettano a vicenda per disegnare (senza scheda grafica), e qualcuna scade
-    const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
-    let x; while ((x = da.shift())) console.log(await pagina(b, x[0], ...x[1])); await b.close();
+  const da = Object.entries(PARTI).filter(([n]) => (solo.length ? solo.some((s) => n.startsWith(s)) : !n.startsWith('salti'))), lavora = async () => {      // ogni parte col suo browser: «testi» manda alla grafica migliaia di fotogrammi, e qui, senza scheda grafica, restano 30 s di lavoro in coda: la parte dopo, nello stesso browser, aspettava e scadeva
+    let x; while ((x = da.shift())) { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); console.log(await pagina(b, x[0], ...x[1])); await b.close(); }
   }; await Promise.all([lavora(), lavora(), lavora()]);
   srv.close(); if (!solo.length) console.log('  --  i «salti» si chiedono per nome (vedi in cima al file)'); console.log(`${male ? `\n${male} cose non tornano` : '\nTutto a posto'} (${Math.round((Date.now() - t0) / 1000)} s)`); process.exit(male ? 1 : 0);
 })();
