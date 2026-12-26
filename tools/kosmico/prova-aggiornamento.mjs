@@ -58,12 +58,13 @@ if (prev) {
 } else { await open(); const s = await until((x) => good(x) && x.caches.includes(V)); ok(!s.scaduto, 'prima visita', JSON.stringify(s)); }
 await page.evaluate(() => navigator.serviceWorker.ready); await open(); await until(good);
 
-// i link dei canali, con l'app già installata: portano dritti all'arrivo e non restano nella copia salvata (altrimenti un arrivo cambiato varrebbe solo dalla volta dopo)
-await ctx.route(/^https:\/\/www\.(youtube|instagram|facebook)\.com\//, (r) => r.fulfill({ contentType: 'text/html', body: 'arrivo' }));
+// i link dei canali, con l'app già installata: portano dritti all'arrivo e non restano nella copia salvata (altrimenti un arrivo cambiato varrebbe solo dalla volta dopo).
+// Si guarda solo la richiesta che parte, senza rispondere al posto di YouTube con `route`: con il service worker di mezzo, `route` gli lascia richieste appese e la versione nuova non parte più.
+let partita = ''; page.on('request', (r) => { if (r.isNavigationRequest() && !r.url().startsWith(new URL(U).origin)) partita = r.url(); });
 for (const nome of ['youtube', 'instagram', 'facebook']) {
-  await page.goto(U.replace(/\?.*/, nome), { waitUntil: 'commit' }).catch(() => {}); await page.waitForURL(new RegExp(`^https://www\\.${nome}\\.com/`), { timeout: 15000 }).catch(() => {});
-  const dove = page.url(); await open(); await until(good); const salvata = await page.evaluate(async (n) => !!(await caches.match(new URL(n, location.href).href)), nome);
-  ok(dove.startsWith(`https://www.${nome}.com/`) && !salvata, `/${nome} porta fuori e non si salva`, dove);
+  partita = ''; await page.goto(U.replace(/\?.*/, nome), { waitUntil: 'commit' }).catch(() => {}); for (let t = 0; t < 40 && !partita; t++) await page.waitForTimeout(250);
+  await open(); await until(good); const salvata = await page.evaluate(async (n) => !!(await caches.match(new URL(n, location.href).href)), nome);
+  ok(partita.startsWith(`https://www.${nome}.com/`) && !salvata, `/${nome} porta fuori e non si salva`, partita);
 }
 
 state.bump = true; await open(); let s = await until((x) => good(x));
