@@ -54,6 +54,7 @@ Buffer, collegato a claude.ai come connettore. Canale: solo `kosmico.app` su Ins
 - **Mandare un video**: `upload_asset` con nome e byte esatti, poi un solo `curl -X PUT --data-binary @file` all’indirizzo ricevuto (`uploads.buffer.com`, vale 30 minuti). Il video resta in Buffer: è anche la copia di riserva, perché il computer di Claude si svuota.
 - **Creare il post**: `create_post` con `schedulingType: automatic`, `mode: customScheduled`, `dueAt` con il fuso (+01:00 d’inverno, +02:00 d’estate), `thumbnailOffset: 900`, e in `metadata.instagram`: `type: reel`, `shouldShareToFeed: true`, `isAiGenerated: true`.
 - **Il peso al secondo.** Instagram rifiuta oltre 25 megabit al secondo, e conta il secondo più pieno: il primo video dell’altare arrivava a 29. Ora `gira.cjs` si tiene sotto e `guarda.mjs` lo controlla.
+- **Pubblicare subito**: `edit_post` con `saveToDraft: false` e `mode: shareNow` su una bozza già pronta. Provato il 26 dicembre 2026 con tre immagini: funziona anche con la coda piena, esce in una decina di secondi, ma `sent` e il link si leggono dopo circa 45. Se l’ordine conta, si aspetta `sent` prima di mandare il successivo.
 - Un post uscito non si ritira da Buffer: si può solo cancellare a mano su Instagram.
 
 ## I tre post fissati
@@ -64,6 +65,7 @@ In cima al profilo la parola «Kosmico» si compone in tre post, **Ko · smi · 
 - **Perché combaciano**: la griglia del profilo mostra il centro 3:4 di ogni post, cioè toglie circa 34 pixel per lato. I tre riquadri si sovrappongono di quella misura e i bordi cadono fra «o» e «s» e fra «i» e «c»: nessuna lettera è tagliata.
 - **Che cosa è vero**: le stelle del catalogo HYG sono al loro posto guardando verso il centro della Via Lattea (che cade dentro la «m»). Colori, polvere di stelle fine e alba sulla linea sono disegnati: la didascalia lo dice.
 - **Ordine**: si pubblicano **da destra a sinistra** (co, smi, Ko) e si fissano nello stesso ordine. Fissare si può solo dal telefono: post aperto, tre puntini, «Fissa». Al massimo tre.
+- **Usciti il 26 dicembre 2026**: [Ko](https://www.instagram.com/p/DhZ5BPSFl0Z/), [smi](https://www.instagram.com/p/DhZ4564HHuI/), [co](https://www.instagram.com/p/DhZ4zQpG1ot/). Sono i primi post della pagina.
 - **Crediti nel testo**: Via Lattea di Solar System Scope (CC BY 4.0), stelle del catalogo HYG (CC BY-SA 4.0). Etichetta IA non serve: sono immagini disegnate, senza voce.
 
 ## I giri automatici
