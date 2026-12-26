@@ -6,7 +6,7 @@
 // Texture e altre immagini si salvano la prima volta che servono e si aggiornano in sottofondo (stale-while-revalidate).
 // Il manifest e le icone fanno eccezione: si chiedono prima alla rete (con un tempo massimo di 4 s, poi vale la copia salvata),
 // così un'icona nuova arriva subito anche all'installazione dell'app; senza rete si usa la copia salvata.
-const VERSION = 'kosmico-33';
+const VERSION = 'kosmico-34';
 const FRESH = /\/(manifest\.webmanifest|assets\/icon[^/]*)$/;
 // Le registrazioni della voce (voce/it/<impronta del testo>.mp3) non cambiano mai con lo stesso nome: si prendono dalla copia salvata, senza richiederle ogni volta alla rete
 // Una volta ascoltate, funzionano anche senza rete. Se si rifà una registrazione con lo stesso testo, la sua chiave va in RIFATTE: la copia vecchia si butta quando parte la versione nuova.

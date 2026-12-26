@@ -1,0 +1,4 @@
+# Intestazioni per Cloudflare (non è un file dell'app, e il sito non lo mostra). Regole: https://developers.cloudflare.com/workers/static-assets/headers/
+# «no-transform»: la pagina arriva com'è. Senza, Cloudflare ci aggiunge da solo il suo contatore di visite: Kosmico non traccia nessuno.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

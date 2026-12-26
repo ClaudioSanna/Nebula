@@ -14,6 +14,14 @@ Il dominio è stato comprato il 26 dicembre 2026 e si rinnova ogni anno. Prima l
 2. Nome del progetto: `kosmico`. Deve essere uguale a `name` in `wrangler.jsonc`, altrimenti la pubblicazione fallisce. Nessun comando di build; il comando di pubblicazione resta `npx wrangler deploy`.
 3. Il dominio si aggancia da solo, perché è scritto in `wrangler.jsonc`: deve stare nello stesso account Cloudflare.
 
+4. «Enable Preview builds» spento: servirebbe solo a pubblicare anche le bozze.
+
+Fatto il 26 dicembre 2026. Sul sito vero sono stati provati: prima visita, installazione, voce, uso senza rete, `www`, un vecchio link con i viaggi dentro, il permesso di chiamare «Chiedi a Rigel».
+
+## Niente contatori
+
+Cloudflare aggiunge da solo alla pagina un suo script che conta le visite (Web Analytics), per chi apre da fuori dell'Unione Europea. Kosmico non traccia nessuno: `kosmico/_headers` dà alla pagina `no-transform`, e così Cloudflare la lascia com'è. Le visite totali si leggono lo stesso nel pannello di Cloudflare, senza script. Dalla versione 34 uno script estraneo che non arriva (un contatore, un'estensione del browser) non fa più dire a Kosmico che manca un suo pezzo.
+
 ## Limiti da ricordare
 
 Al massimo 20.000 file (oggi sono circa 4.650) e 25 MB per file. Provare prima di unire, dalla cartella del progetto: `npx wrangler deploy --dry-run`, poi `npx wrangler dev` per vederlo sul computer.
@@ -30,7 +38,6 @@ Su un altro indirizzo la memoria del telefono riparte da zero: per questo non ba
 - Con `www` si passa a `kosmico.app`.
 - La prova: `node tools/kosmico/prova-casa.cjs` (due minuti; una parte sola con `spenta`, `passa`, `unisce`, `rovinati`, `installata`).
 
-## Da fare quando l'indirizzo risponde
+## Da fare
 
-- Provarlo sul telefono: prima visita, installazione, voce, uso senza rete, «Chiedi a Rigel», un vecchio link.
-- Mettere `https://kosmico.app` nella bio di Instagram.
+- Controllare, dopo la versione 34, che nella pagina non ci sia più `cloudflareinsights` (aprirla da fuori Europa, o con `curl` e un `User-Agent` da browser).

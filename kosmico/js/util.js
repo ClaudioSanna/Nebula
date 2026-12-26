@@ -168,4 +168,4 @@ export function starTint(T) {
 }
 
 // la versione del codice: è la stessa del service worker (sw.js, VERSION); la diagnostica la mostra, così si sa quale versione gira sul telefono
-export const BUILD = 'kosmico-33';
+export const BUILD = 'kosmico-34';
