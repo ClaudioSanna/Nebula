@@ -4,8 +4,8 @@ Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazion
 
 ## La pagina
 
-- **Nome**: Kosmico. **Utente**: `kosmico.app`, aperto il 26 dicembre 2026: https://www.instagram.com/kosmico.app
-- **Biografia**: «Dalla pietra alla galassia. / Da dove vengono le stelle, le parole, noi. / Esplora l’universo, gratis ↓» e il link all’app: `https://kosmico.app` (funziona dal 26 dicembre 2026).
+- **Nome**: «Kosmico - Illùminati d'immenso» (scelto da chi ha creato Kosmico). **Utente**: `kosmico.app`, aperto il 26 dicembre 2026: https://www.instagram.com/kosmico.app
+- **Biografia**: «Esplora l’universo, gratis ↓», ridotta all’essenziale da chi ha creato Kosmico: non si allunga. Sotto, il link all’app: `https://kosmico.app` (funziona dal 26 dicembre 2026).
 - **Foto**: il logo (K dentro l’anello) su blu notte.
 - **Tono**: parole semplici, frasi corte, meraviglia senza esagerare. Si dice che cosa è certo, che cosa è un’ipotesi, che cosa è una simulazione. Niente «incredibile», niente maiuscole gridate, niente file di faccine.
 - **Tre rubriche**: «Da vicino» (le meraviglie), «Com’era» (le origini, Monte d’Accoddi), «Da dove viene» (le parole). Si alternano.
@@ -13,7 +13,7 @@ Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazion
 
 ## Regole che non si saltano
 
-1. **Etichetta IA accesa su ogni reel.** La voce di Rigel è sintetica e realistica: Instagram chiede l’etichetta, e dal dicembre 2026 toglie dai consigliati chi non la mette. In Buffer è l’opzione «AI-generated» del post. Se non si riesce a metterla, il reel non si pubblica: lo si scrive nel rapporto.
+1. **Etichetta IA accesa su ogni reel.** La voce di Rigel è sintetica e realistica: Instagram chiede l’etichetta, e dal dicembre 2026 toglie dai consigliati chi non la mette. In Buffer è l’opzione «AI-generated» del post. Se non si riesce a metterla, il reel non si pubblica: lo si scrive nel rapporto. **Non va invece accesa sul profilo**: «Profilo generato dall’IA» è per chi mostra una persona inventata dall’IA, e comparirebbe accanto a ogni post, anche a quelli disegnati da noi (visto acceso il 26 dicembre 2026, consigliato di spegnerlo).
 2. **Crediti**: quelli scritti nel piano restano nel testo (lo chiedono le licenze).
 3. **Voce**: solo registrazioni che ci sono già in `kosmico/voce/it/`. Per registrarne di nuove serve il sì di chi ha creato Kosmico, con il costo.
 4. **Fatti**: ogni numero nei testi deve stare già nell’app, oppure avere una fonte sicura. Nel dubbio si toglie.
@@ -65,6 +65,7 @@ In cima al profilo la parola «Kosmico» si compone in tre post, **Ko · smi · 
 - **Perché combaciano**: la griglia del profilo mostra il centro 3:4 di ogni post, cioè toglie circa 34 pixel per lato. I tre riquadri si sovrappongono di quella misura e i bordi cadono fra «o» e «s» e fra «i» e «c»: nessuna lettera è tagliata.
 - **Che cosa è vero**: le stelle del catalogo HYG sono al loro posto guardando verso il centro della Via Lattea (che cade dentro la «m»). Colori, polvere di stelle fine e alba sulla linea sono disegnati: la didascalia lo dice.
 - **Ordine**: si pubblicano **da destra a sinistra** (co, smi, Ko) e si fissano nello stesso ordine. Fissare si può solo dal telefono: post aperto, tre puntini, «Fissa». Al massimo tre.
+- **Visto sul telefono vero** (26 dicembre 2026): griglia 3:4 centrata, linea alla stessa altezza nei tre riquadri, ordine giusto fissando co, smi, Ko.
 - **Usciti il 26 dicembre 2026**: [Ko](https://www.instagram.com/p/DhZ5BPSFl0Z/), [smi](https://www.instagram.com/p/DhZ4564HHuI/), [co](https://www.instagram.com/p/DhZ4zQpG1ot/). Sono i primi post della pagina.
 - **Crediti nel testo**: Via Lattea di Solar System Scope (CC BY 4.0), stelle del catalogo HYG (CC BY-SA 4.0). Etichetta IA non serve: sono immagini disegnate, senza voce.
 
