@@ -341,16 +341,16 @@ export class Kosmico {
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
     const dSunKm = dSun * PC;
     // fasce e marcatori si accendono e si spengono con la distanza per gradi: con una soglia netta sparivano in un fotogramma
-    const far = (a, b) => 1 - smoothstep(a * AU, b * AU, dSunKm), near = (a, b) => smoothstep(a * AU, b * AU, dSunKm);
+    const far = (a, b) => 1 - smoothstep(a * AU, b * AU, dSunKm), near = (a, b) => smoothstep(a * AU, b * AU, dSunKm), rado = (a) => Math.min(1, Math.pow(a * AU / dSunKm, 1.5));      // rado: da lontano i puntini di una fascia si ammucchiano in pochi pixel; con meno luce ciascuno il Sole non diventa una palla bianca
     // fuori dalla Via Lattea il Sole e i pianeti non hanno più un segno loro: resta il nome della galassia
     const out = 1 - smoothstep(1.5e19, 5e19, dSunKm);
     const markFade = (imp) => imp <= 2 ? out : imp <= 3 ? far(50, 70) : far(4, 6);
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts && !this.gravity.on; this.bodies.showMarkers = this.layers.markers;
     this.bodies.esposizione = this.exposure + starPiu; this.bodies.giorno = day;
-    this.bodies.update(view, { dt: this.dt || 0, dayDim: day, aria: this.sky && this.sky.onEarth ? this.R.main.back : null, suolo: this.sky && this.sky.obj, markFade, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, gravity: this.gravity, gravTarget: this.nav.target, gravDist: this.nav.dist, belts: { main: far(28, 60), trojan: far(28, 60), kuiper: near(2, 5) * far(1.5e4, 5e4), oort: near(2e3, 6e3) * far(2e6, 5e6) } });
+    this.bodies.update(view, { dt: this.dt || 0, dayDim: day, aria: this.sky && this.sky.onEarth ? this.R.main.back : null, suolo: this.sky && this.sky.obj, markFade, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, gravity: this.gravity, gravTarget: this.nav.target, gravDist: this.nav.dist, belts: { main: rado(14) * far(22, 48), trojan: rado(14) * far(22, 48), kuiper: near(2, 5) * rado(75) * far(400, 1500), oort: near(2e3, 6e3) * far(2e6, 5e6) } });
     const discs = this.bodies.items.filter((i) => i.rpx > 12 && i.body.visible && i.body.active !== false && i.body.kind !== 'star' && i.body.kind !== 'probe').sort((a, b) => b.rpx - a.rpx).slice(0, 2)
       .map((i) => { const v = vsub(i.body.dpos, view.cam), d = vlen(v); return { dir: vscale(v, 1 / d), ang: Math.asin(Math.min(1, i.body.drad / d)) }; });
-    { const t = this.nav.flight ? this.nav.flight.target : this.nav.target; this.stars.uniforms.uHero.value = t && t.hyg >= 0 ? t.hyg : -1; }
+    { const t = this.nav.flight ? this.nav.flight.target : this.nav.target, s = t && (t.root || t); this.stars.uniforms.uHero.value = !s ? -1 : s === this.world.sun ? this.bodies.sunIndex : s.hyg >= 0 ? s.hyg : -1; }      // la stella verso cui si vola, o quella del mondo verso cui si vola: tornando a casa il Sole spariva nel tratto più veloce
     this.stars.update(view, this.exposure + starPiu, starFade * (1 - day), this.bodies.starSkips, discs, this.dt);   // dopo i corpi: sa quali stelle sono già disegnate come corpi
     const tgt = this.nav.flight ? this.nav.flight.target : this.nav.target, mappa = tgt && tgt.app && tgt.app.tex;
     if (mappa) this.bodies.tex.get(mappa, tgt.app.kind !== 4);                     // appena si parte per un mondo se ne chiede la mappa: all'arrivo c'è già

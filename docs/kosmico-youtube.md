@@ -1,0 +1,93 @@
+# Kosmico su YouTube
+
+Canale aperto il 26 dicembre 2026: `youtube.com/@kosmico_app`, nome «Kosmico». Qui vanno i racconti più lunghi, in orizzontale; i reel di Instagram ([kosmico-instagram.md](kosmico-instagram.md)) ci vanno anche come Shorts.
+
+## Aspetto
+
+- **Banner** (2560×1440, sotto i 6 MB; le scritte stanno nella fascia centrale di 1544×423, l'unica che si vede sul telefono): la stessa scena dei tre post fissati. Da una cartella con `scaricati/via8k.jpg`: `node scritte.cjs '{"W":2560,"H":1440,"B1":1066.2,"B2":1490.9,"base":728.7,"riga":782,"claimY":890.8,"claimLargo":0.75}'` e poi `python3 -I componi.py '{"u":0.42,"b0":-0.03,"terra":0.86,"buio":1.75,"quiete":1,"anteprima":"banner.jpg","misura":[2560,1440],"q":93}'` (script in `tools/kosmico/fissati`).
+- **Link**: «Apri Kosmico, gratis» → `https://kosmico.app`.
+- **Descrizione** (al massimo 1.000 caratteri):
+
+> Un viaggio senza strappi nell'universo: dalla Terra alla Via Lattea, fino al bordo di tutto ciò che possiamo vedere. E un passo oltre.
+>
+> Qui trovi i racconti più lunghi di Kosmico, con la voce di Rigel: pianeti, stelle, buchi neri, la nascita dell'universo, e da dove vengono i nomi del cielo.
+>
+> Le immagini sono ricostruzioni fatte con dati scientifici. Dove i dati finiscono e cominciano le ipotesi, lo diciamo.
+>
+> Vuoi esplorarlo tu? Kosmico è gratis e si apre dal browser, senza account e senza installare niente: https://kosmico.app
+>
+> La voce di Rigel è sintetica.
+>
+> Illùminati d'immenso.
+
+## La fabbrica dei video lunghi
+
+La stessa dei reel (`tools/kosmico/reel`), con un'altra grammatica: orizzontale 1920×1080, niente sottotitoli stampati (escono a parte, in `.srt`), poche scritte grandi, la camera che non stacca mai. I copioni sono in `lunghi.mjs`.
+
+```
+export NODE_PATH=$(npm root -g)
+node tools/kosmico/reel/gira.cjs provini bordo --largo --fuori <cartella> --passi 1 --a 18,21,34     # i fotogrammi che si vogliono, in un foglio
+node tools/kosmico/reel/gira.cjs tutto bordo --largo --bozza 3 --pezzi 6 --fuori <cartella>         # bozza intera, tre volte più piccola: per ritmo e salti
+node tools/kosmico/reel/gira.cjs gira bordo --largo --pezzi 12 --solo 11,0,1 --fuori <cartella>     # il video vero, a gruppi di pezzi; poi «monta»
+node tools/kosmico/reel/gira.cjs monta bordo --largo --fuori <cartella>                              # voce, musica, scritte: esce l'originale da archivio (pesante) con i due .srt
+node tools/kosmico/reel/guarda.mjs bordo --largo --fuori <cartella>                                  # misure, salti, foglio
+node tools/kosmico/reel/gira.cjs riduci bordo --largo --mega 98 --fuori <cartella>                   # il file da consegnare, dentro i 100 MB di Buffer
+node tools/kosmico/reel/gira.cjs copertina bordo --largo --fuori <cartella>                          # la copertina 1280×720 (da caricare a mano)
+```
+
+Per la versione vera conviene `--bozza 0.75`: le immagini si disegnano a 2560×1440 e si rimpiccioliscono, così le stelle in movimento tremolano meno.
+
+**La posa.** Dove la camera corre, un fotogramma fatto di un solo istante mostra le stelle come file di puntini. Lì il fotogramma si gira come in una cinepresa, con l'otturatore aperto per tre quarti del tempo:
+
+- è la media di più istanti. Quanti ne servono lo decide la velocità: `corsa` la misura secondo per secondo, `scie` in `lunghi.mjs` dice dove accendere la posa, fino a quanti istanti e quanti punti di schermo fra l'uno e l'altro (è la parte lenta);
+- fra un istante e l'altro ogni stella non è un punto ma il **segmento** che ha percorso: lo fa `scie.mjs`, che modifica gli shader solo mentre si gira. L'app sul telefono resta com'è;
+- la media si fa sulla luce vera, prima che l'app la adatti allo schermo. Fatta sulle immagini finite, le scie sottili si spegnevano e le stelle forti lasciavano una riga di nodi.
+
+```
+node tools/kosmico/reel/gira.cjs corsa bordo --largo --fuori <cartella>                              # di quanti punti si sposta il bordo dell'immagine in un fotogramma, ogni mezzo secondo
+node tools/kosmico/reel/gira.cjs gira bordo --largo --bozza 0.75 --pezzi 48 --solo 44,43 --svelto --muto --fuori <cartella>   # rigirare solo un passaggio: rincorsa breve, senza rifare la musica
+```
+
+Senza scheda grafica il film intero chiede circa quattro ore di macchina: conviene girarlo a pezzi, tre alla volta, e rigirare solo ciò che cambia. I pezzi di due divisioni diverse si possono mescolare: `lavoro/bordo/pezzi.txt` è l'elenco che `monta` segue.
+
+**Gli Shorts** sono i reel già girati, rimontati con un'altra chiusa: su YouTube non c'è «link in bio», quindi la riga finale dice «Esploralo gratis su kosmico.app».
+
+```
+node tools/kosmico/reel/gira.cjs monta anelli --youtube --fuori <cartella dei reel>                  # esce in <cartella>/youtube/
+node tools/kosmico/reel/canale.mjs anelli                                                             # titolo e descrizione
+```
+
+**Il trailer** è la strada del film rifatta di corsa, in verticale (`trailer.mjs`): in mezzo Rigel tace e parla un contagiri, che dice dove siamo e quanto ci mette la luce a tornare a casa. Si gira una volta sola e si monta due: per Instagram chiude con «Il viaggio intero è su YouTube», con `--youtube` diventa uno Short e chiude con «è qui, sul canale». La copertina del film nella chiusa è un file della cartella dei video (`copertina-bordo.jpg`, la fa `copertina`).
+
+```
+node tools/kosmico/reel/gira.cjs gira trailer --pezzi 9 --insieme 3 --svelto --fuori <cartella>      # le immagini e la musica
+node tools/kosmico/reel/gira.cjs monta trailer --fuori <cartella>                                    # per Instagram
+node tools/kosmico/reel/gira.cjs monta trailer --youtube --fuori <cartella>                          # per gli Short, in <cartella>/youtube/
+```
+
+La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni secondo (o a ogni parola di Rigel), `giri` da che parte, `sfiora` accanto a che cosa si passa, `fili` quando la luce parte da un corpo e torna a casa, `cerchi` i confini che non si vedono, `conta` che cosa dice il contatore in basso. Le orbite sono solo quelle degli otto pianeti, e le fasce lontane si spengono prima che i loro puntini si ammucchino attorno al Sole.
+
+## Pubblicare
+
+- Titoli, descrizioni, capitoli e crediti sono in `tools/kosmico/reel/canale.mjs`: `node tools/kosmico/reel/canale.mjs bordo` li stampa pronti e li controlla. Ogni descrizione ha tre cose fisse: l'indirizzo dell'app nelle prime righe, da dove viene una parola, che cosa è vero e che cosa è disegnato.
+- Dal 26 dicembre 2026 il canale è collegato a Buffer. Il piano gratuito pubblica **un solo video al giorno** su YouTube: mai due nello stesso giorno, prove private comprese. Il file può pesare al massimo **100 MB**.
+- Si passa da Buffer, come per Instagram: il piano gratuito permette tre canali. I video lunghi passano, anche se le pagine di aiuto di Buffer dicono ancora «solo Shorts»: `type: "regularVideo"`, fino a 15 minuti. Il primo, «Fino al bordo di tutto», è uscito così il 26 dicembre 2026 ([youtube.com/watch?v=rCk-M5ILVso](https://www.youtube.com/watch?v=rCk-M5ILVso)): 2560×1440 in HEVC, 98 MB.
+- L'account Google che si collega deve essere il proprietario del canale. Un canale appena nato può dover aspettare un giorno o due.
+- Buffer su YouTube non mette le copertine: si caricano a mano da YouTube Studio, dopo aver verificato il telefono (`youtube.com/verify`).
+- L'handle non può somigliare a un indirizzo web.
+- **I link nelle descrizioni** si possono toccare solo quando il canale ha le «funzionalità avanzate»: prima si verifica il telefono, poi si verifica l'identità (documento o video) oppure si aspetta che il canale abbia un po' di storia. Negli Short non si possono toccare mai.
+- **Dallo Short al film** si passa con il «Video correlato»: si aggiunge a mano da YouTube Studio, nella modifica dello Short, dopo averlo pubblicato.
+
+## Che cosa pubblicare
+
+Due video lunghi al mese, pochi e curati: YouTube non premia i canali fatti con lo stampino. La voce è già tutta registrata (minuti di sola voce):
+
+- **I viaggi**: «Fino al bordo di tutto» 2,0; «Come è nato l'universo» 2,7; l'altare di Monte d'Accoddi 3,7; le altre teorie sull'universo, in tutto 10,5.
+- **Un mondo alla volta**: ogni pianeta fra 7 e 9 minuti; la Luna 9,2; il Sole 9,1; Plutone 8,0; Halley 6,7; Sagittarius A* 5,4. In tutto le schede hanno 20,6 ore di voce.
+- **Contemplazione**: 3,3 minuti di voce sopra la musica, per un video lungo e lento.
+
+## Guadagni
+
+Dal 1° febbraio 2027 un canale nuovo può chiedere la pubblicità con 1.000 iscritti e 8.000 ore di visione in un anno, oppure 20 milioni di visualizzazioni degli Shorts in novanta giorni.
+
+Fonti (26 dicembre 2026): [soglie dal 2027](https://support.google.com/youtube/answer/12843009?hl=en), [banner](https://support.google.com/youtube/answer/10456525?hl=en&co=GENIE.Platform%3DAndroid), [profilo del canale](https://support.google.com/youtube/answer/2657964?hl=en&co=GENIE.Platform%3DAndroid), [handle](https://support.google.com/youtube/answer/11585688?hl=en), [verifica del telefono](https://support.google.com/youtube/answer/171664?hl=en), [link nelle descrizioni](https://support.google.com/youtube/answer/13748639?hl=en), [video correlato negli Short](https://support.google.com/youtube/answer/14075157?hl=en), [collegare i canali a Buffer](https://support.buffer.com/article/564-connecting-your-channels-to-buffer), [Buffer e YouTube](https://support.buffer.com/article/562-using-youtube-shorts-with-buffer).

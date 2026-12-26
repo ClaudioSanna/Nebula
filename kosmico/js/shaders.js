@@ -406,12 +406,18 @@ uniform sampler2D uSky;      // equirettangolare in coordinate galattiche (l,b)
 uniform float uFade, uGain;
 uniform float uTint;
 layout(location = 0) out vec4 outColor;
+// la mappa ha un punto ogni terzo di grado: mescolando i sedici vicini (spline cubica, quattro letture) la foschia è liscia; coi soli quattro si vedeva la trama a quadretti
+vec3 liscia(vec2 uv){
+  vec2 n = vec2(textureSize(uSky, 0)), p = uv * n - 0.5, i = floor(p), f = p - i, g = 1.0 - f;
+  vec2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, a = g * g * g / 6.0 + w1, w3 = f * f * f / 6.0, b = 1.0 - a, u = (i - 0.5 + w1 / a) / n, v = (i + 1.5 + w3 / b) / n;
+  return (texture(uSky, u).rgb * a.x + texture(uSky, vec2(v.x, u.y)).rgb * b.x) * a.y + (texture(uSky, vec2(u.x, v.y)).rgb * a.x + texture(uSky, v).rgb * b.x) * b.y;
+}
 void main(){
   vec3 d = normalize(uViewInv * normalize(vDir));      // direzione in coordinate galattiche
   float l = atan(d.y, d.x);                            // −π..π, 0 verso il centro
   float b = asin(clamp(d.z, -1.0, 1.0));
   vec2 uv = vec2(0.5 - l / TAU, 0.5 + b / PI);         // l cresce verso sinistra (cielo visto da dentro)
-  vec3 c = texture(uSky, uv).rgb;
+  vec3 c = liscia(uv);
   outColor = vec4(c * uGain * uFade, 1.0);
 }`;
 

@@ -1,7 +1,8 @@
 // I testi dei reel: quando si dice ogni parola (dalle pause della registrazione), come si spezzano i sottotitoli, come si disegna tutto ciò che è scritto.
 // Gira dentro la pagina dell'app: prende da lì caratteri, colori e marchio, così i video parlano la stessa lingua grafica di Kosmico.
 import { LOGO_SVG } from '/kosmico/js/icons.js';
-export const W = 1080, H = 1920;
+export let W = 1080, H = 1920;      // un video lungo per YouTube è orizzontale: regia.mjs lo dice prima di cominciare
+export const formato = (w, h) => { W = w; H = h; };
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', FONT = 'Manrope, Inter, sans-serif';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
@@ -77,7 +78,7 @@ export class Testi {
     const b = q.battute.find((z) => t >= z.t0 && t < z.t1), cv = q.battute.reduce((m, z) => Math.max(m, dolce((t - z.t0 + 0.25) / 0.3) * (1 - dolce((t - z.t1) / 0.4))), 0) * via; if (cv > 0) this._velo(1120, 1920, 0.6 * cv, true);
     // marchio e rubrica: piccoli, sempre presenti. Nelle scene di giorno (`velo` nel copione) il cielo in alto si scurisce un poco, se no sulle nuvole non si leggono
     if (r.velo) this._velo(0, 640, r.velo * via * (1 - su0), false);
-    const y0 = 292; x.globalAlpha = 0.95 * via; this._ombra(r.velo ? 24 : 14); x.drawImage(this.logo.o, 72, y0 - 38, 50, 50); this._f(650, 33, 0.3); x.fillStyle = ORO; x.textAlign = 'left'; x.fillText(r.rubrica, 138, y0); if (r.nota) { const l = x.measureText(r.rubrica).width; this._f(500, 29, 0); x.fillStyle = BIANCO; x.globalAlpha = 0.72 * via; x.fillText('· ' + r.nota, 138 + l + 14, y0 - 1); }
+    const y0 = 292, vr = via * (r.rubricaFine ? 1 - dolce((t - r.rubricaFine) / 0.45) : 1); x.globalAlpha = 0.95 * vr; this._ombra(r.velo ? 24 : 14); x.drawImage(this.logo.o, 72, y0 - 38, 50, 50); this._f(650, 33, 0.3); x.fillStyle = ORO; x.textAlign = 'left'; x.fillText(r.rubrica, 138, y0); if (r.nota) { const l = x.measureText(r.rubrica).width; this._f(500, 29, 0); x.fillStyle = BIANCO; x.globalAlpha = 0.72 * vr; x.fillText('· ' + r.nota, 138 + l + 14, y0 - 1); }
     // il titolo
     if (at > 0) {
       let px = r.corpo || 126; for (;;) { this._f(700, px, -px * 0.024); if (px < 50 || Math.max(...T.map((z) => x.measureText(z).width)) <= 930) break; px -= 2; }
@@ -90,11 +91,13 @@ export class Testi {
     }
     // scritte grandi a tempo: una data, una parola antica, una misura
     for (const [g, a] of gr) { const R = g.testo.split('|'); let px = g.px || 118; for (;;) { this._f(g.peso || 700, px, -px * 0.02); if (px < 40 || Math.max(...R.map((z) => x.measureText(z).width)) <= 920) break; px -= 2; } this._f(g.peso || 700, px, -px * 0.02); x.textAlign = 'center'; this._ombra(34, 0.8); x.fillStyle = g.oro === false ? BIANCO : ORO; x.globalAlpha = a; const y = g.y || 470; R.forEach((z, i) => x.fillText(z, W / 2, y + i * px * 1.12 + (1 - dolce((t - g.t0) / 0.6)) * 18)); if (g.sotto) { this._f(550, 40, 0); x.fillStyle = BIANCO; x.globalAlpha = a * 0.92; x.fillText(g.sotto, W / 2, y + (R.length - 1) * px * 1.12 + 66); } }
-    // la firma
-    if (f > 0) {
-      x.shadowBlur = 0; x.globalAlpha = 0.78 * f; x.fillStyle = '#03040a'; x.fillRect(0, 0, W, H); const a = dolce((t - firma - 0.18) / 0.5), lo = 210, cy = 770; x.globalAlpha = a; x.drawImage(this.logo.b, (W - lo) / 2, cy - lo, lo, lo); x.textAlign = 'center'; x.fillStyle = BIANCO; this._f(700, 104, -2.2); x.fillText('Kosmico', W / 2, cy + 128);
-      this._f(500, 46, 0); x.globalAlpha = 0.86 * a; x.fillText('Illùminati d’immenso', W / 2, cy + 204); const c = dolce((t - firma - 0.55) / 0.45); x.globalAlpha = c; this._f(650, 40, 0.2); x.fillStyle = ORO; x.fillText(r.invito || 'Esploralo gratis: il link è in bio', W / 2, cy + 330);
-    }
+    if (f > 0) this._firma(t - firma, f);
     x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
+  }
+  // la firma. t: secondi da quando comincia; f: quanto si vede
+  _firma(t, f) {
+    const { x, r } = this;
+    x.shadowBlur = 0; x.globalAlpha = 0.78 * f; x.fillStyle = '#03040a'; x.fillRect(0, 0, W, H); const a = dolce((t - 0.18) / 0.5), lo = 210, cy = 770; x.globalAlpha = a; x.drawImage(this.logo.b, (W - lo) / 2, cy - lo, lo, lo); x.textAlign = 'center'; x.fillStyle = BIANCO; this._f(700, 104, -2.2); x.fillText('Kosmico', W / 2, cy + 128);
+    this._f(500, 46, 0); x.globalAlpha = 0.86 * a; x.fillText('Illùminati d’immenso', W / 2, cy + 204); const c = dolce((t - 0.55) / 0.45); x.globalAlpha = c; this._f(650, 40, 0.2); x.fillStyle = ORO; x.fillText(this.invito || r.invito || 'Esploralo gratis: il link è in bio', W / 2, cy + 330);
   }
 }

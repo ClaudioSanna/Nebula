@@ -57,6 +57,18 @@ Buffer, collegato a claude.ai come connettore. Canale: solo `kosmico.app` su Ins
 - **Pubblicare subito**: `edit_post` con `saveToDraft: false` e `mode: shareNow` su una bozza già pronta. Provato il 26 dicembre 2026 con tre immagini: funziona anche con la coda piena, esce in una decina di secondi, ma `sent` e il link si leggono dopo circa 45. Se l’ordine conta, si aspetta `sent` prima di mandare il successivo.
 - Un post uscito non si ritira da Buffer: si può solo cancellare a mano su Instagram.
 
+## La pagina Facebook
+
+Aperta il 26 dicembre 2026. Riceve gli stessi video, negli stessi giorni, come canale a sé in Buffer (il terzo dei tre gratuiti): si collega la Pagina, non il profilo personale.
+
+- **L'automatismo di Instagram non basta.** «Condividi automaticamente su Facebook» vale per ciò che si pubblica a mano dall'app; i post che escono da Buffer su Facebook non ci arrivano.
+- **Video**: quelli degli Shorts, che finiscono con «su kosmico.app» (il trailer invece è quello di Instagram). In `create_post`: `metadata.facebook.type: reel`.
+- **Testi**: `node tools/kosmico/reel/canale.mjs facebook <reel>`. Nessun indirizzo, solo «il link è in cima alla pagina»: chi non paga Meta One ha pochi link al mese (otto, secondo Meta) e Meta consiglia comunque di tenerli fuori dalla didascalia. Solo il trailer porta i link, al film e all'app.
+- **Etichetta «IA»**: Meta la chiede anche per le voci realistiche create con l'IA. Buffer la mette su Instagram ma non ha ancora il comando per Facebook (Meta l'ha aperto alle app il 4 novembre 2026): la voce sintetica è dichiarata nel testo, l'etichetta si aggiunge a mano.
+- **Copertina** (1702×630; le scritte restano intere anche nei tagli del telefono). Da una cartella con `scaricati/via8k.jpg`: `node scritte.cjs '{"W":1702,"H":630,"B1":697,"B2":1002.8,"base":296.6,"riga":335,"claimY":413.3,"claimLargo":0.75}'` e poi `python3 -I componi.py '{"u":0.302,"b0":-0.03,"terra":0.86,"buio":1.75,"quiete":1,"anteprima":"copertina-facebook.png","misura":[1702,630]}'`.
+
+Fonti (26 dicembre 2026): [Buffer e l'automatismo](https://support.buffer.com/articles/scheduling-instagram-posts-reels-stories-and-notifications-3XA98S9Q5p), [collegare una Pagina](https://support.buffer.com/article/569-connecting-your-facebook-page-to-buffer), [link al mese](https://www.meta.com/en-gb/meta-one-plans/), [link nelle didascalie](https://www.jckonline.com/editorial-article/the-latest-news-meta-june-25/), [etichetta IA](https://transparency.meta.com/enforcement/taking-action/transparency-for-ai-generated-media/), [misure della copertina](https://www.facebook.com/help/125379114252045).
+
 ## I tre post fissati
 
 In cima al profilo la parola «Kosmico» si compone in tre post, **Ko · smi · co**, su un cielo stellato, con una linea d’oro lunga quanto la parola e il claim «Illùminati d’immenso» **tutto intero nel post di mezzo**: chi ha creato Kosmico non lo vuole spezzato ai due lati.

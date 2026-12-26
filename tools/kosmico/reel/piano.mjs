@@ -3,6 +3,13 @@
 const CHIUSA = 'La voce di Rigel è generata con l’IA.';
 export const ORARI = { zona: 'Europe/Rome', giorni: [['martedì', '19:30'], ['giovedì', '19:30'], ['domenica', '18:30']], apertura: 3 };      // i primi tre escono nei primi tre giorni, poi tre alla settimana. `esce`: il giorno e l'ora dati a Buffer
 export const PIANO = [
+  { id: 'trailer', esce: '2026-12-26T20:30', testo: `Dalla Sardegna al bordo dell’universo, senza staccare mai.
+
+La luce ci mette poco più di un secondo dalla Luna, un’ora e 23 minuti da Saturno, 26.000 anni dal centro della Via Lattea. La prima luce, quella che si vede alla fine, è in viaggio da 13,8 miliardi di anni.
+
+Il viaggio intero dura tre minuti e mezzo ed è su YouTube. Per farlo col dito, alla velocità che vuoi, c’è Kosmico, gratis. Trovi i due link in bio.
+
+«Trailer» viene dall’inglese to trail, «venire dietro»: i primi si proiettavano in coda al film, non prima.`, tag: '#universo #spazio #sardegna #astronomia #kosmico', alt: 'La Terra vista da sopra la Sardegna si allontana sempre più in fretta: passano la Luna, Saturno, le stelle, la Via Lattea e Andromeda, fino alla sfera arancione della prima luce, che diventa un puntino. Alla fine la copertina del video «Fino al bordo di tutto».' },
   { id: 'ombra', esce: '2026-12-27T18:30', testo: `Non è il buco nero: è la sua ombra.
 
 M87* pesa quanto 6,5 miliardi di Soli. La luce che gli passa troppo vicino cade dentro, e in mezzo resta il nero. L’anello attorno è luce che ha fatto il giro prima di arrivare a noi.
@@ -103,4 +110,4 @@ Stasera, quando la guardi, pensaci.`, tag: '#luna #terra #origini #astronomia #k
 ];
 export const didascalia = (p) => [p.testo, [p.crediti, CHIUSA].filter(Boolean).join(' '), p.tag].join('\n\n');
 // `node tools/kosmico/reel/piano.mjs [reel]`: i testi pronti da copiare, con i controlli (lunghezza, etichette, prima riga)
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) for (const p of PIANO.filter((q) => !process.argv[2] || q.id === process.argv[2])) { const d = didascalia(p), riga = p.testo.split('\n')[0]; console.log(`--- ${p.id}${p.fermo ? '  FERMO: ' + p.fermo : ''}  ${d.length} caratteri, prima riga ${riga.length}, etichette ${p.tag.split(' ').length}${d.length > 2200 || p.tag.split(' ').length > 5 || riga.length > 95 ? '  DA ACCORCIARE' : ''}\n${process.argv[2] ? d + '\n\nalt: ' + p.alt + '\n' : ''}`); }
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) for (const p of PIANO.filter((q) => !process.argv[2] || q.id === process.argv[2])) { const d = didascalia(p), riga = p.testo.split('\n')[0]; console.log(`--- ${p.id}${p.fermo ? '  FERMO: ' + p.fermo : ''}  ${d.length} caratteri, prima riga ${riga.length}, etichette ${p.tag.split(' ').length}${d.length > 2200 || p.tag.split(' ').length > 5 || riga.length > 95 ? '  DA ACCORCIARE' : ''}${/@(?!kosmico\.app)/.test(d) ? '  LA CHIOCCIOLA CHIAMA UN ALTRO PROFILO: su Instagram il nostro è @kosmico.app' : ''}\n${process.argv[2] ? d + '\n\nalt: ' + p.alt + '\n' : ''}`); }
