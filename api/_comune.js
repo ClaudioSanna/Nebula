@@ -7,7 +7,7 @@
 // I contatori stanno in memoria della funzione: sono una prima barriera, non un conto esatto (Vercel può avviare più copie della funzione).
 // Il vero tetto di spesa è quello di Google AI Studio (credito prepagato e «spending cap» mensile).
 const API = 'https://generativelanguage.googleapis.com/v1beta';
-const BASE = ['https://claudiosanna.github.io', 'http://localhost', 'http://127.0.0.1'];
+const BASE = ['https://kosmico.app', 'https://claudiosanna.github.io', 'http://localhost', 'http://127.0.0.1'];
 
 function consentita(origin, host) {
   if (!origin) return true;                                           // chiamata senza Origin (ad esempio da terminale): vale solo il tetto

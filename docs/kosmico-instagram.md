@@ -5,7 +5,7 @@ Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazion
 ## La pagina
 
 - **Nome**: Kosmico. **Utente**: `kosmico.app`, aperto da Claudio il 26 dicembre 2026: https://www.instagram.com/kosmico.app
-- **Biografia**: «Dalla pietra alla galassia. / Da dove vengono le stelle, le parole, noi. / Esplora l’universo, gratis ↓» e il link all’app: `https://claudiosanna.github.io/Nebula/kosmico/`.
+- **Biografia**: «Dalla pietra alla galassia. / Da dove vengono le stelle, le parole, noi. / Esplora l’universo, gratis ↓» e il link all’app: `https://kosmico.app` (dopo il collegamento descritto in `docs/kosmico-indirizzo.md`; prima di allora il campo resta vuoto).
 - **Foto**: il logo (K dentro l’anello) su blu notte.
 - **Tono**: parole semplici, frasi corte, meraviglia senza esagerare. Si dice che cosa è certo, che cosa è un’ipotesi, che cosa è una simulazione. Niente «incredibile», niente maiuscole gridate, niente file di faccine.
 - **Tre rubriche**: «Da vicino» (le meraviglie), «Com’era» (le origini, Monte d’Accoddi), «Da dove viene» (le parole). Si alternano.
