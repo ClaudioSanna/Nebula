@@ -37,6 +37,26 @@ node tools/kosmico/reel/gira.cjs copertina bordo --largo --fuori <cartella>     
 
 Per la versione vera conviene `--bozza 0.75`: le immagini si disegnano a 2560×1440 e si rimpiccioliscono, così le stelle in movimento tremolano meno.
 
+**La posa.** Dove la camera corre, un fotogramma fatto di un solo istante mostra le stelle come file di puntini. Lì il fotogramma si gira come in una cinepresa, con l'otturatore aperto per tre quarti del tempo:
+
+- è la media di più istanti. Quanti ne servono lo decide la velocità: `corsa` la misura secondo per secondo, `scie` in `lunghi.mjs` dice dove accendere la posa, fino a quanti istanti e quanti punti di schermo fra l'uno e l'altro (è la parte lenta);
+- fra un istante e l'altro ogni stella non è un punto ma il **segmento** che ha percorso: lo fa `scie.mjs`, che modifica gli shader solo mentre si gira. L'app sul telefono resta com'è;
+- la media si fa sulla luce vera, prima che l'app la adatti allo schermo. Fatta sulle immagini finite, le scie sottili si spegnevano e le stelle forti lasciavano una riga di nodi.
+
+```
+node tools/kosmico/reel/gira.cjs corsa bordo --largo --fuori <cartella>                              # di quanti punti si sposta il bordo dell'immagine in un fotogramma, ogni mezzo secondo
+node tools/kosmico/reel/gira.cjs gira bordo --largo --bozza 0.75 --pezzi 48 --solo 44,43 --svelto --muto --fuori <cartella>   # rigirare solo un passaggio: rincorsa breve, senza rifare la musica
+```
+
+Senza scheda grafica il film intero chiede circa quattro ore di macchina: conviene girarlo a pezzi, tre alla volta, e rigirare solo ciò che cambia. I pezzi di due divisioni diverse si possono mescolare: `lavoro/bordo/pezzi.txt` è l'elenco che `monta` segue.
+
+**Gli Shorts** sono i reel già girati, rimontati con un'altra chiusa: su YouTube non c'è «link in bio», quindi la riga finale dice «Esploralo gratis su kosmico.app».
+
+```
+node tools/kosmico/reel/gira.cjs monta anelli --youtube --fuori <cartella dei reel>                  # esce in <cartella>/youtube/
+node tools/kosmico/reel/canale.mjs anelli                                                             # titolo e descrizione
+```
+
 La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni secondo (o a ogni parola di Rigel), `giri` da che parte, `sfiora` accanto a che cosa si passa, `fili` quando la luce parte da un corpo e torna a casa, `cerchi` i confini che non si vedono, `conta` che cosa dice il contatore in basso. Le orbite sono solo quelle degli otto pianeti, e le fasce lontane si spengono prima che i loro puntini si ammucchino attorno al Sole.
 
 ## Pubblicare

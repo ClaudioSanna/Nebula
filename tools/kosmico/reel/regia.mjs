@@ -3,6 +3,7 @@
 import { Testi, parole, battute, unisci, formato, W, H } from './testi.mjs';
 import { REEL } from './reel.mjs';
 import { LUNGHI, Largo, srt, srtAltra } from './lunghi.mjs';
+import { scie } from './scie.mjs';
 import { prepare, silence } from '/kosmico/js/studioaudio.js';
 export const FPS = 30, FIRMA = 3.1; const SR = 48000, PRE = 5, GIORNO = Date.UTC(2026, 11, 21, 12), BASE = 3e5;      // giorno e ora uguali per tutti: i pezzi si girano in parallelo e devono combaciare
 const app = window.__app, k = window.__k, vero = performance.now.bind(performance), oggi = Date.now.bind(Date); let finto = null; performance.now = () => (finto === null ? vero() : finto); Date.now = () => (finto === null ? oggi() : GIORNO + finto);
@@ -59,15 +60,15 @@ async function scalda(K, n = 26) {
 // un fotogramma: la scena, poi la tela da cui si copia
 function scatto(K, t, dt) { K.t = t; if (K.scena.passo) K.scena.passo(K, t, dt); K.segui(t); if (K.scena.disegna) return K.scena.disegna(K, t, dt); app.step(dt); return app.R.canvas; }
 
-// la posa: dove si corre (`scie`: [da, a, istanti]) un fotogramma è la media di più istanti, come in una cinepresa vera con l'otturatore aperto per tre quarti del tempo. Se la scena sa quanto corre (`corsa`: di quanti pixel si sposta il bordo dell'immagine in un fotogramma), gli istanti sono quelli che servono perché una stella lasci una riga e non una fila di punti.
-// Si fa la media della luce, non dei numeri dello schermo: se no le scie sottili si spengono
-const LUCE = Float32Array.from({ length: 256 }, (_, v) => (v / 255) ** 2.2), SCHERMO = Uint8ClampedArray.from({ length: 4097 }, (_, k) => 255 * (k / 4096) ** (2 / 2.2)), OTTURATORE = 0.75;
+// la posa: dove si corre (`scie`: [da, a, quanti istanti al massimo, quanti pixel fra l'uno e l'altro]) un fotogramma è la media di più istanti, come in una cinepresa vera con l'otturatore aperto per tre quarti del tempo. Se la scena sa quanto corre (`corsa`: di quanti pixel si sposta il bordo dell'immagine in un fotogramma), gli istanti sono quelli che servono perché una stella lasci una riga e non una fila di punti.
+// La media si fa sulla luce vera, prima che l'app la adatti allo schermo (vedi scie.mjs): fatta sulle immagini finite, le scie sottili si spegnevano e le stelle forti facevano i nodi
+const OTTURATORE = 0.75;
 function posa(K, r, x, t, dt) {
-  const s = (r.scie || []).find(([a, b]) => t >= K.quando(a) && t < K.quando(b)), m = !s ? 1 : K.scena.corsa ? clamp(Math.ceil(K.scena.corsa(K, t) * OTTURATORE / 4), 1, s[2]) : s[2], metti = (f) => { x.filter = r.grado || 'none'; x.drawImage(f, 0, 0, W, H); x.filter = 'none'; };      // «grado»: più luce alle scene di notte, che sul telefono si guardano di giorno
+  const s = (r.scie || []).find(([a, b]) => t >= K.quando(a) && t < K.quando(b)), m = !s ? 1 : K.scena.corsa ? clamp(Math.ceil(K.scena.corsa(K, t) * OTTURATORE / (s[3] || 4)), 1, s[2]) : s[2], metti = (f) => { x.filter = r.grado || 'none'; x.drawImage(f, 0, 0, W, H); x.filter = 'none'; };      // «grado»: più luce alle scene di notte, che sul telefono si guardano di giorno
+  const T = r.scie && (posa.T ||= scie(app)); if (T) T.segna(s ? (1 - OTTURATORE) / (1 - OTTURATORE * (1 - 1 / m)) : null, 1, m);      // i punti, dove si corre, sono segmenti: cominciano quando l'otturatore si apre
   if (m === 1) { metti(scatto(K, t, dt)); return m; }
-  const L = posa.L ||= new Float32Array(W * H * 3); L.fill(0); let prima = t - dt;
-  for (let j = 1; j <= m; j++) { const ora = t - dt * OTTURATORE * (1 - j / m); metti(scatto(K, ora, Math.max(1e-4, ora - prima))); prima = ora; const d = x.getImageData(0, 0, W, H).data; for (let i = 0, k = 0; k < d.length; k += 4) { L[i++] += LUCE[d[k]]; L[i++] += LUCE[d[k + 1]]; L[i++] += LUCE[d[k + 2]]; } }
-  const o = x.getImageData(0, 0, W, H), d = o.data; for (let i = 0, k = 0; k < d.length; k += 4) for (let c = 0; c < 3; c++) d[k + c] = SCHERMO[(Math.sqrt(L[i++] / m) * 4096 + 0.5) | 0]; x.putImageData(o, 0, 0); return m;
+  let prima = t - dt, tela; for (let j = 1; j <= m; j++) { const ora = t - dt * OTTURATORE * (1 - j / m); if (j > 1) T.segna(0, j, m); tela = scatto(K, ora, Math.max(1e-4, ora - prima)); prima = ora; }
+  T.segna(null, 1, 1); metti(tela); return m;
 }
 // quanto si corre, ogni mezzo secondo: per scegliere le `scie`
 export async function corsa(id) {
