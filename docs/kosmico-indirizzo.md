@@ -37,6 +37,3 @@ Su un altro indirizzo la memoria del telefono riparte da zero: per questo non ba
 - Al nuovo indirizzo si aggiunge soltanto: ciò che c'è già non si tocca, e un viaggio cancellato non ritorna.
 - Con `www` si passa a `kosmico.app`.
 - La prova: `node tools/kosmico/prova-casa.cjs` (due minuti; una parte sola con `spenta`, `passa`, `unisce`, `rovinati`, `installata`).
-
-## Da fare
-
