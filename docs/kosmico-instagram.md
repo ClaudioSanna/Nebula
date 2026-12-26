@@ -13,7 +13,7 @@ Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazion
 
 ## Regole che non si saltano
 
-1. **Etichetta IA accesa su ogni reel.** La voce di Rigel è sintetica e realistica: Instagram chiede l’etichetta, e dal dicembre 2026 toglie dai consigliati chi non la mette. In Buffer è l’opzione «AI-generated» del post. Se non si riesce a metterla, il reel non si pubblica: lo si scrive nel rapporto. **Non va invece accesa sul profilo**: «Profilo generato dall’IA» è per chi mostra una persona inventata dall’IA, e comparirebbe accanto a ogni post, anche a quelli disegnati da noi (visto acceso il 26 dicembre 2026, consigliato di spegnerlo).
+1. **Etichetta IA accesa su ogni reel.** La voce di Rigel è sintetica e realistica: Instagram chiede l’etichetta, e dal dicembre 2026 toglie dai consigliati chi non la mette. In Buffer è l’opzione «AI-generated» del post. Se non si riesce a metterla, il reel non si pubblica: lo si scrive nel rapporto. **Non va invece accesa sul profilo**: «Profilo generato dall’IA» è per chi mostra una persona inventata dall’IA, e comparirebbe accanto a ogni post, anche a quelli disegnati da noi (era acceso, spento il 26 dicembre 2026).
 2. **Crediti**: quelli scritti nel piano restano nel testo (lo chiedono le licenze).
 3. **Voce**: solo registrazioni che ci sono già in `kosmico/voce/it/`. Per registrarne di nuove serve il sì di chi ha creato Kosmico, con il costo.
 4. **Fatti**: ogni numero nei testi deve stare già nell’app, oppure avere una fonte sicura. Nel dubbio si toglie.
