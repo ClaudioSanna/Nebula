@@ -313,8 +313,8 @@ A ogni tappa aggiorno anche l'anteprima Artifact: se vuoi la guardi, altrimenti 
 ## 13. Risposte agli ultimi passi (3 dicembre 2026)
 1. **Elenco dei corpi celesti (§4):** confermato così com'è. Si cambia in qualsiasi momento con "togli X" o "aggiungi Y".
 2. **Decisioni del §12:** confermate tutte e sette.
-3. **Firma:** solo nella pagina Crediti, come "Ideato da Claudio Sanna" (in inglese "Created by Claudio Sanna"). Nessuna firma sui file esportati.
+3. **Firma:** nella pagina Crediti ci sono la pagina Instagram e l'e-mail di Kosmico, senza nomi di persona (deciso il 26 dicembre 2026). Nessuna firma sui file esportati.
 4. **Logo e icona:** li disegna Claudio in Affinity. Fino a quando arrivano i file SVG o PNG c'è un segnaposto semplice (una K in un cerchio). Le tre identità cambiano quindi solo colori e font: il segno è unico e suo.
 5. **Punto di partenza del volo:** Monte d'Accoddi, l'altare preistorico a gradoni (circa 4000-2000 a.C.) a una decina di chilometri da Sassari. Le coordinate esatte vanno verificate su una fonte prima di inserirle. Nella scheda del luogo, solo ciò che è documentato: nessuna ipotesi astronomica presentata come un fatto.
-6. **Collegamento a un profilo:** Instagram, mostrato in forma breve come `@nebula_graphicdesigner` (l'indirizzo completo resta solo nel collegamento), nella pagina Crediti.
+6. **Collegamento a un profilo:** Instagram, `@kosmico.app`, nella pagina Crediti.
 7. **Via:** dato il 3 dicembre 2026, il lavoro è cominciato.
