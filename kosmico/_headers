@@ -2,3 +2,9 @@
 # «no-transform»: la pagina arriva com'è. Senza, Cloudflare ci aggiunge da solo il suo contatore di visite: Kosmico non traccia nessuno.
 /
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/youtube
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/instagram
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/facebook
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

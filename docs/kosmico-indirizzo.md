@@ -28,6 +28,15 @@ Al massimo 20.000 file (oggi sono circa 4.650) e 25 MB per file. Provare prima d
 
 `/index.html` rimanda a `/`: il service worker non deve mai mettere in cache `index.html`, solo `./`.
 
+## I link dei canali (versione 37)
+
+`kosmico.app/youtube`, `kosmico.app/instagram` e `kosmico.app/facebook` portano ai tre canali. Servono per l'anteprima: quella di un link la decide il sito che lo ospita, e YouTube mostra solo la foto profilo (`og:image` del canale). Passando da qui, su WhatsApp e altrove si vede l'immagine dell'app.
+
+- Sono tre paginette (`kosmico/youtube.html` e le altre) con i tag dell'anteprima e un rimando immediato. L'indirizzo d'arrivo è scritto una volta sola, nel link in fondo: se un canale cambia, si cambia lì e il link che gira resta lo stesso.
+- Il service worker non le tocca e non stanno in `CORE`: vanno sempre in rete. Ognuna ha la sua riga in `kosmico/_headers` (senza contatori).
+- Non si usa un rimando del server (301 o 302): chi prepara l'anteprima lo seguirebbe e leggerebbe quella del canale.
+- Prove: `node tools/kosmico/prova-og.mjs` e, con l'app installata, `node tools/kosmico/prova-aggiornamento.mjs`.
+
 ## Dal vecchio indirizzo al nuovo (versione 33)
 
 Su un altro indirizzo la memoria del telefono riparte da zero: per questo non basta un rimando. Lo script in cima a `kosmico/index.html` fa tutto da solo, e finché `kosmico.app` non risponde non cambia niente.

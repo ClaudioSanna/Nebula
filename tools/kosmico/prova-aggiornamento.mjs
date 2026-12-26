@@ -19,7 +19,7 @@ if (args.includes('--senza-browser')) end();
 const next = 'kosmico-999', state = { dir: KOS, bump: false };
 const types = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', svg: 'image/svg+xml', jpg: 'image/jpeg', png: 'image/png', webmanifest: 'application/manifest+json' };
 const srv = http.createServer((q, r) => {
-  let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/index.html';
+  let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/index.html'; if (/^\/[a-z]+$/.test(p) && fs.existsSync(state.dir + p + '.html')) p += '.html';     // come Cloudflare: /youtube è youtube.html
   const f = path.join(state.dir, p); if (!f.startsWith(path.resolve(state.dir)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   let b = fs.readFileSync(f);
   if (state.bump && (p === '/sw.js' || p === '/js/util.js')) b = Buffer.from(b.toString().replaceAll(`'${V}'`, `'${next}'`));
@@ -57,6 +57,15 @@ if (prev) {
   ok(v[0] !== 'vecchia' && v[1] === 'vecchia', 'la voce rifatta si butta, le altre restano', JSON.stringify(v));
 } else { await open(); const s = await until((x) => good(x) && x.caches.includes(V)); ok(!s.scaduto, 'prima visita', JSON.stringify(s)); }
 await page.evaluate(() => navigator.serviceWorker.ready); await open(); await until(good);
+
+// i link dei canali, con l'app già installata: portano dritti all'arrivo e non restano nella copia salvata (altrimenti un arrivo cambiato varrebbe solo dalla volta dopo).
+// Si guarda solo la richiesta che parte, senza rispondere al posto di YouTube con `route`: con il service worker di mezzo, `route` gli lascia richieste appese e la versione nuova non parte più.
+let partita = ''; page.on('request', (r) => { if (r.isNavigationRequest() && !r.url().startsWith(new URL(U).origin)) partita = r.url(); });
+for (const nome of ['youtube', 'instagram', 'facebook']) {
+  partita = ''; await page.goto(U.replace(/\?.*/, nome), { waitUntil: 'commit' }).catch(() => {}); for (let t = 0; t < 40 && !partita; t++) await page.waitForTimeout(250);
+  await open(); await until(good); const salvata = await page.evaluate(async (n) => !!(await caches.match(new URL(n, location.href).href)), nome);
+  ok(partita.startsWith(`https://www.${nome}.com/`) && !salvata, `/${nome} porta fuori e non si salva`, partita);
+}
 
 state.bump = true; await open(); let s = await until((x) => good(x));
 ok(good(s) && s.nuova === (s.build === next), 'esce una versione nuova: pagina e codice restano della stessa', JSON.stringify(s));

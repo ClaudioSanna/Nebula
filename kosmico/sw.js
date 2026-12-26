@@ -6,7 +6,7 @@
 // Texture e altre immagini si salvano la prima volta che servono e si aggiornano in sottofondo (stale-while-revalidate).
 // Il manifest e le icone fanno eccezione: si chiedono prima alla rete (con un tempo massimo di 4 s, poi vale la copia salvata),
 // così un'icona nuova arriva subito anche all'installazione dell'app; senza rete si usa la copia salvata.
-const VERSION = 'kosmico-36';
+const VERSION = 'kosmico-37';
 const FRESH = /\/(manifest\.webmanifest|assets\/icon[^/]*)$/;
 // Le registrazioni della voce (voce/it/<impronta del testo>.mp3) non cambiano mai con lo stesso nome: si prendono dalla copia salvata, senza richiederle ogni volta alla rete
 // Una volta ascoltate, funzionano anche senza rete. Se si rifà una registrazione con lo stesso testo, la sua chiave va in RIFATTE: la copia vecchia si butta quando parte la versione nuova.
@@ -108,6 +108,7 @@ self.addEventListener('fetch', (e) => {
   if (FRESH.test(u.pathname)) { e.respondWith(networkFirst(r)); return; }
   if (VOCE.test(u.pathname)) { e.respondWith(cacheFirst(r)); return; }
   const page = isPage(r, u);
+  if (r.mode === 'navigate' && !page) return;                          // i link dei canali (kosmico.app/youtube…) vanno sempre in rete: se cambia l'arrivo, vale subito
   if (page || IN_CORE.has(u.origin + u.pathname)) {
     e.respondWith((async () => (await (await caches.open(VERSION)).match(page ? PAGE : u.origin + u.pathname)) || fetch(r))());
     return;

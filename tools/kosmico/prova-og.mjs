@@ -53,6 +53,15 @@ for (const f of new Set([file, path.join(R, 'kosmico/assets/og.jpg'), path.join(
   ok(`${nome}: è un JPEG di 1200×630`, !!j && j.w === +meta['og:image:width'] && j.h === +meta['og:image:height'] && j.w === 1200 && j.h === 630, j);
   ok(`${nome}: pesa meno di 300 KB`, !!j && j.kb < 300, j && j.kb);
 }
+// i link dei canali (kosmico.app/youtube…): stessa immagine dell'app, titolo e testo loro, un solo indirizzo d'arrivo
+const intestazioni = fs.readFileSync(path.join(R, 'kosmico/_headers'), 'utf8');
+for (const [nome, arrivo] of [['youtube', 'https://www.youtube.com/@kosmico_app'], ['instagram', 'https://www.instagram.com/kosmico.app/'], ['facebook', 'https://www.facebook.com/1606545062534786']]) {
+  const h = fs.readFileSync(path.join(R, `kosmico/${nome}.html`), 'utf8'), m = Object.fromEntries([...h.matchAll(/<meta\s+(?:property|name)="([^"]+)"\s+content="([^"]*)"/g)].map((x) => [x[1], x[2]]));
+  ok(`/${nome}: l’immagine è quella dell’app`, ['og:image', 'og:image:type', 'og:image:width', 'og:image:height', 'og:image:alt', 'twitter:card'].every((k) => m[k] === meta[k]));
+  ok(`/${nome}: indirizzo, titolo e testo suoi`, m['og:url'] === BASE + nome && m['og:title'].startsWith('Kosmico su ') && m['og:title'] === m['twitter:title'] && m['og:description'].length <= 160 && [m['twitter:description'], m.description].every((d) => d === m['og:description']) && m['twitter:image'] === m['og:image'], m['og:title']);
+  ok(`/${nome}: porta dove deve, senza tracce né contatori`, [...h.matchAll(/https:\/\/[^"\s]+/g)].map((x) => x[0]).filter((x) => !x.startsWith(BASE)).join() === arrivo && h.includes("location.replace(document.querySelector('a').href)") && intestazioni.includes(`\n/${nome}\n  Cache-Control: public, max-age=0, must-revalidate, no-transform`), arrivo);
+}
+
 ok('le immagini si possono rifare: ci sono gli script', ['make-og.cjs', 'fissati/scritte.cjs', 'fissati/componi.py'].every((f) => fs.existsSync(path.join(R, 'tools/kosmico', f))));
 
 console.log(bad ? `\n${bad} PROVE FALLITE` : '\nTUTTE LE PROVE SUPERATE');
