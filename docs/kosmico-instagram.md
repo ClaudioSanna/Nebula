@@ -58,10 +58,14 @@ Buffer, collegato a claude.ai come connettore. Canale: solo `kosmico.app` su Ins
 
 ## I giri automatici
 
-1. **Il lunedì mattina** (attività programmata di claude.ai, con il solo connettore Buffer): guarda che cosa è uscito e com’è andato, rimedia agli errori, porta le bozze in coda, dice quanti reel restano. Non gira video e non tocca il repository.
-2. **Una volta al mese** i video nuovi, tutti insieme: costa meno che farne pochi alla volta, e si decide con i numeri in mano. Il primo giro è previsto per il 18 gennaio 2027: fino al 26 gennaio c’è già tutto.
+Un’attività programmata di claude.ai sveglia la chat di Kosmico **il 4 e il 18 di ogni mese**, alle 9:54. Due volte bastano: i dieci posti in coda coprono più di tre settimane.
 
-Nel giro dei video: leggere le statistiche (visualizzazioni, secondi guardati in media, salvataggi, condivisioni, seguaci nuovi), capire che cosa ha funzionato (rubrica, prima frase, durata), cambiare **una cosa alla volta**, girare, guardare i fogli, caricare come bozze con la data.
+- **Il 4**: che cosa è uscito e com’è andato, errori da rimediare, bozze in coda.
+- **Il 18**: le stesse cose, poi i video del mese dopo, tutti insieme: costa meno che farne pochi alla volta, e si decide con i numeri in mano. Il primo è il 18 gennaio 2027; fino al 26 gennaio c’è già tutto.
+
+Nel giro dei video: leggere le statistiche (visualizzazioni, secondi guardati in media, salvataggi, condivisioni, seguaci nuovi), capire che cosa ha funzionato (rubrica, prima frase, durata), cambiare **una cosa alla volta**, girare, guardare i fogli, caricare in coda o come bozze con la data.
+
+Il giro sta nella chat e non in una sessione nuova per un motivo pratico: a una sessione nuova, da qui, il connettore Buffer non si riesce ad agganciare (provato il 26 dicembre 2026). Se la chat viene archiviata, i giri si fermano: ciò che è in coda esce lo stesso, le bozze no.
 
 ## Idee pronte (le frasi sono già registrate)
 
