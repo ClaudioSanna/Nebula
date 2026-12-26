@@ -126,7 +126,7 @@ void main(){
   // dentro, un'altra rete di filamenti: ogni bolla ha la sua trama
   float det = smoothstep(10.0, 60.0, px);
   float f1 = 1.0 - abs(2.0 * fbm3(b * (2.6 + 2.0 * fract(vK.y * 7.0)) + vK.y * 31.0) - 0.98);
-  float web = pow(clamp(f1, 0.0, 1.0), 7.0) * det;
+  float web = pow(clamp(f1, 0.0, 1.0), 7.0) * det * smoothstep(0.80, 0.45, vB.x);      // da vicinissimo la trama sarebbe a quadri: compare allontanandosi
   float line = smoothstep(1.5 * uPix / px, 0.4 * uPix / px, abs(q - 0.99));
   float dash = smoothstep(0.42, 0.52, abs(fract(atan(vQ.y, vQ.x) / TAU * floor(clamp(px / (5.5 * uPix), 8.0, 170.0))) - 0.5) * 2.0);
   float hi = pow(max(dot(n, normalize(vec3(-0.45, 0.6, -0.66))), 0.0), 60.0) * 0.16;
