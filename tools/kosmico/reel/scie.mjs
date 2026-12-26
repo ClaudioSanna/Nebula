@@ -1,5 +1,5 @@
 // Le scie. Con la posa (vedi regia.mjs) un fotogramma è la media di più istanti: le cose grandi si sfumano bene, ma una stella vicina fra un istante e l'altro salta di dieci o cento pixel e lascia una fila di puntini.
-// Qui ogni punto (stelle, Via Lattea, galassie lontane, fasce) si disegna come il segmento che ha percorso dall'istante di prima: due conti nello shader, uno con la camera di adesso e uno con quella di prima, e la media esatta lungo il tratto. I segmenti si attaccano senza nodi.
+// Qui ogni punto (stelle, galassie lontane, fasce) si disegna come il segmento che ha percorso dall'istante di prima: due conti nello shader, uno con la camera di adesso e uno con quella di prima, e la media esatta lungo il tratto. I segmenti si attaccano senza nodi.
 // L'app non cambia: gli shader si modificano solo qui, mentre si gira. Anche la media degli istanti si fa qui, nella scheda grafica, sulla luce prima dei toni: come sulla pellicola.
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
@@ -27,9 +27,9 @@ const lega = (P, C, K, f) => { const p = P.elements || P, c = C.elements || C, k
 
 // `spinta`: quanto una scia resta viva mentre si allunga. 0 = la luce della stella si spalma tutta sul tratto, come sulla pellicola; 1 = la riga è chiara come la stella ferma
 export function scie(app, { stelle = 0.5, altre = 0.2 } = {}) {
-  const punti = [], luce = somma(app); let numero = 0, da = null, istanti = 1;
+  const punti = [], luce = somma(app), nebbia = new Set([app.galaxy.points, ...app.galaxy.strati]);      // la Via Lattea a punti è una nebbia, non una folla di stelle: i suoi punti si toccano già, e farne segmenti costa dieci volte tanto senza che si veda let numero = 0, da = null, istanti = 1;
   for (const scena of [app.R.sceneA, app.R.sceneB]) scena.traverse((o) => {
-    const m = o.material; if (!o.isPoints || !m || !m.uniforms || m.uniforms.uMezzi) return; const nomi = VISTA.filter(([n, t]) => new RegExp(`uniform ${t} ${n};`).test(m.vertexShader)).map(([n]) => n); if (nomi.length !== 2) return;
+    const m = o.material; if (nebbia.has(o) || !o.isPoints || !m || !m.uniforms || m.uniforms.uMezzi) return; const nomi = VISTA.filter(([n, t]) => new RegExp(`uniform ${t} ${n};`).test(m.vertexShader)).map(([n]) => n); if (nomi.length !== 2) return;
     let V = m.vertexShader, F = m.fragmentShader; for (const [n, t] of VISTA) if (nomi.includes(n)) V = V.replace(new RegExp(`\\b${n}\\b`, 'g'), n + '_').replace(`uniform ${t} ${n}_;`, `uniform ${t} ${n}, ${n}P; ${t} ${n}_;`);
     F = F.replace(/\boutColor\b/g, 'V_').replace('out vec4 V_;', 'out vec4 outColor; vec2 PC; vec4 V_;').replace(/gl_PointCoord/g, 'PC').replace(/discard;/g, '{ V_ = vec4(0.0); return; }');
     m.vertexShader = V.replace('void main(){', 'void istante(){') + VERTICI(nomi); m.fragmentShader = F.replace('void main(){', 'void istante(){') + COLORI;
