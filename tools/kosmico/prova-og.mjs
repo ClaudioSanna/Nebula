@@ -46,14 +46,14 @@ function jpeg(f) {
   }
   return null;
 }
-for (const f of [path.join(R, 'kosmico/assets/og.jpg'), path.join(R, 'kosmico/assets/og-cielo.jpg')]) {
+for (const f of new Set([file, path.join(R, 'kosmico/assets/og.jpg'), path.join(R, 'kosmico/assets/og-cielo.jpg')])) {
   const nome = path.basename(f);
   if (!fs.existsSync(f)) { ok(`${nome}: manca`, false); continue; }
   const j = jpeg(f);
   ok(`${nome}: è un JPEG di 1200×630`, !!j && j.w === +meta['og:image:width'] && j.h === +meta['og:image:height'] && j.w === 1200 && j.h === 630, j);
   ok(`${nome}: pesa meno di 300 KB`, !!j && j.kb < 300, j && j.kb);
 }
-ok('le immagini si possono rifare: c’è tools/kosmico/make-og.cjs', fs.existsSync(path.join(R, 'tools/kosmico/make-og.cjs')));
+ok('le immagini si possono rifare: ci sono gli script', ['make-og.cjs', 'fissati/scritte.cjs', 'fissati/componi.py'].every((f) => fs.existsSync(path.join(R, 'tools/kosmico', f))));
 
 console.log(bad ? `\n${bad} PROVE FALLITE` : '\nTUTTE LE PROVE SUPERATE');
 process.exit(bad ? 1 : 0);

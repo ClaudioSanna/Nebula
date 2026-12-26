@@ -33,7 +33,10 @@ for x,y,mm,q in zip(px,py,m,K):
     if mm<3: punto(x,y,sig*9,.035*(3.4-mm),q)
 rng=np.random.default_rng(7); pes=np.clip(n,0,1)**1.3+.05; idx=rng.choice(W*H,size=O.get('polvere',90000),p=(pes/pes.sum()).ravel()); 
 for q in idx: punto(q%W+rng.random(),q//W+rng.random(),.66,.022+.15*rng.random()**5,np.array([.86,.92,1.1]) if rng.random()<.7 else np.array([1.1,.95,.75]))
-calma=1-.98*np.clip(sfoca(np.clip(sfoca(C,16)*5,0,1),12)*1.15,0,1); S*=calma[...,None]
+calma=1-.98*np.clip(sfoca(np.clip(sfoca(C,16)*5,0,1),12)*1.15,0,1)
+if O.get('anteprima'):   # con la frase più grande si allarga anche la zona senza stelle: una stella a fine riga sembrerebbe un punto
+    q=np.asarray(Image.fromarray((C*255).astype(np.uint8)).resize((W//8,H//8),Image.BOX).point(lambda v:255 if v>20 else 0).filter(ImageFilter.MaxFilter(15)).resize((W,H),Image.BICUBIC),dtype=np.float32)/255; calma=1-.97*np.clip(sfoca(q,18),0,1)
+S*=calma[...,None]
 # 3. la luce che nasce sulla linea
 yl=M['riga']; xl=(M['sx']+M['dx'])/2; d=np.hypot((xx-xl)/1.55,yy-yl); sopra=1-.72*np.exp(-(abs(xx-xl)/560)**2)*mis(-5,5,yy-yl); luce=(np.exp(-d/34)[...,None]*np.array([1.5,1.32,1.0])+np.exp(-d/125)[...,None]*np.array([.60,.37,.13])+np.exp(-d/330)[...,None]*np.array([.036,.027,.050]))*sopra[...,None]
 ombra=1-.38*sfoca(P,30); vic=np.exp(-d/230)[...,None]; B=B*(1-vic*.55)+B.sum(2,keepdims=True)*np.array([.42,.33,.24])*vic*.55; terra=1-O.get('terra',.66)*np.exp(-(abs(xx-xl)/640)**2)*mis(-3,3,yy-yl)*(1-.35*mis(60,420,yy-yl)); B=B*terra[...,None]; S*=(.45+.55*terra)[...,None]; A=(B+S)*ombra[...,None]+luce
@@ -46,6 +49,7 @@ bagl=(sfoca(P,12)*.022+sfoca(P,60)*.035)[...,None]*np.array([.75,.85,1.15]); A+=
 cl=hexl('#dfe3f0')
 def esci(let_mask,x0=0,x1=W):
     q=A[:,x0:x1]; m1=let_mask[:,x0:x1,None]; q=q*(1-m1)+let[:,x0:x1]*m1; m2=C[:,x0:x1,None]; q=q*(1-m2)+cl*m2; z=srgb(np.clip(q,0,1)); z=z+np.random.default_rng(3).normal(0,1.15/255,z.shape[:2])[...,None]; return Image.fromarray((np.clip(z,0,1)*255+.5).astype(np.uint8))
+if O.get('anteprima'): esci(P).resize((1200,630),Image.LANCZOS).save(O['anteprima'],quality=O.get('q',88)); print('anteprima del link:',O['anteprima'],round(os.path.getsize(O['anteprima'])/1024),'KB'); sys.exit()
 esci(P).save(O['fuori']+'.png')
 for i in range(3): esci(T[i],1012*i,1012*i+1080).save(f"{O['fuori']}-{i+1}.jpg",quality=95,subsampling=0)
 im=Image.open(O['fuori']+'.png'); im.resize((1552,675),Image.LANCZOS).save(O['fuori']+'-piccolo.jpg',quality=90); print('fatto',len(px),'stelle vere')

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-/* Anteprima del link di Kosmico (Open Graph e Twitter card): immagini JPEG di 1200×630 px, disegnate dall'app stessa con il suo carattere (Manrope)
+/* Le prime anteprime del link di Kosmico (Open Graph e Twitter card): immagini JPEG di 1200×630 px, disegnate dall'app stessa con il suo carattere (Manrope)
  * e il suo logo (LOGO_SVG di js/icons.js), così restano uguali al marchio.
+ * Dal 26 dicembre 2026 quella in uso è kosmico/assets/og-orizzonte.jpg, che si rifà con gli script di tools/kosmico/fissati. Queste due restano per tornare indietro
+ * e per chi ha ancora in memoria il vecchio indirizzo.
  *
  *   node tools/kosmico/make-og.cjs                        entrambe le varianti
  *   node tools/kosmico/make-og.cjs --variante minimale    solo logo e claim su fondo scuro      → kosmico/assets/og.jpg
@@ -24,7 +26,7 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const ROOT = path.resolve(__dirname, '..', '..', 'kosmico');
 const OUT = args.out ? path.resolve(args.out) : path.join(ROOT, 'assets');
-// il claim scelto da Claudio: richiama «M’illumino / d’immenso» di Ungaretti. L’accento sulla «ù» ne fa l’imperativo («illùminati», come «m’illùmino»)
+// il claim scelto da chi ha creato Kosmico: richiama «M’illumino / d’immenso» di Ungaretti. L’accento sulla «ù» ne fa l’imperativo («illùminati», come «m’illùmino»)
 // e lo distingue dagli Illuminati della società segreta (idee scartate: «Accendi le stelle», «Esplora l’immenso»)
 const CLAIM = args.claim || 'Illùminati d’immenso';
 const QUALITA = +(args.qualita || 86);

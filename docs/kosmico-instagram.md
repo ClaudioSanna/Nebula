@@ -62,6 +62,7 @@ Buffer, collegato a claude.ai come connettore. Canale: solo `kosmico.app` su Ins
 In cima al profilo la parola «Kosmico» si compone in tre post, **Ko · smi · co**, su un cielo stellato, con una linea d’oro lunga quanto la parola e il claim «Illùminati d’immenso» **tutto intero nel post di mezzo**: chi ha creato Kosmico non lo vuole spezzato ai due lati.
 
 - **Come si rifanno**: `tools/kosmico/fissati/scritte.cjs` (lettere) e poi `tools/kosmico/fissati/componi.py` (cielo, luce, linea). Escono tre JPEG da 1080×1350: l’API di Instagram arriva a 4:5, non a 3:4.
+- **La stessa scena per l’anteprima del link** (`kosmico/assets/og-orizzonte.jpg`, 1200×630, claim largo tre quarti della parola): `node scritte.cjs '{"H":1630,"base":832,"riga":959,"claimY":1218,"claimLargo":0.75}'` e poi `python3 -I componi.py '{"b0":-0.16,"anteprima":"og-orizzonte.jpg"}'`.
 - **Perché combaciano**: la griglia del profilo mostra il centro 3:4 di ogni post, cioè toglie circa 34 pixel per lato. I tre riquadri si sovrappongono di quella misura e i bordi cadono fra «o» e «s» e fra «i» e «c»: nessuna lettera è tagliata.
 - **Che cosa è vero**: le stelle del catalogo HYG sono al loro posto guardando verso il centro della Via Lattea (che cade dentro la «m»). Colori, polvere di stelle fine e alba sulla linea sono disegnati: la didascalia lo dice.
 - **Ordine**: si pubblicano **da destra a sinistra** (co, smi, Ko) e si fissano nello stesso ordine. Fissare si può solo dal telefono: post aperto, tre puntini, «Fissa». Al massimo tre.
