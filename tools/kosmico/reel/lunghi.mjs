@@ -4,7 +4,7 @@ import { curva } from './regia.mjs';
 import { W, H, battute } from './testi.mjs';
 import { LOGO_SVG } from '/kosmico/js/icons.js';
 import { GAL_NORTH, eqToGal, galToEqVec } from '/kosmico/js/astro.js';
-const ORO = '#e8c46a', BIANCO = '#f6f4ee', FONT = 'Manrope, Inter, sans-serif', DEG = Math.PI / 180, AU = 1.495978707e8, PC = 3.0856775814913673e13, BORDO = 1.3874e10 * PC;      // BORDO: la superficie della prima luce, in chilometri di oggi
+const ORO = '#e8c46a', BIANCO = '#f6f4ee', FONT = 'Manrope, Inter, sans-serif', DEG = Math.PI / 180, AU = 1.495978707e8, PC = 3.0856775814913673e13; export const BORDO = 1.3874e10 * PC;      // BORDO: la superficie della prima luce, in chilometri di oggi
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const piu = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sc = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], per = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], lungo = (a) => Math.hypot(a[0], a[1], a[2]), uno = (a) => { const l = lungo(a); return a.map((x) => x / l); };
 
@@ -25,8 +25,8 @@ export function quanto(s) {
 // sfiora: { lettera: [corpo, da dove si parte, a quanti km gli si passa, da che parte (gradi)] }: la lettera vale come direzione nei giri, e nella rotta come distanza ([secondo, lettera, quanti km oltre]). orbite: [secondo, quanto si vedono]
 // centri: che cosa sta in mezzo, [corpo, distanza a cui comincia a entrare, distanza a cui c'è]: fra l'uno e l'altro si scivola. sposta: [secondo o parola, quanto a destra, quanto in alto] (1 = mezzo schermo)
 const eclittica = (lon, lat) => { const l = lon * DEG, b = lat * DEG, e = 23.4392911 * DEG, y = Math.cos(b) * Math.sin(l), z = Math.sin(b); return [Math.cos(b) * Math.cos(l), y * Math.cos(e) - z * Math.sin(e), y * Math.sin(e) + z * Math.cos(e)]; };
-const linea = ({ ora, rotta, giri, sposta, andata, ritorno, svolta, sfiora = {}, orbite = [[0, 1]], nubi = null, accanto = 2.4e18, vera = 1 }) => () => ({
-  corsa: (K, t) => W / 2 * Math.abs(K.r(t)[0] - K.r(Math.max(0, t - 1 / 30))[0]),      // allontanarsi è rimpicciolire: un punto al bordo dell'immagine si sposta così, in un fotogramma
+export const linea = ({ ora, rotta, giri, sposta, andata, ritorno = andata, svolta = 1e9, sfiora = {}, orbite = [[0, 1]], nubi = null, accanto = 2.4e18, vera = 1, fasce = 1 }) => () => ({
+  corsa: (K, t) => Math.max(W, H) / 2 * Math.abs(K.r(t)[0] - K.r(Math.max(0, t - 1 / 30))[0]),      // allontanarsi è rimpicciolire: un punto al bordo dell'immagine si sposta così, in un fotogramma
   prepara: async (K) => {
     const a = K.app, n = K.nav, f = (P, g) => curva(P.map(([s, ...x]) => [Math.min(K.D, K.quando(s)), ...g(x)])); a.jd = Date.parse(ora) / 864e5 + 2440587.5; a.mix = a.mixTarget = vera; a.world.update(a.jd, a.mix); a.updatePlaces();
     // tutto ciò che si incontra per strada dev'essere già qui: chi arriva mentre si gira compare di colpo
@@ -37,7 +37,7 @@ const linea = ({ ora, rotta, giri, sposta, andata, ritorno, svolta, sfiora = {},
     for (const [q, [id, da, km, gradi]] of Object.entries(sfiora)) { const w = piu(a.find(id).dpos, a.find(da).dpos, -1), v = uno(w), r = uno(per(v.map((x) => -x), GAL_NORTH)), h = per(r, v.map((x) => -x)); Q[q] = gal(piu(piu(w, r, -km * Math.cos(gradi * DEG)), h, km * Math.sin(gradi * DEG))); oltre[q] = lungo(w); }
     K.r = f(rotta, ([d, km]) => [Math.log(typeof d === 'string' ? oltre[d] + km : d)]); K.o = f(orbite, (x) => x); K.g = f(giri, ([l, b, dl = 0, db = 0]) => (l === 'E' ? gal(eclittica(b, dl)) : typeof l === 'string' ? [Q[l][0] + (b || 0), Q[l][1] + (dl || 0)] : [l, b])); K.s = f(sposta, (x) => x); const via = (P) => P.map(([id, d0, d1]) => ({ t: a.find(id), a: Math.log(d0 || 1), b: Math.log(d1 || 2) })), V = [via(andata), via(ritorno)], Ts = K.quando(svolta), bodies = a.bodies, disegna = bodies.update.bind(bodies);
     // solo le orbite degli otto pianeti, e dove servono. Le fasce lontane si spengono prima che i loro puntini si ammucchino in pochi pixel: facevano del Sole una palla bianca
-    const via_ = (x, p, q) => 1 - dolce(Math.log(x / p) / Math.log(q / p)); bodies.update = (v, o) => { const ua = lungo(piu(v.cam, a.find('sun').dpos, -1)) / AU; return disegna(v, { ...o, orbitLevel: 1, orbitIds: null, orbitAlpha: 0.62 * clamp(K.o(K.t || 0)[0], 0, 1), belts: { ...o.belts, main: 0.6 * via_(ua, 11, 24), trojan: 0.5 * via_(ua, 12, 28), kuiper: (K.t < Ts ? 0.6 : 0.34) * clamp((ua - 2) / 3, 0, 1) * via_(ua, 260, 1300), oort: 0.5 * o.belts.oort * via_(ua, 2.5e5, 8e5) } }); };
+    const via_ = (x, p, q) => 1 - dolce(Math.log(x / p) / Math.log(q / p)); bodies.update = (v, o) => { const ua = lungo(piu(v.cam, a.find('sun').dpos, -1)) / AU; return disegna(v, { ...o, orbitLevel: 1, orbitIds: null, orbitAlpha: 0.62 * clamp(K.o(K.t || 0)[0], 0, 1), belts: { ...o.belts, main: 0.6 * fasce * via_(ua, 11, 24), trojan: 0.5 * fasce * via_(ua, 12, 28), kuiper: (K.t < Ts ? 0.6 : 0.34) * fasce * clamp((ua - 2) / 3, 0, 1) * via_(ua, 260, 1300), oort: 0.5 * o.belts.oort * via_(ua, 2.5e5, 8e5) } }); };
     if (nubi !== null) { const w = a.world, scorri = w.scorri.bind(w); w.scorri = (...x) => { scorri(...x); w.nubi = nubi + 250 * ((K.t || 0) < Ts ? K.t || 0 : K.t - Ts); }; }      // le nuvole scelte: all'andata e al ritorno lasciano scoperta la Sardegna
     n.update = function (dt, aspect) {
       const t = K.t || 0, ld = K.r(t)[0], d = Math.exp(ld), P = V[t < Ts ? 0 : 1]; let j = 0, c = [0, 0, 0]; for (let q = 1; q < P.length; q++) if (ld > (P[q].a + P[q].b) / 2) j = q; const B = P[j].t;      // tutto si conta dal corpo più vicino, così da vicino non trema
@@ -51,7 +51,7 @@ const linea = ({ ora, rotta, giri, sposta, andata, ritorno, svolta, sfiora = {},
 
 // ------------------------------------------------------------------------------------------- le scritte
 // dove cade sullo schermo un punto dello spazio
-const posto = (V, P) => { const r = piu(P, V.cam, -1), z = -sc(r, V.back); return z > 0 ? { X: W / 2 * (1 + sc(r, V.right) * V.proj[0] / z), Y: H / 2 * (1 - sc(r, V.up) * V.proj[1] / z), z } : null; };
+export const posto = (V, P) => { const r = piu(P, V.cam, -1), z = -sc(r, V.back); return z > 0 ? { X: W / 2 * (1 + sc(r, V.right) * V.proj[0] / z), Y: H / 2 * (1 - sc(r, V.up) * V.proj[1] / z), z } : null; };
 export class Largo {
   constructor(r, q) {
     this.r = r; this.q = q; this.tela = Object.assign(document.createElement('canvas'), { width: W, height: H }); this.x = this.tela.getContext('2d', { willReadFrequently: true }); this.logo = new Image();

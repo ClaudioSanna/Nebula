@@ -57,16 +57,26 @@ node tools/kosmico/reel/gira.cjs monta anelli --youtube --fuori <cartella dei re
 node tools/kosmico/reel/canale.mjs anelli                                                             # titolo e descrizione
 ```
 
+**Il trailer** è la strada del film rifatta di corsa, in verticale (`trailer.mjs`): in mezzo Rigel tace e parla un contagiri, che dice dove siamo e quanto ci mette la luce a tornare a casa. Si gira una volta sola e si monta due: per Instagram chiude con «Il viaggio intero è su YouTube», con `--youtube` diventa uno Short e chiude con «è qui, sul canale». La copertina del film nella chiusa è un file della cartella dei video (`copertina-bordo.jpg`, la fa `copertina`).
+
+```
+node tools/kosmico/reel/gira.cjs gira trailer --pezzi 9 --insieme 3 --svelto --fuori <cartella>      # le immagini e la musica
+node tools/kosmico/reel/gira.cjs monta trailer --fuori <cartella>                                    # per Instagram
+node tools/kosmico/reel/gira.cjs monta trailer --youtube --fuori <cartella>                          # per gli Short, in <cartella>/youtube/
+```
+
 La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni secondo (o a ogni parola di Rigel), `giri` da che parte, `sfiora` accanto a che cosa si passa, `fili` quando la luce parte da un corpo e torna a casa, `cerchi` i confini che non si vedono, `conta` che cosa dice il contatore in basso. Le orbite sono solo quelle degli otto pianeti, e le fasce lontane si spengono prima che i loro puntini si ammucchino attorno al Sole.
 
 ## Pubblicare
 
 - Titoli, descrizioni, capitoli e crediti sono in `tools/kosmico/reel/canale.mjs`: `node tools/kosmico/reel/canale.mjs bordo` li stampa pronti e li controlla. Ogni descrizione ha tre cose fisse: l'indirizzo dell'app nelle prime righe, da dove viene una parola, che cosa è vero e che cosa è disegnato.
 - Dal 26 dicembre 2026 il canale è collegato a Buffer. Il piano gratuito pubblica **un solo video al giorno** su YouTube: mai due nello stesso giorno, prove private comprese. Il file può pesare al massimo **100 MB**.
-- Si passa da Buffer, come per Instagram: il piano gratuito permette tre canali. Lo strumento accetta `type: "regularVideo"` fino a 15 minuti, ma le pagine di aiuto dicono ancora «solo Shorts»: **da provare con un video privato** (`privacy: "private"`) prima di contarci.
+- Si passa da Buffer, come per Instagram: il piano gratuito permette tre canali. I video lunghi passano, anche se le pagine di aiuto di Buffer dicono ancora «solo Shorts»: `type: "regularVideo"`, fino a 15 minuti. Il primo, «Fino al bordo di tutto», è uscito così il 26 dicembre 2026 ([youtube.com/watch?v=rCk-M5ILVso](https://www.youtube.com/watch?v=rCk-M5ILVso)): 2560×1440 in HEVC, 98 MB.
 - L'account Google che si collega deve essere il proprietario del canale. Un canale appena nato può dover aspettare un giorno o due.
 - Buffer su YouTube non mette le copertine: si caricano a mano da YouTube Studio, dopo aver verificato il telefono (`youtube.com/verify`).
 - L'handle non può somigliare a un indirizzo web.
+- **I link nelle descrizioni** si possono toccare solo quando il canale ha le «funzionalità avanzate»: prima si verifica il telefono, poi si verifica l'identità (documento o video) oppure si aspetta che il canale abbia un po' di storia. Negli Short non si possono toccare mai.
+- **Dallo Short al film** si passa con il «Video correlato»: si aggiunge a mano da YouTube Studio, nella modifica dello Short, dopo averlo pubblicato.
 
 ## Che cosa pubblicare
 
@@ -80,4 +90,4 @@ Due video lunghi al mese, pochi e curati: YouTube non premia i canali fatti con 
 
 Dal 1° febbraio 2027 un canale nuovo può chiedere la pubblicità con 1.000 iscritti e 8.000 ore di visione in un anno, oppure 20 milioni di visualizzazioni degli Shorts in novanta giorni.
 
-Fonti (26 dicembre 2026): [soglie dal 2027](https://support.google.com/youtube/answer/12843009?hl=en), [banner](https://support.google.com/youtube/answer/10456525?hl=en&co=GENIE.Platform%3DAndroid), [profilo del canale](https://support.google.com/youtube/answer/2657964?hl=en&co=GENIE.Platform%3DAndroid), [handle](https://support.google.com/youtube/answer/11585688?hl=en), [verifica del telefono](https://support.google.com/youtube/answer/171664?hl=en), [collegare i canali a Buffer](https://support.buffer.com/article/564-connecting-your-channels-to-buffer), [Buffer e YouTube](https://support.buffer.com/article/562-using-youtube-shorts-with-buffer).
+Fonti (26 dicembre 2026): [soglie dal 2027](https://support.google.com/youtube/answer/12843009?hl=en), [banner](https://support.google.com/youtube/answer/10456525?hl=en&co=GENIE.Platform%3DAndroid), [profilo del canale](https://support.google.com/youtube/answer/2657964?hl=en&co=GENIE.Platform%3DAndroid), [handle](https://support.google.com/youtube/answer/11585688?hl=en), [verifica del telefono](https://support.google.com/youtube/answer/171664?hl=en), [link nelle descrizioni](https://support.google.com/youtube/answer/13748639?hl=en), [video correlato negli Short](https://support.google.com/youtube/answer/14075157?hl=en), [collegare i canali a Buffer](https://support.buffer.com/article/564-connecting-your-channels-to-buffer), [Buffer e YouTube](https://support.buffer.com/article/562-using-youtube-shorts-with-buffer).

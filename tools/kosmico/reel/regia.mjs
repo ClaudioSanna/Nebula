@@ -3,13 +3,16 @@
 import { Testi, parole, battute, unisci, formato, W, H } from './testi.mjs';
 import { REEL } from './reel.mjs';
 import { LUNGHI, Largo, srt, srtAltra } from './lunghi.mjs';
+import { TRAILER } from './trailer.mjs';
 import { scie } from './scie.mjs';
 import { prepare, silence } from '/kosmico/js/studioaudio.js';
 export const FPS = 30, FIRMA = 3.1; const SR = 48000, PRE = 5, GIORNO = Date.UTC(2026, 11, 21, 12), BASE = 3e5;      // giorno e ora uguali per tutti: i pezzi si girano in parallelo e devono combaciare
 const app = window.__app, k = window.__k, vero = performance.now.bind(performance), oggi = Date.now.bind(Date); let finto = null; performance.now = () => (finto === null ? vero() : finto); Date.now = () => (finto === null ? oggi() : GIORNO + finto);
 const attesa = (ms = 0) => new Promise((y) => setTimeout(y, ms)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const manda = async (dove, corpo) => { const r = await fetch('/__reel/' + dove, { method: 'POST', body: corpo }); if (!r.ok) throw new Error(dove + ' ' + r.status); return r.text(); };
-export const trova = (id) => { const r = LUNGHI.find((q) => q.id === id && location.search.includes('largo')) || REEL.find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
+export const trova = (id) => { const r = LUNGHI.find((q) => q.id === id && location.search.includes('largo')) || [...REEL, ...TRAILER].find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
+
+const scritte = (r, q) => new (r.testi || (r.largo ? Largo : Testi))(r, q);      // un reel può portarsi le sue: vedi trailer.mjs
 
 // ------------------------------------------------------------------------------------------- i tempi
 const semplice = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -83,7 +86,7 @@ function sopra(K, x, t) {
 
 // provini: n fotogrammi piccoli con le scritte sopra, tutti in un foglio
 export async function provini(id, { n = 12, passi = 3, tempiFissi = null, pulito = false } = {}) {
-  const r = trova(id), q = await tempi(r), T = r.largo ? new Largo(r, q) : new Testi(r, q), [w, h] = r.largo ? [960, 540] : [360, 640]; await T.pronto; await allestisci(r, w, h); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
+  const r = trova(id), q = await tempi(r), T = scritte(r, q), [w, h] = r.largo ? [960, 540] : [360, 640]; await T.pronto; await allestisci(r, w, h); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
   const S = tempiFissi || Array.from({ length: n }, (_, i) => (i === 0 ? 0.1 : (q.D - 0.4) * i / (n - 1))), col = Math.min(r.largo ? 3 : 4, S.length), rig = Math.ceil(S.length / col), [pw, ph] = r.largo ? [640, 360] : [360, 640], foglio = document.createElement('canvas'); foglio.width = col * pw; foglio.height = rig * ph; const x = foglio.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, foglio.width, foglio.height);
   finto = BASE; const base = finto; let i = 0; for (let t = 0, dt = 1 / passi; i < S.length; ) { const s = S[i], ora = Math.min(t, s); finto = base + ora * 1000; const tela = scatto(K, ora, Math.max(1e-4, ora - (K.ultimo ?? 0))); K.ultimo = ora; if (ora >= s - 1e-6) { const X = (i % col) * pw, Y = (i / col | 0) * ph; x.filter = r.grado || 'none'; x.drawImage(tela, X, Y, pw, ph); x.filter = 'none'; if (K.scena.sopra) { x.save(); x.beginPath(); x.rect(X, Y, pw, ph); x.clip(); x.translate(X, Y); x.scale(pw / W, ph / H); sopra(K, x, s); x.restore(); } if (!pulito) { T.disegna(s, K); x.drawImage(T.tela, X, Y, pw, ph); } x.font = '600 15px sans-serif'; x.fillStyle = '#7fd'; x.fillText(s.toFixed(1) + 's', X + 8, Y + 20); i++; if (t < s) continue; } t += dt; await attesa(0); }
   finto = null; const b = await new Promise((y) => foglio.toBlob(y, 'image/jpeg', 0.88)); await manda('foto?nome=provini-' + id + '.jpg', b); return { D: +q.D.toFixed(2), battute: q.battute.map((z) => `${z.t0.toFixed(1)}–${z.t1.toFixed(1)} ${z.righe.map((R) => R.map((p) => p.p).join(' ')).join(' / ')}`) };
@@ -115,8 +118,9 @@ const onda = (C) => { const n = C[0].length, o = new Float32Array(n * 2); for (l
 
 // seconda passata: le scritte (trasparenti) e il suono finito
 export async function monta(id, { invito } = {}) {
-  const r = trova(id), q = await tempi(r), T = r.largo ? new Largo(r, q) : new Testi(r, q); T.invito = invito; await T.pronto; const N = Math.round(q.D * FPS); let coda = Promise.resolve(), K = null;
-  if (r.largo) { await allestisci(r, W / 10, H / 10); K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K, 2); app.draw = () => {}; finto = BASE; await manda('foto?nome=' + id + '.srt', srt(q)); const en = await fetch('/__reel/voci-en.json').then((f) => (f.ok ? f.json() : null)).catch(() => null); if (en) await manda('foto?nome=' + id + '.en.srt', srtAltra(q, en)); }      // i nomi seguono i corpi: la scena si rifà, senza disegnarla
+  const r = trova(id), q = await tempi(r), T = scritte(r, q); T.invito = invito; await T.pronto; const N = Math.round(q.D * FPS); let coda = Promise.resolve(), K = null;
+  if (r.largo || r.testi) { await allestisci(r, W / 10, H / 10); K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K, 2); app.draw = () => {}; finto = BASE; }      // i nomi seguono i corpi: la scena si rifà, senza disegnarla
+  if (r.largo) { await manda('foto?nome=' + id + '.srt', srt(q)); const en = await fetch('/__reel/voci-en.json').then((f) => (f.ok ? f.json() : null)).catch(() => null); if (en) await manda('foto?nome=' + id + '.en.srt', srtAltra(q, en)); }
   for (let i = 0; i < N; i++) { if (K) { finto = BASE + i * 1000 / FPS; scatto(K, i / FPS, i ? 1 / FPS : 1e-4); } T.disegna(i / FPS, K); const d = T.x.getImageData(0, 0, W, H).data; await coda; coda = manda('f?p=0', d); if (i % 30 === 0) { window.__passo = `${i}/${N}`; await attesa(0); } } await coda; finto = null;
   const b = await (await fetch('/__reel/musica.wav32')).arrayBuffer(), M = new Float32Array(b), n = Math.round(q.D * SR), L = new Float32Array(n), R = new Float32Array(n), piano = r.sotto ?? 0.36, pieno = r.musica ?? 0.95; let g = pieno;
   const parla = (t) => q.voci.some((v) => t > v.t0 - 0.3 && t < v.t1 + 0.25), kg = 1 - Math.exp(-1 / (SR * 0.22)); for (let i = 0; i < n; i++) { const t = i / SR; if (i % 64 === 0) var meta = parla(t) ? piano : pieno; g += (meta - g) * kg; const f = g * Math.min(1, t / 0.05) * dolce((q.D - t) / 1.3); L[i] = (M[2 * i] || 0) * f; R[i] = (M[2 * i + 1] || 0) * f; }

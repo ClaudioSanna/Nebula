@@ -24,6 +24,7 @@ const srv = http.createServer(async (q, r) => {
     if (p === '/__reel/f') { const b = await corpo(q); const v = ff[+u.searchParams.get('p') || 0]; await new Promise((si, no) => v.stdin.write(b, (e) => (e ? no(e) : si()))); r.writeHead(200); return r.end(); }
     if (p === '/__reel/foto') { fs.writeFileSync(path.join(FUORI, path.basename(u.searchParams.get('nome'))), await corpo(q)); r.writeHead(200); return r.end(); }
     if (p === '/__reel/wav') { fs.writeFileSync(path.join(LAV, path.basename(u.searchParams.get('nome')) + '.wav32'), await corpo(q)); r.writeHead(200); return r.end(); }
+    if (p.startsWith('/__reel/fuori/')) { const f = path.join(FUORI, path.basename(p)); r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); return r.end(fs.readFileSync(f)); }      // la copertina di un film, che nel repository non c'è
     if (p === '/__reel/musica.wav32') { r.writeHead(200); return fs.createReadStream(path.join(LAV, 'musica.wav32')).pipe(r); }
     const q1 = p.endsWith('/') ? p + 'index.html' : p, mia = q1.startsWith('/kosmico/'), f = mia ? path.join(APP, q1.slice(8)) : path.join(ROOT, q1); if (!f.startsWith(mia ? APP : ROOT)) throw 0; const d = fs.readFileSync(f); r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(d);
   } catch (e) { r.writeHead(e && e.code === 'ENOENT' ? 404 : 500); r.end(); }
