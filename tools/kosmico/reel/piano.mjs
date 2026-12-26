@@ -5,11 +5,13 @@ export const ORARI = { zona: 'Europe/Rome', giorni: [['martedì', '19:30'], ['gi
 export const PIANO = [
   { id: 'trailer', esce: '2026-12-26T20:30', testo: `Dalla Sardegna al bordo dell’universo, senza staccare mai.
 
-La luce ci mette poco più di un secondo dalla Luna, un’ora e 23 minuti da Saturno, 26.000 anni dal centro della Via Lattea. E dalla prima luce che abbia mai viaggiato, 13,8 miliardi di anni.
+La luce ci mette poco più di un secondo dalla Luna, un’ora e 23 minuti da Saturno, 26.000 anni dal centro della Via Lattea. La prima luce, quella che si vede alla fine, è in viaggio da 13,8 miliardi di anni.
 
 Il viaggio intero dura tre minuti e mezzo ed è su YouTube: cerca @kosmico_app.
 
-Per farlo col dito, alla velocità che vuoi, c’è Kosmico. È gratis, il link è in bio.`, tag: '#universo #spazio #sardegna #astronomia #kosmico', alt: 'La Terra vista da sopra la Sardegna si allontana sempre più in fretta: passano la Luna, Saturno, le stelle, la Via Lattea e Andromeda, fino alla sfera arancione della prima luce, che diventa un puntino. Alla fine la copertina del video «Fino al bordo di tutto».' },
+«Trailer» viene dall’inglese to trail, «venire dietro»: i primi si proiettavano in coda al film, non prima.
+
+Per fare il viaggio col dito, alla velocità che vuoi, c’è Kosmico. È gratis, il link è in bio.`, tag: '#universo #spazio #sardegna #astronomia #kosmico', alt: 'La Terra vista da sopra la Sardegna si allontana sempre più in fretta: passano la Luna, Saturno, le stelle, la Via Lattea e Andromeda, fino alla sfera arancione della prima luce, che diventa un puntino. Alla fine la copertina del video «Fino al bordo di tutto».' },
   { id: 'ombra', esce: '2026-12-27T18:30', testo: `Non è il buco nero: è la sua ombra.
 
 M87* pesa quanto 6,5 miliardi di Soli. La luce che gli passa troppo vicino cade dentro, e in mezzo resta il nero. L’anello attorno è luce che ha fatto il giro prima di arrivare a noi.

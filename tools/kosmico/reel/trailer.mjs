@@ -4,15 +4,18 @@ import { Testi, W, H } from './testi.mjs';
 import { Largo, linea, posto, quanto, luce, BORDO } from './lunghi.mjs';
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
+// il centro della Sardegna: l'altare è nell'angolo a nord-ovest, da lì 82 km a sud e 51 a est
+const isola = (app) => { const A = app.find('accoddi').dpos, T = app.find('earth').dpos, u = A.map((c, i) => c - T[i]), r = Math.hypot(...u), [x, y, z] = u.map((c) => c / r), h = Math.hypot(x, y), est = [-y / h, x / h, 0], nord = [-z * x / h, -z * y / h, h]; return A.map((c, i) => c - 82 * nord[i] + 51 * est[i]); };
+
 class Trailer extends Testi {
   constructor(r, q) { super(r, q); this.foto = new Image(); this.pronto = Promise.all([this.pronto, new Promise((si, no) => { this.foto.onload = si; this.foto.onerror = () => no(new Error('manca la copertina: ' + r.foto)); this.foto.src = '/__reel/fuori/' + r.foto; })]); }
   disegna(t, K) {
     if (this.invito && this.r.short) this.r = { ...this.r, ...this.r.short, short: null };      // montato per gli Short: altre parole
     super.disegna(t); const { x, q } = this, V = K && K.app.view, via = 1 - dolce((t - q.firma) / 0.3); if (V && via > 0) { this._casa(t, K, V, via); this._contagiri(t, K, V, via); this._puntino(t, K, V, via); } x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px'; x.textAlign = 'left';
   }
-  // da dove si parte: un cerchio attorno alla Sardegna
+  // da dove si parte: un cerchio attorno all'isola
   _casa(t, K, V, via) {
-    const { x, r } = this, [t0, t1, nome] = r.casa, a = dolce((t - t0) / 0.4) * (1 - dolce((t - t1) / 0.4)) * via, p = a > 0 && posto(V, K.app.find('accoddi').dpos); if (!p) return; const R = 40 + 26 * (1 - dolce((t - t0) / 0.6));
+    const { x, r } = this, [t0, t1, nome] = r.casa, a = dolce((t - t0) / 0.4) * (1 - dolce((t - t1) / 0.4)) * via, p = a > 0 && posto(V, isola(K.app)); if (!p) return; const R = 40 + 26 * (1 - dolce((t - t0) / 0.6));
     x.globalAlpha = a; this._ombra(12, 0.9); x.strokeStyle = ORO; x.lineWidth = 4; x.beginPath(); x.arc(p.X, p.Y, R, 0, 7); x.stroke(); x.textAlign = 'left'; this._f(700, 44, 0); x.fillStyle = ORO; x.fillText(nome, p.X + R + 16, p.Y + 15);
   }
   _contagiri(t, K, V, via) {
@@ -30,14 +33,14 @@ class Trailer extends Testi {
     const { x, r } = this, a = dolce((t - 0.1) / 0.5), b = dolce((t - 0.4) / 0.45), c = dolce((t - 0.75) / 0.45), l = 900, h = l * 9 / 16, X = (W - l) / 2, Y = 474 + (1 - a) * 46; x.shadowBlur = 0; x.globalAlpha = 0.86 * f; x.fillStyle = '#03040a'; x.fillRect(0, 0, W, H);
     this._f(700, 62, -1.2); const w = x.measureText('Kosmico').width, lo = 78, X0 = (W - lo - 20 - w) / 2; x.globalAlpha = a; x.drawImage(this.logo.b, X0, 344, lo, lo); x.textAlign = 'left'; x.fillStyle = BIANCO; x.fillText('Kosmico', X0 + lo + 20, 405);
     x.save(); x.beginPath(); x.roundRect(X, Y, l, h, 30); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(this.foto, X, Y, l, h); this._f(600, 32, 0); const d = x.measureText(r.dura).width; x.fillStyle = 'rgba(3,4,10,0.82)'; x.beginPath(); x.roundRect(X + l - d - 54, Y + h - 72, d + 28, 48, 9); x.fill(); x.fillStyle = BIANCO; x.fillText(r.dura, X + l - d - 40, Y + h - 37); x.restore(); x.strokeStyle = 'rgba(246,244,238,0.28)'; x.lineWidth = 2; x.beginPath(); x.roundRect(X, Y, l, h, 30); x.stroke();
-    x.textAlign = 'center'; x.globalAlpha = b; x.fillStyle = BIANCO; this._f(700, 88, -2); r.chiude.forEach((z, i) => x.fillText(z, W / 2, 1112 + i * 98)); x.globalAlpha = c; x.fillStyle = ORO; this._f(700, 50, 0); x.fillText(r.dove, W / 2, 1300); x.globalAlpha = 0.86 * c; x.fillStyle = BIANCO; this._f(500, 40, 0); x.fillText(r.sotto, W / 2, 1366);
+    x.textAlign = 'center'; x.globalAlpha = b; x.fillStyle = BIANCO; this._f(700, 88, -2); r.chiude.forEach((z, i) => x.fillText(z, W / 2, 1112 + i * 98)); x.globalAlpha = c; x.fillStyle = ORO; this._f(700, 50, 0); x.fillText(r.dove, W / 2, 1300); x.globalAlpha = 0.86 * c; x.fillStyle = BIANCO; this._f(500, 40, 0); x.fillText(r.riga, W / 2, 1366);
   }
 }
 Trailer.prototype._macchia = Largo.prototype._macchia;
 
 export const TRAILER = [
   // «Fino al bordo di tutto»: tre minuti e mezzo in una ventina di secondi. L'ora è quella del film; la Luna e Saturno si sfiorano passandoci sopra, perché lo schermo è stretto e alto
-  { id: 'trailer', testi: Trailer, foto: 'copertina-bordo.jpg', dura: '3:38', rubrica: 'Nuovo su YouTube', titolo: 'Fino al bordo|di tutto', titoloFine: 3, rubricaFine: 3, chiude: ['Il viaggio intero', 'è su YouTube'], dove: '@kosmico_app', sotto: 'Tre minuti e mezzo, una sola ripresa', short: { rubrica: 'Il trailer', chiude: ['Il viaggio intero', 'è qui, sul canale'], dove: 'Fino al bordo di tutto' },
+  { id: 'trailer', testi: Trailer, foto: 'copertina-bordo.jpg', dura: '3:38', rubrica: 'Nuovo su YouTube', titolo: 'Fino al bordo|di tutto', titoloFine: 3, rubricaFine: 3, chiude: ['Il viaggio intero', 'è su YouTube'], dove: '@kosmico_app', riga: 'Tre minuti e mezzo, una sola ripresa', short: { rubrica: 'Il trailer', chiude: ['Il viaggio intero', 'è qui, sul canale'], dove: 'Fino al bordo di tutto' },
     voci: [{ k: 'wjj385ne28', a: 0.35 }, { k: '1dhrxjqzqs3', a: 19.4 }], oro: ['tutto ciò che hai visto'], coda: 0.8, chiusa: 3.9, livelli: { orbits: true }, scie: [[3, 19.6, 32, 5]], casa: [0.1, 2.6, 'Sardegna'], puntino: 'Quel puntino', contaFine: 18.5,
     luoghi: [[3.5, 'Terra'], [4.25, 'Luna'], [6.1, 'Sole'], [7.9, 'Saturno'], [9.9, 'Nettuno'], [10.8, 'Le stelle vicine'], [12, 'Via Lattea'], [13.7, 'Andromeda'], [15, 'Laniakea'], [15.8, 'La rete cosmica'], [17, 'La prima luce']],
     scena: linea({ ora: '2027-02-11T14:44:00Z', nubi: 460000, accanto: 9e17, fasce: 0.5, sfiora: { L: ['moon', 'earth', 3300, 78], S: ['saturn', 'sun', 2.3e5, 74] },

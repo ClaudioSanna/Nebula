@@ -19,9 +19,11 @@ export const CORTI = { trailer: 'Dalla Sardegna al bordo dell’universo in 20 s
 // dove le parole di Instagram non vanno bene (il trailer dice «è su YouTube»), se ne scrivono altre. In YouTube Studio, a mano: Short, Modifica, Video correlato, e si sceglie il film
 const ALTRE = { trailer: `Il viaggio intero è qui sul canale: «${CANALE[0].titolo}», tre minuti e mezzo.
 
-Il numero in alto dice quanto ci mette la luce a tornare a casa: poco più di un secondo dalla Luna, un’ora e 23 minuti da Saturno, 13,8 miliardi di anni dalla prima luce che abbia mai viaggiato.
+Il numero in alto dice quanto ci mette la luce a tornare a casa: poco più di un secondo dalla Luna, un’ora e 23 minuti da Saturno. La prima luce, quella che si vede alla fine, è in viaggio da 13,8 miliardi di anni.
 
-Per farlo col dito, alla velocità che vuoi, c’è Kosmico: gratis su kosmico.app` };
+«Trailer» viene dall’inglese to trail, «venire dietro»: i primi si proiettavano in coda al film, non prima.
+
+Per fare il viaggio col dito, alla velocità che vuoi, c’è Kosmico: gratis su kosmico.app` };
 export const corto = (id) => {
   const p = PIANO.find((q) => q.id === id), v = ALTRE[id] || p.testo.replace(/ A noi, per cominciare l’anno nuovo.*$|\n+A noi, per cominciare l’anno nuovo.*$/s, '').replace(/(gratis),? (?:il )?link (?:è )?in bio/i, '$1 su kosmico.app').replace(/: il link è in bio/, ', gratis su kosmico.app').replace(/Il link è in bio/, 'Gratis su kosmico.app');
   return { id, titolo: CORTI[id], testo: [v.includes('kosmico.app') ? v : v + '\n\nEsploralo gratis su kosmico.app.', [p.crediti, 'La voce di Rigel è sintetica.'].filter(Boolean).join(' '), p.tag].join('\n\n') };
