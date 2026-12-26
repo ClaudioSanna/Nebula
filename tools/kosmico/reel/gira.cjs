@@ -1,12 +1,13 @@
 // La fabbrica dei reel. Uso:
 //   node tools/kosmico/reel/gira.cjs provini <reel> [quanti]      un foglio con i fotogrammi piccoli, scritte comprese (mezzo minuto)
 //   node tools/kosmico/reel/gira.cjs gira <reel> [--pezzi 9] [--insieme 3]   le immagini pulite e la musica: il video si divide in pezzi, e tre processi se li dividono (quelli pesanti non fanno aspettare gli altri)
-//                                                                 --solo 8,3 rigira solo quei pezzi (poi si rimonta)
+//                                                                 --solo 8,3 rigira solo quei pezzi (poi si rimonta); --svelto accorcia la rincorsa (solo per i video lunghi), --muto non registra di nuovo la musica
 //   node tools/kosmico/reel/gira.cjs monta <reel>                 scritte, voce, musica, volume: esce il video pronto (un paio di minuti)
 //                                                                 --youtube: lo stesso reel con la chiusa per gli Shorts («su kosmico.app»: lì non c'è una bio), in <fuori>/youtube
 //   node tools/kosmico/reel/gira.cjs tutto <reel>                 le due cose di fila
 //   node tools/kosmico/reel/gira.cjs riduci <video> --largo       il file da consegnare: dentro i 100 MB (--mega 98 --alto 1440 --passo medium)
 //   node tools/kosmico/reel/gira.cjs copertina <video> --largo    la copertina per YouTube (--a 18,35: più fotogrammi fra cui scegliere; --pulito: i fotogrammi interi, 1920×1080, senza scritte)
+//   node tools/kosmico/reel/gira.cjs corsa <video> --largo        di quanti pixel si sposta il bordo dell'immagine in un fotogramma, ogni mezzo secondo: dove si corre servono le `scie`
 // I video lunghi (lunghi.mjs) sono orizzontali: --largo. Con --bozza 3 le immagini si disegnano tre volte più piccole: brutte, ma bastano per vedere tempi e salti
 // Per provare un'altra copia dell'app prima di metterla nel repository: --radice <cartella che contiene index.html>
 // Dove: --fuori <cartella> (se no, la cartella temporanea del sistema). I video non vanno nel repository: pesano.
@@ -35,10 +36,11 @@ async function lavora(B, che) {
   const t = setInterval(async () => console.log(id, che, ((Date.now() - t0) / 60000).toFixed(0) + ' min', che === 'gira' ? `pezzi finiti ${fatti}` : '', (await Promise.all([...aperte].map(async ([p, pg]) => `${p}: ${await dove(pg)}`))).join('  ')), 180000);
   if (che === 'provini') r = await chiama(await pagina(B[0]), che, { n: +quanti || 12, passi: +arg('passi', 3), tempiFissi: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito') });
   if (che === 'copertina') r = await chiama(await pagina(B[0]), che, { a: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito') });
+  if (che === 'corsa') r = await chiama(await pagina(B[0]), che, {});
   if (che === 'gira') {
     const N = +arg('pezzi', 9), coda = arg('solo') ? arg('solo').split(',').map(Number) : [N - 1, ...Array(N - 1).keys()]; r = [];      // l'ultimo pezzo per primo: attraversa tutto il video e registra la musica
     await Promise.all(B.map(async (b) => {
-      while (coda.length) { const p = coda.shift(), pg = await pagina(b); aperte.set(p, pg); const fine = avvia([...RGBA, '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '7', '-threads', '1', '-pix_fmt', 'yuv420p', ...COL, pezzo(p)], p); r[p] = await chiama(pg, che, { p, pezzi: N, da: +arg('da', 0), a: +arg('fino', 0), bozza: +arg('bozza', 1) }); await chiudi(p, fine); aperte.delete(p); await pg.context().close(); fatti++; }
+      while (coda.length) { const p = coda.shift(), pg = await pagina(b); aperte.set(p, pg); const fine = avvia([...RGBA, '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '7', '-threads', '1', '-pix_fmt', 'yuv420p', ...COL, pezzo(p)], p); r[p] = await chiama(pg, che, { p, pezzi: N, da: +arg('da', 0), a: +arg('fino', 0), bozza: +arg('bozza', 1), svelto: process.argv.includes('--svelto'), muto: process.argv.includes('--muto') }); await chiudi(p, fine); aperte.delete(p); await pg.context().close(); fatti++; }
     }));
     fs.writeFileSync(elenco, Array.from({ length: N }, (_, p) => `file 'pezzo${p}.mp4'`).join('\n'));
   }

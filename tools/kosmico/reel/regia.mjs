@@ -59,6 +59,21 @@ async function scalda(K, n = 26) {
 // un fotogramma: la scena, poi la tela da cui si copia
 function scatto(K, t, dt) { K.t = t; if (K.scena.passo) K.scena.passo(K, t, dt); K.segui(t); if (K.scena.disegna) return K.scena.disegna(K, t, dt); app.step(dt); return app.R.canvas; }
 
+// la posa: dove si corre (`scie`: [da, a, istanti]) un fotogramma è la media di più istanti, come in una cinepresa vera con l'otturatore aperto per tre quarti del tempo. Se la scena sa quanto corre (`corsa`: di quanti pixel si sposta il bordo dell'immagine in un fotogramma), gli istanti sono quelli che servono perché una stella lasci una riga e non una fila di punti.
+// Si fa la media della luce, non dei numeri dello schermo: se no le scie sottili si spengono
+const LUCE = Float32Array.from({ length: 256 }, (_, v) => (v / 255) ** 2.2), SCHERMO = Uint8ClampedArray.from({ length: 4097 }, (_, k) => 255 * (k / 4096) ** (2 / 2.2)), OTTURATORE = 0.75;
+function posa(K, r, x, t, dt) {
+  const s = (r.scie || []).find(([a, b]) => t >= K.quando(a) && t < K.quando(b)), m = !s ? 1 : K.scena.corsa ? clamp(Math.ceil(K.scena.corsa(K, t) * OTTURATORE / 4), 1, s[2]) : s[2], metti = (f) => { x.filter = r.grado || 'none'; x.drawImage(f, 0, 0, W, H); x.filter = 'none'; };      // «grado»: più luce alle scene di notte, che sul telefono si guardano di giorno
+  if (m === 1) { metti(scatto(K, t, dt)); return m; }
+  const L = posa.L ||= new Float32Array(W * H * 3); L.fill(0); let prima = t - dt;
+  for (let j = 1; j <= m; j++) { const ora = t - dt * OTTURATORE * (1 - j / m); metti(scatto(K, ora, Math.max(1e-4, ora - prima))); prima = ora; const d = x.getImageData(0, 0, W, H).data; for (let i = 0, k = 0; k < d.length; k += 4) { L[i++] += LUCE[d[k]]; L[i++] += LUCE[d[k + 1]]; L[i++] += LUCE[d[k + 2]]; } }
+  const o = x.getImageData(0, 0, W, H), d = o.data; for (let i = 0, k = 0; k < d.length; k += 4) for (let c = 0; c < 3; c++) d[k + c] = SCHERMO[(Math.sqrt(L[i++] / m) * 4096 + 0.5) | 0]; x.putImageData(o, 0, 0); return m;
+}
+// quanto si corre, ogni mezzo secondo: per scegliere le `scie`
+export async function corsa(id) {
+  const r = trova(id), q = await tempi(r); await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); return Array.from({ length: Math.floor(q.D * 2) }, (_, i) => { const t = i / 2 + 0.25; return `${t}:${Math.round(K.scena.corsa(K, t))}`; }).join(' ');
+}
+
 // le scritte della scena (nomi, linee, anni) se ne vanno quando arriva la firma, se no restano come un'ombra dietro al marchio
 function sopra(K, x, t) {
   if (!K.scena.sopra) return; const v = 1 - dolce((t - K.q.firma) / 0.3); if (v >= 1) return K.scena.sopra(K, x, t); if (v <= 0) return;
@@ -75,13 +90,13 @@ export async function provini(id, { n = 12, passi = 3, tempiFissi = null, pulito
 
 // prima passata: le immagini pulite. Il video si divide in `pezzi`, uno per processo: ognuno corre da capo in formato francobollo fino al suo primo fotogramma, così tutto (gas, stelle, onde) è al punto giusto e i pezzi combaciano.
 // L'ultimo pezzo attraversa l'intero video, e quindi registra anche la musica che l'app suona intanto
-export async function gira(id, { p = 0, pezzi = 1, da = 0, a = 0, bozza = 1 } = {}) {
-  const r = trova(id), q = await tempi(r), N0 = Math.round(da * FPS), N1 = Math.round((a || q.D) * FPS), L = N1 - N0, i0 = N0 + Math.round(L * p / pezzi), i1 = N0 + Math.round(L * (p + 1) / pezzi), suona = p === pezzi - 1; await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K);
+export async function gira(id, { p = 0, pezzi = 1, da = 0, a = 0, bozza = 1, svelto = false, muto = false } = {}) {
+  const r = trova(id), q = await tempi(r), N0 = Math.round(da * FPS), N1 = Math.round((a || q.D) * FPS), L = N1 - N0, i0 = N0 + Math.round(L * p / pezzi), i1 = N0 + Math.round(L * (p + 1) / pezzi), suona = p === pezzi - 1 && !muto; await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K);
   if (suona) { app.sound.enable(true); if (r.suono) Object.assign(app.sound.S, r.suono); if (K.scena.muto) app.sound.setQuiet(true); } await scalda(K);
-  const tela = document.createElement('canvas'); tela.width = W; tela.height = H; const x = tela.getContext('2d', { alpha: false, willReadFrequently: true }); if (suona) app.sound.frame(0.3); const cap = suona ? app.sound.beginCapture() : null; finto = BASE; let coda = Promise.resolve(), grande = false;
-  for (let i = 0; i < i1; i++) {
-    finto = BASE + i * 1000 / FPS; if (i >= i0 - 3 && !grande) { grande = true; misura(W / bozza, H / bozza); if (!i0) for (let j = 0; j < 3; j++) scatto(K, 0, 1e-4); } const m = i >= i0 ? ((r.scie || []).find(([s0, s1]) => i / FPS >= q.quando(s0) && i / FPS < q.quando(s1)) || [0, 0, 1])[2] : 1;      // «scie»: dove si corre, un fotogramma è la media di più istanti, come in una cinepresa vera
-    for (let j = 1; j <= m; j++) { const f = scatto(K, (i - 1 + j / m) / FPS, i ? 1 / FPS / m : 1e-4); if (i < i0) break; x.filter = r.grado || 'none'; x.globalAlpha = 1 / j; x.drawImage(f, 0, 0, W, H); x.globalAlpha = 1; x.filter = 'none'; }      // «grado»: più luce alle scene di notte, che sul telefono si guardano di giorno
+  const tela = document.createElement('canvas'); tela.width = W; tela.height = H; const x = tela.getContext('2d', { alpha: false, willReadFrequently: true }); if (suona) app.sound.frame(0.3); const cap = suona ? app.sound.beginCapture() : null; finto = BASE; let coda = Promise.resolve(), grande = false, prima = 0; const lento = svelto && !suona ? i0 - 8 * FPS : 0;      // `svelto`: la rincorsa va a mezzi secondi e solo gli ultimi otto secondi a passo vero. Va bene per le scene che non hanno memoria (nei video lunghi tutto dipende dall'ora); chi registra la musica corre sempre tutto
+  for (let i = 0; i < i1; i += i < lento ? Math.min(FPS / 2, lento - i) : 1) {
+    finto = BASE + i * 1000 / FPS; if (i >= i0 - 3 && !grande) { grande = true; misura(W / bozza, H / bozza); if (!i0) for (let j = 0; j < 3; j++) scatto(K, 0, 1e-4); }
+    const dt = i ? (i - prima) / FPS : 1e-4; prima = i; if (i < i0) scatto(K, i / FPS, dt); else posa(K, r, x, i / FPS, dt);
     if (suona) app.sound.frame(1 / FPS); window.__passo = `${i - i0}/${i1 - i0}`; await attesa(0); if (i < i0) continue;
     sopra(K, x, i / FPS); const dati = x.getImageData(0, 0, W, H).data; await coda; coda = manda('f?p=' + p, dati);
   }
@@ -107,4 +122,4 @@ export async function monta(id, { invito } = {}) {
   for (const v of q.voci) { const s = Math.round(v.da * SR), vol = r.voce ?? 1; for (let i = 0; i < v.pcm.length; i++) { const j = s + i; if (j >= 0 && j < n) { L[j] += v.pcm[i] * vol; R[j] += v.pcm[i] * vol; } } }
   await manda('wav?nome=mix', onda([L, R])); return { D: q.D, titoloFine: q.titoloFine, firma: q.firma };
 }
-window.__reel = { provini, gira, copertina, monta, REEL, LUNGHI };
+window.__reel = { provini, gira, copertina, monta, corsa, REEL, LUNGHI };
