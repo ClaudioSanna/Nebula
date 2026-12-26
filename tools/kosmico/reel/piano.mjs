@@ -7,7 +7,7 @@ export const PIANO = [
 
 La luce ci mette poco più di un secondo dalla Luna, un’ora e 23 minuti da Saturno, 26.000 anni dal centro della Via Lattea. La prima luce, quella che si vede alla fine, è in viaggio da 13,8 miliardi di anni.
 
-Il viaggio intero dura tre minuti e mezzo ed è su YouTube: cerca @kosmico_app.
+Il viaggio intero dura tre minuti e mezzo ed è su YouTube: cerca «kosmico_app».
 
 «Trailer» viene dall’inglese to trail, «venire dietro»: i primi si proiettavano in coda al film, non prima.
 
@@ -112,4 +112,4 @@ Stasera, quando la guardi, pensaci.`, tag: '#luna #terra #origini #astronomia #k
 ];
 export const didascalia = (p) => [p.testo, [p.crediti, CHIUSA].filter(Boolean).join(' '), p.tag].join('\n\n');
 // `node tools/kosmico/reel/piano.mjs [reel]`: i testi pronti da copiare, con i controlli (lunghezza, etichette, prima riga)
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) for (const p of PIANO.filter((q) => !process.argv[2] || q.id === process.argv[2])) { const d = didascalia(p), riga = p.testo.split('\n')[0]; console.log(`--- ${p.id}${p.fermo ? '  FERMO: ' + p.fermo : ''}  ${d.length} caratteri, prima riga ${riga.length}, etichette ${p.tag.split(' ').length}${d.length > 2200 || p.tag.split(' ').length > 5 || riga.length > 95 ? '  DA ACCORCIARE' : ''}\n${process.argv[2] ? d + '\n\nalt: ' + p.alt + '\n' : ''}`); }
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) for (const p of PIANO.filter((q) => !process.argv[2] || q.id === process.argv[2])) { const d = didascalia(p), riga = p.testo.split('\n')[0]; console.log(`--- ${p.id}${p.fermo ? '  FERMO: ' + p.fermo : ''}  ${d.length} caratteri, prima riga ${riga.length}, etichette ${p.tag.split(' ').length}${d.length > 2200 || p.tag.split(' ').length > 5 || riga.length > 95 ? '  DA ACCORCIARE' : ''}${/@(?!kosmico\.app)/.test(d) ? '  LA CHIOCCIOLA CHIAMA UN ALTRO PROFILO: su Instagram il nostro è @kosmico.app' : ''}\n${process.argv[2] ? d + '\n\nalt: ' + p.alt + '\n' : ''}`); }
