@@ -1,3 +1,5 @@
 node_modules/
 tools/kosmico/dist-artifact/
 __pycache__/
+# memoria di lavoro del programma di Cloudflare
+.wrangler/
