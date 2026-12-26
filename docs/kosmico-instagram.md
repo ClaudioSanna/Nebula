@@ -4,8 +4,8 @@ Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazion
 
 ## La pagina
 
-- **Nome**: Kosmico. **Utente**: `kosmico.app`, aperto il 26 dicembre 2026: https://www.instagram.com/kosmico.app
-- **Biografia**: «Dalla pietra alla galassia. / Da dove vengono le stelle, le parole, noi. / Esplora l’universo, gratis ↓» e il link all’app: `https://kosmico.app` (funziona dal 26 dicembre 2026).
+- **Nome**: «Kosmico - Illùminati d'immenso» (scelto da chi ha creato Kosmico). **Utente**: `kosmico.app`, aperto il 26 dicembre 2026: https://www.instagram.com/kosmico.app
+- **Biografia**: «Esplora l’universo, gratis ↓», ridotta all’essenziale da chi ha creato Kosmico: non si allunga. Sotto, il link all’app: `https://kosmico.app` (funziona dal 26 dicembre 2026).
 - **Foto**: il logo (K dentro l’anello) su blu notte.
 - **Tono**: parole semplici, frasi corte, meraviglia senza esagerare. Si dice che cosa è certo, che cosa è un’ipotesi, che cosa è una simulazione. Niente «incredibile», niente maiuscole gridate, niente file di faccine.
 - **Tre rubriche**: «Da vicino» (le meraviglie), «Com’era» (le origini, Monte d’Accoddi), «Da dove viene» (le parole). Si alternano.
@@ -13,7 +13,7 @@ Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazion
 
 ## Regole che non si saltano
 
-1. **Etichetta IA accesa su ogni reel.** La voce di Rigel è sintetica e realistica: Instagram chiede l’etichetta, e dal dicembre 2026 toglie dai consigliati chi non la mette. In Buffer è l’opzione «AI-generated» del post. Se non si riesce a metterla, il reel non si pubblica: lo si scrive nel rapporto.
+1. **Etichetta IA accesa su ogni reel.** La voce di Rigel è sintetica e realistica: Instagram chiede l’etichetta, e dal dicembre 2026 toglie dai consigliati chi non la mette. In Buffer è l’opzione «AI-generated» del post. Se non si riesce a metterla, il reel non si pubblica: lo si scrive nel rapporto. **Non va invece accesa sul profilo**: «Profilo generato dall’IA» è per chi mostra una persona inventata dall’IA, e comparirebbe accanto a ogni post, anche a quelli disegnati da noi (era acceso, spento il 26 dicembre 2026).
 2. **Crediti**: quelli scritti nel piano restano nel testo (lo chiedono le licenze).
 3. **Voce**: solo registrazioni che ci sono già in `kosmico/voce/it/`. Per registrarne di nuove serve il sì di chi ha creato Kosmico, con il costo.
 4. **Fatti**: ogni numero nei testi deve stare già nell’app, oppure avere una fonte sicura. Nel dubbio si toglie.
@@ -54,7 +54,21 @@ Buffer, collegato a claude.ai come connettore. Canale: solo `kosmico.app` su Ins
 - **Mandare un video**: `upload_asset` con nome e byte esatti, poi un solo `curl -X PUT --data-binary @file` all’indirizzo ricevuto (`uploads.buffer.com`, vale 30 minuti). Il video resta in Buffer: è anche la copia di riserva, perché il computer di Claude si svuota.
 - **Creare il post**: `create_post` con `schedulingType: automatic`, `mode: customScheduled`, `dueAt` con il fuso (+01:00 d’inverno, +02:00 d’estate), `thumbnailOffset: 900`, e in `metadata.instagram`: `type: reel`, `shouldShareToFeed: true`, `isAiGenerated: true`.
 - **Il peso al secondo.** Instagram rifiuta oltre 25 megabit al secondo, e conta il secondo più pieno: il primo video dell’altare arrivava a 29. Ora `gira.cjs` si tiene sotto e `guarda.mjs` lo controlla.
+- **Pubblicare subito**: `edit_post` con `saveToDraft: false` e `mode: shareNow` su una bozza già pronta. Provato il 26 dicembre 2026 con tre immagini: funziona anche con la coda piena, esce in una decina di secondi, ma `sent` e il link si leggono dopo circa 45. Se l’ordine conta, si aspetta `sent` prima di mandare il successivo.
 - Un post uscito non si ritira da Buffer: si può solo cancellare a mano su Instagram.
+
+## I tre post fissati
+
+In cima al profilo la parola «Kosmico» si compone in tre post, **Ko · smi · co**, su un cielo stellato, con una linea d’oro lunga quanto la parola e il claim «Illùminati d’immenso» **tutto intero nel post di mezzo**: chi ha creato Kosmico non lo vuole spezzato ai due lati.
+
+- **Come si rifanno**: `tools/kosmico/fissati/scritte.cjs` (lettere) e poi `tools/kosmico/fissati/componi.py` (cielo, luce, linea). Escono tre JPEG da 1080×1350: l’API di Instagram arriva a 4:5, non a 3:4.
+- **La stessa scena per l’anteprima del link** (`kosmico/assets/og-orizzonte.jpg`, 1200×630, claim largo tre quarti della parola): `node scritte.cjs '{"H":1630,"base":832,"riga":959,"claimY":1218,"claimLargo":0.75}'` e poi `python3 -I componi.py '{"b0":-0.16,"anteprima":"og-orizzonte.jpg"}'`.
+- **Perché combaciano**: la griglia del profilo mostra il centro 3:4 di ogni post, cioè toglie circa 34 pixel per lato. I tre riquadri si sovrappongono di quella misura e i bordi cadono fra «o» e «s» e fra «i» e «c»: nessuna lettera è tagliata.
+- **Che cosa è vero**: le stelle del catalogo HYG sono al loro posto guardando verso il centro della Via Lattea (che cade dentro la «m»). Colori, polvere di stelle fine e alba sulla linea sono disegnati: la didascalia lo dice.
+- **Ordine**: si pubblicano **da destra a sinistra** (co, smi, Ko) e si fissano nello stesso ordine. Fissare si può solo dal telefono: post aperto, tre puntini, «Fissa». Al massimo tre.
+- **Visto sul telefono vero** (26 dicembre 2026): griglia 3:4 centrata, linea alla stessa altezza nei tre riquadri, ordine giusto fissando co, smi, Ko.
+- **Usciti il 26 dicembre 2026**: [Ko](https://www.instagram.com/p/DhZ5BPSFl0Z/), [smi](https://www.instagram.com/p/DhZ4564HHuI/), [co](https://www.instagram.com/p/DhZ4zQpG1ot/). Sono i primi post della pagina.
+- **Crediti nel testo**: Via Lattea di Solar System Scope (CC BY 4.0), stelle del catalogo HYG (CC BY-SA 4.0). Etichetta IA non serve: sono immagini disegnate, senza voce.
 
 ## I giri automatici
 

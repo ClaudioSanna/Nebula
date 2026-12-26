@@ -26,7 +26,7 @@ import urllib.request
 import urllib.error
 
 API = "https://commons.wikimedia.org/w/api.php"
-UA = "KosmicoDataBuild/0.1 (non-commercial educational project)"
+UA = "image-fetch/1.0"
 PAUSE = 2.0  # secondi tra una richiesta e l'altra
 
 _ctx = ssl.create_default_context(cafile=os.environ.get("SSL_CERT_FILE") or "/root/.ccr/ca-bundle.crt")

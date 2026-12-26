@@ -16,7 +16,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "kosmico", "data", "solar.json")
 CACHE = "/tmp/kosmico_cache"
 os.makedirs(CACHE, exist_ok=True)
-UA = "kosmico-data-builder/1.0 (educational project)"
+UA = "image-fetch/1.0"
 
 
 def get(url, tries=4):
