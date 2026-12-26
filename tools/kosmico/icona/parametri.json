@@ -1,11 +1,12 @@
 {
-  "sfera": 157,
-  "taglio": 127,
-  "scala": 0.23,
-  "x": 33.09,
-  "gambo": 1,
-  "braccia": "curve",
-  "anello": 33,
-  "anelloLogo": 3.3,
-  "centratura": -3.8
+  "raggio": 190,
+  "anello": 20,
+  "sfera": 190,
+  "taglio": 154,
+  "scala": 0.32,
+  "centratura": -5,
+  "gira": 0.5,
+  "x": -44.85,
+  "gambo": 0.9087,
+  "braccia": 0.7175
 }

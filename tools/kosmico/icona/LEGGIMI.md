@@ -1,15 +1,19 @@
 # Il pittogramma di Kosmico
 
-Una **K dentro un anello**. La K è quella della scritta «Kosmico» (Manrope, peso 650), vista sulla sfera che riempie l'anello.
+Una **K dentro un cerchio a contorno**. La K è quella della scritta «Kosmico» (Manrope, peso 650), appoggiata sulla sfera di cui il cerchio è il contorno.
 
 ## Come nasce
 
-1. **La lettera.** Undici punti, tutte linee dritte. Non è ritoccata: le punte sono solo prolungate, perché le tagli il cerchio.
-2. **La lente.** La lettera piatta si proietta dal centro della sfera (proiezione gnomonica) e la sfera si guarda da davanti. Ogni linea dritta diventa un **cerchio massimo**, la «linea retta» di una superficie curva: è il percorso della luce in uno spazio incurvato, come in una lente gravitazionale. Il gambo è un meridiano; il centro si gonfia, le punte si stringono.
-3. **Il taglio.** Un cerchio concentrico con l'anello taglia tutte le punte alla stessa distanza (30 px su 512).
-4. **Il centro.** `x` sposta la K in orizzontale finché la media fra il centro del rettangolo che la contiene e il suo baricentro cade su `centratura`.
+1. **La lettera.** Undici punti, tutte linee dritte.
+2. **La lente.** La lettera piatta si proietta dal centro della sfera (proiezione gnomonica) e la sfera si guarda da davanti. Ogni linea dritta diventa un **cerchio massimo**, la «linea retta» di una superficie curva: è il percorso della luce in uno spazio incurvato, come in una lente gravitazionale. Il gambo si piega tutto, su tutti e due i lati.
+3. **Gli spessori.** La lente ingrandisce il centro e farebbe le braccia più grosse del gambo. Si assottigliano prima, così sul disegno finito tornano le proporzioni della scritta: gambo 15,6 % dell'altezza, braccia 14,2 %.
+4. **Il taglio.** Un cerchio concentrico a quello disegnato taglia le quattro punte: finiscono tutte a 16 px dal bordo interno e ne seguono la curva.
+5. **Il centro.** La K si sposta in orizzontale finché la media fra il centro del rettangolo che la contiene e il suo baricentro cade su `centratura`.
+6. **La rotazione.** Tutta la K gira di mezzo grado verso destra: le braccia non sono uguali (quella bassa è più lunga) e da dritta sembra appoggiata all'indietro. Il cerchio non cambia, le punte restano alla stessa distanza.
 
-Il contorno ha **dodici nodi**: uno per ogni angolo della lettera e uno sul lato sinistro, nel punto più sporgente. Sono curve di Bézier vere (scarto massimo 1,4 millesimi di px), quindi in Affinity si apre pulito.
+Il contorno ha **dodici nodi**: uno per ogni angolo della lettera e uno sul lato sinistro, nel punto più sporgente. Sono curve di Bézier vere, quindi in Affinity si apre pulito.
+
+L'icona, il logo accanto alla scritta e la firma dei video sono **lo stesso disegno**, a grandezze diverse. Su fondo chiaro si fa tutto nero.
 
 ## I file
 
@@ -27,8 +31,8 @@ Servono Node 22 e, per i PNG, Playwright con Chromium.
 ```bash
 node genera.mjs --app              # riscrive le icone in kosmico/assets e LOGO_SVG in kosmico/js/icons.js
 node genera.mjs --out CARTELLA     # gli stessi file altrove, più logo.svg, pittogramma.svg (fondo trasparente) e profilo-1080.png
-node genera.mjs --centra           # ricalcola x e lo scrive in parametri.json
-node genera.mjs --out CARTELLA --prova '{"braccia":"dritte","scala":0.19,"gambo":1.08}'   # prova una variante senza toccare niente
+node genera.mjs --calcola          # ricalcola x, gambo e braccia e li scrive in parametri.json: serve dopo aver cambiato gli altri numeri
+node genera.mjs --out CARTELLA --prova '{"sfera":210,"taglio":150}'   # prova una variante senza toccare niente
 ```
 
 ## I parametri
@@ -37,17 +41,17 @@ Misure su un'icona di 512 px.
 
 | Parametro | Valore | Cosa fa |
 |---|---|---|
-| `sfera` | 157 | Raggio della sfera, uguale al bordo interno dell'anello. Più è piccolo, più la lettera è bombata. |
-| `taglio` | 127 | Raggio del cerchio che taglia le punte. |
-| `scala` | 0,23 | Grandezza della lettera piatta (px per unità del font): decide anche lo spessore. |
-| `x` | 33,09 | Spostamento orizzontale; lo ricava `--centra`. |
-| `gambo` | 1 | Spessore del gambo rispetto alla lettera (1 = com'è). |
-| `braccia` | `curve` | `curve`: tutta la lettera sulla sfera. `dritte`: sulla sfera solo il gambo, come nel pittogramma di prima. |
-| `anello` | 33 | Spessore dell'anello, che cresce verso l'esterno. |
-| `anelloLogo` | 3,3 | Lo stesso nel logo su 48, più sottile perché sta accanto alla scritta. |
-| `centratura` | −3,8 | Centratura ottica voluta, in px. |
+| `raggio` | 190 | Bordo esterno del cerchio. |
+| `anello` | 20 | Spessore del cerchio, che cresce verso l'interno. |
+| `sfera` | 190 | Raggio della sfera, uguale al cerchio. Più è grande, più la lente è leggera. |
+| `taglio` | 154 | Raggio del cerchio che taglia le punte: 170 (il bordo interno) meno 16. |
+| `scala` | 0,32 | Grandezza della lettera piatta (px per unità del font): decide quanto si aprono le braccia. |
+| `centratura` | −5 | Centratura ottica voluta, in px. |
+| `gira` | 0,5 | Gradi verso destra, attorno al centro. |
+| `x` | −44,85 | Dove sta il lato destro del gambo, sulla lettera piatta. Lo ricava `--calcola`. |
+| `gambo`, `braccia` | 0,909 e 0,718 | Spessori della lettera piatta, prima della lente (1 = com'è). Li ricava `--calcola`. |
 
-Colori: `#06070b` il fondo, `#eef0f6` anello e K.
+Colori: `#06070b` il fondo, `#eef0f6` cerchio e K.
 
 ## Se cambi il disegno
 
