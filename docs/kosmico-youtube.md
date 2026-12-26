@@ -50,7 +50,7 @@ node tools/kosmico/reel/gira.cjs gira bordo --largo --bozza 0.75 --pezzi 48 --so
 
 Senza scheda grafica il film intero chiede circa quattro ore di macchina: conviene girarlo a pezzi, tre alla volta, e rigirare solo ciò che cambia. I pezzi di due divisioni diverse si possono mescolare: `lavoro/bordo/pezzi.txt` è l'elenco che `monta` segue.
 
-**Gli Shorts** sono i reel già girati, rimontati con un'altra chiusa: su YouTube non c'è «link in bio», quindi la riga finale dice «Esploralo gratis su kosmico.app».
+**Gli Shorts** sono i reel già girati, rimontati con un'altra chiusa: su YouTube non c'è «link in bio», quindi la riga finale dice «Esploralo gratis su kosmico.app». Escono alle 12:00 del giorno dopo Instagram: i primi quindici dal 28 dicembre 2026 al 27 gennaio 2027 (sì di chi ha creato Kosmico, 26 dicembre). Un solo video al giorno sul canale: se quel giorno esce un video lungo, lo Short si sposta.
 
 ```
 node tools/kosmico/reel/gira.cjs monta anelli --youtube --fuori <cartella dei reel>                  # esce in <cartella>/youtube/
