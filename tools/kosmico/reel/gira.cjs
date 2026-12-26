@@ -4,6 +4,7 @@
 //                                                                 --solo 8,3 rigira solo quei pezzi (poi si rimonta)
 //   node tools/kosmico/reel/gira.cjs monta <reel>                 scritte, voce, musica, volume: esce il video pronto (un paio di minuti)
 //   node tools/kosmico/reel/gira.cjs tutto <reel>                 le due cose di fila
+//   node tools/kosmico/reel/gira.cjs riduci <video> --largo       il file da consegnare: dentro i 100 MB (--mega 98 --alto 1440 --passo medium)
 //   node tools/kosmico/reel/gira.cjs copertina <video> --largo    la copertina per YouTube (--a 18,35: più fotogrammi fra cui scegliere; --pulito: i fotogrammi interi, 1920×1080, senza scritte)
 // I video lunghi (lunghi.mjs) sono orizzontali: --largo. Con --bozza 3 le immagini si disegnano tre volte più piccole: brutte, ma bastano per vedere tempi e salti
 // Per provare un'altra copia dell'app prima di metterla nel repository: --radice <cartella che contiene index.html>
@@ -41,10 +42,16 @@ async function lavora(B, che) {
     fs.writeFileSync(elenco, Array.from({ length: N }, (_, p) => `file 'pezzo${p}.mp4'`).join('\n'));
   }
   if (che === 'monta') {
-    const fine = avvia(['-f', 'concat', '-safe', '0', '-i', elenco, ...RGBA, '-i', '-', '-filter_complex', '[1:v]scale=in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuva420p[t];[0:v][t]overlay=shortest=1:format=yuv420,noise=c0s=3:c0f=t+u[v]', '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', LARGO ? '16' : '17', '-g', LARGO ? '60' : '120', '-maxrate', LARGO ? '45M' : '12M', '-bufsize', LARGO ? '60M' : '18M', '-x264-params', 'aq-mode=3:deblock=-1,-1', '-pix_fmt', 'yuv420p', ...COL, muto]); r = await chiama(await pagina(B[0]), che, {}); await chiudi(0, fine);
+    const fine = avvia(['-f', 'concat', '-safe', '0', '-i', elenco, ...RGBA, '-i', '-', '-filter_complex', '[1:v]scale=in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuva420p[t];[0:v][t]overlay=shortest=1:format=yuv420' + (LARGO ? '' : ',noise=c0s=3:c0f=t+u') + '[v]', '-map', '[v]', '-c:v', 'libx264', ...(LARGO ? ['-preset', 'veryfast', '-crf', '11', '-g', '60'] : ['-preset', 'slow', '-crf', '17', '-g', '120', '-maxrate', '12M', '-bufsize', '18M']), '-x264-params', 'aq-mode=3:deblock=-1,-1', '-pix_fmt', 'yuv420p', ...COL, muto]); r = await chiama(await pagina(B[0]), che, {}); await chiudi(0, fine);
     const wav = path.join(LAV, 'mix.wav32'), A = ['-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', wav], m = JSON.parse(/\{[^{}]*"input_i"[^{}]*\}/.exec(spawnSync('ffmpeg', ['-hide_banner', ...A, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-']).stderr.toString())[0]);
     execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', muto, ...A, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', out]);
     execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-ss', '0.9', '-i', out, '-frames:v', '1', '-q:v', '2', path.join(FUORI, id + '.jpg')]); console.log(out, (fs.statSync(out).size / 1e6).toFixed(1) + ' MB', 'volume prima', m.input_i, 'LUFS');
+  }
+  // un video lungo esce pesante, da archivio: qui diventa quello che si consegna, dentro i 100 MB che Buffer accetta. Due passate, più bit al buio, 1440 righe: YouTube a quel formato dà una compressione migliore a tutti
+  if (che === 'riduci') {
+    const D = +spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).stdout, kb = Math.floor((+arg('mega', 98) * 8e6 / D - 2e5) / 1000), alto = arg('alto', '1440'), dopo = path.join(FUORI, `${id}-${alto}.mp4`), st = path.join(LAV, 'passata.log'), x = (n) => ['-vf', `scale=-2:${alto}:flags=lanczos+accurate_rnd,format=yuv420p10le`, '-c:v', 'libx265', '-preset', arg('passo', 'medium'), '-b:v', kb + 'k', ...COL, '-x265-params', `log-level=error:pass=${n}:stats=${st}:aq-mode=3:deblock=-1,-1:keyint=90:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited`];
+    for (const a of [[...x(1), '-an', '-f', 'null', '-'], [...x(2), '-tag:v', 'hvc1', '-c:a', 'copy', '-movflags', '+faststart', dopo]]) await new Promise((si, no) => spawn('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', out, ...a], { stdio: 'inherit' }).on('close', (c) => (c ? no(new Error('ffmpeg ' + c)) : si())));
+    r = { file: dopo, MB: +(fs.statSync(dopo).size / 1e6).toFixed(1), kb };
   }
   clearInterval(t); console.log(che, ((Date.now() - t0) / 60000).toFixed(1) + ' min', JSON.stringify(r, null, 1));
 }
@@ -59,7 +66,7 @@ async function pagina(b) {
   if (LARGO) { const per = (L) => L.reduce((m, x) => { const k = x.fonti[0].replace(/#.*/, ''); (m[k] ||= []).push(x); return m; }, {}), A = per(it), B = per((await raccogli('en', 'tutti')).items); inglesi = JSON.stringify(Object.fromEntries(Object.keys(A).filter((k) => B[k] && B[k].length === A[k].length).flatMap((k) => A[k].map((x, i) => [x.key, B[k][i].base])))); }      // le frasi inglesi stanno nello stesso ordine delle italiane
   while (fs.existsSync(path.join(FUORI, 'ferma'))) await new Promise((y) => setTimeout(y, 5000));      // un file di nome «ferma» nella cartella dei video mette in attesa il reel successivo
   // un processo per pezzo: senza scheda grafica ognuno usa un solo processore
-  const avv = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), n = cosa === 'gira' || cosa === 'tutto' ? Math.min(+arg('insieme', 3), +arg('pezzi', 9)) : 1, B = []; let ok = true;
+  const avv = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), n = cosa === 'gira' || cosa === 'tutto' ? Math.min(+arg('insieme', 3), +arg('pezzi', 9)) : cosa === 'riduci' ? 0 : 1, B = []; let ok = true;
   try { for (let i = 0; i < n; i++) B.push(await avv()); for (const c of cosa === 'tutto' ? ['gira', 'monta'] : [cosa]) await lavora(B, c); } catch (e) { ok = false; console.log('NON RIUSCITO:', e.message); }
   await Promise.all(B.map((b) => b.close().catch(() => {}))); srv.close(); process.exit(ok ? 0 : 1);
 })();
