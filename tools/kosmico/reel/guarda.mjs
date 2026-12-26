@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import { confronta } from './missaggio.mjs';
 const [id] = process.argv.slice(2), opz = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; }, FUORI = path.resolve(opz('fuori', path.join(os.tmpdir(), 'kosmico-reel'))), f = path.join(FUORI, id + '.mp4'), LARGO = process.argv.includes('--largo'); let ok = true;
 const esito = (b, t) => { if (!b) ok = false; console.log((b ? 'ok   ' : 'NO   ') + t); };
 if (!fs.existsSync(f)) { console.log('NO   manca ' + f); process.exit(1); }
@@ -16,7 +17,10 @@ const alSecondo = {}; for (const r of spawnSync('ffprobe', ['-v', 'error', '-sel
 const pieno = Math.max(...Object.values(alSecondo)); if (LARGO) console.log(`     in media ${(MB * 8 / D).toFixed(1)} megabit al secondo, nel secondo più pieno ${pieno.toFixed(1)}`); else esito(pieno > 0 && pieno < 22, `secondo più pieno ${pieno.toFixed(1)} megabit (meno di 22: Instagram si ferma a 25)`);
 esito(['h264', LARGO && 'hevc'].includes(v.codec_name) && (LARGO ? [1080, 1440].includes(v.height) && v.width * 9 === v.height * 16 : v.width === 1080 && v.height === 1920) && v.r_frame_rate === '30/1' && v.pix_fmt === 'yuv420p', `immagine ${v.codec_name} ${v.width}×${v.height} ${v.r_frame_rate} ${v.pix_fmt}`);
 const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', f, '-vn', '-af', 'ebur128=peak=true', '-f', 'null', '-']).stderr.toString(), fine = m.slice(m.lastIndexOf('Summary')), I = +(/I:\s+(-?[\d.]+) LUFS/.exec(fine) || [])[1], T = +(/Peak:\s+(-?[\d.]+) dBFS/.exec(fine) || [])[1];
-esito(a.codec_name === 'aac' && Math.abs(I + 14) <= 1 && T <= -0.9, `suono ${a.codec_name}, volume ${I} LUFS (−14), picco ${T} dBFS`);
+esito(a.codec_name === 'aac' && I >= -18 && I <= -13.5 && T <= -0.9, `suono ${a.codec_name}, volume ${I} LUFS (fra −18 e −13,5: la voce è a −14,5, le pause abbassano la media), picco ${T} dBFS`);
+// la musica non deve coprire Rigel: serve quella usata nel montaggio
+const LM = path.join(FUORI, 'lavoro', id, 'musica.wav32'), legge = (b) => new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length - b.length % 8));
+if (fs.existsSync(LM)) { const c = confronta(legge(fs.readFileSync(LM)), legge(spawnSync('ffmpeg', ['-loglevel', 'error', '-i', f, '-vn', '-ac', '2', '-ar', '48000', '-f', 'f32le', '-'], { maxBuffer: 1 << 29 }).stdout)); esito(c.stacco >= 16.5 && c.pieno >= 0, `musica ${c.stacco.toFixed(1)} dB sotto la voce mentre parla (almeno 16,5), ${c.pause.toFixed(1)} nelle pause, ${c.pieno.toFixed(1)} nel secondo in cui è più forte (mai sopra la voce)`); } else console.log('     manca lavoro/' + id + '/musica.wav32: non so quanto sta sotto la musica');
 // differenza media fra fotogrammi vicini, in piccolo: un salto spicca su quelli attorno
 const [W, H] = LARGO ? [160, 90] : [90, 160], N = W * H, d = [], luce = []; let resto = Buffer.alloc(0), prima = null;
 await new Promise((si) => { const p = spawn('ffmpeg', ['-loglevel', 'error', '-i', f, '-vf', `scale=${W}:${H}`, '-f', 'rawvideo', '-pix_fmt', 'gray', '-']); p.stdout.on('data', (b) => { resto = resto.length ? Buffer.concat([resto, b]) : b; let o = 0; for (; resto.length - o >= N; o += N) { const q = resto.subarray(o, o + N); let s = 0, l = 0; for (let i = 0; i < N; i++) { l += q[i]; if (prima) s += Math.abs(q[i] - prima[i]); } if (prima) d.push(s / N); luce.push(l / N); prima = Buffer.from(q); } resto = Buffer.from(resto.subarray(o)); }); p.on('close', si); });

@@ -43,6 +43,8 @@ node tools/kosmico/reel/voci.mjs <parole>                               # le fra
 - `velo` nel copione scurisce la fascia dietro alla riga in alto (serve dove ci sono nuvole chiare).
 - `bagliore` nel copione abbassa (o alza) l’alone delle luci in quel reel soltanto. `fermo` nel piano dice che un reel non va ancora pubblicato, e perché.
 - **Guardare che la storia succeda davvero.** Il primo reel dell’altare aveva volume, giunte e scritte perfetti, ma le pietre restavano quelle di oggi mentre gli anni tornavano al 2800 a.C.: lo si vede solo confrontando le parole con l’immagine.
+- **Quanto sta forte la musica si misura.** Il primo film aveva il volume giusto e la musica 2 decibel sotto la voce, più forte nelle pause: Rigel si sentiva a fatica. Ora la regola sta in `missaggio.mjs`: la voce ha lo stesso volume in tutti i video, la musica le sta 18 decibel sotto, nelle pause vere risale restando sotto la voce, e fra due frasi vicine non si muove. `guarda.mjs` lo ricontrolla sul video finito.
+- Per cambiare solo il suono: `gira.cjs suono <reel> --fuori <cartella>` (con `--youtube` per lo Short). Pochi secondi, le immagini restano identiche.
 - Controlli prima di pubblicare: durata fra 12 e 60 secondi, meno di 100 MB, titolo leggibile nel fotogramma a 0,9 secondi (è la copertina), niente scritte coperte, voce e sottotitoli insieme.
 - I video non vanno nel repository: pesano.
 
@@ -61,7 +63,7 @@ Buffer, collegato a claude.ai come connettore. Canale: solo `kosmico.app` su Ins
 
 Aperta il 26 dicembre 2026. Riceve gli stessi video, negli stessi giorni, come canale a sé in Buffer (il terzo dei tre gratuiti): si collega la Pagina, non il profilo personale.
 
-- **L'automatismo di Instagram non basta.** «Condividi automaticamente su Facebook» vale per ciò che si pubblica a mano dall'app; i post che escono da Buffer su Facebook non ci arrivano.
+- **L'automatismo di Instagram** è acceso, ma secondo Buffer non basta. «Condividi automaticamente su Facebook» vale per ciò che si pubblica a mano dall'app; i post che escono da Buffer su Facebook non ci arrivano.
 - **Video**: quelli degli Shorts, che finiscono con «su kosmico.app» (il trailer invece è quello di Instagram). In `create_post`: `metadata.facebook.type: reel`.
 - **Testi**: `node tools/kosmico/reel/canale.mjs facebook <reel>`. Nessun indirizzo, solo «il link è in cima alla pagina»: chi non paga Meta One ha pochi link al mese (otto, secondo Meta) e Meta consiglia comunque di tenerli fuori dalla didascalia. Solo il trailer porta i link, al film e all'app.
 - **Etichetta «IA»**: Meta la chiede anche per le voci realistiche create con l'IA. Buffer la mette su Instagram ma non ha ancora il comando per Facebook (Meta l'ha aperto alle app il 4 novembre 2026): la voce sintetica è dichiarata nel testo, l'etichetta si aggiunge a mano.

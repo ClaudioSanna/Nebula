@@ -48,9 +48,11 @@ node tools/kosmico/reel/gira.cjs corsa bordo --largo --fuori <cartella>         
 node tools/kosmico/reel/gira.cjs gira bordo --largo --bozza 0.75 --pezzi 48 --solo 44,43 --svelto --muto --fuori <cartella>   # rigirare solo un passaggio: rincorsa breve, senza rifare la musica
 ```
 
+**La musica.** Nell'app è un accordo solo che respira: va bene lì, perché chi guarda si muove; in un film di tre minuti e mezzo assilla. I video lunghi hanno una colonna scritta apposta in `colonna.mjs` (`colonna: 'bordo'` nel copione), suonata con gli strumenti di Kosmico: un accordo per tappa, silenzi veri quando Rigel dice le cose più importanti, e alla fine il ritorno all'accordo di partenza. Si riscrive senza rigirare niente: `gira.cjs suono bordo --largo --fuori <cartella>`, un paio di minuti.
+
 Senza scheda grafica il film intero chiede circa quattro ore di macchina: conviene girarlo a pezzi, tre alla volta, e rigirare solo ciò che cambia. I pezzi di due divisioni diverse si possono mescolare: `lavoro/bordo/pezzi.txt` è l'elenco che `monta` segue.
 
-**Gli Shorts** sono i reel già girati, rimontati con un'altra chiusa: su YouTube non c'è «link in bio», quindi la riga finale dice «Esploralo gratis su kosmico.app». Escono alle 12:00 del giorno dopo Instagram: i primi quindici dal 28 dicembre 2026 al 27 gennaio 2027 (sì di chi ha creato Kosmico, 26 dicembre). Un solo video al giorno sul canale: se quel giorno esce un video lungo, lo Short si sposta.
+**Gli Shorts** sono i reel già girati, rimontati con un'altra chiusa: su YouTube non c'è «link in bio», quindi la riga finale dice «Esploralo gratis su kosmico.app». Escono alle 12:00 del giorno dopo Instagram: nove dal 28 dicembre 2026 al 13 gennaio 2027, il trailer il 27 dicembre (sì di chi ha creato Kosmico, 26 dicembre). Altri sei (nurra, pianeta, galassia, andromeda, betelgeuse, polare) sono stati consegnati il 26 dicembre per essere caricati a mano, così il canale non parte vuoto: su YouTube non vanno programmati di nuovo. Un solo video al giorno sul canale: se quel giorno esce un video lungo, lo Short si sposta.
 
 ```
 node tools/kosmico/reel/gira.cjs monta anelli --youtube --fuori <cartella dei reel>                  # esce in <cartella>/youtube/
@@ -74,6 +76,7 @@ La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni s
 - Si passa da Buffer, come per Instagram: il piano gratuito permette tre canali. I video lunghi passano, anche se le pagine di aiuto di Buffer dicono ancora «solo Shorts»: `type: "regularVideo"`, fino a 15 minuti. Il primo, «Fino al bordo di tutto», è uscito così il 26 dicembre 2026 ([youtube.com/watch?v=rCk-M5ILVso](https://www.youtube.com/watch?v=rCk-M5ILVso)): 2560×1440 in HEVC, 98 MB.
 - L'account Google che si collega deve essere il proprietario del canale. Un canale appena nato può dover aspettare un giorno o due.
 - Buffer su YouTube non mette le copertine: si caricano a mano da YouTube Studio, dopo aver verificato il telefono (`youtube.com/verify`).
+- **A mano** si può caricare quanto si vuole (dal computer fino a 15 file per volta), senza il limite di un video al giorno né dei 100 MB. Un video già uscito non si può sostituire: quello nuovo ha un altro indirizzo. Prima si carica il nuovo, poi si cambia il link in bio, e solo alla fine si cancella il vecchio.
 - L'handle non può somigliare a un indirizzo web.
 - **I link nelle descrizioni** si possono toccare solo quando il canale ha le «funzionalità avanzate»: prima si verifica il telefono, poi si verifica l'identità (documento o video) oppure si aspetta che il canale abbia un po' di storia. Negli Short non si possono toccare mai.
 - **Dallo Short al film** si passa con il «Video correlato»: si aggiunge a mano da YouTube Studio, nella modifica dello Short, dopo averlo pubblicato.

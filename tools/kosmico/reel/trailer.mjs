@@ -40,7 +40,7 @@ Trailer.prototype._macchia = Largo.prototype._macchia;
 
 export const TRAILER = [
   // «Fino al bordo di tutto»: tre minuti e mezzo in una ventina di secondi. L'ora è quella del film; la Luna e Saturno si sfiorano passandoci sopra, perché lo schermo è stretto e alto
-  { id: 'trailer', testi: Trailer, foto: 'copertina-bordo.jpg', dura: '3:38', rubrica: 'Nuovo su YouTube', titolo: 'Fino al bordo|di tutto', titoloFine: 3, rubricaFine: 3, chiude: ['Il viaggio intero', 'è su YouTube'], dove: '@kosmico_app', riga: 'Tre minuti e mezzo, una sola ripresa', short: { rubrica: 'Il trailer', chiude: ['Il viaggio intero', 'è qui, sul canale'], dove: 'Fino al bordo di tutto' },
+  { id: 'trailer', testi: Trailer, missaggio: { pause: 3 }, foto: 'copertina-bordo.jpg', dura: '3:38', rubrica: 'Nuovo su YouTube', titolo: 'Fino al bordo|di tutto', titoloFine: 3, rubricaFine: 3, chiude: ['Il viaggio intero', 'è su YouTube'], dove: '@kosmico_app', riga: 'Tre minuti e mezzo, una sola ripresa', short: { rubrica: 'Il trailer', chiude: ['Il viaggio intero', 'è qui, sul canale'], dove: 'Fino al bordo di tutto' },
     voci: [{ k: 'wjj385ne28', a: 0.35 }, { k: '1dhrxjqzqs3', a: 19.4 }], oro: ['tutto ciò che hai visto'], coda: 0.8, chiusa: 3.9, livelli: { orbits: true }, scie: [[3, 19.6, 32, 5]], casa: [0.1, 2.6, 'Sardegna'], puntino: 'Quel puntino', contaFine: 18.5,
     luoghi: [[3.5, 'Terra'], [4.25, 'Luna'], [6.1, 'Sole'], [7.9, 'Saturno'], [9.9, 'Nettuno'], [10.8, 'Le stelle vicine'], [12, 'Via Lattea'], [13.7, 'Andromeda'], [15, 'Laniakea'], [15.8, 'La rete cosmica'], [17, 'La prima luce']],
     scena: linea({ ora: '2027-02-11T14:44:00Z', nubi: 460000, accanto: 9e17, fasce: 0.5, sfiora: { L: ['moon', 'earth', 3300, 78], S: ['saturn', 'sun', 2.3e5, 74] },
