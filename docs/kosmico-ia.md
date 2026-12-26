@@ -16,8 +16,8 @@ La chiave di Google sta solo nelle variabili d'ambiente di Vercel; nel sito e ne
 ## Cosa deve fare Claudio (una volta, dal telefono)
 1. **Chiave**: aistudio.google.com → «Get API key» → crea una chiave. Nelle impostazioni di fatturazione dello stesso progetto metti credito prepagato (5-10 $) e un **tetto di spesa mensile** (per esempio 10 $): è il vero limite, oltre quello Google chiude.
 2. **Vercel**: progetto `project-glizt` → Settings → Environment Variables → aggiungi `GEMINI_API_KEY` con la chiave (ambienti Production e Preview) → Redeploy.
-3. **Indirizzo**: il sito vero è su GitHub Pages, le funzioni stanno su Vercel. Scrivi l'indirizzo di produzione di Vercel (per esempio `https://project-glizt.vercel.app`, controlla quello giusto in Vercel → Domains) nel tag `<meta name="kosmico-api" content="…">` di `kosmico/index.html`. Se il sito stesso gira su Vercel lascialo vuoto.
-4. Se il sito è su un dominio diverso da `claudiosanna.github.io`, aggiungilo in `ALLOWED_ORIGINS` (variabile d'ambiente, separati da virgole).
+3. **Indirizzo**: il sito vero è `kosmico.app` (Cloudflare), le funzioni stanno su Vercel. Scrivi l'indirizzo di produzione di Vercel (per esempio `https://project-glizt.vercel.app`, controlla quello giusto in Vercel → Domains) nel tag `<meta name="kosmico-api" content="…">` di `kosmico/index.html`. Se il sito stesso gira su Vercel lascialo vuoto.
+4. `kosmico.app` è già ammesso (`api/_comune.js`). Se il sito è su un altro dominio, aggiungilo in `ALLOWED_ORIGINS` (variabile d'ambiente, separati da virgole).
 
 ## Limiti e costi
 Tetti modificabili con variabili d'ambiente: `ASK_PER_ORA` (20 per persona), `ASK_AL_GIORNO` (400 in tutto), `SPEAK_PER_ORA` (12), `SPEAK_AL_GIORNO` (150). I contatori stanno in memoria della funzione: sono una barriera, non un conto esatto; il tetto vero è quello di Google.

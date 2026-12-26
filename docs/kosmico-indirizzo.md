@@ -1,0 +1,36 @@
+# L'indirizzo di Kosmico: https://kosmico.app
+
+Il dominio è stato comprato il 26 dicembre 2026 e si rinnova ogni anno. Prima l'app stava solo su GitHub Pages, a un indirizzo con il nome di chi l'ha fatta.
+
+## Come si pubblica
+
+- `wrangler.jsonc` dice a Cloudflare che cosa pubblicare: la cartella `kosmico/`, così com'è, alla radice di `kosmico.app`. Nessun programma da eseguire: solo file, e le visite ai file sono gratuite e senza limiti.
+- A ogni unione sul ramo principale Cloudflare pubblica da solo, in qualche minuto. GitHub Pages continua a pubblicare lo stesso al vecchio indirizzo.
+- `api/` («Chiedi a Rigel») resta su Vercel e accetta le chiamate da `kosmico.app` (elenco in `api/_comune.js`).
+
+## Collegamento, una volta sola (dal sito di Cloudflare)
+
+1. «Workers & Pages», «Create application», «GitHub»: si autorizza il solo repository.
+2. Nome del progetto: `kosmico`. Deve essere uguale a `name` in `wrangler.jsonc`, altrimenti la pubblicazione fallisce. Nessun comando di build; il comando di pubblicazione resta `npx wrangler deploy`.
+3. Il dominio si aggancia da solo, perché è scritto in `wrangler.jsonc`: deve stare nello stesso account Cloudflare.
+
+## Limiti da ricordare
+
+Al massimo 20.000 file (oggi sono circa 4.650) e 25 MB per file. Provare prima di unire, dalla cartella del progetto: `npx wrangler deploy --dry-run`, poi `npx wrangler dev` per vederlo sul computer.
+
+`/index.html` rimanda a `/`: il service worker non deve mai mettere in cache `index.html`, solo `./`.
+
+## Dal vecchio indirizzo al nuovo (versione 33)
+
+Su un altro indirizzo la memoria del telefono riparte da zero: per questo non basta un rimando. Lo script in cima a `kosmico/index.html` fa tutto da solo, e finché `kosmico.app` non risponde non cambia niente.
+
+- **Chi apre un vecchio link** nel browser passa a `kosmico.app` nello stesso punto del link, con i suoi viaggi, la lingua e le impostazioni. I dati viaggiano dopo il «#», che non viene mai inviato a un server.
+- **Chi ha l'app installata** dal vecchio indirizzo resta dov'è e riceve un avviso con il tasto «Apri»: si apre Chrome sul nuovo indirizzo, con i dati, e poco dopo si propone di tenerlo fra le app. La vecchia icona si toglie a mano.
+- Al nuovo indirizzo si aggiunge soltanto: ciò che c'è già non si tocca, e un viaggio cancellato non ritorna.
+- Con `www` si passa a `kosmico.app`.
+- La prova: `node tools/kosmico/prova-casa.cjs` (due minuti; una parte sola con `spenta`, `passa`, `unisce`, `rovinati`, `installata`).
+
+## Da fare quando l'indirizzo risponde
+
+- Provarlo sul telefono: prima visita, installazione, voce, uso senza rete, «Chiedi a Rigel», un vecchio link.
+- Mettere `https://kosmico.app` nella bio di Instagram.

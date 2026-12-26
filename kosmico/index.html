@@ -4,18 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#07080c">
+<script>
+// Kosmico vive su https://kosmico.app. Chi apre il vecchio indirizzo (GitHub Pages) passa di là da solo, con i suoi viaggi e le sue impostazioni: la memoria del browser è divisa per indirizzo,
+// quindi si portano dopo il «#», che non viene mai inviato a un server. Si passa solo se il nuovo indirizzo risponde davvero (si prova a caricare la sua icona): altrimenti qui tutto continua come prima.
+// Chi ha l'app installata dal vecchio indirizzo non viene spostato di colpo: glielo chiede js/ospite.js.
+(() => {
+  const CASA = 'https://kosmico.app', L = location, mio = /^kosmico\.[A-Za-z]{2,20}$/, VIAGGI = 'kosmico.mytours', ARRIVO = 'kosmico.casa';
+  if (L.hostname === 'www.kosmico.app') { L.replace(CASA + L.pathname + L.search + L.hash); return; }
+  const m = /^#casa=([\w-]*)(?:&poi=(.*))?$/.exec(L.hash);
+  if (m) {                                                             // si arriva dal vecchio indirizzo: si aggiunge soltanto, ciò che qui c'è già non si tocca
+    try {
+      const o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))), M = localStorage, prima = M.getItem(ARRIVO); window.__casa = { arrivo: o.app ? 'app' : 'web' };
+      let gia = []; try { gia = JSON.parse(prima) || []; } catch (e) { /* niente */ }      // i viaggi già passati una volta: se qui sono stati cancellati, non devono tornare
+      for (const k of Object.keys(o)) {
+        if (!mio.test(k) || k === ARRIVO || typeof o[k] !== 'string' || o[k].length > 4e5) continue; const v = o[k].replace(/</g, '‹'), c = M.getItem(k);
+        try {
+          if (k === VIAGGI) { const q = JSON.parse(c || '[]'), no = new Set(q.map((t) => t.id).concat(gia)), l = JSON.parse(v).filter((t) => t && typeof t.id === 'string'), piu = l.filter((t) => !no.has(t.id)); if (piu.length) M.setItem(k, JSON.stringify(q.concat(piu))); gia = [...new Set(gia.concat(l.map((t) => t.id)))]; }
+          else if (c === null && !prima) M.setItem(k, v);
+        } catch (e) { /* questo resta com'era */ }
+      }
+      M.setItem(ARRIVO, JSON.stringify(gia));
+    } catch (e) { /* un indirizzo rovinato: si parte come la prima volta */ }
+    history.replaceState(null, '', L.pathname + L.search + (m[2] ? '#' + m[2] : ''));
+  }
+  if (!/\.github\.io$/.test(L.hostname)) return;
+  const app = navigator.standalone === true || ['standalone', 'minimal-ui', 'fullscreen'].some((d) => matchMedia(`(display-mode: ${d})`).matches);
+  const nuovo = () => {
+    const o = {}; let b = ''; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (mio.test(k) && k !== 'kosmico.tieni') o[k] = localStorage.getItem(k); } if (Object.keys(o).length) { if (app) o.app = 1; b = btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } } catch (e) { b = ''; }
+    return CASA + '/' + L.search + (b && b.length < 6e5 ? '#casa=' + b + (L.hash.length > 1 ? '&poi=' + L.hash.slice(1) : '') : L.hash);
+  };
+  const vive = new Promise((si) => { const i = new Image(), t = setTimeout(si, 6000, false); i.onload = () => { clearTimeout(t); si(i.naturalWidth > 0); }; i.onerror = () => { clearTimeout(t); si(false); }; i.src = CASA + '/assets/icon-192.png?' + Date.now().toString(36); });
+  window.__casa = { vive, nuovo, app }; if (!app) vive.then((v) => { if (v) L.replace(nuovo()); });
+})();
+</script>
 <meta name="color-scheme" content="dark">
 <!-- Risposte libere di Rigel: indirizzo del sito su Vercel che ospita api/ (vuoto = stesso sito). Vedi docs/kosmico-ia.md -->
 <meta name="kosmico-api" content="https://project-glizt.vercel.app">
 <meta name="description" content="Kosmico: la Via Lattea in scala continua, dai corpi del Sistema Solare alle galassie vicine.">
-<link rel="canonical" href="https://claudiosanna.github.io/Nebula/kosmico/">
+<link rel="canonical" href="https://kosmico.app/">
 <!-- Anteprima del link (WhatsApp, Telegram, Messaggi, social): immagine 1200×630 in assets/og.jpg, disegnata da tools/kosmico/make-og.cjs. Gli indirizzi devono essere assoluti. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kosmico">
 <meta property="og:title" content="Kosmico">
 <meta property="og:description" content="Dal Sistema Solare alle galassie vicine, con la voce di Rigel che racconta. Si apre dal browser: nessun account, niente da installare.">
-<meta property="og:url" content="https://claudiosanna.github.io/Nebula/kosmico/">
-<meta property="og:image" content="https://claudiosanna.github.io/Nebula/kosmico/assets/og.jpg">
+<meta property="og:url" content="https://kosmico.app/">
+<meta property="og:image" content="https://kosmico.app/assets/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,7 +58,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Kosmico">
 <meta name="twitter:description" content="Dal Sistema Solare alle galassie vicine, con la voce di Rigel che racconta. Si apre dal browser: nessun account, niente da installare.">
-<meta name="twitter:image" content="https://claudiosanna.github.io/Nebula/kosmico/assets/og.jpg">
+<meta name="twitter:image" content="https://kosmico.app/assets/og.jpg">
 <meta name="twitter:image:alt" content="Il logo di Kosmico, una K dentro un anello, con la scritta «Illùminati d’immenso»">
 <title>Kosmico</title>
 <link rel="manifest" href="manifest.webmanifest">

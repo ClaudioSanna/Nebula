@@ -96,22 +96,28 @@ void main(){
   outColor = vec4(min(col, vec3(40.0)) * uMix, uMix);
 }`;
 
-// Le linee del campo: nastri sottili. Ogni vertice va dove lo porta la luce: si cerca il raggio che passa di lì
-const LINEE_VERT = /* glsl */ `${COMMON}
-in vec3 aP, aQ; in vec4 aA;      // punto, vicino lungo la linea; lato, verso del vicino, quanto brilla, tipo
+// Le linee del campo: nastri sottili. Ogni vertice va dove lo porta la luce: si cerca il raggio che passa di lì.
+// Un nastro è fatto di pezzi curvi (Catmull-Rom fra i punti della linea), e ogni pezzo di PEZZI passi. Dietro la stella la gravità stira un pezzetto di linea in un arco intero:
+// lì i passi si dividono l'angolo attorno alla stella, non la lunghezza, altrimenti l'arco si vedrebbe a spigoli
+const PEZZI = 6, LINEE_VERT = /* glsl */ `${COMMON}
+in vec2 aU; in vec3 aP0, aP1, aP2, aP3; in float aT;      // lato, posizione lungo il pezzo; i quattro punti della linea attorno al pezzo; tipo
 uniform vec3 uC, uN, uX, uY; uniform vec2 uProj, uPx; uniform float uLargo;
 out float vLato, vLuce, vNas, vB, vTipo;
 ${RAGGIO}
 vec2 giro(float s, float r){ float x = uS.x, D = uS.y, b = r * sqrt(max(0.0, 1.0 - s * s)) / sqrt(1.0 - x / r), aD = 1.0 - x / D, q = min(1.0, b * sqrt(aD) / D), pD = psi(sqrt(1.0 - q * q), aD), pr = psi(abs(s), 1.0 - x / r);
   return vec2(s >= 0.0 ? pr - pD : 2.0 * psi(0.0, 1.0 - x / max(peri(b, x), 1.5001 * x + 1e-6)) - pr - pD, b); }
+vec3 gira(vec3 p){ return p.x * uX + p.y * uY + p.z * uN; }
 vec4 vedi(vec3 p, out float nas, out float bb){
-  float r = max(length(p), 1.0001); vec3 u = p.x * uX + p.y * uY + p.z * uN, er = -uC; u /= length(p); float c = clamp(dot(u, er), -1.0, 1.0), f = acos(c); vec3 e = u - er * c; e /= max(length(e), 1e-5);
-  float a = -0.9999, z = 1.0; for (int i = 0; i < 14; i++){ float m = 0.5 * (a + z); if (giro(m, r).x > f) a = m; else z = m; }
+  float r = max(length(p), 1.0001); vec3 u = gira(p) / length(p), er = -uC; float c = clamp(dot(u, er), -1.0, 1.0), f = acos(c); vec3 e = u - er * c; e /= max(length(e), 1e-5);
+  float a = -0.9999, z = 1.0; for (int i = 0; i < 21; i++){ float m = 0.5 * (a + z); if (giro(m, r).x > f) a = m; else z = m; }
   float s = 0.5 * (a + z); bb = giro(s, r).y; nas = s; float q = min(0.999, bb * sqrt(1.0 - uS.x / uS.y) / uS.y); vec3 d = uC * sqrt(1.0 - q * q) + e * q; return vec4(d.xy * uProj, 0.0, -d.z);
 }
+vec3 curva(float t){ return aP1 + 0.5 * t * (aP2 - aP0 + t * (2.0 * aP0 - 5.0 * aP1 + 4.0 * aP2 - aP3 + t * (3.0 * (aP1 - aP2) + aP3 - aP0))); }
 void main(){
-  float n2, b2; vec4 p = vedi(aP, vNas, vB), q = vedi(aQ, n2, b2); vec2 a = p.xy / max(p.w, 1e-3), t = (q.xy / max(q.w, 1e-3) - a) * uPx * aA.y; float l = length(t); t = l > 1e-4 ? t / l : vec2(1.0, 0.0);
-  vLato = aA.x; vLuce = aA.z * smoothstep(0.35, 0.7, p.w); vTipo = aA.w; p.xy += vec2(-t.y, t.x) * aA.x * uLargo / uPx * p.w; gl_Position = p;
+  vec3 er = -uC, a = gira(aP1), b = gira(aP2); a -= er * dot(a, er); b -= er * dot(b, er); float A = length(a) + 1e-5, B = length(b) + 1e-5, w = max(acos(clamp(dot(a, b) / (A * B), -1.0, 1.0)), 1e-3), k = smoothstep(0.08, 0.4, w), h = ${(0.3 / PEZZI).toFixed(3)}, fine = step(0.999, aU.y);
+  vec2 u = vec2(aU.y, fine > 0.5 ? 1.0 - h : aU.y + h), sa = A * sin(u * w), sb = B * sin((1.0 - u) * w), t = mix(u, sa / (sa + sb), k); t.y = fine > 0.5 ? 2.0 - t.y : t.y;      // t.x: dove siamo; t.y: poco più avanti, per sapere da che parte va la linea
+  float n2, b2; vec3 P = curva(t.x); vec4 p = vedi(P, vNas, vB), q = vedi(curva(t.y), n2, b2); vec2 v = (q.xy / max(q.w, 1e-3) - p.xy / max(p.w, 1e-3)) * uPx; float l = length(v), r = length(P); v = l > 1e-5 ? v / l : vec2(1.0, 0.0);
+  vLato = aU.x; vTipo = aT; vLuce = mix(0.5, 0.55, aT) * exp(-0.16 * max(0.0, r - 3.0)) * clamp((15.0 - r) / 5.0, 0.0, 1.0) * smoothstep(0.35, 0.7, p.w); p.xy += vec2(-v.y, v.x) * aU.x * uLargo / uPx * p.w; gl_Position = p;
 }`;
 const LINEE_FRAG = /* glsl */ `${COMMON}
 in float vLato, vLuce, vNas, vB, vTipo; uniform float uMix; uniform vec4 uS; layout(location = 0) out vec4 outColor;
@@ -135,11 +141,11 @@ export function linee(d) {
   return out;
 }
 function nastri(L) {
-  let nv = 0, ni = 0; for (const [P] of L) { nv += 2 * P.length; ni += 6 * (P.length - 1); } const p = new Float32Array(nv * 3), q = new Float32Array(nv * 3), a = new Float32Array(nv * 4), ix = new Uint16Array(ni); let v = 0, i = 0;
-  for (const [P, tipo] of L) for (let j = 0; j < P.length; j++) { const u = j < P.length - 1 ? P[j + 1] : P[j - 1], r = Math.hypot(...P[j]), l = (tipo ? 0.55 : 0.5) * Math.exp(-Math.max(0, r - 3) * 0.16) * clamp((15 - r) / 5, 0, 1); for (const s of [-1, 1]) { p.set(P[j], 3 * v); q.set(u, 3 * v); a.set([s, j < P.length - 1 ? 1 : -1, l, tipo], 4 * v); v++; } if (j) { ix.set([v - 4, v - 3, v - 2, v - 2, v - 3, v - 1], i); i += 6; } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aP', g.getAttribute('position')); g.setAttribute('aQ', new THREE.BufferAttribute(q, 3)); g.setAttribute('aA', new THREE.BufferAttribute(a, 4)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30); return g;
+  const u = [], ix = [], d = []; for (let j = 0; j <= PEZZI; j++) { u.push(-1, j / PEZZI, 1, j / PEZZI); if (j) { const v = 2 * j; ix.push(v - 2, v - 1, v, v, v - 1, v + 1); } }
+  for (const [P, tipo] of L) for (let j = 1, n = P.length - 1; j <= n; j++) d.push(...(j > 1 ? P[j - 2] : vadd(vscale(P[0], 2), vscale(P[1], -1))), ...P[j - 1], ...P[j], ...(j < n ? P[j + 1] : vadd(vscale(P[n], 2), vscale(P[n - 1], -1))), tipo);
+  const g = new THREE.InstancedBufferGeometry(), D = new THREE.InstancedInterleavedBuffer(new Float32Array(d), 13); g.setAttribute('aU', new THREE.BufferAttribute(new Float32Array(u), 2)); g.setIndex(ix); [0, 1, 2, 3].forEach((k) => g.setAttribute('aP' + k, new THREE.InterleavedBufferAttribute(D, 3, 3 * k))); g.setAttribute('aT', new THREE.InterleavedBufferAttribute(D, 1, 12));
+  g.instanceCount = d.length / 13; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30); return g;
 }
-
 export class Neutroni extends Modelli {
   constructor(scene, skyTex) { super(scene, skyTex); this.gravita = 1; this.campo = 1; this.griglia = 0; this.freno = 0; this.colpi = 0; this.forza = 0; }
   aggiungi(place) {

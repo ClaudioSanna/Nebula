@@ -7,7 +7,7 @@
 - **Cos'è:** una web app in 3D, con una vista "tavola" dall'alto, che parte da Sassari, si allontana fino alla galassia intera e scende fino a una luna con un unico zoom continuo. Tutto si muove con i periodi veri e alle date reali.
 - **Ogni corpo ha una scheda** costruita sulla tua triade: **Origine** (nome, mito, nascita), **Principio** (la fisica che lo governa), **Ritmo** (periodi, risonanze, suono). In più numeri e confronti, storia della scoperta, pensiero e, quando nascono da sole, analogie con il tuo mondo.
 - **Contenuto:** circa 320 corpi con scheda completa in italiano e inglese, più oltre 6.000 esopianeti e circa 120.000 stelle reali dai cataloghi, con schede generate dai dati.
-- **Dove:** anteprime come Artifact su claude.ai durante il lavoro; versione definitiva su GitHub Pages (`claudiosanna.github.io/Nebula/kosmico/`), installabile come app sul Galaxy e sul computer, anche offline.
+- **Dove:** anteprime come Artifact su claude.ai durante il lavoro; versione definitiva su `kosmico.app`, installabile come app sul Galaxy e sul computer, anche offline.
 - **Come:** costruisco tutto in una volta; alla fine scegli tra tre identità grafiche già pronte dentro l'app.
 
 ## Il nome
@@ -313,8 +313,8 @@ A ogni tappa aggiorno anche l'anteprima Artifact: se vuoi la guardi, altrimenti 
 ## 13. Risposte agli ultimi passi (3 dicembre 2026)
 1. **Elenco dei corpi celesti (§4):** confermato così com'è. Si cambia in qualsiasi momento con "togli X" o "aggiungi Y".
 2. **Decisioni del §12:** confermate tutte e sette.
-3. **Firma:** solo nella pagina Crediti, come "Ideato da Claudio Sanna" (in inglese "Created by Claudio Sanna"). Nessuna firma sui file esportati.
+3. **Firma:** nella pagina Crediti ci sono la pagina Instagram e l'e-mail di Kosmico, senza nomi di persona (deciso il 26 dicembre 2026). Nessuna firma sui file esportati.
 4. **Logo e icona:** li disegna Claudio in Affinity. Fino a quando arrivano i file SVG o PNG c'è un segnaposto semplice (una K in un cerchio). Le tre identità cambiano quindi solo colori e font: il segno è unico e suo.
 5. **Punto di partenza del volo:** Monte d'Accoddi, l'altare preistorico a gradoni (circa 4000-2000 a.C.) a una decina di chilometri da Sassari. Le coordinate esatte vanno verificate su una fonte prima di inserirle. Nella scheda del luogo, solo ciò che è documentato: nessuna ipotesi astronomica presentata come un fatto.
-6. **Collegamento a un profilo:** Instagram, mostrato in forma breve come `@nebula_graphicdesigner` (l'indirizzo completo resta solo nel collegamento), nella pagina Crediti.
+6. **Collegamento a un profilo:** Instagram, `@kosmico.app`, nella pagina Crediti.
 7. **Via:** dato il 3 dicembre 2026, il lavoro è cominciato.

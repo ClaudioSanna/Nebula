@@ -84,4 +84,4 @@ Rigenerando con i parametri attuali, `icon.svg`, `icon-192.png`, `icon-512.png`,
 
 ## Se cambi l'icona
 
-`kosmico/sw.js` serve manifest e `assets/icon*` prima dalla rete, quindi non occorre cambiare `VERSION`. Android però **non aggiorna da solo l'icona di un'app già installata**: disinstalla l'app, in Chrome › Impostazioni › Impostazioni sito › Tutti i siti › claudiosanna.github.io › «Cancella e reimposta», poi reinstalla da `https://claudiosanna.github.io/Nebula/kosmico/` (menu › Installa app).
+`kosmico/sw.js` serve manifest e `assets/icon*` prima dalla rete, quindi non occorre cambiare `VERSION`. Android però **non aggiorna da solo l'icona di un'app già installata**: disinstalla l'app, in Chrome › Impostazioni › Impostazioni sito › Tutti i siti › kosmico.app › «Cancella e reimposta», poi reinstalla da `https://kosmico.app` (menu › Installa app).

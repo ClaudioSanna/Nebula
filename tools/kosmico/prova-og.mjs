@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const R = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const BASE = 'https://claudiosanna.github.io/Nebula/';           // l'indirizzo pubblico: la cartella kosmico/ sta sotto /Nebula/
+const BASE = 'https://kosmico.app/';                                // l'indirizzo pubblico: la cartella kosmico/ ne è la radice (wrangler.jsonc)
 const html = fs.readFileSync(path.join(R, 'kosmico/index.html'), 'utf8');
 let bad = 0;
 const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FAIL ') + n + (x === undefined ? '' : ' ' + JSON.stringify(x))); if (!c) bad++; };
@@ -23,13 +23,14 @@ ok('twitter:card è summary_large_image (immagine larga)', meta['twitter:card'] 
 ok('og:title non troppo lungo (≤ 70)', (meta['og:title'] || '').length > 0 && meta['og:title'].length <= 70, (meta['og:title'] || '').length);
 ok('og:description non troppo lunga (≤ 160)', (meta['og:description'] || '').length > 0 && meta['og:description'].length <= 160, (meta['og:description'] || '').length);
 ok('Twitter ripete titolo, descrizione e immagine di Open Graph', meta['twitter:title'] === meta['og:title'] && meta['twitter:description'] === meta['og:description'] && meta['twitter:image'] === meta['og:image'] && meta['twitter:image:alt'] === meta['og:image:alt']);
-ok('og:url e link canonico sono lo stesso indirizzo assoluto della cartella kosmico/', meta['og:url'] === canonical && canonical === BASE + 'kosmico/', [meta['og:url'], canonical]);
+ok('og:url e link canonico sono lo stesso indirizzo assoluto', meta['og:url'] === canonical && canonical === BASE, [meta['og:url'], canonical]);
+ok('nella pagina non resta il vecchio indirizzo, con il nome di chi l’ha fatta', !/https?:\/\/[\w-]+\.github\.io/.test(html));
 ok('nessun tag Open Graph ripetuto per sbaglio (a parte og:locale:alternate)', new Set(tutti.filter((k) => k !== 'og:locale:alternate')).size === tutti.filter((k) => k !== 'og:locale:alternate').length);
 
 // l'immagine: indirizzo assoluto → file del repo
 const img = meta['og:image'] || '';
-ok('og:image è un indirizzo assoluto https dentro il sito pubblico', img.startsWith(BASE + 'kosmico/assets/') && img.endsWith('.jpg'), img);
-const file = path.join(R, img.replace(BASE, ''));
+ok('og:image è un indirizzo assoluto https dentro il sito pubblico', img.startsWith(BASE + 'assets/') && img.endsWith('.jpg'), img);
+const file = path.join(R, 'kosmico', img.replace(BASE, ''));
 ok('il file dell’immagine esiste nel repo', fs.existsSync(file), path.relative(R, file));
 
 // JPEG: dimensioni dall'intestazione (marcatore SOF) e peso

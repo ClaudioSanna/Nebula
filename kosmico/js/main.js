@@ -333,7 +333,9 @@ export class Kosmico {
     const day = (this.sky && this.sky.day) || 0;                  // di giorno, visto dalla Terra, stelle e Via Lattea si spengono
     // da milioni di parsec la Via Lattea è un puntino: i suoi 400.000 punti, tutti nello stesso pixel, farebbero un faro. Si spegne e resta una galassia fra le altre
     const gone = 1 - smoothstep(Math.log(4e6), Math.log(2.2e7), Math.log(Math.max(dSun, 1)));
-    const g = this.galaxy.update(view, { camGal, dSun, tMyr, gone, domeGain: 0.75 * (1 - day), galGain: 0.055 * alba * (1 - day), dustGain: 1.0 });
+    // la mappa della Via Lattea si chiede appena si esce dai dintorni del Sole, o quattro secondi dopo l'avvio: quando la Galassia compare c'è già
+    if (dSun > 30 || (this._pronta4 ||= performance.now() + 4000) < performance.now()) this.bodies.tex.get('galassia');
+    const g = this.galaxy.update(view, { mappa: this.bodies.tex.isReady('galassia') ? this.bodies.tex.get('galassia') : null, dt: this.dt, camGal, dSun, tMyr, gone, domeGain: 0.75 * (1 - day), galGain: 0.055 * alba * (1 - day), dustGain: 1.0 });
     const figure = 1 - smoothstep(3e4, 1e5, Math.abs(tMyr) * 1e6);                 // le costellazioni sono di oggi: in centomila anni le stelle si spostano e le figure si sciolgono
     this.constellations.update(view, this.layers.constellations && figure > 0, figure * (1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9)))), this.intro && this.intro.active ? this.intro.orione : null);
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
@@ -353,7 +355,8 @@ export class Kosmico {
     const tgt = this.nav.flight ? this.nav.flight.target : this.nav.target, mappa = tgt && tgt.app && tgt.app.tex;
     if (mappa) this.bodies.tex.get(mappa, tgt.app.kind !== 4);                     // appena si parte per un mondo se ne chiede la mappa: all'arrivo c'è già
     this.volumes.update(view, tgt && tgt.id, this.dt || 0.016, 1 - day);
-    this.deepfield.update(view, 1 - day, this.stars.uniforms);
+    if (dSun > 3000 || (tgt && tgt.deep && tgt.deep.kind === 'galaxy') || this._pronta4 + 8000 < performance.now()) this.bodies.tex.get('galassie');      // Andromeda e le altre spirali vicine
+    this.deepfield.update(view, 1 - day, this.stars.uniforms, this.bodies.tex.isReady('galassie') ? this.bodies.tex.get('galassie') : null, this.dt || 0.016);
     this.cosmos.update(view, this.dt || 0.016, this.R.quality, !!(tgt && tgt.deep && tgt.deep.far), this.nav.dist);
     // vicino a un buco nero (o a una stella di neutroni) il cielo lo disegna lui, deformato dalla gravità: quando lo copre tutto, il resto non si disegna
     const via = []; let copre = 0, chi = null, luce = 0;

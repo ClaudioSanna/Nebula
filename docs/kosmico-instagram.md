@@ -5,7 +5,7 @@ Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazion
 ## La pagina
 
 - **Nome**: Kosmico. **Utente**: `kosmico.app`, aperto da Claudio il 26 dicembre 2026: https://www.instagram.com/kosmico.app
-- **Biografia**: «Dalla pietra alla galassia. / Da dove vengono le stelle, le parole, noi. / Esplora l’universo, gratis ↓» e il link all’app: `https://claudiosanna.github.io/Nebula/kosmico/`.
+- **Biografia**: «Dalla pietra alla galassia. / Da dove vengono le stelle, le parole, noi. / Esplora l’universo, gratis ↓» e il link all’app: `https://kosmico.app` (dopo il collegamento descritto in `docs/kosmico-indirizzo.md`; prima di allora il campo resta vuoto).
 - **Foto**: il logo (K dentro l’anello) su blu notte.
 - **Tono**: parole semplici, frasi corte, meraviglia senza esagerare. Si dice che cosa è certo, che cosa è un’ipotesi, che cosa è una simulazione. Niente «incredibile», niente maiuscole gridate, niente file di faccine.
 - **Tre rubriche**: «Da vicino» (le meraviglie), «Com’era» (le origini, Monte d’Accoddi), «Da dove viene» (le parole). Si alternano.
@@ -39,7 +39,7 @@ node tools/kosmico/reel/voci.mjs <parole>                               # le fra
 - I provini vanno a scatti (tre passi al secondo): dove qualcosa si trasforma (pietre, epoche, esplosioni) si guardano con `--passi 20 --a <secondi, separati da virgole>`, che dura alcuni minuti ma mostra i tempi veri.
 - Se da rifare è un pezzo solo: `gira <reel> --solo 8,3 --fuori <cartella>` e poi `monta <reel> --fuori <cartella>`.
 - `--radice <cartella>` gira da un'altra copia di `kosmico/`: con una copia ferma si può continuare a lavorare sull'app mentre i video girano (se i file cambiano a metà, i pezzi non combaciano). Un lavoro in sottofondo si ferma dopo due ore: due o tre reel per volta.
-- Scene pronte in `reel.mjs`: `altare` (Monte d'Accoddi), `supernova`, `cielo` (un'eclissi, un corpo sempre al centro visto da un luogo della Terra) e `stazione` (alba e tramonto dalla Stazione Spaziale); per tutto il resto c'è `K.piano` con le righe di camera.
+- Scene pronte in `reel.mjs`: `altare` (Monte d'Accoddi), `supernova`, `cielo` (un'eclissi, un corpo sempre al centro visto da un luogo della Terra) `stazione` (alba e tramonto dalla Stazione Spaziale) e `spirale` (una galassia vicina, da come la vediamo noi fin sopra il disco); per tutto il resto c'è `K.piano` con le righe di camera.
 - `velo` nel copione scurisce la fascia dietro alla riga in alto (serve dove ci sono nuvole chiare).
 - `bagliore` nel copione abbassa (o alza) l’alone delle luci in quel reel soltanto. `fermo` nel piano dice che un reel non va ancora pubblicato, e perché.
 - **Guardare che la storia succeda davvero.** Il primo reel dell’altare aveva volume, giunte e scritte perfetti, ma le pietre restavano quelle di oggi mentre gli anni tornavano al 2800 a.C.: lo si vede solo confrontando le parole con l’immagine.

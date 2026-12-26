@@ -1,0 +1,10 @@
+// Kosmico su Cloudflare: solo file, nessun programma. A ogni unione sul ramo principale, Cloudflare pubblica la cartella kosmico/ su https://kosmico.app
+// Come si collega e che cosa si controlla: docs/kosmico-indirizzo.md
+{
+  "name": "kosmico",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./kosmico" },
+  "routes": [{ "pattern": "kosmico.app", "custom_domain": true }, { "pattern": "www.kosmico.app", "custom_domain": true }],     // con www si passa subito a kosmico.app (script in cima a kosmico/index.html)
+  "workers_dev": false,
+  "preview_urls": false
+}

@@ -36,6 +36,8 @@ const PROVE = {
   'zoom-galassia-rete': zoom('milkyway', 2e18, 2e22, 460), 'zoom-rete-universo': zoom('milkyway', 2e22, 3e24, 360), 'zoom-universo-ipotesi': zoom('milkyway', 3e24, 1.15e26, 220), 'ritorno-universo': zoom('milkyway', 1.1e26, 2e22, 520), 'ritorno-galassia': zoom('milkyway', 2e22, 2e18, 460),
   'giro-rete': giro('milkyway', 3e22), 'giro-universo': giro('milkyway', 2e24), 'dentro-universo': giro('milkyway', 3e23), 'giro-multiverso': giro('milkyway', 1e26),
   'volo-galassia-universo': volo('milkyway', 3e20, 'universe', 560),
+  // le galassie vicine, disegnate dall'alto (assets/tex/galassie.webp): girandoci attorno si passa dalla mappa al disco visto di taglio
+  'giro-andromeda': giro('m31', VD('m31'), 0.012, 0.6), 'giro-sombrero': giro('m104', VD('m104')), 'giro-nube': giro('lmc', VD('lmc')), 'zoom-andromeda': zoom('m31', VD('m31') + '*60', VD('m31') + '*0.3', 300), 'volo-galassia-andromeda': volo('milkyway', 1.2e18, 'm31', 480),
   // i buchi neri: le stelle viste attraverso la lente, il disco che gira, l'arrivo da lontano (js/buconero.js)
   'giro-sgra': giro('sgra', VD('sgra')), 'giro-m87bh': giro('m87bh', VD('m87bh'), 0.012, 0.42), 'giro-cygx1': giro('cygx1', VD('cygx1')), 'giro-gaiabh3': giro('gaiabh3', VD('gaiabh3')), 'zoom-sgra': zoom('sgra', VD('sgra') + '*6000', VD('sgra') + '*0.3', 260), 'zoom-cygx1': zoom('cygx1', VD('cygx1') + '*2e6', VD('cygx1') + '*0.8', 360), 'vicino-cygx1': zoom('cygx1', VD('cygx1'), VD('cygx1') + '*0.4', 120), 'volo-terra-sgra': volo('earth', 25000, 'sgra', 620), 'fermo-sgra': [`k.goto('sgra', ${VD('sgra')}, 0.55, 0.17)`, 90, ''],
   // stelle di neutroni, supernova, quasar: il bagliore che lascia il posto alla stella, le nubi che girano, i getti (js/neutroni.js, supernova.js, quasar.js)
