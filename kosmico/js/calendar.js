@@ -254,7 +254,7 @@ export class Calendar {
 
   // ----------------------------------------------------------------------------------- dove e quando guardare
   // il piano per «Guarda il cielo»: {place, jd, dir, fit, find, note, az, alt}
-  plan(e) {
+  plan(e, la) {
     const p0 = this.place, it = getLang() === 'it', south = p0.lat < 0;
     const alt = (n, j, p = p0) => SE.altAzOf(n, j, p).alt / DEG, sunA = (j, p = p0) => SE.sunAltOf(j, p) / DEG;
     const wd = (n, j, p = p0) => windName(SE.altAzOf(n, j, p).az);
@@ -273,7 +273,7 @@ export class Calendar {
           return { jd, az: south ? 0 : Math.PI, alt: 0.95, note: T('Luna nuova: la Luna è vicina al Sole e non si vede. È la notte più buia del mese: guarda quante stelle in più.', 'New Moon: the Moon sits close to the Sun and cannot be seen. It is the darkest night of the month: look how many more stars there are.') };
         }
         const r = night(e.jd, 20, (j) => (sunA(j) < -3 && alt('Moon', j) >= 12 ? -Math.abs(j - e.jd) : -Infinity), p0, 0.8) || night(e.jd, 20, (j) => (alt('Moon', j) >= 8 ? -Math.abs(j - e.jd) : -Infinity), p0, 0.6), jd = r ? r.jd : e.jd, a = alt('Moon', jd);
-        return { jd, dir: SE.topoDir('Moon', jd, p0), fit: 0.075, note: a >= 8 ? T(`${MOONQ[e.q].it}: alle ${clock(jd, p0.tz)} la Luna è a ${Math.round(a)}° verso ${wd('Moon', jd)}.`, `${MOONQ[e.q].en}: at ${clock(jd, p0.tz)} the Moon is ${Math.round(a)}° up towards ${wd('Moon', jd)}.`) : T(`${MOONQ[e.q].it}: in quel momento da qui la Luna è sotto l’orizzonte.`, `${MOONQ[e.q].en}: at that moment the Moon is below the horizon from here.`) };
+        return { jd, dir: SE.topoDir('Moon', jd, p0), fit: 0.075, segue: 'moon', note: a >= 8 ? T(`${MOONQ[e.q].it}: alle ${clock(jd, p0.tz)} la Luna è a ${Math.round(a)}° verso ${wd('Moon', jd)}.`, `${MOONQ[e.q].en}: at ${clock(jd, p0.tz)} the Moon is ${Math.round(a)}° up towards ${wd('Moon', jd)}.`) : T(`${MOONQ[e.q].it}: in quel momento da qui la Luna è sotto l’orizzonte.`, `${MOONQ[e.q].en}: at that moment the Moon is below the horizon from here.`) };
       }
       case 'lunar': {
         const half = (e.kind === 'penumbral' ? e.sdPen : e.sdPart) / 1440;
@@ -281,17 +281,19 @@ export class Calendar {
         let a = r ? alt('Moon', r.jd, p0) : -90, jd = r ? r.jd : e.jd, moved = false;
         if (a < 4) { const pl = cityFor((q) => alt('Moon', e.jd, q), 25); if (pl) { place = pl; jd = e.jd; a = alt('Moon', jd, pl); moved = true; } }
         const name = this.info(e).title;
-        return { place: moved ? place : undefined, jd, dir: SE.topoDir('Moon', jd, place), fit: 0.09, note: moved ? T(`${name}: da ${pnm(p0)} non si vede. Ti porto a ${pnm(place)}, dove alle ${clock(jd, place.tz)} la Luna è a ${Math.round(a)}°.`, `${name}: it isn’t visible from ${pnm(p0)}. Taking you to ${pnm(place)}, where at ${clock(jd, place.tz)} the Moon is ${Math.round(a)}° up.`) : T(`${name}: massimo alle ${clock(jd, place.tz)}, la Luna è a ${Math.round(a)}° verso ${wd('Moon', jd)}.`, `${name}: maximum at ${clock(jd, place.tz)}, the Moon is ${Math.round(a)}° up towards ${wd('Moon', jd)}.`) };
+        return { place: moved ? place : undefined, jd, dir: SE.topoDir('Moon', jd, place), fit: 0.02, segue: 'moon', note: moved ? T(`${name}: da ${pnm(p0)} non si vede. Ti porto a ${pnm(place)}, dove alle ${clock(jd, place.tz)} la Luna è a ${Math.round(a)}°.`, `${name}: it isn’t visible from ${pnm(p0)}. Taking you to ${pnm(place)}, where at ${clock(jd, place.tz)} the Moon is ${Math.round(a)}° up.`) : T(`${name}: massimo alle ${clock(jd, place.tz)}, la Luna è a ${Math.round(a)}° verso ${wd('Moon', jd)}.`, `${name}: maximum at ${clock(jd, place.tz)}, the Moon is ${Math.round(a)}° up towards ${wd('Moon', jd)}.`) };
       }
       case 'solar': {
         const l = SE.localSolar(e, p0), name = this.info(e).title;
-        if (l && l.alt > 2) { const jd = l.peak; return { jd, dir: SE.geoDir('Sun', jd), fit: 0.05, note: T(`${name}: da ${pnm(p0)} il massimo è alle ${clock(jd, p0.tz)}, ${l.kind === 'total' ? 'totale' : l.kind === 'annular' ? 'anulare' : 'parziale'} (copertura ${Math.round(l.obsc * 100)} %). Non guardare il Sole senza filtri certificati!`, `${name}: from ${pnm(p0)} the maximum is at ${clock(jd, p0.tz)}, ${l.kind} at ${Math.round(l.obsc * 100)}%. Never look at the Sun without certified filters!`) }; }
+        if (!la && l && l.alt > 2) { const jd = l.peak; return { jd, dir: SE.geoDir('Sun', jd), fit: 0.013, segue: 'sun', note: T(`${name}: da ${pnm(p0)} il massimo è alle ${clock(jd, p0.tz)}, ${l.kind === 'total' ? 'totale' : l.kind === 'annular' ? 'anulare' : 'parziale'} (copertura ${Math.round(l.obsc * 100)} %). Non guardare il Sole senza filtri certificati!`, `${name}: from ${pnm(p0)} the maximum is at ${clock(jd, p0.tz)}, ${l.kind} at ${Math.round(l.obsc * 100)}%. Never look at the Sun without certified filters!`) }; }
         let place = null;
         if (e.lat !== undefined && isFinite(e.lat)) place = { lat: e.lat, lon: e.lon, name: { it: 'Punto di massima eclissi', en: 'Point of greatest eclipse' }, tz: 'UTC' };
         else place = cityFor((q) => { const x = SE.localSolar(e, q); return x && x.alt > 5 ? x.obsc : -1; }, 0.2);
         if (!place) return { jd: e.jd, note: T('Questa eclissi non è visibile dalle città dell’elenco.', 'This eclipse is not visible from the cities in the list.') };
         const x = place.tz === 'UTC' ? null : SE.localSolar(e, place), jd = x ? x.peak : e.jd;
-        return { place, jd, dir: SE.geoDir('Sun', jd), fit: 0.05, note: T(`${name}: da ${pnm(p0)} non si vede. Ti porto ${place.tz === 'UTC' ? 'al punto di massima eclissi (orari in UTC)' : 'a ' + pnm(place)}, massimo alle ${clock(jd, place.tz)}. Non guardare il Sole senza filtri certificati!`, `${name}: from ${pnm(p0)} it isn’t visible. Taking you to ${place.tz === 'UTC' ? 'the point of greatest eclipse (times in UTC)' : pnm(place)}, maximum at ${clock(jd, place.tz)}. Never look at the Sun without certified filters!`) };
+        const film = e.kind !== 'partial' && place.tz === 'UTC', j0 = film ? jd - 6 / 1440 : jd, corre = film ? 30 : 0;      // si arriva sei minuti prima, col tempo che corre: si vedono l'ultimo spicchio, il buio che scende e la corona che si apre
+        if (la) return { place, jd: j0, corre, dir: SE.geoDir('Sun', j0), fit: 0.013, segue: 'sun', note: T(`${name}: sei nel punto del massimo, alle ${clock(jd, place.tz)} (UTC). Il tempo corre trenta volte più in fretta. Dal vero, non guardare mai il Sole senza filtri certificati!`, `${name}: you are at the point of greatest eclipse, at ${clock(jd, place.tz)} (UTC). Time runs thirty times faster. In real life, never look at the Sun without certified filters!`) };
+        return { place, jd: j0, corre, dir: SE.geoDir('Sun', j0), fit: 0.013, segue: 'sun', note: T(`${name}: da ${pnm(p0)} non si vede. Ti porto ${place.tz === 'UTC' ? 'al punto di massima eclissi (orari in UTC)' : 'a ' + pnm(place)}, massimo alle ${clock(jd, place.tz)}. Non guardare il Sole senza filtri certificati!`, `${name}: from ${pnm(p0)} it isn’t visible. Taking you to ${place.tz === 'UTC' ? 'the point of greatest eclipse (times in UTC)' : pnm(place)}, maximum at ${clock(jd, place.tz)}. Never look at the Sun without certified filters!`) };
       }
       case 'opposition': {
         const b = e.body, d0 = wallToJd(wall(e.jd, p0.tz).year, wall(e.jd, p0.tz).month, wall(e.jd, p0.tz).day, 0, 0, p0.tz);
@@ -327,14 +329,17 @@ export class Calendar {
     return null;
   }
   // ----------------------------------------------------------------------------------- azioni
-  watch(e) {
+  // la: non dal tuo luogo ma dove l'eclissi è totale (o anulare)
+  watch(e, la) {
     const app = this.app, here = app.here; if (!here) return;
-    const pl = this.plan(e); if (!pl) return;
+    const pl = this.plan(e, la); if (!pl) return;
     if (this.panel) this.panel.close();
     app.panels.fade(() => {
       here.finder.clear();                                                // il bersaglio di prima non c’entra più
       here.go({ place: pl.place, temp: !!pl.place, jd: pl.jd, note: pl.note, az: pl.az, alt: pl.alt });      // una meta lontana è di passaggio: non diventa il tuo luogo
       if (pl.dir && app.sky.onEarth) app.sky.lookAtDir(pl.dir, { jd: pl.jd, fitRadius: pl.fit || undefined });
+      if (pl.segue && app.sky.onEarth) app.sky.segui(pl.segue);
+      if (pl.corre) { app.speed = pl.corre; app.playing = true; if (app.ui) app.ui.updateTime(true); }
       if (pl.find) here.finder.set(pl.find);
     });
   }
@@ -476,6 +481,7 @@ export class Calendar {
     if (info.ety) more.append(el('p', { class: 'cal-ety' }, el('span', { html: ICONS.book || '' }), el('span', {}, info.ety)));
     const acts = el('div', { class: 'kp-row' });
     if (e.type !== 'apsis') acts.append(pill(S('Guarda il cielo', 'See the sky'), 'eye', () => this.watch(e), 'primary'));
+    if (e.type === 'solar' && e.kind !== 'partial' && isFinite(e.lat)) { const v = this.vis(e); if (v && v.ok === 'yes' && v.l.kind !== e.kind) acts.append(pill(e.kind === 'total' ? S('Vai dove è totale', 'Go where it is total') : S('Vai dove è anulare', 'Go where it is annular'), 'eclipse', () => this.watch(e, true))); }
     if (['opposition', 'elong', 'peakmag', 'conj', 'season', 'apsis'].includes(e.type)) acts.append(pill(e.type === 'season' || e.type === 'apsis' ? S('Vedi la Terra dallo spazio', 'See Earth from space') : S('Vedi dallo spazio', 'See from space'), 'orbit', () => this.space(e)));
     acts.append(pill(S('Aggiungi al calendario', 'Add to calendar'), 'calendar', () => this.ics(e)));
     more.append(acts);

@@ -11,6 +11,7 @@
 // Prima del volo Rigel si presenta (il saluto): nello schermo c'è Orione visto dal Sole, si raggiunge la sua stella e da lì si scende sulla Sardegna, fino all'altare.
 // Arrivati, la pianta disegnata sulla mappa diventa pietra: è la ricostruzione in tre dimensioni di com'era l'altare (introaltare.js), che poi torna a essere una carta.
 import { clamp, lerp, smoothstep, vscale, vsub, vadd, vnorm, vdot, vcross, vlen, vrot, DEG, PC } from './util.js';
+import { invito } from './ospite.js';
 import { tr, getLang, t, onLang } from './i18n.js';
 import { parts } from './voci.js';
 import { ICONS } from './icons.js';
@@ -216,7 +217,7 @@ export class Intro {
       <div id="is-hint"></div>
       <div id="is-btns"><button id="is-qui" class="btn" hidden></button><button id="is-voice" class="btn" hidden></button><button id="is-pausa" class="btn" hidden></button><button id="is-skip" class="btn"></button></div>
       <div id="is-bar"><i></i></div>
-      <div id="is-gate" hidden><div class="gate-in"><h2 class="gate-t"></h2><p class="gate-s"></p><button id="is-go" class="btn primary"></button><button id="is-nogo" class="btn quiet"></button></div></div>`;
+      <div id="is-gate" hidden><div class="gate-in"><h2 class="gate-t"></h2><p class="gate-s"></p><button id="is-go" class="btn primary"></button><button id="is-nogo" class="btn quiet"></button></div><div id="is-ospite" hidden></div></div>`;
     app.appendChild(ui);
     this.ui = ui;
     this.$ = (s) => ui.querySelector(s);
@@ -370,7 +371,7 @@ export class Intro {
     if (tok !== this._narTok || !this.active) return;
     if (go) { this.mode = 'play'; this._texts(); } else this._gate(true);                      // il browser vuole un tocco prima di far parlare
   }
-  _gate(show) { this.$('#is-gate').hidden = !show; if (show) { this.mode = 'wait'; this._texts(); } }
+  _gate(show) { this.$('#is-gate').hidden = !show; if (show) { this.mode = 'wait'; this._texts(); invito(this.$('#is-ospite')); } }
   // il tocco su «Tocca per cominciare» (con la voce) o su «Senza voce»
   async _goVoice(yes) {
     if (this.mode !== 'wait') return;

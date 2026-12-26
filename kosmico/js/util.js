@@ -3,6 +3,12 @@
 // equatoriale J2000 con origine nel Sole (asse x verso l'equinozio, z verso il polo nord celeste).
 
 export const AU = 149597870.7;                 // km
+// quanta parte di un disco di raggio angolare r è coperta da uno di raggio R, con i centri a distanza d (0..1)
+export const coperto = (r, R, d) => {
+  if (d >= r + R) return 0; if (d <= R - r) return 1; if (d <= r - R) return (R / r) ** 2;
+  const f = (a, b) => { const x = Math.acos(Math.max(-1, Math.min(1, (d * d + a * a - b * b) / (2 * d * a)))); return a * a * (x - Math.sin(2 * x) / 2); };
+  return (f(r, R) + f(R, r)) / (Math.PI * r * r);
+};
 export const PC = 3.0856775814913673e13;       // km
 export const LY = 9.4607304725808e12;          // km
 export const C_KMS = 299792.458;               // km/s
@@ -162,4 +168,4 @@ export function starTint(T) {
 }
 
 // la versione del codice: è la stessa del service worker (sw.js, VERSION); la diagnostica la mostra, così si sa quale versione gira sul telefono
-export const BUILD = 'kosmico-31';
+export const BUILD = 'kosmico-32';

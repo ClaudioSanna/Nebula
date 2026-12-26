@@ -442,16 +442,18 @@ uniform sampler2D uTex;
 uniform sampler2D uTex2;
 uniform float uHasTex;       // quanto si vede la mappa: 0 finché non è arrivata, poi sale a 1
 uniform vec3  uColA, uColB, uColC;
-uniform vec4  uParam;        // x: contrasto, y: densità crateri, z: seme, w: tempo (s)
+uniform vec4  uParam;        // x: contrasto della mappa (i suoi colori li converte già la scheda grafica: qui se ne ravviva solo un poco il chiaroscuro), y: densità crateri, z: seme, w: tempo (s)
 uniform vec3  uAtmCol;
 uniform vec3  uAtmH;         // x: altezza (frazione di R), y: intensità, z: quanto si è vicini (0..1: di notte il velo d'aria si spegne)
 uniform float uRingIn, uRingOut;
-uniform sampler2D uRingTex;   // 2048×1 con mipmap
+uniform sampler2D uRingTex;   // 1024×1 con mipmap
 uniform float uPxA;           // ampiezza di un pixel (rad)
 uniform vec4  uOcc[4];       // occultatori: xyz centro (vista), w raggio (0 = vuoto)
 uniform float uStarT;        // temperatura (K) per kind 3
 uniform float uStarL;        // luminosità HDR per kind 3
+uniform vec3  uStarC;        // colore della stella (kind 3), scelto dalla temperatura in bodies.js
 uniform float uOpacity;
+uniform vec3 uAria;
 uniform float uClouds;       // 0..1
 
 float craters(vec3 p, float scale, float seed){
@@ -525,7 +527,8 @@ void main(){
   vec3 os = vec3(o.xy, o.z * sz), ds = vec3(d.xy, d.z * sz);   // sfera di raggio uR nello spazio scalato
   float A = dot(ds, ds), B = dot(os, ds), Cc = dot(os, os) - uR * uR;
   if (Cc > 0.0 && B > 0.0) discard;                  // camera vicina alla superficie: i raggi che si allontanano dal corpo non lo colpiscono
-  float disc = B * B - A * Cc;
+  // quanto il raggio passa dentro la sfera: raggio al quadrato meno distanza dal centro al quadrato. Scritto come B² - A·C, da lontano erano due numeri enormi quasi uguali: l'orlo della Luna, ingrandito dalla Terra, tremava a ogni fotogramma
+  vec3 passa = cross(os, ds); float disc = A * uR * uR - dot(passa, passa);
   float fw = max(fwidth(disc), 1e-12);
   float cov = clamp(0.5 + disc / fw, 0.0, 1.0);
   float discC = max(disc, 0.0);
@@ -558,7 +561,7 @@ void main(){
         // quanto raggio copre un pixel: visti di taglio o da lontano gli anelli sottili si mediano, altrimenti sfarfallano
         vec2 vd = normalize(d.xy + 1e-9), er = rp.xy / rr;
         float foot = uPxA * tr * length(vec2(dot(er, vd) / max(abs(d.z), 1e-4), er.x * vd.y - er.y * vd.x));
-        vec4 rt = textureLod(uRingTex, vec2(u, 0.5), max(log2(foot * 2048.0 / (uRingOut - uRingIn)), 0.0));
+        vec4 rt = textureLod(uRingTex, vec2(u, 0.5), max(log2(foot * 1024.0 / (uRingOut - uRingIn)), 0.0));
         ringA = rt.a; ringC = rt.rgb; tRing = tr;
         // lato illuminato o in controluce
         vec3 Lb = Rt * Lv;
@@ -583,7 +586,7 @@ void main(){
     vec3 spec = vec3(0.0);
     float nightLights = 0.0;
     if (uKind == 0){
-      albedo = mix(uColB, pow(texSample(uTex, nB), vec3(2.2)), uHasTex);      // finché la mappa non arriva, il suo colore di lontano
+      albedo = mix(uColB, pow(texSample(uTex, nB), vec3(uParam.x)), uHasTex);      // finché la mappa non arriva, il suo colore di lontano
       float dn = vnoise(nB * 220.0) * 0.6 + vnoise(nB * 900.0) * 0.4;
       albedo *= 0.82 + 0.36 * dn;
     } else if (uKind == 1){
@@ -603,7 +606,7 @@ void main(){
         base = mix(base, uColC, turb * 0.7);
       }
       if (uHasTex > 0.0){
-        vec3 tv = pow(texSample(uTex, nB), vec3(2.2)) * (0.85 + 0.3 * vnoise(vec3(nB.xy * 60.0, lat * 160.0)));
+        vec3 tv = pow(texSample(uTex, nB), vec3(uParam.x)) * (0.85 + 0.3 * vnoise(vec3(nB.xy * 60.0, lat * 160.0)));
         base = uHasTex < 1.0 ? mix(base, tv, uHasTex) : tv;
       }
       albedo = base;
@@ -615,9 +618,7 @@ void main(){
       // La superficie è gas a temperature diverse: al bordo lo sguardo si ferma negli strati alti, più freddi (Eddington), i granuli che salgono sono più caldi
       // di quelli che scendono, le macchie più fredde. Da lì vengono da soli il bordo più scuro e più rosso, i granuli e le macchie, con il contrasto giusto per ogni stella.
       float T = uStarT * pow(0.75 * (mu + 0.667), 0.25) * (1.0 + (0.34 * (g - 0.48) + 0.16 * (g2 - 0.48)) * (1.0 - 0.35 * hot)) * (1.0 - 0.16 * spots);
-      // il colore è quello vero, un poco più carico (come con un filtro davanti all'obiettivo): in piena luce ogni stella sembrerebbe bianca
-      float sat = uStarT < 5800.0 ? mix(1.3, 4.4, smoothstep(3900.0, 5700.0, uStarT)) : mix(4.4, 1.9, smoothstep(5800.0, 7600.0, uStarT));
-      albedo = pow(blackbody(uStarT), vec3(sat)) * planckRatio(T, uStarT);
+      albedo = uStarC * planckRatio(T, uStarT);
       emissive = uStarL;
     } else if (uKind == 4){
       // mappa dati: R terraferma, G quota/aridità, B profondità del mare
@@ -662,7 +663,7 @@ void main(){
           float rq = length(q.xy);
           if (rq > uRingIn && rq < uRingOut){
             float u = (rq - uRingIn) / (uRingOut - uRingIn);
-            vis *= 1.0 - 0.92 * textureLod(uRingTex, vec2(u, 0.5), max(log2(uPxA * -hitV.z * 2.0 / max(abs(Lb.z), 0.1) * 2048.0 / (uRingOut - uRingIn)), 0.0)).a;
+            vis *= 1.0 - 0.92 * textureLod(uRingTex, vec2(u, 0.5), max(log2(uPxA * -hitV.z * 2.0 / max(abs(Lb.z), 0.1) * 1024.0 / (uRingOut - uRingIn)), 0.0)).a;
           }
         }
       }
@@ -685,7 +686,7 @@ void main(){
       vec3 h = normalize(lvp - rd);
       // il mare increspato rompe l'immagine del Sole in un chiarore largo e dorato, più vivo al centro: non una palla bianca
       float nh = max(dot(nV, h), 0.0), sp = (pow(nh, 26.0) * 0.16 + pow(nh, 160.0) * 0.22) * (1.0 - cloud);
-      c += spec * vec3(1.0, 0.90, 0.74) * sp * vis * step(0.0, ndl);
+      c += spec * vec3(1.0, 0.90, 0.74) * mix(vec3(1.0, 0.6, 0.34), vec3(1.0), smoothstep(0.0, 0.2, ndl)) * sp * vis * smoothstep(0.0, 0.04, ndl);      // col Sole basso la scia sul mare si arrossa e si spegne piano
       // luci notturne grezze (centri abitati) sulla terra ferma: solo un accenno
       float night = smoothstep(0.02, -0.12, ndl);
       c += vec3(1.0, 0.72, 0.35) * 0.0 * night;
@@ -696,6 +697,10 @@ void main(){
       c += uAtmCol * rim * uAtmH.y * (mix(0.15, 0.02, uAtmH.z) + 1.6 * mix(term, smoothstep(-0.14, 0.52, ndl), 0.8) * vis);      // l'aria si spegne piano verso la notte: niente taglio netto sul bordo
       c = mix(c, c + uAtmCol * 0.12 * term, 0.5 * (1.0 - mu));
     }
+    // le parti più chiare si comprimono piano invece di bruciarsi: Venere resta crema, Saturno oro pallido (le stelle abbagliano davvero, e la Terra ha già la sua luce)
+    if (uKind != 3 && uKind != 4){ float m = max(c.r, max(c.g, c.b)); if (m > 0.6) c *= (0.6 + 0.36 * (1.0 - exp(-(m - 0.6) / 0.5))) / m; }
+    // dalla Stazione Spaziale, verso mezzogiorno, nubi, aria e riflesso del Sole si sommavano sull'orizzonte: il bagliore diventava una nebbia bianca che copriva tutto. Da vicino il chiaro si ferma prima
+    if (uKind == 4){ float m = max(c.r, max(c.g, c.b)); if (m > 0.66) c *= mix(1.0, (0.66 + 0.26 * (1.0 - exp(-(m - 0.66) / 0.42))) / m, uAtmH.z); }
     col = c;
     alpha = cov;
   }
@@ -706,9 +711,9 @@ void main(){
     float tc = dot(uC, rd);
     vec3 q = rd * tc - uC;
     float dmin = length(q);
-    float h = dmin - uR;
+    vec3 qn = q / dmin, qp = Rt * qn;
+    float h = dmin - uR / length(vec3(qp.xy, qp.z / uFlat));      // sopra la superficie vera, schiacciata ai poli: prima, su Saturno, l'aria era una calotta grigia staccata dal pianeta
     float H = max(uAtmH.x * uR, 1.0);
-    vec3 qn = normalize(uRot * (Rt * q) );
     float ndl = dot(qn, normalize(uSunC - uC));
     float g = exp(-max(h, 0.0) / H) * smoothstep(-0.25, 0.45, ndl) * uAtmH.y;
     g *= (h < 0.0) ? (1.0 - cov) : 1.0;
@@ -735,6 +740,7 @@ void main(){
   outC += glowCol * (1.0 - outA);
   outA = max(outA, min(glow * 0.0, 1.0));
   if (outA <= 0.0 && glow <= 0.0) discard;
+  outC += uAria * outA;                                 // dalla Terra, di giorno, l'aria luminosa sta davanti anche ai corpi: la parte buia della Luna sparisce nell'azzurro
   outColor = vec4(outC * uOpacity, outA * uOpacity);
   gl_FragDepth = logDepth(max(depthW, 1e-6));
 }`;
@@ -889,27 +895,45 @@ uniform vec3 uC;
 uniform float uSize;       // raggio dell'alone in km
 uniform vec2 uProj;
 out vec2 vQ;
+out vec3 vP;
 void main(){
   float d = length(uC);
   vec3 n = uC / d;
   vec3 u = normalize(cross(n, abs(n.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
   vec3 v = cross(n, u);
   vec3 pv = uC + (aCorner.x * u + aCorner.y * v) * uSize;
-  vQ = aCorner;
+  vQ = aCorner; vP = pv / d;
   if (pv.z >= -1e-6){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  gl_Position = vec4(pv.xy * uProj, 0.0, -pv.z);
+  gl_Position = vec4(pv.xy * uProj, 0.0, -pv.z) / d;      // diviso per la distanza: oltre i 400 miliardi di chilometri la scheda grafica deformava il rettangolo
 }`;
 export const GLOW_FRAG = /* glsl */ `${COMMON}
 in vec2 vQ;
+in vec3 vP;
 uniform vec3 uColor;
 uniform float uIntensity;
 uniform float uCore;      // raggio della stella rispetto all'alone
 uniform float uAdapt;     // 1 = la stella è vicina e se ne vede la superficie: l'alone le sta attorno, non davanti
+uniform float uAbb;       // più di 0: non è l'alone, è il bagliore che la stella aveva da punto (stesso profilo di STARS_FRAG), con questa forza. Meno di 0: è la corona del Sole in un'eclissi totale
+uniform float uAsse;      // direzione dell'asse del Sole, per la corona
+uniform vec4 uOrlo;       // chi copre il Sole: direzione, e seno del suo raggio visto da qui
+uniform float uPxA;       // quanto è largo un pixel, in radianti
+uniform float uSopra;     // 1 = si disegna davanti al disco della sua stella: ne schiarisce solo l'orlo
 layout(location = 0) out vec4 outColor;
 void main(){
   float d = length(vQ);
   if (d > 1.0) discard;
+  if (uAbb > 0.0){ outColor = vec4(uColor * uAbb * (exp(-d * d * 7.0) + 0.35 * pow(1.0 - d, 2.5)), 1.0); return; }
+  if (uAbb < 0.0){      // brillante vicino all'orlo, strisce lunghe verso l'equatore, pennacchi corti ai poli, e qualche protuberanza rosa (idrogeno)
+    float h = max(d / uCore - 1.0, 0.0), th = atan(vQ.y, vQ.x) - uAsse; vec2 q = vec2(cos(th), sin(th));
+    float s1 = vnoise(vec3(q * 2.3, 4.0)), s2 = vnoise(vec3(q * 7.0, 9.0)), s3 = vnoise(vec3(q * 24.0, 2.0)), l = mix(0.55, 1.6, q.y * q.y * (0.35 + 0.9 * s1));
+    float k = (0.85 * exp(-h * 5.0) + 0.5 * exp(-h * 1.35 / l) * (0.3 + 1.1 * s1 * s2 + 0.3 * s3)) * smoothstep(1.0, 0.7, d);
+    // contro una luce così forte l'orlo della Luna veniva a gradini, che si muovevano con lei: la corona comincia un pixel più in là, sfumando
+    float orlo = smoothstep(-0.1, 1.3, (length(cross(normalize(vP), uOrlo.xyz)) - uOrlo.w) / uPxA); orlo *= orlo;
+    outColor = vec4(-uAbb * orlo * (uColor * k + vec3(1.0, 0.16, 0.26) * smoothstep(0.62, 0.86, vnoise(vec3(q * 5.0, 1.0))) * exp(-h * 38.0)), 1.0); return;
+  }
   float g = exp(-d * d * 9.0) * 0.9 + pow(max(1.0 - d, 0.0), 6.0) * 0.5 + exp(-d * 28.0) * 1.8;
-  g = mix(g, smoothstep(uCore * 0.97, uCore, d) * (g + 0.25 * exp((uCore - d) / (uCore * 0.05)) + 0.32 * exp((uCore - d) / (uCore * 0.25))), uAdapt);      // un orlo di luce che sfuma: la corona
+  float e = (d - uCore) / uCore, f = max(e, 0.0);
+  g = mix(g, 0.62 * g + 0.12 * exp(-f * 20.0) + 0.26 * exp(-f * 4.0), uAdapt);      // un orlo di luce che sfuma: la corona. Resta sotto la luce del disco, se no l'orlo sembra scuro
+  if (e < 0.0) g *= mix(1.0, exp(e * 12.0), uSopra);
   outColor = vec4(uColor * g * uIntensity, 1.0);
 }`;
