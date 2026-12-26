@@ -3,6 +3,7 @@
 //   node tools/kosmico/reel/gira.cjs gira <reel> [--pezzi 9] [--insieme 3]   le immagini pulite e la musica: il video si divide in pezzi, e tre processi se li dividono (quelli pesanti non fanno aspettare gli altri)
 //                                                                 --solo 8,3 rigira solo quei pezzi (poi si rimonta)
 //   node tools/kosmico/reel/gira.cjs monta <reel>                 scritte, voce, musica, volume: esce il video pronto (un paio di minuti)
+//                                                                 --youtube: lo stesso reel con la chiusa per gli Shorts («su kosmico.app»: lì non c'è una bio), in <fuori>/youtube
 //   node tools/kosmico/reel/gira.cjs tutto <reel>                 le due cose di fila
 //   node tools/kosmico/reel/gira.cjs riduci <video> --largo       il file da consegnare: dentro i 100 MB (--mega 98 --alto 1440 --passo medium)
 //   node tools/kosmico/reel/gira.cjs copertina <video> --largo    la copertina per YouTube (--a 18,35: più fotogrammi fra cui scegliere; --pulito: i fotogrammi interi, 1920×1080, senza scritte)
@@ -26,11 +27,11 @@ const srv = http.createServer(async (q, r) => {
     const q1 = p.endsWith('/') ? p + 'index.html' : p, mia = q1.startsWith('/kosmico/'), f = mia ? path.join(APP, q1.slice(8)) : path.join(ROOT, q1); if (!f.startsWith(mia ? APP : ROOT)) throw 0; const d = fs.readFileSync(f); r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(d);
   } catch (e) { r.writeHead(e && e.code === 'ENOENT' ? 404 : 500); r.end(); }
 }).listen(0);
-const LARGO = process.argv.includes('--largo'), RGBA = ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', LARGO ? '1920x1080' : '1080x1920', '-r', '30'], COL = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+const LARGO = process.argv.includes('--largo'), YT = process.argv.includes('--youtube'), RGBA = ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', LARGO ? '1920x1080' : '1080x1920', '-r', '30'], COL = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 const avvia = (a, p = 0) => { const f = ff[p] = spawn('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...a], { stdio: ['pipe', 'inherit', 'inherit'] }); f.stdin.on('error', () => {}); return new Promise((si, no) => f.on('close', (c) => (c ? no(new Error('ffmpeg ' + c)) : si()))); }, chiudi = async (p, fine) => { ff[p].stdin.end(); await fine; };
 const chiama = (pg, che, x) => pg.evaluate(([c, i, n]) => window.__reel[c](i, n), [che, id, x]), dove = (pg) => pg.evaluate(() => window.__passo).catch(() => '');
 async function lavora(B, che) {
-  const pezzo = (p) => path.join(LAV, `pezzo${p}.mp4`), elenco = path.join(LAV, 'pezzi.txt'), muto = path.join(LAV, 'muto.mp4'), out = path.join(FUORI, id + '.mp4'), t0 = Date.now(), aperte = new Map(); let r, fatti = 0;
+  const pezzo = (p) => path.join(LAV, `pezzo${p}.mp4`), elenco = path.join(LAV, 'pezzi.txt'), muto = path.join(LAV, YT ? 'muto-youtube.mp4' : 'muto.mp4'), out = path.join(FUORI, YT ? 'youtube' : '', id + '.mp4'), t0 = Date.now(), aperte = new Map(); let r, fatti = 0;
   const t = setInterval(async () => console.log(id, che, ((Date.now() - t0) / 60000).toFixed(0) + ' min', che === 'gira' ? `pezzi finiti ${fatti}` : '', (await Promise.all([...aperte].map(async ([p, pg]) => `${p}: ${await dove(pg)}`))).join('  ')), 180000);
   if (che === 'provini') r = await chiama(await pagina(B[0]), che, { n: +quanti || 12, passi: +arg('passi', 3), tempiFissi: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito') });
   if (che === 'copertina') r = await chiama(await pagina(B[0]), che, { a: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito') });
@@ -42,10 +43,10 @@ async function lavora(B, che) {
     fs.writeFileSync(elenco, Array.from({ length: N }, (_, p) => `file 'pezzo${p}.mp4'`).join('\n'));
   }
   if (che === 'monta') {
-    const fine = avvia(['-f', 'concat', '-safe', '0', '-i', elenco, ...RGBA, '-i', '-', '-filter_complex', '[1:v]scale=in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuva420p[t];[0:v][t]overlay=shortest=1:format=yuv420' + (LARGO ? '' : ',noise=c0s=3:c0f=t+u') + '[v]', '-map', '[v]', '-c:v', 'libx264', ...(LARGO ? ['-preset', 'veryfast', '-crf', '11', '-g', '60'] : ['-preset', 'slow', '-crf', '17', '-g', '120', '-maxrate', '12M', '-bufsize', '18M']), '-x264-params', 'aq-mode=3:deblock=-1,-1', '-pix_fmt', 'yuv420p', ...COL, muto]); r = await chiama(await pagina(B[0]), che, {}); await chiudi(0, fine);
+    const fine = avvia(['-f', 'concat', '-safe', '0', '-i', elenco, ...RGBA, '-i', '-', '-filter_complex', '[1:v]scale=in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuva420p[t];[0:v][t]overlay=shortest=1:format=yuv420' + (LARGO ? '' : ',noise=c0s=3:c0f=t+u') + '[v]', '-map', '[v]', '-c:v', 'libx264', ...(LARGO ? ['-preset', 'veryfast', '-crf', '11', '-g', '60'] : ['-preset', 'slow', '-crf', '17', '-g', '120', '-maxrate', '12M', '-bufsize', '18M']), '-x264-params', 'aq-mode=3:deblock=-1,-1', '-pix_fmt', 'yuv420p', ...COL, muto]); r = await chiama(await pagina(B[0]), che, { invito: YT ? 'Esploralo gratis su kosmico.app' : undefined }); await chiudi(0, fine); fs.mkdirSync(path.dirname(out), { recursive: true });
     const wav = path.join(LAV, 'mix.wav32'), A = ['-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', wav], m = JSON.parse(/\{[^{}]*"input_i"[^{}]*\}/.exec(spawnSync('ffmpeg', ['-hide_banner', ...A, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-']).stderr.toString())[0]);
     execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', muto, ...A, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', out]);
-    execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-ss', '0.9', '-i', out, '-frames:v', '1', '-q:v', '2', path.join(FUORI, id + '.jpg')]); console.log(out, (fs.statSync(out).size / 1e6).toFixed(1) + ' MB', 'volume prima', m.input_i, 'LUFS');
+    execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-ss', '0.9', '-i', out, '-frames:v', '1', '-q:v', '2', out.replace(/mp4$/, 'jpg')]); console.log(out, (fs.statSync(out).size / 1e6).toFixed(1) + ' MB', 'volume prima', m.input_i, 'LUFS');
   }
   // un video lungo esce pesante, da archivio: qui diventa quello che si consegna, dentro i 100 MB che Buffer accetta. Due passate, più bit al buio, 1440 righe: YouTube a quel formato dà una compressione migliore a tutti
   if (che === 'riduci') {

@@ -94,7 +94,7 @@ export class Testi {
     // la firma
     if (f > 0) {
       x.shadowBlur = 0; x.globalAlpha = 0.78 * f; x.fillStyle = '#03040a'; x.fillRect(0, 0, W, H); const a = dolce((t - firma - 0.18) / 0.5), lo = 210, cy = 770; x.globalAlpha = a; x.drawImage(this.logo.b, (W - lo) / 2, cy - lo, lo, lo); x.textAlign = 'center'; x.fillStyle = BIANCO; this._f(700, 104, -2.2); x.fillText('Kosmico', W / 2, cy + 128);
-      this._f(500, 46, 0); x.globalAlpha = 0.86 * a; x.fillText('Illùminati d’immenso', W / 2, cy + 204); const c = dolce((t - firma - 0.55) / 0.45); x.globalAlpha = c; this._f(650, 40, 0.2); x.fillStyle = ORO; x.fillText(r.invito || 'Esploralo gratis: il link è in bio', W / 2, cy + 330);
+      this._f(500, 46, 0); x.globalAlpha = 0.86 * a; x.fillText('Illùminati d’immenso', W / 2, cy + 204); const c = dolce((t - firma - 0.55) / 0.45); x.globalAlpha = c; this._f(650, 40, 0.2); x.fillStyle = ORO; x.fillText(this.invito || r.invito || 'Esploralo gratis: il link è in bio', W / 2, cy + 330);
     }
     x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
   }

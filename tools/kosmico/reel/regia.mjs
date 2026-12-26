@@ -98,8 +98,8 @@ export async function copertina(id, { a = null, pulito = false } = {}) {
 const onda = (C) => { const n = C[0].length, o = new Float32Array(n * 2); for (let i = 0; i < n; i++) { o[2 * i] = C[0][i]; o[2 * i + 1] = (C[1] || C[0])[i]; } return new Blob([o]); };
 
 // seconda passata: le scritte (trasparenti) e il suono finito
-export async function monta(id) {
-  const r = trova(id), q = await tempi(r), T = r.largo ? new Largo(r, q) : new Testi(r, q); await T.pronto; const N = Math.round(q.D * FPS); let coda = Promise.resolve(), K = null;
+export async function monta(id, { invito } = {}) {
+  const r = trova(id), q = await tempi(r), T = r.largo ? new Largo(r, q) : new Testi(r, q); T.invito = invito; await T.pronto; const N = Math.round(q.D * FPS); let coda = Promise.resolve(), K = null;
   if (r.largo) { await allestisci(r, W / 10, H / 10); K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K, 2); app.draw = () => {}; finto = BASE; await manda('foto?nome=' + id + '.srt', srt(q)); const en = await fetch('/__reel/voci-en.json').then((f) => (f.ok ? f.json() : null)).catch(() => null); if (en) await manda('foto?nome=' + id + '.en.srt', srtAltra(q, en)); }      // i nomi seguono i corpi: la scena si rifà, senza disegnarla
   for (let i = 0; i < N; i++) { if (K) { finto = BASE + i * 1000 / FPS; scatto(K, i / FPS, i ? 1 / FPS : 1e-4); } T.disegna(i / FPS, K); const d = T.x.getImageData(0, 0, W, H).data; await coda; coda = manda('f?p=0', d); if (i % 30 === 0) { window.__passo = `${i}/${N}`; await attesa(0); } } await coda; finto = null;
   const b = await (await fetch('/__reel/musica.wav32')).arrayBuffer(), M = new Float32Array(b), n = Math.round(q.D * SR), L = new Float32Array(n), R = new Float32Array(n), piano = r.sotto ?? 0.36, pieno = r.musica ?? 0.95; let g = pieno;
