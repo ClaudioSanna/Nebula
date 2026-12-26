@@ -1,68 +1,44 @@
 #!/usr/bin/env node
-// Genera l'icona di Kosmico (la K di Inter dentro un anello) a partire da parametri.json.
+// Genera il pittogramma di Kosmico (la K della scritta, vista sulla sfera che riempie l'anello) a partire da parametri.json.
 //
-//   node genera.mjs --versione piatta --out ../../../kosmico/assets --png
-//   node genera.mjs --versione sfumata --prefisso icona-sfumata --out /tmp/sfumata --png
+//   node genera.mjs --app                riscrive i quattro file dell'icona in kosmico/assets e LOGO_SVG in kosmico/js/icons.js
+//   node genera.mjs --out CARTELLA       gli stessi file altrove, più logo.svg, pittogramma.svg (fondo trasparente) e profilo-1080.png (foto dei canali)
+//   node genera.mjs --centra             ricalcola x dalla centratura ottica e lo scrive in parametri.json
 //
-// Opzioni:
-//   --versione piatta|sfumata   piatta = un solo colore (icona attuale); sfumata = gradienti radiali (archiviata)   [piatta]
-//   --out CARTELLA              dove scrivere i file                                                                [./icona-generata]
-//   --prefisso NOME             prefisso dei file: NOME.svg, NOME-192.png, NOME-512.png, NOME-maskable-512.png     [icon]
-//   --png                       scrive anche i PNG (serve Playwright con Chromium)
-//   --logo                      scrive anche logo.svg: la stessa figura in tinta unita per LOGO_SVG di kosmico/js/icons.js
-//   --parametri FILE            file dei parametri                                                                  [parametri.json]
-//   --centra                    ricalcola xs dalla centratura ottica (mediaFinale) e lo stampa, senza scrivere altro
+// Altre opzioni: --parametri FILE   e, per provare senza toccare il file, --prova '{"braccia":"dritte"}' (x si ricalcola da solo)
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
-import { loadK, build, metrics, solveXs, svg, logoSvg } from './k-inter.mjs';
+import { icona, logo, misure, centra } from './lettera.mjs';
 
-// ---- argomenti -----------------------------------------------------------
-const arg = process.argv.slice(2), opt = { versione: 'piatta', out: './icona-generata', prefisso: 'icon', parametri: new URL('./parametri.json', import.meta.url).pathname };
+const qui = path.dirname(new URL(import.meta.url).pathname), app = path.join(qui, '../../../kosmico'), opt = { parametri: path.join(qui, 'parametri.json') }, arg = process.argv.slice(2);
 for (let i = 0; i < arg.length; i++) {
-  const a = arg[i];
-  if (['--png', '--logo', '--centra'].includes(a)) opt[a.slice(2)] = true;
-  else if (['--versione', '--out', '--prefisso', '--parametri'].includes(a)) opt[a.slice(2)] = arg[++i];
-  else { console.error(`Opzione sconosciuta: ${a}\nVedi l'intestazione di genera.mjs.`); process.exit(1); }
+  if (['--app', '--centra'].includes(arg[i])) opt[arg[i].slice(2)] = true;
+  else if (['--out', '--parametri', '--prova'].includes(arg[i])) opt[arg[i].slice(2)] = arg[++i];
+  else { console.error(`Opzione sconosciuta: ${arg[i]}\nVedi l'intestazione di genera.mjs.`); process.exit(1); }
 }
-if (!['piatta', 'sfumata'].includes(opt.versione)) { console.error('--versione deve essere «piatta» o «sfumata».'); process.exit(1); }
+const P = { ...JSON.parse(fs.readFileSync(opt.parametri, 'utf8')), ...JSON.parse(opt.prova || '{}') };
+if (opt.prova || opt.centra) P.x = centra(P, P.centratura);
+if (opt.centra) fs.writeFileSync(opt.parametri, JSON.stringify(P, null, 2) + '\n');
 
-const P = JSON.parse(fs.readFileSync(opt.parametri, 'utf8')), G = loadK(P.peso);
-const { anello: rw, anelloLogo } = P, flat = opt.versione === 'piatta';
-
-// ---- centratura ottica ---------------------------------------------------
-if (opt.centra) {
-  const xs = solveXs(P, G, P.mediaFinale);
-  const m = metrics({ ...P, xs }, G);
-  console.log(`xs = ${xs}   (in parametri.json: ${P.xs})`);
-  console.log(`K da ${(m.x0 * P.c).toFixed(0)} a ${(m.x1 * P.c).toFixed(0)} px · media rettangolo/baricentro ${(m.mean * P.c).toFixed(1)} px`);
-  process.exit(0);
-}
-
-// ---- SVG ------------------------------------------------------------------
-fs.mkdirSync(opt.out, { recursive: true });
-const dest = (nome) => path.join(opt.out, nome);
-const sq = svg(P, G, { bg: 'sq', anello: rw, flat }), mask = svg(P, G, { bg: 'sq', scale: 0.73, anello: rw, flat });
-fs.writeFileSync(dest(`${opt.prefisso}.svg`), svg(P, G, { bg: 'rx', anello: rw, flat }) + '\n');
-console.log(`scritto ${opt.prefisso}.svg`);
-
-// ---- PNG (Chromium via Playwright) ---------------------------------------
-if (opt.png) {
-  const { chromium } = createRequire(import.meta.url)('playwright');   // Playwright è globale: serve NODE_PATH
-  const browser = await chromium.launch();
-  for (const [s, nome, n] of [[sq, `${opt.prefisso}-512.png`, 512], [sq, `${opt.prefisso}-192.png`, 192], [mask, `${opt.prefisso}-maskable-512.png`, 512]]) {
+// Un disegno SVG diventa PNG con Chromium (Playwright è globale: serve NODE_PATH)
+async function png(lista) {
+  const { chromium } = createRequire(import.meta.url)('playwright'), browser = await chromium.launch();
+  for (const [svg, file, n] of lista) {
     const page = await browser.newPage({ viewport: { width: n, height: n }, deviceScaleFactor: 1 });
-    await page.setContent(`<body style="margin:0;background:#06070b">${s.replace('<svg ', `<svg width="${n}" height="${n}" `)}</body>`);
-    await page.screenshot({ path: dest(nome) });
-    await page.close();
-    console.log(`scritto ${nome}`);
+    await page.setContent(`<body style="margin:0;background:#06070b">${svg.replace('<svg ', `<svg width="${n}" height="${n}" style="display:block" `)}</body>`);
+    await page.screenshot({ path: file }); await page.close(); console.log('scritto', path.basename(file));
   }
   await browser.close();
 }
+const scrivi = (file, testo) => { fs.writeFileSync(file, testo + '\n'); console.log('scritto', path.basename(file)); };
+async function scriviIcona(dir) {
+  fs.mkdirSync(dir, { recursive: true }); const f = (n) => path.join(dir, n), sq = icona(P, { fondo: 'sq' });
+  scrivi(f('icon.svg'), icona(P)); await png([[sq, f('icon-512.png'), 512], [sq, f('icon-192.png'), 192], [icona(P, { fondo: 'sq', scala: 0.73 }), f('icon-maskable-512.png'), 512], ...(opt.app ? [] : [[icona(P, { fondo: 'sq', scala: 0.92 }), f('profilo-1080.png'), 1080]])]);
+}
+if (opt.app) {
+  await scriviIcona(path.join(app, 'assets'));
+  const js = path.join(app, 'js/icons.js'), s = fs.readFileSync(js, 'utf8'), n = s.replace(/(LOGO_SVG\s*=\s*`)[^`]*(`)/, (_, a, b) => a + logo(P) + b); if (!n.includes(logo(P))) throw new Error('LOGO_SVG non trovato in icons.js'); fs.writeFileSync(js, n); console.log('aggiornato LOGO_SVG in js/icons.js');
+} else if (opt.out) { await scriviIcona(opt.out); scrivi(path.join(opt.out, 'logo.svg'), logo(P)); scrivi(path.join(opt.out, 'pittogramma.svg'), icona(P, { fondo: null })); }
 
-// ---- logo ------------------------------------------------------------------
-if (opt.logo) { fs.writeFileSync(dest('logo.svg'), logoSvg(P, G, anelloLogo) + '\n'); console.log('scritto logo.svg'); }
-
-// ---- misure ----------------------------------------------------------------
-const b = build(P, G), m = metrics(P, G);
-console.log(`gambo ${(b.s * P.c).toFixed(1)} px · K da ${(m.x0 * P.c).toFixed(0)} a ${(m.x1 * P.c).toFixed(0)} px · media rettangolo/baricentro ${(m.mean * P.c).toFixed(1)} px`);
+const m = misure(P); console.log(`K da ${m.x0.toFixed(0)} a ${m.x1.toFixed(0)} px dal centro · gambo ${m.gambo.toFixed(1)} px (anello ${P.anello}) · curva del gambo ${m.curva.toFixed(1)} px · centratura ${m.media.toFixed(1)} px (voluta ${P.centratura})`);
