@@ -80,11 +80,11 @@ Quando l’hai vista l’ultima volta?
 
 La nostra Galassia intera sta in Kosmico: il link è in bio.`, tag: '#vialattea #etimologia #mitologia #astronomia #kosmico', alt: 'La Via Lattea vista da fuori, una spirale di stelle con il centro luminoso, che gira lentamente.' },
   // ------------------------------------------------------------ di riserva, per le settimane dopo
-  { id: 'andromeda', fermo: 'nell’app Andromeda è ancora una spirale sfocata: prima va ridisegnata, inclinata e con le polveri', testo: `Questa luce è partita prima di noi.
+  { id: 'andromeda', testo: `Questa luce è partita prima di noi.
 
 Due milioni e mezzo di anni fa, quando l’Homo sapiens non c’era ancora. È la cosa più lontana che puoi vedere a occhio nudo, in una notte senza luci.
 
-E ci sta venendo incontro.`, tag: '#andromeda #galassia #universo #astronomia #kosmico', alt: 'La galassia di Andromeda, una spirale inclinata con il centro dorato, che si avvicina.' },
+E ci sta venendo incontro. Se ci toccheremo davvero, dicono gli studi più recenti, è quasi un testa o croce.`, tag: '#andromeda #galassia #universo #astronomia #kosmico', alt: 'La galassia di Andromeda, una spirale inclinata con il centro dorato, che si avvicina.' },
   { id: 'betelgeuse', testo: `Un giorno questa stella esploderà.
 
 Betelgeuse è la spalla di Orione: la trovi d’inverno, è quella arancione. Al posto del Sole arriverebbe oltre l’orbita di Marte. Quando esploderà, per qualche mese brillerà come la Luna piena. Può succedere fra centomila anni.
@@ -95,7 +95,7 @@ La cerchi stasera?`, tag: '#betelgeuse #orione #stelle #astronomia #kosmico', al
 Quasi cinquemila anni fa il cielo girava attorno a Thuban, nel Drago. L’asse della Terra si sposta piano, e cambia stella: fra dodicimila anni toccherà a Vega.
 
 La notte del video è quella di Monte d’Accoddi, in Sardegna, nel 2800 a.C.`, tag: '#stellapolare #cielo #sardegna #astronomia #kosmico', crediti: 'Terreno: Terrain Tiles, con dati Copernicus.', alt: 'Cielo notturno di quasi cinquemila anni fa sopra Monte d’Accoddi: le stelle lasciano scie circolari attorno a Thuban.' },
-  { id: 'luna', testo: `La Luna è nata da uno scontro.
+  { id: 'luna', fermo: 'il disegno dello scontro è troppo semplice, e a ogni pezzo del video la scena riparte da capo: prima va rifatta', testo: `La Luna è nata da uno scontro.
 
 Quattro miliardi e mezzo di anni fa un corpo grande come Marte colpì la Terra. Gli astronomi lo chiamano Theia, come la madre di Selene, la Luna. È la spiegazione più accettata, non l’unica.
 

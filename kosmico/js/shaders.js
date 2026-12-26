@@ -114,6 +114,7 @@ void main(){
 
 // ------------------------------------------------------------------------------------------ punti generici (galassia, fasce)
 export const GALAXY_VERT = /* glsl */ `${COMMON}
+const float MEZZO_MAPPA = 16500.0;
 in vec4 aPos;      // x,y,z in pc (frame galattico centrato sul centro), w: raggio fisico in pc (negativo per le stelle del disco liscio)
 in vec4 aCol;      // rgb + luminosità
 uniform vec3 uCam;          // pc, nel frame galattico (centro galattico = origine)
@@ -124,6 +125,8 @@ uniform float uHalfH;       // metà altezza dello schermo in pixel dispositivo
 uniform float uMinPx, uRefPx, uMaxPoint, uFade, uGain, uTime, uGiro;  // uTime: milioni di anni; uGiro: di quanto sono girati i bracci
 uniform vec3 uHideC;        // regione del Sole da attenuare (pc, frame galattico)
 uniform float uHideR;
+uniform sampler2D uMappa;   // la mappa del disco (galassia.webp): i punti prendono da lei nubi, corsie scure e colori
+uniform float uTinta;
 out vec4 vCol;
 void main(){
   vec3 q = aPos.xyz;
@@ -141,6 +144,11 @@ void main(){
   float k = uRefPx / max(sz0, uRefPx) * sz0 / sz;          // conserva il flusso: gli sprite grandi, o allargati, sono più tenui
   float big = 1.0 - smoothstep(0.16 * uHalfH, 0.44 * uHalfH, szRaw);   // gli sprite vicinissimi, enormi sullo schermo, svaniscono: niente "bolle"
   vCol = vec4(aCol.rgb * aCol.a * uGain * near * uFade * k * k * big, 1.0);
+  if (uTinta > 0.0){
+    float cg = cos(uGiro), sg = sin(uGiro);
+    vec3 t = textureLod(uMappa, (aPos.w < 0.0 ? vec2(cg * q.x + sg * q.y, cg * q.y - sg * q.x) : aPos.xy) / (2.0 * MEZZO_MAPPA) + 0.5, 2.5).rgb;
+    vCol.rgb *= mix(vec3(1.0), 0.3 + 2.3 * mix(vec3(dot(t, vec3(0.3, 0.5, 0.2))), t, 0.6), uTinta);
+  }
   if (uLato != 0.0){ float vicino = smoothstep(-400.0, 400.0, v.z + (uView * uCam).z), copre = min(1.0, szRaw / sz0); vCol.rgb *= (uLato > 0.0 ? vicino : 1.0 - vicino) * copre * copre; }   // la polvere allargata al minimo copre di più: da lontano nascondeva tutta la Galassia
   gl_PointSize = sz;
   if (v.z >= -1e-3 || vCol.r + vCol.g + vCol.b <= 1e-5){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
@@ -156,6 +164,31 @@ void main(){
   float f = exp(-d2 * 3.2);
   outColor = vec4(vCol.rgb * f, 1.0);
 }`;
+// La mappa stesa sul disco: la luce di tutte le stelle troppo piccole per essere punti, la polvere, le zone rosa dove nascono le stelle. È un foglio: di taglio svanisce, e restano i punti a fare lo spessore
+export const DISCO_VERT = /* glsl */ `${COMMON}
+const float MEZZO_MAPPA = 16500.0;
+in vec2 aCorner;
+uniform vec3 uCam;
+uniform mat3 uView;
+uniform vec2 uProj;
+uniform float uGiro;
+out vec3 vP;
+out vec2 vUv;
+void main(){
+  vec2 m = aCorner * MEZZO_MAPPA; float c = cos(uGiro), s = sin(uGiro);
+  vec3 q = vec3(c * m.x - s * m.y, s * m.x + c * m.y, 0.0), p = q - uCam, v = uView * p;
+  vP = p; vUv = aCorner * 0.5 + 0.5;
+  gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
+}`;
+export const DISCO_FRAG = /* glsl */ `${COMMON}
+in vec3 vP;
+in vec2 vUv;
+uniform sampler2D uMappa;
+uniform float uGain;
+layout(location = 0) out vec4 outColor;
+void main(){
+  outColor = vec4(texture(uMappa, vUv).rgb * uGain * smoothstep(0.05, 0.34, abs(vP.z) / max(length(vP), 1.0)), 1.0);
+}`;
 // polvere: oscura senza sommare
 export const DUST_FRAG = /* glsl */ `${COMMON}
 in vec4 vCol;
@@ -166,7 +199,7 @@ void main(){
   if (d2 > 1.0) discard;
   float f = exp(-d2 * 2.6);
   float a = clamp(vCol.r * f, 0.0, 0.9);      // r = opacità
-  outColor = vec4(0.0, 0.0, 0.0, a);          // usato con blend (0, 1−a)
+  outColor = vec4(min(a * vec3(0.74, 0.94, 1.12), 0.95), a);          // usato con blend (0, 1−colore): toglie più azzurro che rosso, come la polvere vera
 }`;
 
 // ------------------------------------------------------------------------------------------ cielo profondo: nebulose, ammassi, galassie
@@ -189,6 +222,7 @@ out vec4 vGeo;     // asse maggiore sullo schermo (xy), rapporto degli assi, sem
 out vec2 vInt;     // intensità, diametro dello sprite in pixel
 out mat2 vMi;      // schermo → piano del disco (per i bracci)
 out vec2 vC;       // coordinate dentro lo sprite, −1…1
+flat out vec4 vTes; // spirali disegnate: di quanto si allontanano da chi guarda i due assi del disco, riquadro della mappa e grandezza del centro (−1: nessuna mappa)
 void main(){
   vec3 p = gl_VertexID / 4 == int(uVicino.w) ? uVicino.xyz : (aMisc.z > 0.5 ? uGiro * aPos.xyz + uSu * smoothstep(500.0, 5000.0, length(aPos.xyz)) : aPos.xyz + uCentro) - uCam;
   float r = max(length(p), 1e-9);
@@ -222,12 +256,15 @@ void main(){
   vGeo = vec4(u, q, aE1.w);
   vMi = Mi;
   vC = aCorner;
+  vTes = vec4(dot(uView * aE1.xyz, v), dot(uView * aE2.xyz, v), 0.0, 0.0) / max(length(v), 1e-9); vTes.zw = vec2(floor(aMisc.w), fract(aMisc.w));
   if (v.z >= -1e-4 * length(v) || vInt.x <= 0.002){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }      // dietro a chi guarda. Con una soglia fissa il bagliore di una stella di neutroni spariva a trentamila km, prima che si vedesse la stella
   float halfW = uHalfH * uProj.y / uProj.x;
   gl_Position = vec4(v.xy * uProj + aCorner * 0.5 * sz * vec2(1.0 / halfW, 1.0 / uHalfH) * (-v.z), 0.0, -v.z);
 }`;
 export const DEEP_FRAG = /* glsl */ `${COMMON}
-in vec4 vCol; in vec4 vGeo; in vec2 vInt; in mat2 vMi; in vec2 vC;
+in vec4 vCol; in vec4 vGeo; in vec2 vInt; in mat2 vMi; in vec2 vC; flat in vec4 vTes;
+uniform sampler2D uSpirali;     // le spirali vicine viste dall'alto, quattro riquadri (galassie.webp)
+uniform float uDisegno;         // 0: la mappa non c'è ancora
 layout(location = 0) out vec4 outColor;
 
 // stelle sparse su una griglia di celle (una al più per cella); k: concentrazione verso il centro
@@ -250,6 +287,7 @@ float starLayer(vec2 p, float cells, float seed, float k, float cellPx){
 
 void main(){
   vec2 c = vC;
+  vec2 abm = vMi * c * (vTes.z == 0.0 ? 1.7333 : 1.3), abx = dFdx(abm), aby = dFdy(abm);      // il riquadro di Andromeda copre tre quarti del suo raggio: il resto è troppo fioco
   float R2 = dot(c, c);
   if (R2 >= 1.0) discard;
   float rr = sqrt(R2);
@@ -313,14 +351,31 @@ void main(){
     float knots = pow(max(n - 0.56, 0.0) * 3.0, 2.0) * armI * 2.0 * disk;
     float lane = exp(-pow(cw / (0.05 + 0.05 * vGeo.z), 2.0)) * (1.0 - vGeo.z) * 0.7;   // corsia di polvere se è inclinata
     col = 0.8 * (tint * (I + bulge * smoothstep(1.0, 0.7, rho)) + vec3(0.65, 0.8, 1.0) * knots * 0.55) * (1.0 - lane);
+    if (vTes.z >= 0.0 && uDisegno > 0.0){       // la mappa vera e propria. Il centro è una palla, non un disegno sul disco: si aggiunge qui, e le corsie di polvere del lato vicino gli passano davanti
+      vec2 uv = vec2(mod(vTes.z, 2.0), vTes.z < 1.5 ? 1.0 : 0.0) * 0.5 + (clamp(abm, -1.0, 1.0) * 0.497 + 0.5) * 0.5;
+      vec3 m = textureGrad(uSpirali, uv, abx * 0.2485, aby * 0.2485).rgb * step(dot(abm, abm), 0.97);
+      float k = max(vTes.w, 0.02), lr = length(vec2(cu, cw / (0.72 + 0.28 * vGeo.z))) / k, pal = exp(-pow(lr, 1.1) * 3.0) * 1.1 + exp(-lr * lr * 60.0) * 0.8;
+      float vicino = smoothstep(0.02, -0.10, dot(abm, vTes.xy)), liscio = dot(textureLod(uSpirali, uv, 4.5).rgb, vec3(0.4, 0.4, 0.2)), lume = dot(m, vec3(0.4, 0.4, 0.2));
+      vec3 dallalto = 1.35 * m + pal * vec3(1.0, 0.80, 0.52) * mix(1.0, clamp(lume / max(liscio, 0.01), 0.25, 1.0), vicino * smoothstep(0.02, 0.12, rho));
+      // di taglio la mappa si schiaccia in una riga: al suo posto un disco sottile, giallo dentro e azzurro fuori, con la sua corsia di polvere
+      // (il Sombrero, che ha il centro più grande di tutte, resta giallo fino al bordo e la polvere è un anello: la metà davanti gli attraversa il centro)
+      float grande = step(0.4, vTes.w), stretto = vTes.z == 0.0 ? 1.3333 : 1.0, au = abs(cu) * stretto, al = cw * stretto, giro = length(abm);
+      float corsia = max(exp(-pow(al / 0.013, 2.0)) * smoothstep(0.82, 0.3, au) * (0.55 + 0.5 * vnoise(vec3(cu * 22.0, cw * 30.0, seed))) * (1.0 - 0.7 * grande), grande * vicino * smoothstep(0.46, 0.60, giro) * smoothstep(0.93, 0.80, giro));
+      vec3 ditaglio = (mix(vec3(1.0, 0.82, 0.60), mix(vec3(0.55, 0.70, 1.0), vec3(1.0, 0.88, 0.72), grande), smoothstep(0.15, 0.7, au)) * exp(-au * 3.3) * smoothstep(1.0, 0.7, au) * exp(-abs(al) / (0.028 + 0.022 * au)) * 1.25 + pal * vec3(1.0, 0.80, 0.52)) * (1.0 - 0.85 * clamp(corsia, 0.0, 1.0) * vec3(0.75, 0.92, 1.0));
+      col = mix(col, mix(ditaglio, dallalto, smoothstep(0.08, 0.205, 1.0 / max(abs(determinant(vMi)), 1.0))) * mix(vec3(1.0), tint, 0.35), uDisegno);
+    }
   } else if (st == 7){     // galassia irregolare
-    vec2 e = vec2(cr.x, cr.y * 1.45);
-    float n = fbm3(vec3(cr * 4.5 + seed * 6.0, 5.0));
-    float I = exp(-dot(e, e) * 6.5) * (0.12 + 1.5 * n * n) + exp(-dot(e, e) * 22.0) * 0.3;
-    float bar = exp(-pow(cr.x / 0.55, 2.0) - pow(cr.y / 0.14, 2.0)) * 0.8;
-    float knots = pow(max(n - 0.6, 0.0) * 3.0, 2.0) * exp(-dot(e, e) * 4.0);
-    col = 0.5 * (tint * (I + bar * 0.6) + vec3(1.0, 0.5, 0.65) * knots * 0.6);
-    col += vec3(1.0, 0.95, 0.9) * starLayer(c, 8.0, seed, 3.0, cellPx) * 0.45;
+    // una barra di stelle vecchie un po' fuori centro, un disco storto e a chiazze, gli ammassi azzurri, e da una parte una grande culla di stelle rosa (la Tarantola, nella Grande Nube)
+    vec2 g = cr + 0.16 * vec2(fbm3(vec3(cr * 2.2 + seed, 1.0)) - 0.5, fbm3(vec3(cr * 2.2 - seed, 2.0)) - 0.5);
+    vec2 e = vec2(g.x, g.y * 1.3 + 0.12 * g.x * g.x);
+    float d2 = dot(e, e), n = fbm3(vec3(g * 4.5 + seed * 6.0, 5.0)), n2 = fbm3(vec3(g * 11.0 - seed * 3.0, 7.0));
+    float corpo = exp(-d2 * 7.0), nubi = smoothstep(0.34, 0.78, 0.6 * n + 0.4 * n2);
+    vec2 ba = vec2(g.x - 0.03, g.y + 0.05 - 0.10 * g.x); float bar = exp(-pow(ba.x / 0.34, 2.0) - pow(ba.y / 0.085, 2.0));
+    float ammassi = pow(max(n2 - 0.5, 0.0) * 3.2, 2.0) * exp(-d2 * 4.5);
+    vec2 ta = g - vec2(0.27, 0.13); float culla = exp(-dot(ta, ta) * 420.0) + 0.35 * exp(-dot(ta, ta) * 90.0) * (0.4 + n2);
+    col = vec3(0.62, 0.74, 1.0) * corpo * (0.10 + 0.85 * nubi) + vec3(1.0, 0.86, 0.66) * bar * (0.35 + 0.5 * n2) + vec3(0.6, 0.78, 1.0) * ammassi * 0.8;
+    col += vec3(1.0, 0.36, 0.5) * (culla * 0.9 + pow(max(n - 0.62, 0.0) * 4.0, 2.0) * exp(-d2 * 5.0) * 0.5);
+    col = 0.62 * col * tint + vec3(0.9, 0.95, 1.0) * starLayer(c, 15.0, seed, 7.0, cellPx * 1.2) * 0.28 * exp(-d2 * 5.0);
   } else if (st == 8){     // buco nero
     col = tint * (exp(-R2 * 30.0) * 1.5 + exp(-R2 * 7.0) * 0.45 + exp(-R2 * 2.0) * 0.05);
   } else if (st == 9){     // pulsar / magnetar

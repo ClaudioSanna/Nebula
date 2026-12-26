@@ -146,6 +146,14 @@ function blur3(src, W, H, r) {
 
 // ---------------------------------------------------------------------------------------------------- punti
 // Restituisce array piatti: pos (x,y,z,dimensione pc) e col (r,g,b,luminosità), più polvere (pos, opacità) e nebulose HII.
+// I bracci non sono mai perfetti: questa li sposta fino a trecento parsec, meno vicino al Sole, dove i loro nomi hanno un posto preciso. È la stessa di tools/kosmico/build_galassia.py: punti e mappa devono combaciare
+export function storta(x, y) {
+  const m = 1 - 0.85 * Math.exp(-((x + R0) ** 2 + y * y) / (2 * 2600 ** 2)), { sin } = Math;
+  return [x + m * (210 * sin(x / 1900 + 1.7 * sin(y / 2600) + 0.6) + 120 * sin(y / 1150 + 2.1 + 0.8 * sin(x / 1700))), y + m * (210 * sin(y / 2050 + 1.5 * sin(x / 2400) + 2.9) + 120 * sin(x / 1230 + 4.4 + 0.9 * sin(y / 1500)))];
+}
+// due bracci sono più ricchi di stelle (Scudo-Centauro e Perseo), due sono fatti soprattutto di gas e stelle giovani
+const PESI = [0.31, 0.51, 0.82, 1], braccio = (r) => PESI.findIndex((p) => r < p);
+
 export function generateGalaxy(N = 300000, seed = 42) {
   const rnd = mulberry32(seed);
   const pos = new Float32Array(N * 4), col = new Float32Array(N * 4);
@@ -165,7 +173,7 @@ export function generateGalaxy(N = 300000, seed = 42) {
     let x, y, z;
     if (inBar) {
       let xb = gauss(rnd) * 1500; const yb = gauss(rnd) * 420, zb = gauss(rnd) * 220;
-      if (Math.abs(xb) > 3700) xb = Math.sign(xb) * (3700 - Math.abs(gauss(rnd)) * 500);
+      while (Math.abs(xb) > 3300 + 900 * rnd()) xb = gauss(rnd) * 1500;        // la barra sfuma: prima le stelle in più finivano tutte sulla stessa riga, e in fondo c'era una tacca bianca
       x = xb * cb - yb * sb; y = xb * sb + yb * cb; z = zb;
     } else {
       const r = Math.pow(rnd(), 1.6) * 1500 + gauss(rnd) * 60;
@@ -185,7 +193,7 @@ export function generateGalaxy(N = 300000, seed = 42) {
   }
   // bracci
   for (let i = 0; i < nArm; i++) {
-    const arm = Math.floor(rnd() * 4);
+    const arm = braccio(rnd());
     const R = 3200 + 12600 * Math.pow(rnd(), 1.35);
     // φ sull'arm: ln(R/R_pi) = K (φ−π) con R_pi del braccio
     const rpi = ARM_R_PI * Math.exp(K_ARM * Math.PI / 2 * arm);
@@ -199,7 +207,8 @@ export function generateGalaxy(N = 300000, seed = 42) {
     const c = young ? [0.68 + 0.1 * rnd(), 0.80 + 0.08 * rnd(), 1.0] : [1.0, 0.92, 0.78];
     // la densità cala con il raggio, fino a zero: senza, i bracci finivano tagliati di netto lungo una linea retta
     if (rnd() > Math.exp(-(R - 3200) / 9500) * (1 - smoothstep(10500, 15800, R))) { i--; continue; }
-    put(Rp * Math.cos(phi), Rp * Math.sin(phi), z, 70 + 120 * rnd(), c[0], c[1], c[2], (young ? 0.95 : 0.6) * lum());
+    const q = storta(Rp * Math.cos(phi), Rp * Math.sin(phi));
+    put(q[0], q[1], z, 70 + 120 * rnd(), c[0], c[1], c[2], (young ? 0.95 : 0.6) * lum() * smoothstep(3200, 4800, R));      // i bracci nascono sfumati dai due capi della barra
   }
   // alone
   for (let i = 0; i < nHalo; i++) {
@@ -218,7 +227,8 @@ export function generateGalaxy(N = 300000, seed = 42) {
     const Rp = R + gauss(rnd) * (230 + 0.04 * R);
     const z = gauss(rnd) * 70;
     const pink = rnd() < 0.55;
-    put(Rp * Math.cos(phi), Rp * Math.sin(phi), z, pink ? 120 + 200 * rnd() : 80 + 90 * rnd(), pink ? 1.0 : 0.6, pink ? 0.38 + 0.15 * rnd() : 0.78, pink ? 0.58 : 1.0, pink ? 0.65 : 1.0);
+    const q = storta(Rp * Math.cos(phi), Rp * Math.sin(phi));
+    put(q[0], q[1], z, pink ? 120 + 200 * rnd() : 80 + 90 * rnd(), pink ? 1.0 : 0.6, pink ? 0.38 + 0.15 * rnd() : 0.78, pink ? 0.58 : 1.0, pink ? 0.65 : 1.0);
   }
   // polvere: lungo il lato interno dei bracci e nel disco sottile
   const nDust = Math.floor(N * 0.12);
@@ -231,8 +241,8 @@ export function generateGalaxy(N = 300000, seed = 42) {
       const rpi = ARM_R_PI * Math.exp(K_ARM * Math.PI / 2 * arm);
       const phi = Math.PI + Math.log(R / rpi) / K_ARM;
       const Rp = R - 150 - Math.abs(gauss(rnd)) * (160 + 0.02 * R) + gauss(rnd) * 120;
-      x = Rp * Math.cos(phi); y = Rp * Math.sin(phi); z = gauss(rnd) * 55;
-      a = 0.4 + 0.5 * rnd();
+      [x, y] = storta(Rp * Math.cos(phi), Rp * Math.sin(phi)); z = gauss(rnd) * 55;
+      a = (0.4 + 0.5 * rnd()) * smoothstep(3300, 4800, R);
     } else {
       const R = Math.min(15500, 2400 * (expo() + expo()) * 0.62 + 900);
       const ph = rnd() * TAU;
@@ -240,7 +250,7 @@ export function generateGalaxy(N = 300000, seed = 42) {
       a = 0.25 + 0.4 * rnd();
     }
     dpos[4 * i] = x; dpos[4 * i + 1] = y; dpos[4 * i + 2] = z; dpos[4 * i + 3] = 130 + 330 * rnd();
-    dop[i] = a;
+    dop[i] = a * (1 - smoothstep(8500, 14500, Math.hypot(x, y)));      // verso il bordo la polvere si dirada: di taglio era una sbarra nera, tagliata di netto
   }
   return { count: n, nucleo: nBulge, pos, col, dust: { count: nDust, pos: dpos, op: dop } };
 }

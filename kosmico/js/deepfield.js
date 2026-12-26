@@ -9,6 +9,8 @@ import { DEG, PC } from './util.js';
 
 const LY_PC = 1 / 3.26156;
 const STYLE = { emission: 0, open: 1, globular: 2, planetary: 3, supernova: 4, dark: 5, spiral: 6, irregular: 7, bh: 8, pulsar: 9, hyper: 10, elliptical: 11 };
+// spirali disegnate (assets/tex/galassie.webp): il riquadro, più quanto è grande il centro giallo rispetto alla galassia
+const MAPPA = { m31: 0.22, m51: 1.1, m101: 2.06, m33: 2.04, ngc253: 2.1, m81: 3.26, m104: 3.42 };
 const GLOW = { emission: 1.0, open: 1.0, globular: 1.0, planetary: 1.0, supernova: 1.0, dark: 1.0, spiral: 1.0, irregular: 1.0, bh: 1.0, pulsar: 1.0, hyper: 1.0, elliptical: 1.0 };
 
 const ADD = (m) => { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; return m; };
@@ -46,7 +48,7 @@ export class DeepField {
       e1[o] = basis.e1[0]; e1[o + 1] = basis.e1[1]; e1[o + 2] = basis.e1[2]; e1[o + 3] = hashStr(d.id) * 100;
       e2[o] = basis.e2[0]; e2[o + 1] = basis.e2[1]; e2[o + 2] = basis.e2[2]; e2[o + 3] = (d.glow ?? GLOW[d.style]);
       misc[o] = (d.style === 'bh' || d.style === 'pulsar' || d.style === 'hyper') ? 1 : 0;
-      misc[o + 1] = tilted ? 1 : 0; misc[o + 2] = A.nelDisco(d, distPc) ? 1 : 0;
+      misc[o + 1] = tilted ? 1 : 0; misc[o + 3] = MAPPA[d.id] ?? -1; misc[o + 2] = A.nelDisco(d, distPc) ? 1 : 0;
     });
     // un rettangolo (due triangoli) per oggetto: nessun limite alla dimensione, a differenza degli sprite a punto
     const g = new THREE.BufferGeometry();
@@ -64,8 +66,10 @@ export class DeepField {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
     this.count = n;
     this.index = new Map(items.map((d, i) => [d.id, i])); this.aE2 = g.getAttribute('aE2'); this.glow = items.map((d) => d.glow ?? GLOW[d.style]);
+    const vuota = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); vuota.needsUpdate = true;
     this.uniforms = {
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: new THREE.Matrix3() }, uProj: { value: new THREE.Vector2() },
+      uSpirali: { value: vuota }, uDisegno: { value: 0 },
       uHalfH: { value: 400 }, uPix: { value: 1 }, uMaxPoint: { value: 64 }, uFade: { value: 1 }, uCorsa: { value: new THREE.Vector3() }, uGira: { value: new THREE.Vector3() }, uGiro: { value: new THREE.Matrix3() }, uSu: { value: new THREE.Vector3() }, uCentro: { value: new THREE.Vector3() }, uVicino: { value: new THREE.Vector4(0, 0, 0, -1) },
     };
     const m = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.DEEP_VERT, fragmentShader: S.DEEP_FRAG, uniforms: this.uniforms, transparent: true, depthTest: false, depthWrite: false }));
@@ -85,8 +89,10 @@ export class DeepField {
   }
 
   // moto: di quanto si sposta e gira la camera (lo misura js/stars.js)
-  update(view, fade = 1, moto) {
+  // mappa: le spirali disegnate, quando sono arrivate: entrano in un secondo
+  update(view, fade = 1, moto, mappa = null, dt = 0.016) {
     const u = this.uniforms;
+    if (mappa) { u.uSpirali.value = mappa; u.uDisegno.value = Math.min(1, u.uDisegno.value + dt / 0.9); }
     if (moto) { u.uCorsa.value.copy(moto.uCorsa.value); u.uGira.value.copy(moto.uGira.value); }
     u.uCam.value.set(view.cam[0] / PC, view.cam[1] / PC, view.cam[2] / PC);
     const G = A.galassia(view.jd); u.uCentro.value.set(...(G ? G.centro : [0, 0, 0])); u.uSu.value.set(...(G ? G.su : [0, 0, 0])); if (!G) u.uGiro.value.identity(); else { const x = G.gira([1, 0, 0]), y = G.gira([0, 1, 0]), z = G.gira([0, 0, 1]); u.uGiro.value.set(x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]); }

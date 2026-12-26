@@ -12,8 +12,8 @@ const G2E = new THREE.Matrix3().set(
 ), GIRO = new THREE.Matrix3();
 
 const ADD = (m) => { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; return m; };
-const SUBTRACT = (m) => {   // il colore di destinazione viene moltiplicato per (1 − alfa)
-  m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.ZeroFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; return m;
+const SUBTRACT = (m) => {   // il colore di destinazione viene moltiplicato per (1 − colore)
+  m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.ZeroFactor; m.blendDst = THREE.OneMinusSrcColorFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; return m;
 };
 
 export class Galaxy {
@@ -40,6 +40,13 @@ export class Galaxy {
     this.sky = new THREE.Mesh(quad, skyMat);
     this.sky.frustumCulled = false; this.sky.renderOrder = 0;
     scene.add(this.sky);
+
+    // il disco: la mappa della Via Lattea vista dall'alto (assets/tex/galassia.webp, disegnata da tools/kosmico/build_galassia.py)
+    this.entra = 0;
+    this.discoU = { uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: this.viewGal }, uProj: { value: new THREE.Vector2() }, uGiro: { value: 0 }, uMappa: { value: this.vuota }, uGain: { value: 1 } };
+    this.disco = new THREE.Mesh(quad, ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.DISCO_VERT, fragmentShader: S.DISCO_FRAG, uniforms: this.discoU, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide })));
+    this.disco.frustumCulled = false; this.disco.renderOrder = 0.9; this.disco.visible = false;
+    scene.add(this.disco);
   }
 
   _build(count) {
@@ -52,10 +59,11 @@ export class Galaxy {
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e30);
       return g;
     };
+    if (!this.vuota) { this.vuota = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.vuota.needsUpdate = true; }
     const uni = () => ({
       uLogFc: { value: 0 }, uCam: { value: new THREE.Vector3() }, uView: { value: this.viewGal }, uProj: { value: new THREE.Vector2() },
       uHalfH: { value: 400 }, uMinPx: { value: 1 }, uRefPx: { value: 4 }, uMaxPoint: { value: 48 }, uFade: { value: 1 }, uGain: { value: 0.1 }, uTime: { value: 0 }, uGiro: { value: 0 },
-      uHideC: { value: new THREE.Vector3() }, uHideR: { value: 1 }, uLato: { value: 0 },
+      uHideC: { value: new THREE.Vector3() }, uHideR: { value: 1 }, uLato: { value: 0 }, uMappa: { value: this.vuota }, uTinta: { value: 0 },
     });
     this.starU = uni();
     const sm = ADD(new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.GALAXY_VERT, fragmentShader: S.GALAXY_FRAG, uniforms: this.starU, transparent: true, depthTest: false, depthWrite: false }));
@@ -77,7 +85,7 @@ export class Galaxy {
 
   rebuild(count) { if (count !== this.count) this._build(count); }
 
-  // st: { camGal:[x,y,z] pc, dSun (pc), tMyr, domeGain, galGain, dustGain }
+  // st: { camGal:[x,y,z] pc, dSun (pc), tMyr, domeGain, galGain, dustGain, mappa (quando è arrivata), dt }
   update(view, st) {
     const tMyr = st.tMyr || 0;
     const sun = sunGalPos(tMyr);
@@ -113,12 +121,17 @@ export class Galaxy {
       u.uMinPx.value = minPx; u.uRefPx.value = 3.5 * view.pix; u.uMaxPoint.value = view.maxPoint;
       u.uTime.value = tMyr; u.uGiro.value = (-OM_BRACCI * tMyr) % (2 * Math.PI); u.uGain.value = gain;
       u.uHideC.value.set(sun[0], sun[1], sun[2]); u.uHideR.value = hideR;
-      u.uView.value = this.viewGal;
+      u.uView.value = this.viewGal; u.uTinta.value = u.uLato.value ? 0 : this.entra; if (st.mappa) u.uMappa.value = st.mappa;
     };
-    const luce = (st.galGain ?? 0.05) * Math.max(0.0, galFade) * gm, buio = (st.dustGain ?? 1.0) * Math.max(0.0, galFade) * Math.min(gm, 6);
+    // La mappa entra in un secondo, quando è scaricata. Dove si vede lei, i punti e la polvere calano: la luce diffusa la fa lei, loro restano a fare le stelle e lo spessore
+    this.entra = st.mappa ? Math.min(1, this.entra + (st.dt ?? 0.016) / 0.9) : 0;
+    const foglio = this.entra * smoothstep(500, 2800, Math.abs(cam[2])), piatto = foglio * smoothstep(0.05, 0.34, cosT), taglio = 1 - smoothstep(0.03, 0.4, cosT), dU = this.discoU;
+    this.disco.visible = foglio > 0.002 && galFade > 0.004;
+    if (this.disco.visible) { dU.uCam.value.set(cam[0], cam[1], cam[2]); dU.uProj.value.set(view.proj[0], view.proj[1]); dU.uGiro.value = (-OM_BRACCI * tMyr) % (2 * Math.PI); dU.uMappa.value = st.mappa; dU.uGain.value = (st.mappaGain ?? 0.82) * foglio * galFade * Math.min(1, Apx / 1200); }
+    const luce = (st.galGain ?? 0.05) * Math.max(0.0, galFade) * gm * (1 - 0.78 * piatto) * (1 - 0.74 * taglio), buio = (st.dustGain ?? 1.0) * Math.max(0.0, galFade) * Math.min(gm, 6) * (1 - piatto) * Math.min(1, Math.max(0.07, 6 * cosT * cosT));      // di taglio i ciuffi si sovrappongono a centinaia: con la forza che hanno dall'alto facevano una sbarra nera
     const px = 600 / Math.max(Dc, 1) * ppr * view.pix, cima = 1 - smoothstep(6, 14, px);       // quando i ciuffi di polvere si riducono a pochi pixel il nucleo passa sopra, e più la Galassia rimpicciolisce meno luce manda: l'alone resta in proporzione
     set(this.starU, luce * Math.min(1, Apx / 1200)); this.starU.uFade.value = 1;       // piccola e lontana, la Galassia non diventa un faro: la luce cala con l'area
-    for (const [o, g] of [[this.dietro, buio], [this.nucleo, luce * (1 - cima)], [this.dust, buio], [this.cima, luce * 0.6 * cima * Math.min(1, px / 8)]]) { set(o.material.uniforms, g); o.visible = galFade > 0.004 && g > 1e-5; }
+    for (const [o, g] of [[this.dietro, buio], [this.nucleo, luce * (1 - cima) * (1 - 0.35 * piatto)], [this.dust, buio], [this.cima, luce * 0.6 * cima * Math.min(1, px / 8)]]) { set(o.material.uniforms, g); o.visible = galFade > 0.004 && g > 1e-5; }
     this.points.visible = galFade > 0.004;
     // quando il disco riempie gran parte dello schermo il bloom lo trasformerebbe in un velo bianco: il renderer lo attenua
     this.glare = galFade * smoothstep(0.15, 0.6, Apx / Math.max(1, view.width * view.height));

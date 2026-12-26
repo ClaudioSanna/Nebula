@@ -39,7 +39,7 @@ const quadGeo = (() => {
 
 // ----------------------------------------------------------------------------------------- texture
 // nomi dei file che non seguono la regola «chiave.jpg» (evita richieste a vuoto)
-const TEX_FILES = { earth: 'earth.png', jupiter: 'jupiter_hi.jpg', saturn: 'saturn_hi.jpg', mercury: 'mercury_hi.jpg' };
+const TEX_FILES = { earth: 'earth.png', jupiter: 'jupiter_hi.jpg', saturn: 'saturn_hi.jpg', mercury: 'mercury_hi.jpg', galassia: 'galassia.webp', galassie: 'galassie.webp' };
 export class TextureBank {
   constructor(renderer, base = './assets/tex/') {
     this.r = renderer; this.base = base; this.map = new Map(); this.loader = new THREE.TextureLoader();

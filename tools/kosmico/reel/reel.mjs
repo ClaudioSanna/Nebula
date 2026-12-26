@@ -23,6 +23,16 @@ const altare = ({ epoca, momento = 'arrivo', camera, poi = null, scorri = 0, nom
   },
 });
 
+// Una spirale inclinata: si parte da come la vediamo da qui e ci si alza sopra il disco. punti = [secondo o parola, distanza, quanto ci si alza (0 = da qui, 1 = dall'alto), giro attorno al suo asse]
+const spirale = (id, punti) => () => ({
+  prepara: async (K) => {
+    const a = K.app, M = a.find(id), g = a.deepfield.points.geometry, i = 4 * a.deepfield.index.get(id), asse = (q) => { const w = g.getAttribute(q); return [w.getX(i), w.getY(i), w.getZ(i)]; };
+    const uno = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); }, per = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], sc = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    const noi = uno(a.find('sun').dpos.map((x, c) => x - M.dpos[c])); let n = uno(per(asse('aE1'), asse('aE2'))); if (sc(n, noi) < 0) n = n.map((x) => -x);
+    let y0 = null; K.piano(id, punti.map(([s, d, q, giro]) => { let v = uno(noi.map((x, c) => x * (1 - q) + n[c] * q)); const co = Math.cos(giro), si = Math.sin(giro), w = per(n, v), k = sc(n, v) * (1 - co); v = v.map((x, c) => x * co + w[c] * si + n[c] * k); const r = a.nav.anglesFor(v, M, M.viewDist); if (y0 != null) while (Math.abs(r.yaw - y0) > Math.PI) r.yaw += r.yaw > y0 ? -2 * Math.PI : 2 * Math.PI; y0 = r.yaw; return [Math.min(K.D, K.quando(s)), d, r.yaw, r.pitch]; }));
+  },
+});
+
 // La supernova 1987A: la riga del tempo (0 = la stella prima, 0,11 = l'esplosione, 1 = oggi) scorre secondo le parole di Rigel. La distanza la sceglie l'app, che conosce la misura della nube giorno per giorno
 const supernova = (tempo, camera) => () => ({
   prepara: async (K) => { const n = K.app.supernova; await n.prepara(K.app.R); const v = n.vista(), f = (P) => curva(P.map(([s, ...x]) => [Math.min(K.D, K.quando(s)), ...x])); K.u = f(tempo); K.c = f(camera); K.v = v; n.vai(tempo[0][1], K.app); K.app.step(1e-3); K.nav.jumpTo(K.app.find('sn1987a'), n.it.place.viewDist, v.yaw, v.pitch); },
@@ -75,7 +85,7 @@ export const REEL = [
   { id: 'betelgeuse', rubrica: 'Da vicino', nota: 'Betelgeuse', titolo: 'Un giorno|questa stella|esploderà', voci: ['269brq26o5q', 'fd8yjqwbrd'], coda: 1.2, oro: ['come la Luna piena.'],
     scena: () => ({ prepara: async (K) => K.piano('s:25821', [[0, 0.75, 0.2, 0.1], ['arriverebbe', 0.24, 0.6, 0.17], ['Un giorno', 0.19, 0.75, 0.18], [K.D, 0.21, 1, 0.2]]) }) },
   { id: 'andromeda', rubrica: 'Da vicino', nota: 'Andromeda', titolo: 'Questa luce|è partita prima|di noi', voci: ['18gcybitqb7', '2bcibp21a6k'], coda: 1.2, oro: ['due milioni e mezzo di anni fa.'],
-    scena: () => ({ prepara: async (K) => K.piano('m31', [[0, 1.3, 0.3, 0.35], [K.D, 0.62, 0.95, 0.5]]) }) },
+    scena: spirale('m31', [[0, 0.74, 0, 0], [5, 0.58, 0.06, 0.05], [1e3, 0.43, 0.42, 0.5]]) },
   // ---------------------------------------------------------------- com'era
   { id: 'altare', velo: 0.62, rubrica: 'Com’era', nota: 'Monte d’Accoddi, Sardegna', titolo: 'Per secoli|sembrò solo|una collina', titoloFine: 4, voci: [{ k: 'gsr6zipiio', dopo: 1.1 }, '21n0z34l6b5'], coda: 1.4, oro: ['Quasi cinquemila anni fa', 'una collina.'],
     scena: altare({ epoca: 'oggi', camera: [[0, 0.92, -0.5, 0.02], ['Quasi', 0.8, -0.12, 0.1], ['trentasette', 0.8, 0.06, 0.14], [1e3, 0.92, 0.5, 0.22]], poi: ['Quasi cinquemila', 'grande'] }) },
@@ -97,6 +107,6 @@ export const REEL = [
     scena: cielo({ ora: '2027-08-02T10:03:55Z', luogo: [25.5, 33.2], tempi: [[0, 2.6], ['o la corona', -0.5], ['viene dal greco', -25], ['qualcosa di ricurvo', -19], ['come la punta', -9], ['La corona del', -0.12], ['Dalla stessa', 4.4], ['a raggiera.', 6.55], [1e3, 7.6]], vista: [[0, 0.05, 0.545], ['viene dal greco', 0.055, 0.47], ['La corona del', 0.047, 0.46], [1e3, 0.036, 0.46]] }) },
   { id: 'pianeta', rubrica: 'Da dove viene', nota: 'la parola «pianeta»', titolo: 'Che cosa|vuol dire|«pianeta»?', titoloFine: 'gli antichi', voci: [{ k: '1rvsfb1xlyj', prima: 1.2 }], oro: ['Vagabondo:', 'nel 1543', 'una stella.'], livelli: { orbits: true, belts: false },
     scena: () => ({ prepara: async (K) => { K.data(1543, 5, 24); K.app.speed = 86400 * 9; K.app.exposure = 4.6; K.piano('sun', [[0, 5.2e8, 0.2, 1.05], ['La Terra', 6.2e8, 0.42, 0.95], ['nel 1543', 9e8, 0.7, 0.9], [1e3, 2.2e9, 1.0, 1.1]].map((p) => [Math.min(K.D, K.quando(p[0])), ...p.slice(1)]), { assoluta: true }); }, sopra: nomi(['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn'], { earth: ['La Terra', 0], sun: ['nel 1543', 1] }) }) },
-  { id: 'galassia', rubrica: 'Da dove viene', nota: 'la Via Lattea', titolo: 'Perché|si chiama|«galassia»?', titoloFine: 2.9, voci: ['26ofrcc7m26', { k: '187630ouk07', prima: 0.2, testo: 'Da gála, gálaktos, latte: galaxías kýklos, il cerchio di latte. Il mito raccontava che Ermes avesse attaccato il piccolo Eracle al seno di Era addormentata, e che il latte, sprizzato quando la dea si svegliò, avesse disegnato la striscia nel cielo. I latini la chiamarono via lactea. Per secoli galassia indicò solo lei; il nome passò alle altre quando si scoprì che esistevano.' }], oro: ['latte.', 'via lactea.'],
+  { id: 'galassia', bagliore: 0.6, rubrica: 'Da dove viene', nota: 'la Via Lattea', titolo: 'Perché|si chiama|«galassia»?', titoloFine: 2.9, voci: ['26ofrcc7m26', { k: '187630ouk07', prima: 0.2, testo: 'Da gála, gálaktos, latte: galaxías kýklos, il cerchio di latte. Il mito raccontava che Ermes avesse attaccato il piccolo Eracle al seno di Era addormentata, e che il latte, sprizzato quando la dea si svegliò, avesse disegnato la striscia nel cielo. I latini la chiamarono via lactea. Per secoli galassia indicò solo lei; il nome passò alle altre quando si scoprì che esistevano.' }], oro: ['latte.', 'via lactea.'],
     scena: () => ({ prepara: async (K) => K.piano('milkyway', [[0, 0.62, 0.2, 0.7], [K.D * 0.5, 0.8, 0.7, 1.0], [K.D, 1.05, 1.2, 1.25]]) }) },
 ];
