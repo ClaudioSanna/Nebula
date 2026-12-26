@@ -1,6 +1,6 @@
 // La regia, dentro la pagina: calcola i tempi dalla voce, muove la camera, consegna i fotogrammi (gira) e poi scritte e suono (monta).
 // L'orologio della pagina è finto: ogni fotogramma vale un trentesimo di secondo, qualunque sia il tempo che ci vuole a disegnarlo. Così niente scatti e niente sfarfallii.
-import { Testi, parole, battute, W, H } from './testi.mjs';
+import { Testi, parole, battute, unisci, W, H } from './testi.mjs';
 import { REEL } from './reel.mjs';
 import { prepare, silence } from '/kosmico/js/studioaudio.js';
 export const FPS = 30, FIRMA = 3.1; const SR = 48000, PRE = 5, GIORNO = Date.UTC(2026, 11, 21, 12), BASE = 3e5;      // giorno e ora uguali per tutti: i pezzi si girano in parallelo e devono combaciare
@@ -14,7 +14,7 @@ const semplice = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 export async function tempi(r) {
   const V = await (await fetch('/__reel/voci.json')).json(), ctx = new OfflineAudioContext(1, 1, SR), voci = []; let t = r.inizio ?? 0.5;
   for (const v of r.voci) {      // il carattere dell'app non ha la «a» lunga: nei sottotitoli diventa una a. I numeri lunghi prendono i punti: 450.000
-    const q = typeof v === 'string' ? { k: v } : v, testo = (q.testo || V[q.k] || '').replace(/ā/g, 'a'); if (!testo) throw new Error('voce sconosciuta: ' + q.k); const f = await fetch(`/kosmico/voce/it/${q.k}.mp3`), a = await ctx.decodeAudioData(await f.arrayBuffer()), pcm = a.getChannelData(0), m = parole(V[q.k], pcm, a.sampleRate);
+    const q = typeof v === 'string' ? { k: v } : v, testo = unisci(q.testo || V[q.k] || '').replace(/ā/g, 'a'); if (!testo) throw new Error('voce sconosciuta: ' + q.k); const f = await fetch(`/kosmico/voce/it/${q.k}.mp3`), a = await ctx.decodeAudioData(await f.arrayBuffer()), pcm = a.getChannelData(0), m = parole(V[q.k], pcm, a.sampleRate);
     t += q.prima || 0; const da = t - m.da, mostra = testo.replace(/(?<![\d.,])\d{5,}(?![\d.,]*\d)/g, (n) => n.replace(/\B(?=(\d{3})+$)/g, '.')).trim().split(/\s+/); if (mostra.length !== m.parole.length) throw new Error(`«${q.k}»: ${mostra.length} parole scritte, ${m.parole.length} dette`);
     const P = m.parole.map((p, i) => ({ p: mostra[i], t0: p.t0 + da, t1: p.t1 + da })); voci.push({ k: q.k, pcm, da, t0: t, t1: m.a + da, P, muta: q.muta }); t = m.a + da + (q.dopo ?? 0.5);
   }

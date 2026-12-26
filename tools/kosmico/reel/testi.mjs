@@ -12,7 +12,10 @@ export function inLettere(n) {
   if (n < 1000) return (n < 200 ? '' : UNO[n / 100 | 0]) + 'cento' + (n % 100 ? inLettere(n % 100) : ''); if (n < 1e6) return (n < 2000 ? 'mille' : inLettere(n / 1000 | 0) + 'mila') + (n % 1000 ? inLettere(n % 1000) : '');
   if (n < 1e9) return inLettere(n / 1e6 | 0) + 'milioni' + (n % 1e6 ? inLettere(n % 1e6) : ''); return inLettere(Math.floor(n / 1e9)) + 'miliardi' + (n % 1e9 ? inLettere(n % 1e9) : '');
 }
-const parlata = (p) => p.replace(/\d[\d.]*(,\d+)?/g, (m) => { const [a, b] = m.replace(/\.(?=\d{3})/g, '').replace(/\.$/, '').split(','); return inLettere(+a) + (b ? 'virgola' + [...b].map((c) => inLettere(+c)).join('') : ''); });
+// «a. C.» è una parola sola (a.C.), si dice «avanti Cristo» e il suo punto non chiude la frase
+export const unisci = (s) => s.replace(/\b([ad])\. C\./g, '$1.C.');
+const chiude = (p, segni = /[.!?…]$/) => segni.test(p) && !/\b[ad]\.C\.$/.test(p);
+const parlata = (p) => p.replace('a.C.', 'avanticristo').replace('d.C.', 'dopocristo').replace(/\d[\d.]*(,\d+)?/g, (m) => { const [a, b] = m.replace(/\.(?=\d{3})/g, '').replace(/\.$/, '').split(','); return inLettere(+a) + (b ? 'virgola' + [...b].map((c) => inLettere(+c)).join('') : ''); });
 // le sillabe, contando i gruppi di vocali (basta per stimare una durata)
 export const sillabe = (p) => Math.max(1, (parlata(p).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[aeiouy]+/g) || []).reduce((s, g) => s + (g.length > 2 ? 2 : 1), 0));
 
@@ -25,12 +28,12 @@ export function pause(pcm, sr) {
   return { da: da / 100, a: fine / 100, P };
 }
 export function parole(testo, pcm, sr) {
-  const T = testo.trim().split(/\s+/), { da, a, P } = pause(pcm, sr), muto = P.reduce((s, [x, y]) => s + y - x, 0), parlato = a - da - muto, peso = T.map((p) => sillabe(p) + (/[.,;:!?…]$/.test(p) ? 0.55 : 0)), tot = peso.reduce((x, y) => x + y, 0), F = []; let c = 0; for (const q of peso) { c += q; F.push(c / tot * parlato); }
+  const T = unisci(testo).trim().split(/\s+/), { da, a, P } = pause(pcm, sr), muto = P.reduce((s, [x, y]) => s + y - x, 0), parlato = a - da - muto, peso = T.map((p) => sillabe(p) + (chiude(p, /[.,;:!?…]$/) ? 0.55 : 0)), tot = peso.reduce((x, y) => x + y, 0), F = []; let c = 0; for (const q of peso) { c += q; F.push(c / tot * parlato); }
   const S = []; { let m = 0; for (const [x, y] of P) { S.push(x - da - m); m += y - x; } }
   // programmazione dinamica: ogni pausa va a un confine fra parole (meglio se c'è un segno) o si lascia perdere
-  const nP = P.length, nT = T.length - 1, C = Array.from({ length: nP + 1 }, () => new Float64Array(nT + 1).fill(1e9)), B = Array.from({ length: nP + 1 }, () => new Int32Array(nT + 1)); C[0].fill(0); for (let i = 1; i <= nT; i++) C[0][i] = C[0][i - 1] + (/[.:;!?…]$/.test(T[i - 1]) ? 1.1 : /,$/.test(T[i - 1]) ? 0.35 : 0);
+  const nP = P.length, nT = T.length - 1, C = Array.from({ length: nP + 1 }, () => new Float64Array(nT + 1).fill(1e9)), B = Array.from({ length: nP + 1 }, () => new Int32Array(nT + 1)); C[0].fill(0); for (let i = 1; i <= nT; i++) C[0][i] = C[0][i - 1] + (chiude(T[i - 1], /[.:;!?…]$/) ? 1.1 : /,$/.test(T[i - 1]) ? 0.35 : 0);
   for (let j = 1; j <= nP; j++) for (let i = 0; i <= nT; i++) {
-    const dur = P[j - 1][1] - P[j - 1][0]; let m = C[j - 1][i] + 0.25 + dur * 4, b = 0; if (i) { const segno = /[.:;!?…]$/.test(T[i - 1]) ? 1.1 : /,$/.test(T[i - 1]) ? 0.35 : 0, x = C[j][i - 1] + segno; if (x < m) { m = x; b = 1; } const y = C[j - 1][i - 1] + Math.abs(S[j - 1] - F[i - 1]) / 0.35 + (segno ? 0 : 1.2); if (y < m) { m = y; b = 2; } } C[j][i] = m; B[j][i] = b;
+    const dur = P[j - 1][1] - P[j - 1][0]; let m = C[j - 1][i] + 0.25 + dur * 4, b = 0; if (i) { const segno = chiude(T[i - 1], /[.:;!?…]$/) ? 1.1 : /,$/.test(T[i - 1]) ? 0.35 : 0, x = C[j][i - 1] + segno; if (x < m) { m = x; b = 1; } const y = C[j - 1][i - 1] + Math.abs(S[j - 1] - F[i - 1]) / 0.35 + (segno ? 0 : 1.2); if (y < m) { m = y; b = 2; } } C[j][i] = m; B[j][i] = b;
   }
   const ancore = [[0, da, da]]; { const q = []; let j = nP, i = nT; while (j > 0) { const b = B[j][i]; if (b === 0) j--; else if (b === 1) i--; else { q.push([i, P[j - 1][0], P[j - 1][1]]); i--; j--; } } ancore.push(...q.reverse()); } ancore.push([T.length, a, a]);
   const out = []; for (let k = 1; k < ancore.length; k++) { const [i0, , t0] = ancore[k - 1], [i1, t1] = ancore[k]; let w = 0; const s = peso.slice(i0, i1).reduce((x, y) => x + y, 0) || 1; for (let i = i0; i < i1; i++) { const x = t0 + (t1 - t0) * w / s; w += peso[i]; out.push({ p: T[i], t0: x, t1: t0 + (t1 - t0) * w / s }); } }
@@ -48,7 +51,7 @@ export function battute(P, max = 24) {
   const righe = (i, j) => { const L = len(i, j); if (L <= max) return [[i, j]]; let m = 1e9, r = null; for (let k = i + 1; k < j; k++) { const a = len(i, k), b = len(k, j); if (a > max || b > max) continue; const q = Math.abs(a - b) + (DEBOLI.test(nudo(P[k - 1].p)) ? 9 : 0) + (INSIEME(nudo(P[k - 1].p), nudo(P[k].p)) ? 10 : 0) - (/[.,;:]$/.test(P[k - 1].p) ? 5 : 0); if (q < m) { m = q; r = [[i, k], [k, j]]; } } return r; };
   for (let j = 1; j <= n; j++) for (let i = Math.max(0, j - 14); i < j; i++) {
     const r = righe(i, j); if (!r) continue; const u = nudo(P[j - 1].p), stacco = j < n ? P[j].t0 - P[j - 1].t1 : 1, d = P[j - 1].t1 - P[i].t0;
-    let c = costo[i] + 10 + Math.abs(len(i, j) - 30) * 0.22 + (d < 0.9 ? 12 : 0); if (j < n) { if (/[.!?…]$/.test(u)) c -= 10; else if (/[,;:]$/.test(u)) c -= 6; else if (DEBOLI.test(u)) c += 14; else c += 3; if (INSIEME(u, nudo(P[j].p))) c += 16; c -= Math.min(6, stacco * 14); for (let k = i; k < j - 1; k++) if (/[.!?…]$/.test(nudo(P[k].p))) c += 9; }
+    let c = costo[i] + 10 + Math.abs(len(i, j) - 30) * 0.22 + (d < 0.9 ? 12 : 0); if (j < n) { if (chiude(u)) c -= 10; else if (/[,;:]$/.test(u)) c -= 6; else if (DEBOLI.test(u)) c += 14; else c += 3; if (INSIEME(u, nudo(P[j].p))) c += 16; c -= Math.min(6, stacco * 14); for (let k = i; k < j - 1; k++) if (chiude(nudo(P[k].p))) c += 9; }
     if (c < costo[j]) { costo[j] = c; da[j] = i; }
   }
   const out = []; for (let j = n; j > 0; j = da[j]) out.push({ righe: righe(da[j], j).map(([a, b]) => P.slice(a, b)), t0: P[da[j]].t0, t1: P[j - 1].t1 }); out.reverse();
