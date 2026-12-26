@@ -1,0 +1,42 @@
+# Kosmico su YouTube
+
+Canale aperto il 26 dicembre 2026: `youtube.com/@kosmico_app`, nome «Kosmico». Qui vanno i racconti più lunghi, in orizzontale; i reel di Instagram ([kosmico-instagram.md](kosmico-instagram.md)) ci vanno anche come Shorts.
+
+## Aspetto
+
+- **Banner** (2560×1440, sotto i 6 MB; le scritte stanno nella fascia centrale di 1544×423, l'unica che si vede sul telefono): la stessa scena dei tre post fissati. Da una cartella con `scaricati/via8k.jpg`: `node scritte.cjs '{"W":2560,"H":1440,"B1":1066.2,"B2":1490.9,"base":728.7,"riga":782,"claimY":890.8,"claimLargo":0.75}'` e poi `python3 -I componi.py '{"u":0.42,"b0":-0.03,"terra":0.86,"buio":1.75,"quiete":1,"anteprima":"banner.jpg","misura":[2560,1440],"q":93}'` (script in `tools/kosmico/fissati`).
+- **Link**: «Apri Kosmico, gratis» → `https://kosmico.app`.
+- **Descrizione** (al massimo 1.000 caratteri):
+
+> Un viaggio senza strappi nell'universo: dalla Terra alla Via Lattea, fino al bordo di tutto ciò che possiamo vedere. E un passo oltre.
+>
+> Qui trovi i racconti più lunghi di Kosmico, con la voce di Rigel: pianeti, stelle, buchi neri, la nascita dell'universo, e da dove vengono i nomi del cielo.
+>
+> Le immagini sono ricostruzioni fatte con dati scientifici. Dove i dati finiscono e cominciano le ipotesi, lo diciamo.
+>
+> Vuoi esplorarlo tu? Kosmico è gratis e si apre dal browser, senza account e senza installare niente: https://kosmico.app
+>
+> La voce di Rigel è sintetica.
+>
+> Illùminati d'immenso.
+
+## Pubblicare
+
+- Si passa da Buffer, come per Instagram: il piano gratuito permette tre canali. Lo strumento accetta `type: "regularVideo"` fino a 15 minuti, ma le pagine di aiuto dicono ancora «solo Shorts»: **da provare con un video privato** (`privacy: "private"`) prima di contarci.
+- L'account Google che si collega deve essere il proprietario del canale. Un canale appena nato può dover aspettare un giorno o due.
+- Buffer su YouTube non mette le copertine: si caricano a mano da YouTube Studio, dopo aver verificato il telefono (`youtube.com/verify`).
+- L'handle non può somigliare a un indirizzo web.
+
+## Che cosa pubblicare
+
+Due video lunghi al mese, pochi e curati: YouTube non premia i canali fatti con lo stampino. La voce è già tutta registrata (minuti di sola voce):
+
+- **I viaggi**: «Fino al bordo di tutto» 2,0; «Come è nato l'universo» 2,7; l'altare di Monte d'Accoddi 3,7; le altre teorie sull'universo, in tutto 10,5.
+- **Un mondo alla volta**: ogni pianeta fra 7 e 9 minuti; la Luna 9,2; il Sole 9,1; Plutone 8,0; Halley 6,7; Sagittarius A* 5,4. In tutto le schede hanno 20,6 ore di voce.
+- **Contemplazione**: 3,3 minuti di voce sopra la musica, per un video lungo e lento.
+
+## Guadagni
+
+Dal 1° febbraio 2027 un canale nuovo può chiedere la pubblicità con 1.000 iscritti e 8.000 ore di visione in un anno, oppure 20 milioni di visualizzazioni degli Shorts in novanta giorni.
+
+Fonti (26 dicembre 2026): [soglie dal 2027](https://support.google.com/youtube/answer/12843009?hl=en), [banner](https://support.google.com/youtube/answer/10456525?hl=en&co=GENIE.Platform%3DAndroid), [profilo del canale](https://support.google.com/youtube/answer/2657964?hl=en&co=GENIE.Platform%3DAndroid), [handle](https://support.google.com/youtube/answer/11585688?hl=en), [verifica del telefono](https://support.google.com/youtube/answer/171664?hl=en), [collegare i canali a Buffer](https://support.buffer.com/article/564-connecting-your-channels-to-buffer), [Buffer e YouTube](https://support.buffer.com/article/562-using-youtube-shorts-with-buffer).

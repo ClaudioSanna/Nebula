@@ -36,20 +36,23 @@ for q in idx: punto(q%W+rng.random(),q//W+rng.random(),.66,.022+.15*rng.random()
 calma=1-.98*np.clip(sfoca(np.clip(sfoca(C,16)*5,0,1),12)*1.15,0,1)
 if O.get('anteprima'):   # con la frase più grande si allarga anche la zona senza stelle: una stella a fine riga sembrerebbe un punto
     q=np.asarray(Image.fromarray((C*255).astype(np.uint8)).resize((W//8,H//8),Image.BOX).point(lambda v:255 if v>20 else 0).filter(ImageFilter.MaxFilter(15)).resize((W,H),Image.BICUBIC),dtype=np.float32)/255; calma=1-.97*np.clip(sfoca(q,18),0,1)
+if O.get('quiete'):   # e niente stelle attaccate alle lettere della parola
+    q=np.asarray(Image.fromarray((P*255).astype(np.uint8)).resize((W//8,H//8),Image.BOX).point(lambda v:255 if v>20 else 0).filter(ImageFilter.MaxFilter(7)).resize((W,H),Image.BICUBIC),dtype=np.float32)/255; calma*=1-.97*np.clip(sfoca(q,10),0,1)
 S*=calma[...,None]
 # 3. la luce che nasce sulla linea
-yl=M['riga']; xl=(M['sx']+M['dx'])/2; d=np.hypot((xx-xl)/1.55,yy-yl); sopra=1-.72*np.exp(-(abs(xx-xl)/560)**2)*mis(-5,5,yy-yl); luce=(np.exp(-d/34)[...,None]*np.array([1.5,1.32,1.0])+np.exp(-d/125)[...,None]*np.array([.60,.37,.13])+np.exp(-d/330)[...,None]*np.array([.036,.027,.050]))*sopra[...,None]
-ombra=1-.38*sfoca(P,30); vic=np.exp(-d/230)[...,None]; B=B*(1-vic*.55)+B.sum(2,keepdims=True)*np.array([.42,.33,.24])*vic*.55; terra=1-O.get('terra',.66)*np.exp(-(abs(xx-xl)/640)**2)*mis(-3,3,yy-yl)*(1-.35*mis(60,420,yy-yl)); B=B*terra[...,None]; S*=(.45+.55*terra)[...,None]; A=(B+S)*ombra[...,None]+luce
+u=O.get('u',1)   # quanto è grande la parola rispetto ai post (1): la luce la segue
+yl=M['riga']; xl=(M['sx']+M['dx'])/2; d=np.hypot((xx-xl)/1.55,yy-yl); sopra=1-.72*np.exp(-(abs(xx-xl)/(560*u))**2)*mis(-5,5,yy-yl); luce=(np.exp(-d/(34*u))[...,None]*np.array([1.5,1.32,1.0])+np.exp(-d/(125*u))[...,None]*np.array([.60,.37,.13])+np.exp(-d/(330*u))[...,None]*np.array([.036,.027,.050]))*sopra[...,None]
+ombra=1-.38*sfoca(P,30*u); vic=np.exp(-d/(230*u))[...,None]; B=B*(1-vic*.55)+B.sum(2,keepdims=True)*np.array([.42,.33,.24])*vic*.55; terra=1-O.get('terra',.66)*np.exp(-(abs(xx-xl)/(640*u*O.get('buio',1)))**2)*mis(-3,3,yy-yl)*(1-.35*mis(60*u,420*u,yy-yl)); B=B*terra[...,None]; S*=(.45+.55*terra)[...,None]; A=(B+S)*ombra[...,None]+luce
 # la linea d'oro, lunga quanto la parola
-sp=O.get('spess',12); riga=np.clip(sp/2-np.hypot(np.maximum(abs(xx-xl)-(M['dx']-M['sx'])/2+sp/2,0),yy-yl)+.5,0,1); cal=np.exp(-abs(xx-xl)/210); oro=hexl('#efcb72')*(1-cal[...,None])+np.array([1,.93,.76])*cal[...,None]; A=A*(1-riga[...,None])+oro*riga[...,None]
-alone=np.exp(-abs(yy-yl)/7)*np.clip(np.minimum(xx-M['sx'],M['dx']-xx)/60,0,1); A+=(alone*(1-riga))[...,None]*(hexl('#e8c46a')*(.10+.35*cal[...,None]))
+sp=O.get('spess',12*u); riga=np.clip(sp/2-np.hypot(np.maximum(abs(xx-xl)-(M['dx']-M['sx'])/2+sp/2,0),yy-yl)+.5,0,1); cal=np.exp(-abs(xx-xl)/(210*u)); oro=hexl('#efcb72')*(1-cal[...,None])+np.array([1,.93,.76])*cal[...,None]; A=A*(1-riga[...,None])+oro*riga[...,None]
+alone=np.exp(-abs(yy-yl)/(7*u))*np.clip(np.minimum(xx-M['sx'],M['dx']-xx)/(60*u),0,1); A+=(alone*(1-riga))[...,None]*(hexl('#e8c46a')*(.10+.35*cal[...,None]))
 # 4. le lettere: bianche, scaldate dalla luce al centro, un filo più fredde lontano
-D=np.hypot((xx-xl)/1.25,yy-yl); cw=(np.exp(-(D/330)**2)*.95)[...,None]; let=hexl('#f3f5fb')*(1-cw)+hexl('#ffe3a6')*cw; lo=mis(430,1080,D)[...,None]*.62; let=let*(1-lo)+hexl('#ccd5f0')*lo
-bagl=(sfoca(P,12)*.022+sfoca(P,60)*.035)[...,None]*np.array([.75,.85,1.15]); A+=bagl
+D=np.hypot((xx-xl)/1.25,yy-yl); cw=(np.exp(-(D/(330*u))**2)*.95)[...,None]; let=hexl('#f3f5fb')*(1-cw)+hexl('#ffe3a6')*cw; lo=mis(430*u,1080*u,D)[...,None]*.62; let=let*(1-lo)+hexl('#ccd5f0')*lo
+bagl=(sfoca(P,12*u)*.022+sfoca(P,60*u)*.035)[...,None]*np.array([.75,.85,1.15]); A+=bagl
 cl=hexl('#dfe3f0')
 def esci(let_mask,x0=0,x1=W):
     q=A[:,x0:x1]; m1=let_mask[:,x0:x1,None]; q=q*(1-m1)+let[:,x0:x1]*m1; m2=C[:,x0:x1,None]; q=q*(1-m2)+cl*m2; z=srgb(np.clip(q,0,1)); z=z+np.random.default_rng(3).normal(0,1.15/255,z.shape[:2])[...,None]; return Image.fromarray((np.clip(z,0,1)*255+.5).astype(np.uint8))
-if O.get('anteprima'): esci(P).resize((1200,630),Image.LANCZOS).save(O['anteprima'],quality=O.get('q',88)); print('anteprima del link:',O['anteprima'],round(os.path.getsize(O['anteprima'])/1024),'KB'); sys.exit()
+if O.get('anteprima'): esci(P).resize(tuple(O.get('misura',(1200,630))),Image.LANCZOS).save(O['anteprima'],quality=O.get('q',88)); print('immagine unica:',O['anteprima'],round(os.path.getsize(O['anteprima'])/1024),'KB'); sys.exit()
 esci(P).save(O['fuori']+'.png')
 for i in range(3): esci(T[i],1012*i,1012*i+1080).save(f"{O['fuori']}-{i+1}.jpg",quality=95,subsampling=0)
 im=Image.open(O['fuori']+'.png'); im.resize((1552,675),Image.LANCZOS).save(O['fuori']+'-piccolo.jpg',quality=90); print('fatto',len(px),'stelle vere')
