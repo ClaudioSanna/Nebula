@@ -33,7 +33,7 @@ Al massimo 20.000 file (oggi sono circa 4.650) e 25 MB per file. Provare prima d
 Su un altro indirizzo la memoria del telefono riparte da zero: per questo non basta un rimando. Lo script in cima a `kosmico/index.html` fa tutto da solo, e finché `kosmico.app` non risponde non cambia niente.
 
 - **Chi apre un vecchio link** nel browser passa a `kosmico.app` nello stesso punto del link, con i suoi viaggi, la lingua e le impostazioni. I dati viaggiano dopo il «#», che non viene mai inviato a un server.
-- **Chi ha l'app installata** dal vecchio indirizzo resta dov'è e riceve un avviso con il tasto «Apri»: si apre Chrome sul nuovo indirizzo, con i dati, e poco dopo si propone di tenerlo fra le app. La vecchia icona si toglie a mano.
+- **Chi ha l'app installata** dal vecchio indirizzo resta dov'è e riceve un avviso con il tasto «Apri»: si apre Chrome sul nuovo indirizzo, con i dati, e poco dopo si propone di tenerlo fra le app. La vecchia icona si toglie a mano. Provato il 26 dicembre 2026 su un Galaxy S24 FE vero: i viaggi sono arrivati tutti.
 - Al nuovo indirizzo si aggiunge soltanto: ciò che c'è già non si tocca, e un viaggio cancellato non ritorna.
 - Con `www` si passa a `kosmico.app`.
 - La prova: `node tools/kosmico/prova-casa.cjs` (due minuti; una parte sola con `spenta`, `passa`, `unisce`, `rovinati`, `installata`).
