@@ -9,7 +9,7 @@ Una **K dentro un cerchio a contorno**. La K è quella della scritta «Kosmico»
 3. **Gli spessori.** La lente ingrandisce il centro e farebbe le braccia più grosse del gambo. Si assottigliano prima, così sul disegno finito tornano le proporzioni della scritta: gambo 15,6 % dell'altezza, braccia 14,2 %.
 4. **Il taglio.** Un cerchio concentrico a quello disegnato taglia le quattro punte: finiscono tutte a 16 px dal bordo interno e ne seguono la curva.
 5. **Il centro.** La K si sposta in orizzontale finché la media fra il centro del rettangolo che la contiene e il suo baricentro cade su `centratura`.
-6. **La rotazione.** Tutta la K gira di mezzo grado verso destra: le braccia non sono uguali (quella bassa è più lunga) e da dritta sembra appoggiata all'indietro. Il cerchio non cambia, le punte restano alla stessa distanza.
+6. **La rotazione.** Tutta la K gira di 5 gradi verso destra: prende slancio e si capisce che è voluto (fino a 3-4 gradi sembrerebbe storta per sbaglio). Il cerchio non cambia e le punte restano alla stessa distanza.
 
 Il contorno ha **dodici nodi**: uno per ogni angolo della lettera e uno sul lato sinistro, nel punto più sporgente. Sono curve di Bézier vere, quindi in Affinity si apre pulito.
 
@@ -46,8 +46,8 @@ Misure su un'icona di 512 px.
 | `sfera` | 190 | Raggio della sfera, uguale al cerchio. Più è grande, più la lente è leggera. |
 | `taglio` | 154 | Raggio del cerchio che taglia le punte: 170 (il bordo interno) meno 16. |
 | `scala` | 0,32 | Grandezza della lettera piatta (px per unità del font): decide quanto si aprono le braccia. |
-| `centratura` | −5 | Centratura ottica voluta, in px. |
-| `gira` | 0,5 | Gradi verso destra, attorno al centro. |
+| `centratura` | −5 | Centratura ottica voluta, in px, misurata a lettera dritta. |
+| `gira` | 5 | Gradi verso destra, attorno al centro. |
 | `x` | −44,85 | Dove sta il lato destro del gambo, sulla lettera piatta. Lo ricava `--calcola`. |
 | `gambo`, `braccia` | 0,909 e 0,718 | Spessori della lettera piatta, prima della lente (1 = com'è). Li ricava `--calcola`. |
 
