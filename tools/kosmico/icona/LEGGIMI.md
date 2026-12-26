@@ -1,69 +1,87 @@
-# Il pittogramma di Kosmico
+# Icona di Kosmico — script di generazione
 
-Una **K dentro un cerchio a contorno**. La K è quella della scritta «Kosmico» (Manrope, peso 650), appoggiata sulla sfera di cui il cerchio è il contorno.
+L'icona dell'app è una **K dentro un anello**. La K ha il disegno della K di **Inter** (il carattere del wordmark, identità B) a peso 620, con tre effetti:
 
-## Come nasce
+- il **gambo** è avvolto su una sfera, come un meridiano che sporge verso chi guarda;
+- il **braccio** e la **gamba** restano dritti, allargati del 30% in orizzontale e prolungati lungo i loro bordi;
+- tutte le estremità sono **tagliate da un cerchio concentrico con l'anello**, così finiscono alla stessa distanza da esso (≈ 30 px su 512).
 
-1. **La lettera.** Undici punti, tutte linee dritte.
-2. **La lente.** La lettera piatta si proietta dal centro della sfera (proiezione gnomonica) e la sfera si guarda da davanti. Ogni linea dritta diventa un **cerchio massimo**, la «linea retta» di una superficie curva: è il percorso della luce in uno spazio incurvato, come in una lente gravitazionale. Il gambo si piega tutto, su tutti e due i lati.
-3. **Gli spessori.** La lente ingrandisce il centro e farebbe le braccia più grosse del gambo. Si assottigliano prima, così sul disegno finito tornano le proporzioni della scritta: gambo 15,6 % dell'altezza, braccia 14,2 %.
-4. **Il taglio.** Un cerchio concentrico a quello disegnato taglia le quattro punte: finiscono tutte a 16 px dal bordo interno e ne seguono la curva.
-5. **Il centro.** La K si sposta in orizzontale finché la media fra il centro del rettangolo che la contiene e il suo baricentro cade su `centratura`.
-6. **La rotazione.** Tutta la K gira di 5 gradi verso destra: prende slancio e si capisce che è voluto (fino a 3-4 gradi sembrerebbe storta per sbaglio). Il cerchio non cambia e le punte restano alla stessa distanza.
+Questi script la ricostruiscono da zero e producono **gli stessi byte** dei file che stanno in `kosmico/assets/`.
 
-Il contorno ha **dodici nodi**: uno per ogni angolo della lettera e uno sul lato sinistro, nel punto più sporgente. Sono curve di Bézier vere, quindi in Affinity si apre pulito.
-
-L'icona, il logo accanto alla scritta e la firma dei video sono **lo stesso disegno**, a grandezze diverse. Su fondo chiaro si fa tutto nero.
-
-## I file
+## Cosa c'è
 
 | File | A cosa serve |
 |---|---|
-| `parametri.json` | I numeri del disegno (tabella sotto). |
-| `lettera.mjs` | La geometria: punti della K, lente, taglio, curve, misure, SVG dell'icona e del logo. |
-| `genera.mjs` | Il programma da lanciare. |
-| `estrai-k.py` | Stampa i punti della K dal font (servono `fonttools` e `brotli`). |
+| `parametri.json` | Tutti i numeri del disegno attuale (vedi la tabella sotto). |
+| `genera.mjs` | Programma da lanciare: scrive SVG, PNG e logo. |
+| `k-inter.mjs` | La K: gambo sferico, diagonali, taglio col cerchio, SVG dell'icona e del logo, gradienti della versione sfumata. |
+| `geometria.mjs` | Geometria di base: taglio di un poligono con un cerchio, semplificazione, percorsi SVG con archi. |
+| `estrai-k.py` | Estrae dal font la K a un dato peso e la salva in `dati/`. |
+| `dati/k-inter-620.json`, `k-inter-700.json` | I contorni della K di Inter (unità del font, 2048 per em). 620 = icona, 700 = wordmark. |
 
 ## Come si usa
 
-Servono Node 22 e, per i PNG, Playwright con Chromium.
+Servono **Node 22** e, per i PNG, **Playwright con Chromium** (`NODE_PATH` deve puntare ai moduli globali). Per `estrai-k.py` servono `fonttools` e `brotli`.
+
+Dalla cartella `tools/kosmico/icona/`:
 
 ```bash
-node genera.mjs --app              # riscrive le icone in kosmico/assets e LOGO_SVG in kosmico/js/icons.js
-node genera.mjs --out CARTELLA     # gli stessi file altrove, più logo.svg, pittogramma.svg (fondo trasparente) e profilo-1080.png
-node genera.mjs --calcola          # ricalcola x, gambo e braccia e li scrive in parametri.json: serve dopo aver cambiato gli altri numeri
-node genera.mjs --out CARTELLA --prova '{"sfera":210,"taglio":150}'   # prova una variante senza toccare niente
+# Icona attuale (piatta): riscrive i quattro file dell'app
+node genera.mjs --versione piatta --out ../../../kosmico/assets --png
+
+# Logo accanto al wordmark (tinta unita, viewBox 48): scrive logo.svg
+node genera.mjs --versione piatta --out /tmp/icona --logo
+
+# Versione sfumata (archiviata in docs/archivio/icona-sfumata/)
+node genera.mjs --versione sfumata --prefisso icona-sfumata --out /tmp/sfumata --png
+
+# Ricalcolo della centratura ottica (stampa xs, non scrive file)
+node genera.mjs --centra
 ```
+
+Opzioni: `--versione piatta|sfumata`, `--out CARTELLA`, `--prefisso NOME`, `--png`, `--logo`, `--parametri FILE`, `--centra`.
+Escono `NOME.svg` (con gli angoli arrotondati), `NOME-192.png`, `NOME-512.png` (quadrati) e `NOME-maskable-512.png` (la stessa figura scalata a 0,73 per la maschera di Android).
+
+**Logo nell'app.** `logo.svg` è il contenuto della costante `LOGO_SVG` in `kosmico/js/icons.js` (riga 36, fra gli apici inversi). Dopo aver cambiato il disegno, rigeneralo e incollalo lì.
+
+**Altro peso del font.** `python3 estrai-k.py 650` crea `dati/k-inter-650.json`; poi metti `"peso": 650` in `parametri.json`. Cambia lo spessore delle aste, quindi `xL`, `q` e `xs` vanno rimessi a punto (`--centra` ricalcola `xs`).
 
 ## I parametri
 
-Misure su un'icona di 512 px.
+Le misure sono su un'icona di 512 px. «Prima di `q`» vuol dire che il numero viene moltiplicato per `q` (l'ingrandimento) quando la K viene costruita.
 
 | Parametro | Valore | Cosa fa |
 |---|---|---|
-| `raggio` | 190 | Bordo esterno del cerchio. |
-| `anello` | 20 | Spessore del cerchio, che cresce verso l'interno. |
-| `sfera` | 190 | Raggio della sfera, uguale al cerchio. Più è grande, più la lente è leggera. |
-| `taglio` | 154 | Raggio del cerchio che taglia le punte: 170 (il bordo interno) meno 16. |
-| `scala` | 0,32 | Grandezza della lettera piatta (px per unità del font): decide quanto si aprono le braccia. |
-| `centratura` | −5 | Centratura ottica voluta, in px, misurata a lettera dritta. |
-| `gira` | 5 | Gradi verso destra, attorno al centro. |
-| `x` | −44,85 | Dove sta il lato destro del gambo, sulla lettera piatta. Lo ricava `--calcola`. |
-| `gambo`, `braccia` | 0,909 e 0,718 | Spessori della lettera piatta, prima della lente (1 = com'è). Li ricava `--calcola`. |
+| `peso` | 620 | Peso (`wght`) di Inter usato per la K. Il wordmark è a 700. |
+| `f` | 0,14 | Scala di base: pixel per unità del font. |
+| `ax` | 1,3 | Allargamento orizzontale di braccio e gamba (+30%). |
+| `sa` | 1,3333 | Allargamento dello spessore del gambo (+⅓). `null` = come `ax`. |
+| `Rs` | 160 | Raggio della sfera su cui si avvolge il gambo (prima di `q`). Più è piccolo, più il gambo è bombato. |
+| `g` | 1,12 | Esagerazione della curvatura del meridiano. |
+| `xL` | −101,41 | Bordo sinistro del gambo all'equatore (prima di `q`). |
+| `q` | 1,2 | Ingrandimento della K; il cerchio di taglio resta fermo. |
+| `xs` | 16,04 | Spostamento orizzontale della K dopo l'ingrandimento. Lo ricava `--centra`. |
+| `trim` | false | `false`: anche le estremità del gambo sono tagliate dal cerchio. |
+| `c` | 0,95 | Riduzione di K e disco attorno al centro: lascia ≈ 30 px fra le punte e l'anello. |
+| `anello` | 33 | Spessore dell'anello. Il bordo interno resta a 157 px dal centro: cresce verso l'esterno. |
+| `anelloLogo` | 3,3 | Lo stesso, sul logo a 48. |
+| `mediaFinale` | −3,8 | Centratura ottica voluta, in px finali: media fra il centro del rettangolo che contiene la K e il suo baricentro. |
 
-Colori: `#06070b` il fondo, `#eef0f6` cerchio e K.
+Restano fissi nel codice: raggio del cerchio di taglio 134 (`geometria.mjs`), bordo interno dell'anello 157, colori `#06070b` (fondo) e `#eef0f6` (anello e K), angoli arrotondati `rx=112` nell'SVG (i PNG sono quadrati).
 
-## Se cambi il disegno
+## Come funziona, in breve
 
-1. `node genera.mjs --app`.
-2. Alza il numero dopo `?v=` nel manifest e nei due `<link>` di `index.html`. Da Chrome 144 l'icona di un'app già installata si aggiorna solo se cambia il suo indirizzo, e Chrome la propone invece di cambiarla da solo ([blog di Chrome](https://developer.chrome.com/blog/improvements-to-web-app-updates)). I **nomi** dei file restano gli stessi: il vecchio indirizzo controlla `assets/icon-192.png` per sapere se il sito nuovo è vivo.
-3. Cambia insieme `VERSION` in `sw.js` e `BUILD` in `js/util.js`.
-4. Le foto dei profili (Instagram, YouTube, Facebook) si cambiano a mano, con `profilo-1080.png`.
-5. **Mai consigliare di cancellare i dati del sito** per vedere l'icona nuova: si perderebbero «I miei viaggi».
+1. **Dal font.** Il braccio e la gamba di Inter sono già diagonali: li prolungo lungo i bordi (così il taglio lo fa il cerchio) e li allargo di `ax`. Il gambo si ridisegna da zero.
+2. **Gambo.** Un rettangolo largo `SW·f·sa` viene avvolto su una sfera di raggio `Rs`: `[Rs·cos(g·v/Rs)·sin(u/Rs), Rs·sin(v/Rs)]`. Il contorno diventa un arco di meridiano.
+3. **Altezza.** Braccio e gamba si spostano in verticale di `d` (cercato per bisezione) finché le due punte arrivano alla stessa distanza dall'anello.
+4. **Taglio.** Ogni pezzo viene ritagliato dal disco di raggio 134; fra una catena di punti e la successiva il contorno segue l'arco del cerchio (comando SVG `A`).
+5. **Centratura.** `xs` sposta la K in orizzontale finché la media fra il centro del rettangolo e il baricentro cade su `mediaFinale`.
+6. **Versione sfumata.** Due gradienti radiali con il fuoco in alto a sinistra: uno sulla K, uno su un disco scuro sotto la K.
 
-## Le versioni di prima
+## Verifica
 
-- La K di Inter con il gambo sulla sfera: `docs/archivio/icona-k-inter/`.
-- La stessa con le sfumature: `docs/archivio/icona-sfumata/`.
+Rigenerando con i parametri attuali, `icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` e `LOGO_SVG` risultano identici a quelli del repository, e la versione sfumata a quella in `docs/archivio/icona-sfumata/` (confronto fatto con `cmp`). Un PNG può differire di qualche pixel se cambia la versione di Chromium.
 
-I loro script sono nella storia di git: `git show d2bdc71:tools/kosmico/icona/genera.mjs` (e `k-inter.mjs`, `geometria.mjs`, `parametri.json`, `dati/`).
+## Se cambi l'icona
+
+`kosmico/sw.js` serve manifest e `assets/icon*` prima dalla rete, quindi non occorre cambiare `VERSION`. Android però **non aggiorna da solo l'icona di un'app già installata**: disinstalla l'app, in Chrome › Impostazioni › Impostazioni sito › Tutti i siti › kosmico.app › «Cancella e reimposta», poi reinstalla da `https://kosmico.app` (menu › Installa app).
