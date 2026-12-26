@@ -7,7 +7,7 @@
 - **Cos'è:** una web app in 3D, con una vista "tavola" dall'alto, che parte da Sassari, si allontana fino alla galassia intera e scende fino a una luna con un unico zoom continuo. Tutto si muove con i periodi veri e alle date reali.
 - **Ogni corpo ha una scheda** costruita sulla tua triade: **Origine** (nome, mito, nascita), **Principio** (la fisica che lo governa), **Ritmo** (periodi, risonanze, suono). In più numeri e confronti, storia della scoperta, pensiero e, quando nascono da sole, analogie con il tuo mondo.
 - **Contenuto:** circa 320 corpi con scheda completa in italiano e inglese, più oltre 6.000 esopianeti e circa 120.000 stelle reali dai cataloghi, con schede generate dai dati.
-- **Dove:** anteprime come Artifact su claude.ai durante il lavoro; versione definitiva su GitHub Pages (`claudiosanna.github.io/Nebula/kosmico/`), installabile come app sul Galaxy e sul computer, anche offline.
+- **Dove:** anteprime come Artifact su claude.ai durante il lavoro; versione definitiva su `kosmico.app`, installabile come app sul Galaxy e sul computer, anche offline.
 - **Come:** costruisco tutto in una volta; alla fine scegli tra tre identità grafiche già pronte dentro l'app.
 
 ## Il nome

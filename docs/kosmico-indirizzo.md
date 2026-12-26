@@ -20,7 +20,17 @@ Al massimo 20.000 file (oggi sono circa 4.650) e 25 MB per file. Provare prima d
 
 `/index.html` rimanda a `/`: il service worker non deve mai mettere in cache `index.html`, solo `./`.
 
+## Dal vecchio indirizzo al nuovo (versione 33)
+
+Su un altro indirizzo la memoria del telefono riparte da zero: per questo non basta un rimando. Lo script in cima a `kosmico/index.html` fa tutto da solo, e finché `kosmico.app` non risponde non cambia niente.
+
+- **Chi apre un vecchio link** nel browser passa a `kosmico.app` nello stesso punto del link, con i suoi viaggi, la lingua e le impostazioni. I dati viaggiano dopo il «#», che non viene mai inviato a un server.
+- **Chi ha l'app installata** dal vecchio indirizzo resta dov'è e riceve un avviso con il tasto «Apri»: si apre Chrome sul nuovo indirizzo, con i dati, e poco dopo si propone di tenerlo fra le app. La vecchia icona si toglie a mano.
+- Al nuovo indirizzo si aggiunge soltanto: ciò che c'è già non si tocca, e un viaggio cancellato non ritorna.
+- Con `www` si passa a `kosmico.app`.
+- La prova: `node tools/kosmico/prova-casa.cjs` (due minuti; una parte sola con `spenta`, `passa`, `unisce`, `rovinati`, `installata`).
+
 ## Da fare quando l'indirizzo risponde
 
-- `kosmico/index.html`: `canonical`, `og:url`, `og:image` e `twitter:image` con il nuovo indirizzo (e `tools/kosmico/prova-og.mjs`).
-- Chi apre il vecchio link passa al nuovo, portando con sé i viaggi salvati e le impostazioni: su un altro indirizzo la memoria del telefono riparte da zero.
+- Provarlo sul telefono: prima visita, installazione, voce, uso senza rete, «Chiedi a Rigel», un vecchio link.
+- Mettere `https://kosmico.app` nella bio di Instagram.

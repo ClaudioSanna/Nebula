@@ -1,4 +1,4 @@
-# Kosmico · stato a fine lavoro (25 dicembre 2026, versione 32)
+# Kosmico · stato a fine lavoro (26 dicembre 2026, versione 33)
 
 ## Cosa c'è
 - **Motore multi-scala** (Three.js r187, WebGL2): zoom continuo da pochi chilometri a oltre il Gruppo Locale, tempo reale con effemeridi, quattro livelli di qualità.
@@ -94,7 +94,7 @@
   - Un link toccato mentre gira l'apertura porta dove dice; la data nella barra non si taglia più (la grandezza segue lo spazio, `--n` in `updateTime`); aprendo un viaggio con lo Studio acceso, lo Studio si chiude da sé.
 - **Aggiornamenti senza mescolanze** (dicembre 2026): pagina, codice e dati di una versione si scaricano tutti insieme e si attivano insieme (`sw.js`); prima una pagina vecchia poteva incontrare il codice nuovo e l'app non partiva. Se l'avvio fallisce, l'app butta le copie salvate e riprova una volta da sola. **A ogni modifica pubblicata** vanno cambiati `VERSION` in `sw.js` e `BUILD` in `js/util.js`, e i file nuovi aggiunti a `CORE`: `node tools/kosmico/prova-aggiornamento.mjs` lo controlla e prova l'aggiornamento nel browser.
 - **Diagnostica** (Scopri → Diagnostica, o `?diag`): fps, qualità, errori e che cosa offre davvero il browser (inclusi i codificatori audio), con un rapporto da copiare.
-- **Installabile come app** (Android: menu di Chrome › Installa app) e utilizzabile senza rete già dopo la prima visita (service worker, versione `kosmico-32`; le registrazioni della voce hanno una memoria a parte, `kosmico-voce`, che un aggiornamento dell'app non svuota: si riempie man mano che si ascolta, o con il tasto «Scarica la voce», che prende il pacchetto 1 — circa 24 MB — ma non quello delle schede).
+- **Installabile come app** (Android: menu di Chrome › Installa app) e utilizzabile senza rete già dopo la prima visita (service worker, versione `kosmico-33`; le registrazioni della voce hanno una memoria a parte, `kosmico-voce`, che un aggiornamento dell'app non svuota: si riempie man mano che si ascolta, o con il tasto «Scarica la voce», che prende il pacchetto 1 — circa 24 MB — ma non quello delle schede).
 - **Chi arriva da Instagram** (versione 32, `js/ospite.js`): il link in bio si apre dentro Instagram, da dove Kosmico si vede ma non si può installare. La prima schermata lo dice e, su Android, ha il tasto «Apri in Chrome» (un indirizzo `intent:`); se non si apre, spiega come fare a mano. Vale anche per Threads, Facebook e TikTok; su iPhone ci sono solo le parole. In un browser vero, dopo due minuti e mezzo d'uso e a schermo libero, si propone **una volta sola** di tenere Kosmico fra le app. Prova: `prova-ospite.cjs`. Il passaggio a Chrome è provato solo nel browser di prova: sul telefono dipende da Instagram.
 
 ## Cosa non c'è, detto chiaramente
@@ -149,7 +149,7 @@
 - La pagina, le regole e il giro della settimana: `docs/kosmico-instagram.md`. I reel si girano dall'app con `tools/kosmico/reel/gira.cjs`; ordine e testi sono in `tools/kosmico/reel/piano.mjs`.
 
 ## Pubblicazione
-Il repository ha GitHub Pages attivo sul ramo principale e la radice con `index.html`. Dopo la fusione della richiesta #24 il flusso «pages build and deployment» è andato a buon fine e GitHub indica come indirizzo del sito `https://claudiosanna.github.io/Nebula/`: Kosmico sta nella sottocartella `/kosmico/`, quindi **`https://claudiosanna.github.io/Nebula/kosmico/`**. Le maiuscole contano: con `nebula` minuscolo Pages risponde 404. Dall'ambiente di lavoro non riesco ad aprire il sito, quindi l'indirizzo è ricavato dall'esito della pubblicazione e non da una visita; le impostazioni di Pages (Settings › Pages) non erano leggibili. Ho provato l'app servita da una sottocartella, anche senza rete, e funziona. Su Android: apri l'indirizzo in Chrome › menu › Installa app. Dopo un cambio di icona, Android non aggiorna da solo quella dell'app già installata: va disinstallata e reinstallata.
+L'indirizzo di Kosmico è **`https://kosmico.app`**, pubblicato da Cloudflare a ogni unione sul ramo principale; chi apre il vecchio indirizzo di GitHub Pages passa di là da solo, con i suoi viaggi e le sue impostazioni (versione 33). Tutto in `docs/kosmico-indirizzo.md`. Su Android: apri l'indirizzo in Chrome › menu › Installa app. Dopo un cambio di icona, Android non aggiorna da solo quella dell'app già installata: va disinstallata e reinstallata.
 
 ## Icona
 L'icona dell'app è il **pittogramma piatto**: la K di Inter (peso 620, la stessa del wordmark in identità B) dentro un anello, in un solo colore, senza sfumature, con la stessa forma del logo nella barra in alto (cambia solo il margine intorno). La versione con le sfumature (effetto sfera) è conservata in `docs/archivio/icona-sfumata/`.

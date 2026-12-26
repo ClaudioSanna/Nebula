@@ -4,7 +4,7 @@
   "name": "kosmico",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./kosmico" },
-  "routes": [{ "pattern": "kosmico.app", "custom_domain": true }],
+  "routes": [{ "pattern": "kosmico.app", "custom_domain": true }, { "pattern": "www.kosmico.app", "custom_domain": true }],     // con www si passa subito a kosmico.app (script in cima a kosmico/index.html)
   "workers_dev": false,
   "preview_urls": false
 }
