@@ -27,7 +27,7 @@ const lega = (P, C, K, f) => { const p = P.elements || P, c = C.elements || C, k
 
 // `spinta`: quanto una scia resta viva mentre si allunga. 0 = la luce della stella si spalma tutta sul tratto, come sulla pellicola; 1 = la riga è chiara come la stella ferma
 export function scie(app, { stelle = 0.5, altre = 0.2 } = {}) {
-  const punti = [], luce = somma(app), nebbia = new Set([app.galaxy.points, ...app.galaxy.strati]);      // la Via Lattea a punti è una nebbia, non una folla di stelle: i suoi punti si toccano già, e farne segmenti costa dieci volte tanto senza che si veda let numero = 0, da = null, istanti = 1;
+  const punti = [], luce = somma(app), nebbia = new Set([app.galaxy.points, ...app.galaxy.strati]); let numero = 0, da = null, istanti = 1;      // la Via Lattea a punti è una nebbia, non una folla di stelle: i suoi punti si toccano già, e farne segmenti costa dieci volte tanto senza che si veda
   for (const scena of [app.R.sceneA, app.R.sceneB]) scena.traverse((o) => {
     const m = o.material; if (nebbia.has(o) || !o.isPoints || !m || !m.uniforms || m.uniforms.uMezzi) return; const nomi = VISTA.filter(([n, t]) => new RegExp(`uniform ${t} ${n};`).test(m.vertexShader)).map(([n]) => n); if (nomi.length !== 2) return;
     let V = m.vertexShader, F = m.fragmentShader; for (const [n, t] of VISTA) if (nomi.includes(n)) V = V.replace(new RegExp(`\\b${n}\\b`, 'g'), n + '_').replace(`uniform ${t} ${n}_;`, `uniform ${t} ${n}, ${n}P; ${t} ${n}_;`);
