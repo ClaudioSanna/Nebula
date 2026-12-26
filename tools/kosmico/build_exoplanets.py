@@ -18,7 +18,7 @@ import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "kosmico", "data", "exoplanets.json")
-UA = "KosmicoDataBuild/0.1 (non-commercial educational project)"
+UA = "image-fetch/1.0"
 URL = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
 
 COLS = ["pl_name", "hostname", "pl_letter", "sy_snum", "sy_pnum", "discoverymethod", "disc_year",

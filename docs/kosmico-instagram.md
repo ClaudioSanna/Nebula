@@ -56,6 +56,16 @@ Buffer, collegato a claude.ai come connettore. Canale: solo `kosmico.app` su Ins
 - **Il peso al secondo.** Instagram rifiuta oltre 25 megabit al secondo, e conta il secondo più pieno: il primo video dell’altare arrivava a 29. Ora `gira.cjs` si tiene sotto e `guarda.mjs` lo controlla.
 - Un post uscito non si ritira da Buffer: si può solo cancellare a mano su Instagram.
 
+## I tre post fissati
+
+In cima al profilo la parola «Kosmico» si compone in tre post, **Ko · smi · co**, su un cielo stellato, con una linea d’oro lunga quanto la parola e il claim «Illùminati d’immenso» **tutto intero nel post di mezzo**: chi ha creato Kosmico non lo vuole spezzato ai due lati.
+
+- **Come si rifanno**: `tools/kosmico/fissati/scritte.cjs` (lettere) e poi `tools/kosmico/fissati/componi.py` (cielo, luce, linea). Escono tre JPEG da 1080×1350: l’API di Instagram arriva a 4:5, non a 3:4.
+- **Perché combaciano**: la griglia del profilo mostra il centro 3:4 di ogni post, cioè toglie circa 34 pixel per lato. I tre riquadri si sovrappongono di quella misura e i bordi cadono fra «o» e «s» e fra «i» e «c»: nessuna lettera è tagliata.
+- **Che cosa è vero**: le stelle del catalogo HYG sono al loro posto guardando verso il centro della Via Lattea (che cade dentro la «m»). Colori, polvere di stelle fine e alba sulla linea sono disegnati: la didascalia lo dice.
+- **Ordine**: si pubblicano **da destra a sinistra** (co, smi, Ko) e si fissano nello stesso ordine. Fissare si può solo dal telefono: post aperto, tre puntini, «Fissa». Al massimo tre.
+- **Crediti nel testo**: Via Lattea di Solar System Scope (CC BY 4.0), stelle del catalogo HYG (CC BY-SA 4.0). Etichetta IA non serve: sono immagini disegnate, senza voce.
+
 ## I giri automatici
 
 Un’attività programmata di claude.ai sveglia la chat di Kosmico **il 4 e il 18 di ogni mese**, alle 9:54. Due volte bastano: i dieci posti in coda coprono più di tre settimane.
