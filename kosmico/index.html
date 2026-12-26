@@ -99,7 +99,7 @@
   };
   // un file del codice che manca, o che non combacia con gli altri, ferma tutto prima che main.js possa accorgersene
   addEventListener('error', async (e) => {
-    const q = e.target, modulo = !!q && q.type === 'module'; if (q && q.rel === 'stylesheet') { if (stile++ < 3) setTimeout(() => q.replaceWith(q.cloneNode()), 700 * stile); return; } if (window.__app || !(modulo || (e.message && String(e.filename).startsWith(location.origin)))) return;
+    const q = e.target, modulo = !!q && q.type === 'module' && String(q.src).startsWith(location.origin); if (q && q.rel === 'stylesheet') { if (stile++ < 3) setTimeout(() => q.replaceWith(q.cloneNode()), 700 * stile); return; } if (window.__app || !(modulo || (e.message && String(e.filename).startsWith(location.origin)))) return;
     if (!(await K.repair())) K.aiuto(modulo ? { rete: true } : e);
   }, true);
   // la prima volta si scarica tutto: con una rete lenta lo si dice, invece di lasciar pensare che si sia fermato

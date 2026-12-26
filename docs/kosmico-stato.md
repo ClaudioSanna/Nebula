@@ -1,4 +1,4 @@
-# Kosmico · stato a fine lavoro (26 dicembre 2026, versione 33)
+# Kosmico · stato a fine lavoro (26 dicembre 2026, versione 34)
 
 ## Cosa c'è
 - **Motore multi-scala** (Three.js r187, WebGL2): zoom continuo da pochi chilometri a oltre il Gruppo Locale, tempo reale con effemeridi, quattro livelli di qualità.
