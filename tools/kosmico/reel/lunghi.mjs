@@ -101,6 +101,12 @@ export class Largo {
       const a = dolce((t - z.da) / 0.7) * (1 - dolce((t - z.a) / 0.5)) * via; if (a <= 0) continue; const X = 96, Y = H - 104, g = z.testo || quanto(luce(Math.min(km, BORDO))); this._macchia(X + 290, Y - 34, 840, 260, 0.6 * a); this._ombra(14, 0.85); x.globalAlpha = a * 0.88; this._f(500, 39, 0); x.fillStyle = BIANCO; x.fillText(z.sopra, X, Y - 86); x.globalAlpha = a; this._f(700, 84, -1.6); x.fillStyle = z.oro ? ORO : BIANCO; x.fillText(g, X - 3, Y);
     }
   }
+  // la copertina: si legge larga un dito, quindi poche parole enormi. In basso a destra niente: lì YouTube scrive la durata
+  copertina(foto, c) {
+    const { x } = this, R = c.testo.split('|'), px = c.px || 210, lh = px * 0.98, [X, Y] = c.dove || [90, 330]; x.clearRect(0, 0, W, H); x.globalAlpha = 1; x.shadowBlur = 0; x.filter = c.grado || 'none'; x.drawImage(foto, 0, 0, W, H); x.filter = 'none'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    this._f(800, px, -px * 0.034); const l = Math.max(...R.map((z) => x.measureText(z).width)); this._macchia(X + l * 0.45, Y + (R.length - 1.4) * lh / 2, l * 1.05, R.length * lh * 1.05, c.buio ?? 0.72); this._f(800, px, -px * 0.034); this._ombra(34, 0.75); x.fillStyle = BIANCO; R.forEach((z, i) => x.fillText(z, X, Y + i * lh)); x.shadowBlur = 0; x.fillStyle = ORO; x.fillRect(X + 6, Y + (R.length - 1) * lh + px * 0.3, x.measureText(R[R.length - 1]).width - 12, 12);
+    x.drawImage(this.logo, W - 90 - 130, 70, 130, 130); x.letterSpacing = '0px'; return this.tela;
+  }
   _firma(t, f) {
     const { x, r } = this, a = dolce((t - 0.35) / 0.8), c = dolce((t - 1.1) / 0.7), lo = 190, cy = 470; x.shadowBlur = 0; x.globalAlpha = 0.8 * f; x.fillStyle = '#03040a'; x.fillRect(0, 0, W, H); x.globalAlpha = a; x.drawImage(this.logo, (W - lo) / 2, cy - lo, lo, lo); x.textAlign = 'center'; x.fillStyle = BIANCO; this._f(700, 116, -2.6); x.fillText('Kosmico', W / 2, cy + 128); this._f(500, 48, 0); x.globalAlpha = 0.88 * a; x.fillText('Illùminati d’immenso', W / 2, cy + 206); x.globalAlpha = c; this._f(650, 42, 0.2); x.fillStyle = ORO; x.fillText(r.invito || 'Esploralo gratis su kosmico.app', W / 2, cy + 330); x.textAlign = 'left';
   }

@@ -88,6 +88,13 @@ export async function gira(id, { p = 0, pezzi = 1, da = 0, a = 0, bozza = 1 } = 
   await coda; finto = null; const out = { D: +q.D.toFixed(2), da: i0, a: i1 }; if (!suona) return out; const sec = i1 / FPS; let pcm; try { const rec = cap && app.sound.endCapture(); pcm = rec ? prepare(await app.sound.renderAudio(rec, SR, PRE), sec, { skip: PRE, fadeIn: 0.02, fadeOut: 0.05 }) : silence(sec); } catch (e) { console.warn('musica', e); pcm = silence(sec); }
   await manda('wav?nome=musica', onda(pcm.data)); return { ...out, musica: +pcm.peak.toFixed(3) };
 }
+// la copertina di un video lungo: il fotogramma scelto, senza le scritte del film, col titolo enorme. YouTube la vuole 1280×720 e sotto i 2 MB, e si carica a mano
+export async function copertina(id, { a = null } = {}) {
+  const r = trova(id), q = await tempi(r), T = new Largo(r, q), C = r.copertina, S = a || [C.t]; await T.pronto; await document.fonts.load('800 200px Manrope', 'Fino al bordo'); await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
+  const poi = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 }), x = poi.getContext('2d'); x.imageSmoothingQuality = 'high'; let t = 0, grande = false; K.ultimo = 0;
+  for (const s of S) { for (let fine = false; !fine; ) { if (s - t < 1.6 && !grande) { grande = true; misura(W, H); } fine = t >= s - 1e-6; finto = BASE + t * 1000; const tela = scatto(K, t, Math.max(1e-4, t - K.ultimo)); K.ultimo = t; if (fine) { const dopo = T.copertina(tela, C); x.drawImage(dopo, 0, 0, 1280, 720); await manda(`foto?nome=copertina-${id}${S.length > 1 ? '-' + s : ''}.jpg`, await new Promise((y) => poi.toBlob(y, 'image/jpeg', 0.92))); } else t = Math.min(s, t + (s - t > 1.6 ? 1 / 3 : 1 / FPS)); await attesa(0); } if (S.length > 1) { grande = false; misura(W / 10, H / 10); } }
+  finto = null; return { secondi: S };
+}
 const onda = (C) => { const n = C[0].length, o = new Float32Array(n * 2); for (let i = 0; i < n; i++) { o[2 * i] = C[0][i]; o[2 * i + 1] = (C[1] || C[0])[i]; } return new Blob([o]); };
 
 // seconda passata: le scritte (trasparenti) e il suono finito
@@ -100,4 +107,4 @@ export async function monta(id) {
   for (const v of q.voci) { const s = Math.round(v.da * SR), vol = r.voce ?? 1; for (let i = 0; i < v.pcm.length; i++) { const j = s + i; if (j >= 0 && j < n) { L[j] += v.pcm[i] * vol; R[j] += v.pcm[i] * vol; } } }
   await manda('wav?nome=mix', onda([L, R])); return { D: q.D, titoloFine: q.titoloFine, firma: q.firma };
 }
-window.__reel = { provini, gira, monta, REEL, LUNGHI };
+window.__reel = { provini, gira, copertina, monta, REEL, LUNGHI };
