@@ -20,7 +20,7 @@ Fatto il 26 dicembre 2026. Sul sito vero sono stati provati: prima visita, insta
 
 ## Niente contatori
 
-Cloudflare aggiunge da solo alla pagina un suo script che conta le visite (Web Analytics), per chi apre da fuori dell'Unione Europea. Kosmico non traccia nessuno: `kosmico/_headers` dà alla pagina `no-transform`, e così Cloudflare la lascia com'è. Le visite totali si leggono lo stesso nel pannello di Cloudflare, senza script. Dalla versione 34 uno script estraneo che non arriva (un contatore, un'estensione del browser) non fa più dire a Kosmico che manca un suo pezzo.
+Cloudflare aggiunge da solo alla pagina un suo script che conta le visite (Web Analytics), per chi apre da fuori dell'Unione Europea. Kosmico non traccia nessuno: `kosmico/_headers` dà alla pagina `no-transform`, e così Cloudflare la lascia com'è. Le visite totali si leggono lo stesso nel pannello di Cloudflare, senza script. Controllato sul sito vero il 26 dicembre 2026, da fuori Europa: la pagina arriva identica al file. Dalla versione 34 uno script estraneo che non arriva (un contatore, un'estensione del browser) non fa più dire a Kosmico che manca un suo pezzo.
 
 ## Limiti da ricordare
 
@@ -40,4 +40,3 @@ Su un altro indirizzo la memoria del telefono riparte da zero: per questo non ba
 
 ## Da fare
 
-- Controllare, dopo la versione 34, che nella pagina non ci sia più `cloudflareinsights` (aprirla da fuori Europa, o con `curl` e un `User-Agent` da browser).
