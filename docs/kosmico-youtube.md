@@ -29,8 +29,13 @@ export NODE_PATH=$(npm root -g)
 node tools/kosmico/reel/gira.cjs provini bordo --largo --fuori <cartella> --passi 1 --a 18,21,34     # i fotogrammi che si vogliono, in un foglio
 node tools/kosmico/reel/gira.cjs tutto bordo --largo --bozza 3 --pezzi 6 --fuori <cartella>         # bozza intera, tre volte più piccola: per ritmo e salti
 node tools/kosmico/reel/gira.cjs gira bordo --largo --pezzi 12 --solo 11,0,1 --fuori <cartella>     # il video vero, a gruppi di pezzi; poi «monta»
+node tools/kosmico/reel/gira.cjs monta bordo --largo --fuori <cartella>                              # voce, musica, scritte: esce l'originale da archivio (pesante) con i due .srt
 node tools/kosmico/reel/guarda.mjs bordo --largo --fuori <cartella>                                  # misure, salti, foglio
+node tools/kosmico/reel/gira.cjs riduci bordo --largo --mega 98 --fuori <cartella>                   # il file da consegnare, dentro i 100 MB di Buffer
+node tools/kosmico/reel/gira.cjs copertina bordo --largo --fuori <cartella>                          # la copertina 1280×720 (da caricare a mano)
 ```
+
+Per la versione vera conviene `--bozza 0.75`: le immagini si disegnano a 2560×1440 e si rimpiccioliscono, così le stelle in movimento tremolano meno.
 
 La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni secondo (o a ogni parola di Rigel), `giri` da che parte, `sfiora` accanto a che cosa si passa, `fili` quando la luce parte da un corpo e torna a casa, `cerchi` i confini che non si vedono, `conta` che cosa dice il contatore in basso. Le orbite sono solo quelle degli otto pianeti, e le fasce lontane si spengono prima che i loro puntini si ammucchino attorno al Sole.
 
