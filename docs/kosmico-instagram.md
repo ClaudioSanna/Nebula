@@ -35,7 +35,7 @@ node tools/kosmico/reel/voci.mjs <parole>                               # le fra
 
 - `reel.mjs`: i copioni (scena, camera, voce, titolo). `piano.mjs`: ordine di uscita e testi. `testi.mjs`: scritte e sottotitoli. `regia.mjs`: camera, tempi, suono.
 - Un reel nuovo: si cerca una frase già registrata (`voci.mjs`), si scrive il copione, si guardano i provini, si gira, si passa il video finito sotto `guarda.mjs` e se ne guarda il foglio.
-- `guarda.mjs` segnala anche i salti voluti (il lampo della supernova in «disastro»): quelli si guardano fotogramma per fotogramma. Un salto non voluto quasi sempre è un difetto dell'app: si corregge lì, poi si rigira solo quel pezzo.
+- `guarda.mjs` segnala i salti fra un fotogramma e l'altro. Quelli voluti (il lampo della supernova in «disastro») si dichiarano nel copione con `lampi`, in secondi. Un salto non voluto quasi sempre è un difetto dell'app: si corregge lì, poi si rigira solo quel pezzo.
 - I provini vanno a scatti (tre passi al secondo): dove qualcosa si trasforma (pietre, epoche, esplosioni) si guardano con `--passi 20 --a <secondi, separati da virgole>`, che dura alcuni minuti ma mostra i tempi veri.
 - Se da rifare è un pezzo solo: `gira <reel> --solo 8,3 --fuori <cartella>` e poi `monta <reel> --fuori <cartella>`.
 - `--radice <cartella>` gira da un'altra copia di `kosmico/`: con una copia ferma si può continuare a lavorare sull'app mentre i video girano (se i file cambiano a metà, i pezzi non combaciano). Un lavoro in sottofondo si ferma dopo due ore: due o tre reel per volta.
