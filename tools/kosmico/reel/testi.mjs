@@ -1,7 +1,8 @@
 // I testi dei reel: quando si dice ogni parola (dalle pause della registrazione), come si spezzano i sottotitoli, come si disegna tutto ciò che è scritto.
 // Gira dentro la pagina dell'app: prende da lì caratteri, colori e marchio, così i video parlano la stessa lingua grafica di Kosmico.
 import { LOGO_SVG } from '/kosmico/js/icons.js';
-export const W = 1080, H = 1920;
+export let W = 1080, H = 1920;      // un video lungo per YouTube è orizzontale: regia.mjs lo dice prima di cominciare
+export const formato = (w, h) => { W = w; H = h; };
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', FONT = 'Manrope, Inter, sans-serif';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 

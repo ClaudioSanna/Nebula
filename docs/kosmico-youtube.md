@@ -20,6 +20,20 @@ Canale aperto il 26 dicembre 2026: `youtube.com/@kosmico_app`, nome «Kosmico».
 >
 > Illùminati d'immenso.
 
+## La fabbrica dei video lunghi
+
+La stessa dei reel (`tools/kosmico/reel`), con un'altra grammatica: orizzontale 1920×1080, niente sottotitoli stampati (escono a parte, in `.srt`), poche scritte grandi, la camera che non stacca mai. I copioni sono in `lunghi.mjs`.
+
+```
+export NODE_PATH=$(npm root -g)
+node tools/kosmico/reel/gira.cjs provini bordo --largo --fuori <cartella> --passi 1 --a 18,21,34     # i fotogrammi che si vogliono, in un foglio
+node tools/kosmico/reel/gira.cjs tutto bordo --largo --bozza 3 --pezzi 6 --fuori <cartella>         # bozza intera, tre volte più piccola: per ritmo e salti
+node tools/kosmico/reel/gira.cjs gira bordo --largo --pezzi 12 --solo 11,0,1 --fuori <cartella>     # il video vero, a gruppi di pezzi; poi «monta»
+node tools/kosmico/reel/guarda.mjs bordo --largo --fuori <cartella>                                  # misure, salti, foglio
+```
+
+La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni secondo (o a ogni parola di Rigel), `giri` da che parte, `sfiora` accanto a che cosa si passa, `fili` quando la luce parte da un corpo e torna a casa, `cerchi` i confini che non si vedono, `conta` che cosa dice il contatore in basso. Le orbite sono solo quelle degli otto pianeti, e le fasce lontane si spengono prima che i loro puntini si ammucchino attorno al Sole.
+
 ## Pubblicare
 
 - Si passa da Buffer, come per Instagram: il piano gratuito permette tre canali. Lo strumento accetta `type: "regularVideo"` fino a 15 minuti, ma le pagine di aiuto dicono ancora «solo Shorts»: **da provare con un video privato** (`privacy: "private"`) prima di contarci.
