@@ -36,6 +36,8 @@ La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni s
 
 ## Pubblicare
 
+- Titoli, descrizioni, capitoli e crediti sono in `tools/kosmico/reel/canale.mjs`: `node tools/kosmico/reel/canale.mjs bordo` li stampa pronti e li controlla. Ogni descrizione ha tre cose fisse: l'indirizzo dell'app nelle prime righe, da dove viene una parola, che cosa è vero e che cosa è disegnato.
+- Dal 26 dicembre 2026 il canale è collegato a Buffer. Il piano gratuito pubblica **un solo video al giorno** su YouTube: mai due nello stesso giorno, prove private comprese. Il file può pesare al massimo **100 MB**.
 - Si passa da Buffer, come per Instagram: il piano gratuito permette tre canali. Lo strumento accetta `type: "regularVideo"` fino a 15 minuti, ma le pagine di aiuto dicono ancora «solo Shorts»: **da provare con un video privato** (`privacy: "private"`) prima di contarci.
 - L'account Google che si collega deve essere il proprietario del canale. Un canale appena nato può dover aspettare un giorno o due.
 - Buffer su YouTube non mette le copertine: si caricano a mano da YouTube Studio, dopo aver verificato il telefono (`youtube.com/verify`).

@@ -1,0 +1,19 @@
+// Il piano del canale YouTube: che cosa c'è scritto attorno a ogni video lungo. Regole e consegna: docs/kosmico-youtube.md
+// `titolo` al massimo 100 caratteri (sul telefono se ne leggono una cinquantina); le prime due righe del `testo` sono quelle che si vedono prima di «altro»; `capitoli`: secondi e nome, il primo a zero, ognuno di almeno dieci secondi; `parola`: da dove viene una parola del video; `vero`: che cosa è misurato e che cosa è disegnato, con i crediti che le licenze chiedono.
+const CHIUSA = 'La voce di Rigel è sintetica. La musica la compone Kosmico.\n\nIllùminati d’immenso.', INVITO = 'Esploralo tu, gratis, dal browser: https://kosmico.app';
+export const CANALE = [
+  { id: 'bordo', titolo: 'Dalla Terra al bordo dell’universo, in una sola ripresa', categoria: '28', testo: `Si parte da sopra la Sardegna e ci si allontana senza mai staccare: la Luna, Saturno, le stelle vicine, la Via Lattea, Andromeda, fino alla prima luce che abbia mai viaggiato. E un passo oltre, dove i dati finiscono e cominciano le ipotesi.
+
+${INVITO}
+
+Il numero in basso a sinistra dice quanto tempo ci mette la luce a tornare a casa.`,
+    capitoli: [[0, 'Casa'], [13, 'Ci allontaniamo: la Luna'], [25, 'Otto minuti: il Sole, Saturno, Nettuno'], [47, 'Quattro anni: le stelle vicine'], [66, 'Ventiseimila anni: la Via Lattea'], [80, 'Due milioni e mezzo di anni: Andromeda'], [97, 'Laniakea, cielo immenso'], [114, 'La rete cosmica'], [134, 'La prima luce'], [150, 'Tutto ciò che possiamo vedere'], [167, 'Da qui, ipotesi'], [182, 'Forse altri universi'], [195, 'Casa']],
+    dietro: ['Perché proprio quel momento', 'È l’11 febbraio 2027, le 15:44: in quell’istante la galassia di Andromeda passa quasi esattamente sopra la Sardegna. Salendo dritti da casa, si va verso di lei.'],
+    parola: ['universo', 'dal latino universus, «tutto insieme». Alla lettera è «voltato in uno»: unus, «uno», più versus, «voltato», da vertere.'],
+    vero: 'I pianeti e la Luna sono dove li mette il calcolo delle orbite (NASA/JPL, Astronomy Engine). Le stelle vicine sono al loro posto (catalogo HYG v4.1, CC BY-SA 4.0). Le galassie più brillanti sono misurate una per una (DESI Data Release 1, DESI Collaboration 2025, CC BY 4.0; OpenNGC, CC BY-SA 4.0); le più tenui sono un riempimento calcolato. La prima luce è la mappa vera del satellite WMAP (NASA / WMAP Science Team). La Via Lattea e Andromeda viste da fuori sono disegni fatti su misure pubblicate. Oltre l’orizzonte ci sono solo ipotesi: per questo i contorni sono tratteggiati. Superfici della Terra e della Luna: NASA 3D Resources. Saturno e i suoi anelli: Solar System Scope (CC BY 4.0).',
+    tag: '#universo #astronomia #spazio' },
+];
+const min = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+export const descrizione = (v) => [v.testo, 'CAPITOLI\n' + v.capitoli.map(([s, n]) => `${min(s)} ${n}`).join('\n'), v.dietro && v.dietro[0].toUpperCase() + '\n' + v.dietro[1], v.parola && `DA DOVE VIENE LA PAROLA\n${v.parola[0][0].toUpperCase() + v.parola[0].slice(1)}: ${v.parola[1]}`, 'CHE COSA È VERO\n' + v.vero, CHIUSA, v.tag].filter(Boolean).join('\n\n');
+// `node tools/kosmico/reel/canale.mjs [video]`: titolo e descrizione pronti da copiare, con i controlli
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) for (const v of CANALE.filter((q) => !process.argv[2] || q.id === process.argv[2])) { const d = descrizione(v), c = v.capitoli, no = [v.titolo.length > 100 && 'titolo lungo', d.length > 5000 && 'descrizione lunga', /[<>]/.test(d + v.titolo) && 'segni < > vietati', (c[0][0] !== 0 || c.length < 3 || c.some(([s], i) => i && s - c[i - 1][0] < 10)) && 'capitoli'].filter(Boolean); console.log(`--- ${v.id}  titolo ${v.titolo.length}, descrizione ${d.length} caratteri${no.length ? '  DA CORREGGERE: ' + no.join(', ') : '  a posto'}\n${process.argv[2] ? v.titolo + '\n\n' + d + '\n' : ''}`); }
