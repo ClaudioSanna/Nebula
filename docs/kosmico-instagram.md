@@ -1,11 +1,11 @@
 # Kosmico su Instagram: come lavora la pagina
 
-Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazioni passate (anche a una sessione automatica di Claude). Chi ha deciso: Claudio, 25 dicembre 2026: «Dovrai essere pienamente autonomo», per piano, testi, video e pubblicazione. Restano a lui: creare i profili e le password, rispondere ai messaggi privati, dire di no.
+Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazioni passate (anche a una sessione automatica di Claude). Chi ha creato Kosmico ha deciso così, il 25 dicembre 2026: «Dovrai essere pienamente autonomo», per piano, testi, video e pubblicazione. Restano a chi l’ha creato: i profili e le password, le risposte a commenti e messaggi, dire di no.
 
 ## La pagina
 
 - **Nome**: Kosmico. **Utente**: `kosmico.app`, aperto il 26 dicembre 2026: https://www.instagram.com/kosmico.app
-- **Biografia**: «Dalla pietra alla galassia. / Da dove vengono le stelle, le parole, noi. / Esplora l’universo, gratis ↓» e il link all’app: `https://kosmico.app` (dopo il collegamento descritto in `docs/kosmico-indirizzo.md`; prima di allora il campo resta vuoto).
+- **Biografia**: «Dalla pietra alla galassia. / Da dove vengono le stelle, le parole, noi. / Esplora l’universo, gratis ↓» e il link all’app: `https://kosmico.app` (funziona dal 26 dicembre 2026).
 - **Foto**: il logo (K dentro l’anello) su blu notte.
 - **Tono**: parole semplici, frasi corte, meraviglia senza esagerare. Si dice che cosa è certo, che cosa è un’ipotesi, che cosa è una simulazione. Niente «incredibile», niente maiuscole gridate, niente file di faccine.
 - **Tre rubriche**: «Da vicino» (le meraviglie), «Com’era» (le origini, Monte d’Accoddi), «Da dove viene» (le parole). Si alternano.
@@ -13,11 +13,11 @@ Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazion
 
 ## Regole che non si saltano
 
-1. **Etichetta IA accesa su ogni reel.** La voce di Rigel è sintetica e realistica: Instagram chiede l’etichetta, e dal dicembre 2026 toglie dai consigliati chi non la mette. In Buffer è l’opzione «AI-generated» del post. Se non si riesce a metterla, il reel non si pubblica: si avvisa Claudio.
+1. **Etichetta IA accesa su ogni reel.** La voce di Rigel è sintetica e realistica: Instagram chiede l’etichetta, e dal dicembre 2026 toglie dai consigliati chi non la mette. In Buffer è l’opzione «AI-generated» del post. Se non si riesce a metterla, il reel non si pubblica: lo si scrive nel rapporto.
 2. **Crediti**: quelli scritti nel piano restano nel testo (lo chiedono le licenze).
-3. **Voce**: solo registrazioni che ci sono già in `kosmico/voce/it/`. Per registrarne di nuove serve il sì di Claudio, con il costo.
+3. **Voce**: solo registrazioni che ci sono già in `kosmico/voce/it/`. Per registrarne di nuove serve il sì di chi ha creato Kosmico, con il costo.
 4. **Fatti**: ogni numero nei testi deve stare già nell’app, oppure avere una fonte sicura. Nel dubbio si toglie.
-5. **Riservatezza**: mai il nome di Claudio, la sua e-mail o i suoi progetti nei testi, salvo che lo chieda lui. Le password e le chiavi non passano mai dalla chat.
+5. **Riservatezza**: mai nomi di persona, e-mail private o altri progetti nei testi. Le password e le chiavi non passano mai dalla chat.
 6. **Niente commenti finti, niente seguaci comprati, niente messaggi automatici a sconosciuti.**
 
 ## I video
@@ -48,14 +48,37 @@ node tools/kosmico/reel/voci.mjs <parole>                               # le fra
 
 ## La pubblicazione
 
-Buffer, collegato a claude.ai come connettore. Il piano gratuito tiene **dieci** reel in coda. Per ogni reel: tipo reel, pubblicazione automatica, etichetta IA, testo dal piano, descrizione (`alt`) se c’è il campo, copertina a 900 millisecondi (`thumbnailOffset`).
+Buffer, collegato a claude.ai come connettore. Canale: solo `kosmico.app` su Instagram. Il calendario vero è quello di Buffer; `esce` in `piano.mjs` dice la data che gli è stata data.
 
-## Il giro della settimana
+- **Dieci in coda, il resto in bozza.** Il piano gratuito tiene dieci reel programmati per canale. Gli altri si salvano come bozze, già complete (testo, video, copertina, etichetta, data): appena si libera un posto si programmano. Provato: `edit_post` con `saveToDraft: false`, `mode: customScheduled` e `dueAt` porta una bozza in coda senza perdere niente.
+- **Mandare un video**: `upload_asset` con nome e byte esatti, poi un solo `curl -X PUT --data-binary @file` all’indirizzo ricevuto (`uploads.buffer.com`, vale 30 minuti). Il video resta in Buffer: è anche la copia di riserva, perché il computer di Claude si svuota.
+- **Creare il post**: `create_post` con `schedulingType: automatic`, `mode: customScheduled`, `dueAt` con il fuso (+01:00 d’inverno, +02:00 d’estate), `thumbnailOffset: 900`, e in `metadata.instagram`: `type: reel`, `shouldShareToFeed: true`, `isAiGenerated: true`.
+- **Il peso al secondo.** Instagram rifiuta oltre 25 megabit al secondo, e conta il secondo più pieno: il primo video dell’altare arrivava a 29. Ora `gira.cjs` si tiene sotto e `guarda.mjs` lo controlla.
+- Un post uscito non si ritira da Buffer: si può solo cancellare a mano su Instagram.
 
-1. Leggere le statistiche dei reel usciti (visualizzazioni, salvataggi, condivisioni, seguaci nuovi).
-2. Capire che cosa ha funzionato: rubrica, prima frase, durata. Cambiare **una cosa alla volta**.
-3. Girare i reel che mancano per tenere la coda piena, guardarli, metterli in coda.
-4. Aggiornare la tabella qui sotto e scrivere a Claudio tre righe: che cosa è uscito, com’è andata, che cosa esce.
+## I giri automatici
+
+1. **Il lunedì mattina** (attività programmata di claude.ai, con il solo connettore Buffer): guarda che cosa è uscito e com’è andato, rimedia agli errori, porta le bozze in coda, dice quanti reel restano. Non gira video e non tocca il repository.
+2. **Una volta al mese** i video nuovi, tutti insieme: costa meno che farne pochi alla volta, e si decide con i numeri in mano. Il primo giro è previsto per il 18 gennaio 2027: fino al 26 gennaio c’è già tutto.
+
+Nel giro dei video: leggere le statistiche (visualizzazioni, secondi guardati in media, salvataggi, condivisioni, seguaci nuovi), capire che cosa ha funzionato (rubrica, prima frase, durata), cambiare **una cosa alla volta**, girare, guardare i fogli, caricare come bozze con la data.
+
+## Idee pronte (le frasi sono già registrate)
+
+Le chiavi sono quelle di `kosmico/voce/it/`; fra parentesi i secondi. Per leggerne il testo: `voci.mjs`.
+
+- **Dalla pietra alla galassia**, da fissare in cima al profilo: l’apertura dell’app. `26sxet1hf4i` (3,8), `15bf0w6v8rb` (4,6), `1o380ee07e` (5,2), `15y8md0es8d` (4,5), `2b7tgfttm3e` (8,2), `1jmjct7hvmc` (7,7), `25x9ii6980b` (5,3), `14dl3aiqtmh` (6,7), `1h8mouwohvn` (2), `1sdid3q2z0y` (5,1). La scena si comanda con `__k.intro.set(e)`.
+- **Il ferro del tuo sangue** (supernova): `1nb9al1awt0` (15,5) e `282ijjyr332` (6,2).
+- **Tre note** (le lune di Giove): `1q0qyvsv2i9` (11,1).
+- **Il bordo dell’universo**: `1gs3d87q9u5`, `wjj385ne28`, `20kmyx76rkf`, `29v0tvicslf`, `1x7ywiv1n8p`, `u8cnd0nov8`, `1dhrxjqzqs3`, `3l3xh8cfgc`, `v2x8tcjx6f`, `8h794d1f07`.
+- **La nota più grave del pianoforte** (pulsar del Granchio): `1z3l3pxow19` (31,8).
+- **Gli anelli che spariranno** (Saturno): `14kx4rqyfhq` (32). **Crono**: `17996bsksiy` (23,2).
+- **Il Big Bang a capitoli**: le tredici frasi `bigbang#1`–`bigbang#13`.
+- **Lucifero vuol dire «porta la luce»** (Venere): `ydws5ogqlb` (25,9).
+- **Luna vuol dire «la luminosa»**: `1vdcv1yv9ml` (18,5). **Il calendario nasce dalla Luna**: `1znvk5stduq` (18,5). **Stazione viene da «stare fermi»**, e la ISS corre a 28.000 all’ora: `hhnzug4yfr` (24,3).
+- **Eclissi e relatività**: `26z7wkj5rrm` (29,7); **perché le eclissi totali finiranno**: `n0demzm9gw` (33,4).
+- **L’altare, altre frasi**: `esn0jlzf2s` (9,3), `k2v6vrz7y8` (12,8), `9lcapga2bv` (13,4).
+- **`luna`** è già girato ma fermo: prima va rifatta la scena dello scontro.
 
 ## Diario
 

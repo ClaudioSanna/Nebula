@@ -10,6 +10,9 @@ const esito = (b, t) => { if (!b) ok = false; console.log((b ? 'ok   ' : 'NO   '
 if (!fs.existsSync(f)) { console.log('NO   manca ' + f); process.exit(1); }
 const P = JSON.parse(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration,size:stream=codec_name,codec_type,width,height,r_frame_rate,pix_fmt,sample_rate', '-of', 'json', f]).stdout), v = P.streams.find((s) => s.codec_type === 'video') || {}, a = P.streams.find((s) => s.codec_type === 'audio') || {}, D = +P.format.duration, MB = P.format.size / 1e6;
 esito(D >= 12 && D <= 60, `durata ${D.toFixed(1)} s (da 12 a 60)`); esito(MB < 100, `peso ${MB.toFixed(1)} MB (meno di 100)`);
+// Instagram rifiuta oltre 25 megabit al secondo: conta il secondo più pieno, non la media
+const alSecondo = {}; for (const r of spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=pts_time,size', '-of', 'csv=p=0', f], { maxBuffer: 1 << 26 }).stdout.toString().split('\n')) { const [t, n] = r.split(','); if (n) alSecondo[Math.floor(+t)] = (alSecondo[Math.floor(+t)] || 0) + +n * 8 / 1e6; }
+const pieno = Math.max(...Object.values(alSecondo)); esito(pieno > 0 && pieno < 22, `secondo più pieno ${pieno.toFixed(1)} megabit (meno di 22: Instagram si ferma a 25)`);
 esito(v.codec_name === 'h264' && v.width === 1080 && v.height === 1920 && v.r_frame_rate === '30/1' && v.pix_fmt === 'yuv420p', `immagine ${v.codec_name} ${v.width}×${v.height} ${v.r_frame_rate} ${v.pix_fmt}`);
 const m = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', f, '-vn', '-af', 'ebur128=peak=true', '-f', 'null', '-']).stderr.toString(), fine = m.slice(m.lastIndexOf('Summary')), I = +(/I:\s+(-?[\d.]+) LUFS/.exec(fine) || [])[1], T = +(/Peak:\s+(-?[\d.]+) dBFS/.exec(fine) || [])[1];
 esito(a.codec_name === 'aac' && Math.abs(I + 14) <= 1 && T <= -0.9, `suono ${a.codec_name}, volume ${I} LUFS (−14), picco ${T} dBFS`);
