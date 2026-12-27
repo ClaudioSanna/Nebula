@@ -1,19 +1,15 @@
 // Il piano del canale YouTube: che cosa c'è scritto attorno a ogni video lungo. Regole e consegna: docs/kosmico-youtube.md
 // `titolo` al massimo 100 caratteri (sul telefono se ne leggono una cinquantina); le prime due righe del `testo` sono quelle che si vedono prima di «altro»; `capitoli`: secondi e nome, il primo a zero, ognuno di almeno dieci secondi; `parola`: da dove viene una parola del video; `vero`: che cosa è misurato e che cosa è disegnato, con i crediti che le licenze chiedono.
 import { PIANO, didascalia, spot } from './piano.mjs';
-const CHIUSA = 'La voce è fatta con l’IA, la musica la compone Kosmico.\n\nIllùminati d’immenso.', INVITO = 'Se vuoi rifare il viaggio per conto tuo, alla velocità che preferisci, Kosmico è gratis e si apre dal browser: https://kosmico.app';
-// il link all'app sta nella prima riga: è l'unica che si legge senza toccare «altro»
-const SUBITO = 'Questo viaggio lo puoi rifare da te, fermandoti dove vuoi. È gratis: https://kosmico.app';
+const CHIUSA = 'La voce è fatta con l’IA, la musica la compone Kosmico.\n\nIllùminati d’immenso.', INVITO = 'Se vuoi rifare il viaggio per conto tuo, alla velocità che preferisci, Kosmico è gratis e si apre dal browser: https://kosmico.app';          // sempre in cima alla descrizione, una volta sola: più sotto finisce dietro «altro»
 export const CANALE = [
-  { id: 'bordo', titolo: 'Fino al confine dell’infinito: un viaggio nell’universo', categoria: '28', testo: `${SUBITO}
+  { id: 'bordo', titolo: 'Fino al confine dell’infinito: un viaggio nell’universo', categoria: '28', testo: `${INVITO}
 
 Si parte da sopra la Sardegna e ci si allontana. Prima la Luna, poi Saturno, le stelle vicine, la Via Lattea, Andromeda, e avanti così fino alla luce più antica che si possa vedere.
 
 Da lì in poi nessuno sa che cosa ci sia. Il film prova a immaginarlo, e lo dice. Poi si torna a casa.
 
-Il numero in basso a sinistra è il tempo che ci mette la luce a fare la stessa strada.
-
-${INVITO}`,
+Il numero in basso a sinistra è il tempo che ci mette la luce a fare la stessa strada.`,
     capitoli: [[0, 'Si parte da casa'], [13, 'La Luna'], [25, 'Il Sole, Saturno, Nettuno'], [47, 'Le stelle vicine'], [66, 'La Via Lattea'], [80, 'Andromeda'], [97, 'Laniakea, che in hawaiano vuol dire cielo immenso'], [114, 'La rete cosmica'], [134, 'La luce più antica'], [150, 'Tutto quello che possiamo vedere'], [167, 'Da qui in poi si immagina'], [182, 'Forse altri universi'], [195, 'Si torna a casa']],
     dietro: ['Perché proprio quel momento', 'Nel film sono le 15:44 dell’11 febbraio 2027. In quell’istante la galassia di Andromeda passa quasi esattamente sopra la Sardegna, e così, salendo dritti da casa, si va verso di lei.'],
     parola: 'Confine e infinito sono parenti: in tutti e due c’è il latino finis, il limite. Il confine è il limite che hai in comune con qualcun altro, l’infinito è quello che un limite non ce l’ha. Andare fino al confine dell’infinito, a rigor di parola, è impossibile. Però è bello provarci.',
