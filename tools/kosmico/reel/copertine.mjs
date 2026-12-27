@@ -4,7 +4,7 @@
 export const COPERTINE = {
   trailer: { t: 1.4, giu: 0.13, righe: ['Dalla Sardegna', 'al confine', 'dell’infinito'], cerchio: 'Sardegna' },
   betelgeuse: { t: 6.4, giu: 0.15, righe: ['Betelgeuse,', 'la stella', 'che prima o poi', 'esploderà'] },
-  galassia: { t: 17.6, giu: 0.1, righe: ['Che cosa', 'c’entra il latte', 'con la Via Lattea'] },
+  galassia: { t: 12.6, giu: 0.12, righe: ['Che cosa', 'c’entra il latte', 'con la Via Lattea'] },
   pianeta: { t: 11.8, giu: 0.14, lato: -0.025, righe: ['Perché', 'i pianeti', 'si chiamano', 'così'], fascia: [960, 1760], corpo: 1.4 },
   nurra: { t: 8.4, giu: 0.16, righe: ['Una stella', 'larga come', 'da Sassari', 'ad Alghero'] },
   polare: { t: 13.6, giu: 0.08, fili: true, righe: ['Quando', 'la Stella Polare', 'era un’altra'] },
@@ -12,7 +12,7 @@ export const COPERTINE = {
   altare: { t: 24, giu: 0.13, righe: ['Com’era', 'Monte d’Accoddi', 'quasi cinquemila', 'anni fa'], velo: 0.62 },
   ombra: { t: 34, giu: 0.14, righe: ['Come si fa', 'a vedere', 'un buco nero'] },
   corona: { t: 24.4, giu: 0.19, zoom: 1.12, righe: ['L’eclissi', 'di Sole', 'del 2 agosto', '2027'] },
-  disastro: { t: 13.6, giu: 0.13, righe: ['Da dove viene', 'la parola', '«disastro»'] },
+  disastro: { t: 14.6, giu: 0.13, righe: ['Da dove viene', 'la parola', '«disastro»'] },
   albe: { t: 7, giu: 0.11, zoom: 1.12, righe: ['Un’alba vista', 'dalla Stazione', 'Spaziale'] },
   croce: { t: 1.2, giu: 0.1, righe: ['Quando', 'dalla Sardegna', 'si vedeva', 'la Croce del Sud'] },
   anelli: { t: 6.6, giu: 0.18, righe: ['Quanto sono', 'spessi', 'gli anelli', 'di Saturno?'] },
