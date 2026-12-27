@@ -1,6 +1,6 @@
 # Kosmico su YouTube
 
-Canale aperto il 26 dicembre 2026: `youtube.com/@kosmico_app`, nome «Kosmico». Qui vanno i racconti più lunghi, in orizzontale; i reel di Instagram ([kosmico-instagram.md](kosmico-instagram.md)) ci vanno anche come Shorts.
+Canale aperto il 26 dicembre 2026: `youtube.com/@kosmico_app`. Dal 27 dicembre il nome è «Kosmico - Illùminati d'immenso», lo stesso di Instagram e Facebook. Qui vanno i racconti più lunghi, in orizzontale; i reel di Instagram ([kosmico-instagram.md](kosmico-instagram.md)) ci vanno anche come Shorts.
 
 ## Aspetto
 
@@ -79,6 +79,8 @@ La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni s
 - **A mano** si può caricare quanto si vuole (dal computer fino a 15 file per volta), senza il limite delle 24 ore né dei 100 MB. **Dal telefono si sceglie un file solo**: se se ne toccano di più, l'app li cuce in un unico Short (successo il 26 dicembre con «galassia»: 2:06 invece di 0:38). Dopo un caricamento si controllano titoli e testi nel feed (`/feeds/videos.xml?channel_id=UCcgwThriRhdXtPYtZLyFF7A`) e le durate nella lista di tutti i video (`/playlist?list=UUcgwThriRhdXtPYtZLyFF7A`). Un video già uscito non si può sostituire: quello nuovo ha un altro indirizzo. Prima si carica il nuovo, poi si cambia il link in bio, e solo alla fine si cancella il vecchio.
 - L'handle non può somigliare a un indirizzo web.
 - **I link nelle descrizioni** si possono toccare solo quando il canale ha le «funzionalità avanzate»: prima si verifica il telefono, poi si verifica l'identità (documento o video) oppure si aspetta che il canale abbia un po' di storia. Il canale le ha: servono anche per il «Video correlato», che il 27 dicembre si è potuto mettere.
+- **Un testo sul canale resta per sempre**, quello di un post no: niente «oggi» o «stasera» che valgano solo la sera in cui esce. Il 27 dicembre, sotto due Short già online, erano finite le frasi scritte per il 3 gennaio (il perielio) e per l'8 gennaio (la Luna tramontata). Ora `canale.mjs` le toglie dai testi di YouTube e avvisa con «vale un giorno solo».
+- **Per controllare** se i testi online sono quelli del piano: titoli e descrizioni stanno nel feed del canale, da confrontare con `node tools/kosmico/reel/canale.mjs <video>`. Fatto il 27 dicembre alle 23:15, dopo che i sei Short caricati a mano hanno avuto titoli e testi nuovi.
 - **Da YouTube all'app** si arriva da tre punti che si toccano: il link in cima al canale («kosmico.app», c'è), la prima riga della descrizione di ogni film (sotto finisce dietro «altro»: nel primo film stava al quarto paragrafo) e un commento di Kosmico messo in primo piano. Descrizione e commento si fanno a mano. Sotto gli Short i link non si toccano mai, per nessuno: di lì si passa dal nome del canale, e dagli Short nuovi di gennaio la chiusa dice anche «link in cima al canale». Il bottone con un sito nella schermata finale c'è solo col Programma partner.
 - **Dallo Short al film** si passa con il «Video correlato»: si aggiunge a mano da YouTube Studio, nella modifica dello Short, dopo averlo pubblicato. Sul trailer è stato messo il 27 dicembre alle 22, quando lo Short aveva 391 visualizzazioni e il film, online da un'ora, una sola; subito dopo su Betelgeuse, che ne aveva 1.062. Da qui si vede quanto portano.
 
