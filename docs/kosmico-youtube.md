@@ -59,6 +59,18 @@ node tools/kosmico/reel/gira.cjs monta anelli --youtube --fuori <cartella dei re
 node tools/kosmico/reel/canale.mjs anelli                                                             # titolo e descrizione
 ```
 
+**Le copertine degli Short** (`copertine.mjs`) sono della stessa famiglia di quella del film: la K, il titolo grande, la riga d'oro lunga quanto il titolo. Due regole, chieste il 27 dicembre 2026:
+
+- **il titolo è quello pubblicato**, parola per parola: lo dà `canale.mjs`, e se le due versioni non coincidono la copertina non si fa;
+- **lo sfondo è una scena di quel video**: lo stesso istante, rigirato in grande e senza sottotitoli, con il soggetto un poco più in basso per lasciare posto al titolo.
+
+```
+node tools/kosmico/reel/gira.cjs copertina anelli --bozza 4 --fuori <cartella>                       # prova piccola, dieci secondi; con --a 5,6.6,8 più istanti fra cui scegliere
+node tools/kosmico/reel/gira.cjs copertina anelli --fuori <cartella>                                 # quella vera: 2160×3840, sotto i 2 MB
+```
+
+Un articolo non resta mai da solo in fondo a una riga («spessi / gli anelli», non «spessi gli / anelli»). Nel quinto più basso niente di importante: lì YouTube scrive le visualizzazioni. Si guarda sempre larga un dito, accanto alle altre: è così che si vede sul canale. Si caricano a mano, da YouTube Studio: Buffer non lo sa fare.
+
 **Il trailer** è la strada del film rifatta di corsa, in verticale (`trailer.mjs`): in mezzo Rigel tace e parla un contagiri, che dice dove siamo e quanto ci mette la luce a tornare a casa. Si gira una volta sola e si monta due: per Instagram chiude con «Il viaggio intero è su YouTube», con `--youtube` diventa uno Short e chiude con «è qui, sul canale». La copertina del film nella chiusa è un file della cartella dei video (`copertina-bordo.jpg`, la fa `copertina`).
 
 ```

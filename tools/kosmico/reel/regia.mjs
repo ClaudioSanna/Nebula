@@ -2,8 +2,9 @@
 // L'orologio della pagina è finto: ogni fotogramma vale un trentesimo di secondo, qualunque sia il tempo che ci vuole a disegnarlo. Così niente scatti e niente sfarfallii.
 import { Testi, parole, battute, unisci, formato, W, H } from './testi.mjs';
 import { REEL } from './reel.mjs';
-import { LUNGHI, Largo, srt, srtAltra } from './lunghi.mjs';
-import { TRAILER } from './trailer.mjs';
+import { LUNGHI, Largo, srt, srtAltra, posto } from './lunghi.mjs';
+import { TRAILER, isola } from './trailer.mjs';
+import { COPERTINE } from './copertine.mjs';
 import { scie } from './scie.mjs';
 import { missa } from './missaggio.mjs';
 import { prepare, silence } from '/kosmico/js/studioaudio.js';
@@ -108,9 +109,26 @@ export async function gira(id, { p = 0, pezzi = 1, da = 0, a = 0, bozza = 1, sve
   await coda; finto = null; const out = { D: +q.D.toFixed(2), da: i0, a: i1 }; if (!suona) return out; const sec = i1 / FPS; let pcm; try { const rec = cap && app.sound.endCapture(); pcm = rec ? prepare(await app.sound.renderAudio(rec, SR, PRE), sec, { skip: PRE, fadeIn: 0.02, fadeOut: 0.05 }) : silence(sec); } catch (e) { console.warn('musica', e); pcm = silence(sec); }
   await manda('wav?nome=musica', onda(pcm.data)); return { ...out, musica: +pcm.peak.toFixed(3) };
 }
+// la copertina di uno Short (`copertine.mjs`): lo stesso istante del video, senza sottotitoli e con il soggetto un poco più in basso, e il titolo pubblicato. Fin lì si corre in formato francobollo, poi si disegna in grande: 2160×3840. All'altare un passo vale al massimo sei centesimi di secondo: dove le pietre si trasformano (`K.poi`) o le stelle corrono la rincorsa va a passi corti, se no resta a metà
+async function verticale(r, { titolo, a = null, bozza = 1 }) {
+  const C = COPERTINE[r.id]; if (!C) throw new Error('nessuna copertina per ' + r.id); if (C.righe.join(' ') !== titolo) throw new Error(`il titolo pubblicato è «${titolo}», qui c’è scritto «${C.righe.join(' ')}»`);
+  const q = await tempi(r), T = new Testi(r, q), S = a || [C.t], k = 2 / bozza; await T.pronto; await document.fonts.load('800 200px Manrope', 'Àèìòù «»’?'); await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
+  const n = app.nav, al = app.altare, z = C.zoom || 1, giu = C.giu || 0, lato = C.lato || 0, passo = K.scena.passo, segui = K.segui.bind(K); K.fascia = C.fascia; K.corpo = C.corpo;
+  if (K.s) { const s0 = K.s; K.s = (t) => s0(t).map((v, i) => v + 2 * [lato, -giu][i]); } if (K.v && typeof K.v === 'function') { const v0 = K.v; K.v = (t) => { const [w, h] = v0(t); return [w / z, h + giu]; }; }      // i film e il cielo hanno una camera loro
+  if (al && al.attivo) { al._misura = () => {}; al.fine = al.cen = [2 * lato, -2 * giu]; al.quanto = al.tanK = al.tanK / z; al._vc = [0, 0, 0]; }
+  K.scena.passo = (Q, t, dt) => { if (passo) passo(Q, t, dt); }; K.segui = (t) => { segui(t); n.shift = [-lato, -giu]; n.shiftT = [-lato, -giu]; n.fovScale = 2 * Math.atan(Math.tan(n.fovBase / 2) / z) / n.fovBase; };
+  const out = []; let t = 0; K.ultimo = 0; for (const s of S) {
+    misura(W / 10, H / 10); for (; s - t > 1e-6; ) { const passo = (al && al.corre) || (K.poi && t > K.poi - 0.3 && t < K.poi + 6) ? 0.06 : 0.25; t = Math.min(s, t + (s - t > passo ? passo : 1 / FPS)); if (s - t < 1e-6) misura(W * k, H * k); finto = BASE + t * 1000; scatto(K, t, Math.max(1e-4, t - K.ultimo)); K.ultimo = t; await attesa(0); }
+    for (let i = 0; i < 2; i++) { scatto(K, t, 1e-4); await attesa(0); } const foto = Object.assign(document.createElement('canvas'), { width: W * k, height: H * k }); const y = foto.getContext('2d'); y.drawImage(scatto(K, t, 1e-4), 0, 0);      // si copia subito: dopo un'attesa la tela è già vuota
+    if (C.fili) { misura(W, H); scatto(K, t, 1e-4); y.globalCompositeOperation = 'lighten'; y.imageSmoothingQuality = 'high'; y.drawImage(scatto(K, t, 1e-4), 0, 0, W * k, H * k); }      // le scie sono linee larghe un pixel, a qualunque misura: qui tornano larghe come nel video
+    const sopra_ = (x) => { if (C.nomi !== false && K.scena.sopra) K.scena.sopra(K, x, t); const p = C.cerchio && posto(app.view, isola(app)); if (p) { x.globalAlpha = 1; x.strokeStyle = x.fillStyle = '#e8c46a'; x.shadowColor = 'rgba(2,3,10,.9)'; x.shadowBlur = 12 * k; x.lineWidth = 5; x.beginPath(); x.arc(p.X, p.Y, 42, 0, 7); x.stroke(); x.textAlign = 'left'; x.font = '700 46px Manrope, sans-serif'; x.fillText(C.cerchio, p.X + 60, p.Y + 16); } };
+    const c = T.copertina(foto, C, r.grado, sopra_); let g = 0.92, b; do { b = await new Promise((y) => c.tela.toBlob(y, 'image/jpeg', g)); g -= 0.04; } while (b.size > 1.95e6 && g > 0.5); await manda(`foto?nome=copertina-${r.id}${S.length > 1 ? '-' + s : ''}.jpg`, b); out.push({ s, px: c.px, fine: Math.round(c.fine), KB: Math.round(b.size / 1e3), qualita: +(g + 0.04).toFixed(2) });
+  }
+  finto = null; return out;
+}
 // la copertina di un video lungo: il fotogramma scelto, senza le scritte del film, col titolo enorme. YouTube la vuole 1280×720 e sotto i 2 MB, e si carica a mano
-export async function copertina(id, { a = null, pulito = false } = {}) {
-  const r = trova(id), q = await tempi(r), T = new Largo(r, q), C = r.copertina || {}, S = a || [C.t]; await T.pronto; await document.fonts.load('800 200px Manrope', 'Fino al bordo'); await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
+export async function copertina(id, { a = null, pulito = false, titolo, bozza } = {}) {
+  const r = trova(id); if (!r.largo) return verticale(r, { titolo, a, bozza }); const q = await tempi(r), T = new Largo(r, q), C = r.copertina || {}, S = a || [C.t]; await T.pronto; await document.fonts.load('800 200px Manrope', 'Fino al bordo'); await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
   const poi = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 }), x = poi.getContext('2d'); x.imageSmoothingQuality = 'high'; let t = 0, grande = false; K.ultimo = 0; if (C.sposta && !pulito) K.s = () => C.sposta;      // per far posto al titolo il soggetto si può mettere da una parte
   for (const s of S) { for (let fine = false; !fine; ) { if (s - t < 1.6 && !grande) { grande = true; misura(W, H); } fine = t >= s - 1e-6; finto = BASE + t * 1000; const tela = scatto(K, t, Math.max(1e-4, t - K.ultimo)); K.ultimo = t; if (fine && pulito) { const g = Object.assign(document.createElement('canvas'), { width: W, height: H }); g.getContext('2d').drawImage(tela, 0, 0, W, H); await manda(`foto?nome=foto-${id}-${s}.jpg`, await new Promise((y) => g.toBlob(y, 'image/jpeg', 0.95))); } else if (fine) { const dopo = T.copertina(tela, C); x.drawImage(dopo, 0, 0, 1280, 720); await manda(`foto?nome=copertina-${id}${S.length > 1 ? '-' + s : ''}.jpg`, await new Promise((y) => poi.toBlob(y, 'image/jpeg', 0.92))); } else t = Math.min(s, t + (s - t > 2.6 ? 1 : s - t > 1.6 ? 0.25 : 1 / FPS)); await attesa(0); } if (S.length > 1) { grande = false; misura(W / 10, H / 10); } }
   finto = null; return { secondi: S };

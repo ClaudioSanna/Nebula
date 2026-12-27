@@ -66,9 +66,10 @@ const stazione = ({ ora, taglio, tempi, camera }) => () => {
 
 // I nomi accanto ai corpi, scritti nel video. `oro` = { corpo: [parola, 0|1] }: da quella parola il nome diventa d'oro (1: compare solo allora)
 const nomi = (ids, oro = {}) => (K, x, t) => {
+  const [y0, y1] = K.fascia || [380, 1330];      // sotto il titolo e sopra i sottotitoli; in una copertina i sottotitoli non ci sono
   for (const id of new Set([...ids, ...Object.keys(oro)])) {
-    const b = K.app.find(id), s = b && b.screen; if (!s || !s.front) continue; const o = oro[id], k = o ? dolce((t - K.quando(o[0])) / 0.5) : 0, a = o && o[1] ? k : Math.max(0.78, k), X = s.sx * 3, Y = s.sy * 3; if (a <= 0 || X < -80 || X > 1160 || Y < 380 || Y > 1330) continue; const c = b.color || [1, 1, 1], so = K.app.find('sun').screen, vic = id === 'sun' || k > 0 ? 1 : dolce((Math.hypot(s.sx - so.sx, s.sy - so.sy) - 34) / 26); if (vic <= 0) continue;      // accanto al Sole i nomi si accavallano: spariscono
-    x.save(); x.globalAlpha = a * vic * dolce((Y - 380) / 60) * dolce((1330 - Y) / 60); if (id !== 'sun') { x.fillStyle = `rgb(${c.map((v) => Math.round(120 + 135 * v)).join()})`; x.beginPath(); x.arc(X, Y, 8 + 4 * k, 0, 7); x.fill(); } x.font = `${k > 0.5 ? 700 : 550} ${Math.round(33 + 9 * k)}px Manrope, sans-serif`; x.shadowColor = 'rgba(2,3,10,.9)'; x.shadowBlur = 14; x.fillStyle = k > 0.5 ? '#e8c46a' : '#f6f4ee'; x.fillText(b.name.it, X + 22, Y + 11); x.restore();
+    const b = K.app.find(id), s = b && b.screen; if (!s || !s.front) continue; const o = oro[id], k = o ? dolce((t - K.quando(o[0])) / 0.5) : 0, a = o && o[1] ? k : Math.max(0.78, k), X = s.sx * 3, Y = s.sy * 3; if (a <= 0 || X < -80 || X > 1160 || Y < y0 || Y > y1) continue; const c = b.color || [1, 1, 1], so = K.app.find('sun').screen, vic = id === 'sun' || k > 0 ? 1 : dolce((Math.hypot(s.sx - so.sx, s.sy - so.sy) - 34) / 26); if (vic <= 0) continue;      // accanto al Sole i nomi si accavallano: spariscono
+    x.save(); x.globalAlpha = a * vic * dolce((Y - y0) / 60) * dolce((y1 - Y) / 60); if (id !== 'sun') { x.fillStyle = `rgb(${c.map((v) => Math.round(120 + 135 * v)).join()})`; x.beginPath(); x.arc(X, Y, 8 + 4 * k, 0, 7); x.fill(); } x.font = `${k > 0.5 ? 700 : 550} ${Math.round((33 + 9 * k) * (K.corpo || 1))}px Manrope, sans-serif`; x.shadowColor = 'rgba(2,3,10,.9)'; x.shadowBlur = 14; x.fillStyle = k > 0.5 ? '#e8c46a' : '#f6f4ee'; x.fillText(b.name.it, X + 22, Y + 11); x.restore();
   }
 };
 
