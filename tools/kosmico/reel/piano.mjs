@@ -58,7 +58,7 @@ Nella Nebulosa di Orione, quella del video, stanno nascendo stelle nuove con gli
 
 Sono così piccole che trovarle è un’impresa. Giovanni Bignami e Patrizia Caraveo ne inseguirono una per quasi vent’anni. Lui la chiamò Geminga: gemin perché sta nei Gemelli, ga perché all’inizio si vedeva soltanto nei raggi gamma.
 
-Diceva che averle trovato il nome era il suo più grande contributo all’astrofisica.`, tag: '#stelladineutroni #geminga #sardegna #universo #kosmico', alt: 'Simulazione di una stella di neutroni: una sfera blu brillante con le linee del campo magnetico che escono ad arco e lo spazio attorno piegato dalla gravità.' },
+Diceva che averle trovato il nome era il suo più grande contributo all’astrofisica.`, tag: '#stelladineutroni #astronomia #sardegna #universo #kosmico', alt: 'Simulazione di una stella di neutroni: una sfera blu brillante con le linee del campo magnetico che escono ad arco e lo spazio attorno piegato dalla gravità.' },
   { id: 'pianeta', esce: '2027-01-17T18:30', testo: `«Abbiamo cominciato come vagabondi, e vagabondi siamo ancora», scriveva Carl Sagan. Parlava di noi esseri umani, ma vale anche per il pianeta che ci porta in giro: pianeta, in greco, vuol dire proprio vagabondo.
 
 Nel tempo che ci hai messo a leggere fin qui, la Terra ha già fatto più di trecento chilometri attorno al Sole. E magari tu sei sul divano.`, tag: '#etimologia #pianeti #copernico #carlsagan #kosmico', alt: 'Il Sistema Solare visto dall’alto con le orbite disegnate: Mercurio, Venere, la Terra e Marte girano attorno al Sole.' },
@@ -84,7 +84,7 @@ La Terra oscilla piano, come una trottola, e ogni tanto cambia stella. Fra circa
 Gli astronomi quel corpo lo chiamano Theia, come la madre di Selene, che per i greci era la Luna. Il resto di Theia, probabilmente, ce l’abbiamo sotto i piedi.`, tag: '#luna #terra #origini #astronomia #kosmico', alt: 'Disegno animato: Theia colpisce la giovane Terra rovente, i detriti formano un anello e dall’anello nasce la Luna.' },
 ];
 export const didascalia = (p, pagina = 'instagram') => [p.testo.replace(/\{(\w+)\}/g, (_, k) => DOVE[k][pagina]), PIEDE[pagina] + '\n' + [VOCE, p.crediti].filter(Boolean).join(' '), p.tag].join('\n\n');
-// Le frasi da spot, che non si scrivono più (docs/kosmico-instagram.md, «Come si scrive»). «minga» in Sardegna suona come una parolaccia: di Geminga si dice gemin, i Gemelli, e ga, i raggi gamma
+// Le frasi da spot, che non si scrivono più (docs/kosmico-instagram.md, «Come si scrive»). «minga» in Sardegna è ambiguo: di Geminga si dice gemin, i Gemelli, e ga, i raggi gamma, e il nome non va nei video, nei titoli e nelle etichette
 const VIETATE = [/una sola ripresa|senza (mai )?staccare|bordo di tutto/i, /\bminga\b/i, /a chi lo racconti|mandalo a|tagga|lo sapevi/i, /(?<!\p{L})non è [^.:]{1,60}: è(?!\p{L})/iu, /link in bio!/i];
 export const spot = (d) => VIETATE.map((r) => d.match(r)?.[0]).filter(Boolean);
 // `node tools/kosmico/reel/piano.mjs [reel]`: i testi pronti da copiare, con i controlli (lunghezza, etichette, prima riga)
