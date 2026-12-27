@@ -29,6 +29,7 @@ import { Studio } from './studio.js';
 import { Sky } from './sky.js';
 import { Compare } from './compare.js';
 import { Panels } from './kit.js';
+import { guardia, pausa, livello } from './scudo.js';
 import { Hub, Coach } from './hub.js';
 import { Ospite } from './ospite.js';
 import { Share } from './share.js';
@@ -171,7 +172,7 @@ export class Kosmico {
     let seen = false; try { seen = !!localStorage.getItem(STORE_SEEN); } catch (e) { /* niente */ }
     if (link || tlink || nlink || alink) this.restoreState();
     else if (!q.has('nointro')) {
-      if (q.has('intro') || !seen) await this.intro.start();
+      if ((q.has('intro') || !seen) && livello() < 2) await this.intro.start();      // se la scheda grafica si è appena fermata due volte, niente apertura (scudo.js)
       else this.restoreState();
     }
     this._bindLifecycle();
@@ -471,13 +472,14 @@ async function boot() {
   const msg = document.getElementById('msg');
   try {
     const app = new Kosmico(canvas);
-    window.__app = app;
+    window.__app = app; guardia(app);
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); app.installPrompt = e; if (app.ui) app.ui._buildSettings(); });
     await app.init();
     window.__k = app.debugApi();
   } catch (e) {
     console.error(e);
     const K = window.__kSW; if (msg) msg.classList.remove('done');
+    if (pausa(e)) return;                                                      // la scheda grafica si è appena fermata (scudo.js)
     if (K && !/webgl/i.test(e && e.message) && await K.repair()) return;     // si ricarica con file tutti nuovi
     if (K) K.aiuto(e instanceof Error ? e : { message: String(e) });          // che cosa è successo, e «Riprova» (index.html)
   }

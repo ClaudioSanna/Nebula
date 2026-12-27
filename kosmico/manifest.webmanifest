@@ -1,7 +1,7 @@
 {
   "name": "Kosmico",
   "short_name": "Kosmico",
-  "description": "La Via Lattea in scala continua: dai corpi del Sistema Solare alle galassie vicine.",
+  "description": "Un viaggio nell’universo da fare con il dito, partendo dalla Sardegna. Rigel ti racconta quello che vedi.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

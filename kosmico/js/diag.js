@@ -5,6 +5,7 @@ import { ICONS } from './icons.js';
 import { getLang, t } from './i18n.js';
 import { pill, awake } from './kit.js';
 import { pickRecorderType } from './studioaudio.js';
+import { fermate } from './scudo.js';
 
 const T = (it, en) => (getLang() === 'it' ? it : en);
 const N = 150;                                   // fotogrammi ricordati
@@ -84,7 +85,7 @@ export class Diag {
     const mem = performance.memory ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(0)} MB` : 'n/d';
     const L = [`Kosmico · diagnostica · ${new Date().toLocaleString()}`, `Versione del codice: ${BUILD} · service worker: ${'serviceWorker' in navigator && navigator.serviceWorker.controller ? 'attivo (la pagina è sotto il suo controllo)' : 'non attivo'}`, `Pagina: ${location.href.split('#')[0]}`, `Browser: ${navigator.userAgent}`,
       `Schermo: ${innerWidth}×${innerHeight} · DPR ${devicePixelRatio} · canvas ${R && R.cssW ? Math.round(R.cssW * R.pix) + '×' + Math.round(R.cssH * R.pix) : '?'} · pixel ratio usato ${R ? R.pix : '?'}`,
-      `Qualità: ${q} · ${s.fps.toFixed(1)} fps (medio ${s.avg.toFixed(1)} ms, 95° percentile ${s.worst.toFixed(1)} ms)`, `GPU: ${cp.gpu || 'n/d'} · texture max ${cp.maxTex} · float ${cp.floatTex ? 'sì' : 'no'}`,
+      `Qualità: ${q} · ${s.fps.toFixed(1)} fps (medio ${s.avg.toFixed(1)} ms, 95° percentile ${s.worst.toFixed(1)} ms)`, `GPU: ${cp.gpu || 'n/d'} · texture max ${cp.maxTex} · float ${cp.floatTex ? 'sì' : 'no'}${fermate() ? ' · si è fermata: ' + fermate() : ''}`,
       `Memoria JS: ${mem} · Archivio: ${store || 'n/d'} · Cache: ${cache || 'n/d'}`, `Rete: ${navigator.onLine ? 'online' : 'offline'}`,
       ...cp.list.map(([n, ok]) => `${yes(ok)} ${n}`), ...(app.rigel && app.rigel.recReport ? ['Voce registrata: ' + app.rigel.recReport('it').line] : []), `Errori (${this.errors.length}):`, ...this.errors.map((e) => `  ${new Date(e.t).toLocaleTimeString()} ${e.m}`)];
     return L.join('\n');

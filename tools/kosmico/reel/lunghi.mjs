@@ -1,7 +1,7 @@
 // I video lunghi, in orizzontale (1920×1080), per il canale YouTube. Stessa fabbrica dei reel, altra grammatica: niente sottotitoli stampati (escono a parte, in .srt),
 // poche scritte, la camera che non si ferma mai. Note e piano: docs/kosmico-youtube.md
 import { curva } from './regia.mjs';
-import { W, H, battute } from './testi.mjs';
+import { W, H, battute, lunga, scrivi } from './testi.mjs';
 import { LOGO_SVG } from '/kosmico/js/icons.js';
 import { GAL_NORTH, eqToGal, galToEqVec } from '/kosmico/js/astro.js';
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', FONT = 'Manrope, Inter, sans-serif', DEG = Math.PI / 180, AU = 1.495978707e8, PC = 3.0856775814913673e13; export const BORDO = 1.3874e10 * PC;      // BORDO: la superficie della prima luce, in chilometri di oggi
@@ -67,8 +67,8 @@ export class Largo {
     if (V && via > 0) { this._cerchi(t, K, V, via); this._fili(t, K, V, via); this._nomi(t, K, V, via); this._conta(t, K, V, via); } this._titolo(t); if (f > 0) this._firma(t - firma, f); x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
   }
   _titolo(t) {
-    const { x, r } = this, [t0, t1] = r.quandoTitolo || [0.9, 5.4], a = dolce((t - t0) / 0.9) * (1 - dolce((t - t1) / 0.7)); if (a <= 0) return; const [X, Y] = r.doveTitolo || [120, 520], R = r.titolo.split('|'), px = r.corpo || 128; this._f(700, px, -px * 0.024); const l = Math.max(...R.map((z) => x.measureText(z).width)), lh = px * 1.08;
-    this._macchia(X + l / 2, Y + (R.length - 1) * lh / 2, l * 0.95, 330, 0.55 * a); this._f(700, px, -px * 0.024); this._ombra(26, 0.7); x.fillStyle = BIANCO; x.globalAlpha = a; R.forEach((z, i) => x.fillText(z, X, Y + i * lh)); const y = Y + (R.length - 1) * lh + 46; x.fillStyle = ORO; x.shadowBlur = 0; x.fillRect(X + 4, y, (l - 8) * dolce((t - t0 - 0.35) / 1.5), 4);
+    const { x, r } = this, [t0, t1] = r.quandoTitolo || [0.9, 5.4], a = dolce((t - t0) / 0.9) * (1 - dolce((t - t1) / 0.7)); if (a <= 0) return; const [X, Y] = r.doveTitolo || [120, 520], R = r.titolo.split('|'), px = r.corpo || 128; this._f(700, px, -px * 0.024); const l = Math.max(...R.map((z) => lunga(x, z, px))), lh = px * 1.08;
+    this._macchia(X + l / 2, Y + (R.length - 1) * lh / 2, l * 0.95, 330, 0.55 * a); this._f(700, px, -px * 0.024); this._ombra(26, 0.7); x.fillStyle = BIANCO; x.globalAlpha = a; R.forEach((z, i) => scrivi(x, z, X, Y + i * lh, px)); const y = Y + (R.length - 1) * lh + 46; x.fillStyle = ORO; x.shadowBlur = 0; x.fillRect(X + 4, y, (l - 8) * dolce((t - t0 - 0.35) / 1.5), 4);
     if (r.sottotitolo) { this._f(500, 38, 0); this._ombra(16, 0.8); x.globalAlpha = a * dolce((t - t0 - 0.9) / 0.8); x.fillStyle = BIANCO; x.fillText(r.sottotitolo, X + 4, y + 62); }
   }
   // un confine che non si vede: un cerchio tratteggiato attorno al suo centro, grande quanto è davvero (km)
@@ -105,7 +105,7 @@ export class Largo {
   // la copertina: si legge larga un dito, quindi poche parole enormi. In basso a destra niente: lì YouTube scrive la durata
   copertina(foto, c) {
     const { x } = this, R = c.testo.split('|'), px = c.px || 210, lh = px * 0.98, [X, Y] = c.dove || [90, 330]; x.clearRect(0, 0, W, H); x.globalAlpha = 1; x.shadowBlur = 0; x.filter = c.grado || 'none'; x.drawImage(foto, 0, 0, W, H); x.filter = 'none'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
-    this._f(800, px, -px * 0.034); const l = Math.max(...R.map((z) => x.measureText(z).width)); if (c.buio !== 0) this._macchia(X + l * 0.45, Y + (R.length - 1.4) * lh / 2, l * 1.05, R.length * lh * 1.05, c.buio ?? 0.72); this._f(800, px, -px * 0.034); this._ombra(c.buio === 0 ? 0 : 34, 0.75); x.fillStyle = BIANCO; R.forEach((z, i) => x.fillText(z, X, Y + i * lh)); x.shadowBlur = 0; x.fillStyle = ORO; x.fillRect(X + 6, Y + (R.length - 1) * lh + px * 0.3, x.measureText(R[R.length - 1]).width - 12, 12);
+    this._f(800, px, -px * 0.034); const l = Math.max(...R.map((z) => lunga(x, z, px))); if (c.buio !== 0) this._macchia(X + l * 0.45, Y + (R.length - 1.4) * lh / 2, l * 1.05, R.length * lh * 1.05, c.buio ?? 0.72); this._f(800, px, -px * 0.034); this._ombra(c.buio === 0 ? 0 : 34, 0.75); x.fillStyle = BIANCO; R.forEach((z, i) => scrivi(x, z, X, Y + i * lh, px)); x.shadowBlur = 0; x.fillStyle = ORO; x.fillRect(X + 6, Y + (R.length - 1) * lh + px * 0.3, lunga(x, R[R.length - 1], px) - 12, 12);
     x.drawImage(this.logo, W - 90 - 130, 70, 130, 130); x.letterSpacing = '0px'; return this.tela;
   }
   _firma(t, f) {
@@ -123,7 +123,7 @@ export const srtAltra = (q, testi) => q.voci.flatMap((v) => { const s = testi[v.
 
 export const LUNGHI = [
   // Dalla Sardegna al bordo dell'universo e ritorno, senza stacchi. L'11 febbraio alle 15:44 Andromeda passa allo zenit di Sassari: chi sale in verticale le va incontro. Per strada si sfiorano la Luna, dal lato che da casa non si vede, e Saturno in controluce
-  { id: 'bordo', largo: true, colonna: 'bordo', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, titolo: 'Fino al bordo|di tutto', sottotitolo: 'un viaggio di Kosmico', quandoTitolo: [0.7, 4.9], chiusa: 6.5, coda: 4.2, livelli: { orbits: true }, scie: [[41.7, 48, 16, 5], [56, 62.5, 8, 6], [62.5, 67, 14, 4], [89.3, 98, 8, 6], [193, 196.4, 32, 4], [196.4, 197.6, 24, 6], [197.6, 200, 10, 12], [200, 201.3, 24, 4], [201.3, 202.75, 48, 4], [202.75, 203.7, 20, 10], [203.7, 206.6, 40, 5], [206.6, 210, 8, 5]], copertina: { t: 154, testo: 'Fino al|bordo|di tutto', sposta: [0.44, 0], buio: 0, grado: 'brightness(1.16) contrast(1.05) saturate(1.12)' },
+  { id: 'bordo', largo: true, colonna: 'bordo', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, titolo: 'Fino al confine|dell’infinito', sottotitolo: 'un viaggio di Kosmico', quandoTitolo: [0.7, 4.9], chiusa: 6.5, coda: 4.2, livelli: { orbits: true }, scie: [[41.7, 48, 16, 5], [56, 62.5, 8, 6], [62.5, 67, 14, 4], [89.3, 98, 8, 6], [193, 196.4, 32, 4], [196.4, 197.6, 24, 6], [197.6, 200, 10, 12], [200, 201.3, 24, 4], [201.3, 202.75, 48, 4], [202.75, 203.7, 20, 10], [203.7, 206.6, 40, 5], [206.6, 210, 8, 5]], copertina: { t: 154, testo: 'Fino al|confine|dell’infinito', sposta: [0.44, 0], buio: 0, grado: 'brightness(1.16) contrast(1.05) saturate(1.12)' },
     voci: [['1gs3d87q9u5', 4.8], ['wjj385ne28', 13.2], ['1ph966wuuyy', 25.8], ['xvqb0m6sns', 39.5], ['f7ykws5vt0', 47.5], ['j5mrffus0o', 67], ['26xx6l24ad2', 80.5], ['279585e0duk', 84.1], ['1mrb4eo4uge', 97.5], ['1gh0vidsght', 107.3], ['4wkcnf4p2i', 114.5], ['k3qx0qgztf', 120.9], ['20kmyx76rkf', 134], ['29v0tvicslf', 150.5], ['1x7ywiv1n8p', 153.9], ['u8cnd0nov8', 167], ['1dhrxjqzqs3', 174.5], ['3l3xh8cfgc', 182.5], ['v2x8tcjx6f', 189.7], ['8h794d1f07', 199]].map(([k, a]) => ({ k, a })),
     conta: [[5.4, 24.4], [25.4, 30.6, 'Dal Sole a casa la luce ci mette', '8 minuti'], [33.2, 38.4], [39.4, 45, 'Da Nettuno a casa la luce ci mette', '4 ore'], [46, 49.6], ['Proxima Centauri', 57.4, 'Da Proxima Centauri a casa la luce ci mette', '4 anni'], [58, 68.6], ['del suo centro', 75.6, 'Dal centro della Via Lattea a casa la luce ci mette', '26.000 anni'], [76.2, 79.9], ['Andromeda e', 89.4, 'Da Andromeda a casa la luce ci mette', '2,5 milioni di anni'], [90, 'abbia mai viaggiato.'],
       ['Questo è', 165, 'Da qui nessuna luce', 'è mai arrivata'], ['Oltre l’orizzonte', 193, 'Da qui in poi', 'ipotesi', true], [195.5, 206.9]].map(([da, a, sopra = 'Da qui a casa la luce ci mette', testo, oro]) => ({ da, a, sopra, testo, oro })),
