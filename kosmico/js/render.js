@@ -6,6 +6,7 @@ import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { clamp } from './util.js';
+import { livello, scheda } from './scudo.js';
 
 // Livelli di qualità: il peso grafico si regola da qui (cursore nelle impostazioni).
 export const QUALITY_ORDER = ['essenziale', 'equilibrata', 'cinema', 'ultra'];
@@ -38,7 +39,7 @@ class TwoScenePass extends Pass {
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
-    const gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: true, preserveDrawingBuffer: false });
+    const gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: livello() ? 'default' : 'high-performance', stencil: false, depth: true, preserveDrawingBuffer: false });
     gl.autoClear = false;
     gl.info.autoReset = false;               // i contatori si azzerano a mano, una volta per fotogramma
     gl.toneMapping = THREE.ACESFilmicToneMapping;
@@ -75,6 +76,7 @@ export class Renderer {
       const ext = ctx.getExtension('WEBGL_debug_renderer_info');
       if (ext) this.glInfo = { renderer: ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL), vendor: ctx.getParameter(ext.UNMASKED_VENDOR_WEBGL) };
     } catch (e) { /* niente */ }
+    scheda(this.glInfo.renderer);
     this.setQuality('equilibrata');
   }
 

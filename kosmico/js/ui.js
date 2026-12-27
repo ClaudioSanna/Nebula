@@ -13,6 +13,7 @@ import { canSky } from './sky.js';
 import { Anatomia } from './anatomia.js';
 import { QUALITY, QUALITY_ORDER } from './render.js';
 import { SUONO_DEFAULT } from './sound.js';
+import { leggero, livello, dimentica } from './scudo.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const STORE = 'kosmico.settings';
@@ -54,6 +55,7 @@ export class UI {
     this._buildSettings();
     // preferenze → motore
     document.documentElement.dataset.identity = this.s.identity;
+    if (leggero(this.s.mia)) this.s.quality = 'essenziale';                 // la scheda grafica si era fermata, o non c'è (scudo.js)
     app.setQuality(this.s.quality);
     Object.assign(app.layers, this.s.layers);
     app.mixTarget = this.s.scaleTrue ? 1 : 0;
@@ -893,7 +895,7 @@ export class UI {
     const grp = (title, ...kids) => el('div', { class: 'set-g' }, el('h4', {}, title), ...kids);
     const toggle = (label, on, fn) => { const sw = el('span', { class: 'sw' + (on ? ' on' : '') }); const r = el('button', { class: 'tg', role: 'switch', 'aria-checked': String(on), onclick: () => fn(!on) }, el('span', {}, label), sw); return r; };
     // grafica
-    box.append(grp(t('graphics'), seg(QUALITY_ORDER.map((q) => [q, t('q_' + q)]), s.quality, (q) => { s.quality = q; app.setQuality(q); this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, t('qHelp'))));
+    box.append(grp(t('graphics'), seg(QUALITY_ORDER.map((q) => [q, t('q_' + q)]), s.quality, (q) => { s.quality = q; s.mia = true; dimentica(); app.setQuality(q); this._save(); this._buildSettings(); }), el('p', { class: 'set-note' }, livello() ? t('qFermo') : t('qHelp'))));
     // suono
     const so = app.sound, sset = (k, v) => { so.set(k, v); this._buildSettings(); };
     const rowl = (label, node) => el('div', { class: 'set-r' }, el('span', {}, label), node);
