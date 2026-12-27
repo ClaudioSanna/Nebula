@@ -2,90 +2,95 @@
 // `fermo`: non si pubblica ancora, e perché. `testo` è già pronto da pubblicare (la prima riga è quella che si legge prima di «altro»); `alt` descrive il video a chi non lo vede; `crediti` si aggiunge in fondo quando la licenza lo chiede.
 // Il racconto sta in `testo` e non chiede niente a nessuno; le cose pratiche (dove si trova Kosmico, la voce, i crediti) stanno nel piede, uguali per tutti. Come si scrive: docs/kosmico-instagram.md, «Come si scrive»
 const PIEDE = { instagram: 'Kosmico è gratis, il link è in bio.', facebook: 'Kosmico è gratis, il link è in cima alla pagina.', youtube: 'Kosmico è gratis e si apre dal browser: kosmico.app' }, VOCE = 'La voce è fatta con l’IA.';
-// le parole che cambiano da una pagina all'altra: dove si vede il film, e la notte di Capodanno (su YouTube esce il giorno dopo)
-const DOVE = { film: { instagram: 'è su YouTube (anche quel link è in bio)', facebook: 'è su YouTube: https://www.youtube.com/@kosmico_app', youtube: 'è qui sul canale' }, notte: { instagram: 'Di albe, domani, ne vedranno sedici. Noi una sola, quindi conviene godersela.', facebook: 'Di albe, domani, ne vedranno sedici. Noi una sola, quindi conviene godersela.', youtube: 'Di albe, oggi, ne vedono sedici. Noi ne abbiamo avuta una sola, sempre che fossimo svegli.' } };
-export const ORARI = { zona: 'Europe/Rome', giorni: [['martedì', '19:30'], ['giovedì', '19:30'], ['domenica', '18:30']], apertura: 3 };      // i primi tre escono nei primi tre giorni, poi tre alla settimana. `esce`: il giorno e l'ora dati a Buffer
+// Ogni video breve è una tappa della strada del film, e lo dice: così da un canale si arriva all'altro (il trailer il film lo nomina già nel testo)
+const TAPPA = { instagram: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, e Kosmico è gratis: i link sono in bio.', facebook: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, sul canale kosmico_app. Kosmico è gratis, il link è in cima alla pagina.', youtube: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è qui sul canale. Kosmico è gratis e si apre dal browser: kosmico.app' };
+// le parole che cambiano da una pagina all'altra: dove si vede il film
+const DOVE = { film: { instagram: 'è su YouTube (anche quel link è in bio)', facebook: 'è su YouTube: https://www.youtube.com/@kosmico_app', youtube: 'è qui sul canale' } };
+// Una strada sola: lo stesso video esce la stessa sera su Instagram, Facebook e YouTube, nell'ordine del viaggio, da casa ad Andromeda. `esce`: il giorno e l'ora dati a Buffer per Instagram e Facebook. `youtube`: solo quando lì l'ora è diversa (fra due uscite servono 24 ore e un quarto). `online`: su YouTube c'è già, caricato a mano il 26 dicembre 2026
+export const ORARI = { zona: 'Europe/Rome', ora: '19:30' };
 export const PIANO = [
-  { id: 'trailer', esce: '2026-12-26T20:30', testo: `Nel 1990, su proposta di Carl Sagan, la sonda Voyager 1 si voltò indietro e fotografò la Terra da sei miliardi di chilometri. Nella foto siamo un puntino. «Guarda ancora quel puntino», scrisse lui. «È qui. È casa. Siamo noi.»
+  { id: 'trailer', esce: '2026-12-27T21:05', youtube: '2026-12-27T18:03', testo: `Nel 1990, su proposta di Carl Sagan, la sonda Voyager 1 si voltò indietro e fotografò la Terra da sei miliardi di chilometri. Nella foto siamo un puntino. «Guarda ancora quel puntino», scrisse lui. «È qui. È casa. Siamo noi.»
 
 In questo viaggio si parte da sopra la Sardegna e si va ancora più lontano, finché dentro un puntino ci sta tutto quello che riusciamo a vedere, galassie comprese. Poi si torna a casa.
 
-Il film intero {film}, e dura tre minuti e mezzo.`, tag: '#carlsagan #universo #spazio #sardegna #kosmico', alt: 'La Terra vista da sopra la Sardegna si allontana sempre più in fretta: passano la Luna, Saturno, le stelle, la Via Lattea e Andromeda, fino alla sfera arancione della prima luce, che diventa un puntino. Alla fine la copertina del video «Fino al bordo di tutto».' },
-  { id: 'ombra', esce: '2026-12-27T18:30', testo: `Un buco nero non si può vedere, perché la luce che ci cade dentro non esce più. Si può vedere però il buio che lascia in mezzo alla luce che gli gira attorno, e gli astronomi quel buio lo chiamano ombra.
+Il film intero {film}, e dura tre minuti e mezzo.`, tag: '#carlsagan #universo #spazio #sardegna #kosmico', alt: 'La Terra vista da sopra la Sardegna si allontana sempre più in fretta: passano la Luna, Saturno, le stelle, la Via Lattea e Andromeda, fino alla sfera arancione della prima luce, che diventa un puntino. Alla fine la copertina del film «Fino al confine dell’infinito».' },
+  { id: 'ombra', esce: '2026-12-27T18:30', youtube: '2027-01-10T19:30', testo: `Un buco nero non si può vedere, perché la luce che ci cade dentro non esce più. Si può vedere però il buio che lascia in mezzo alla luce che gli gira attorno, e gli astronomi quel buio lo chiamano ombra.
 
 La prima l’abbiamo vista nel 2019, grazie a una rete di radiotelescopi sparsi per il mondo, dalle Hawaii alla Spagna, che hanno lavorato come se fossero uno solo, grande quanto la Terra. È proprio quella di questo buco nero, M87*, che sta a 54 milioni di anni luce da noi.
 
 Nel video è ricostruito al computer, e in Kosmico ci puoi girare attorno col dito.`, tag: '#buconero #universo #astronomia #scienza #kosmico', alt: 'Simulazione del buco nero M87*: un cerchio nero circondato da un anello di luce, con un disco di gas arancione che gli ruota attorno.' },
-  { id: 'corona', esce: '2026-12-28T19:30', testo: `Il Sole è quattrocento volte più largo della Luna, ma è anche quattrocento volte più lontano. Per questo, quando si mettono in fila, lei riesce a coprirlo tutto, e attorno resta soltanto la corona.
-
-Succederà lunedì 2 agosto 2027. Dal sud della Spagna fino alla Mecca farà notte in pieno giorno, e a Luxor il buio durerà più di sei minuti. In Italia ne vedremo sparire una bella fetta: il 62 per cento a Milano, il 74 a Roma, l’88 a Cagliari, quasi tutto a Lampedusa.
-
-Per guardarla servono gli occhiali da eclissi, quelli certificati, e conviene procurarseli per tempo. Se invece non ti va di aspettare, nel Calendario del cielo di Kosmico c’è già.`, tag: '#eclissi #eclissi2027 #sole #etimologia #kosmico', alt: 'Simulazione dell’eclissi totale di Sole del 2 agosto 2027: la Luna copre il Sole, il cielo diventa blu notte e attorno al disco nero si apre la corona, con lunghi raggi bianchi.' },
-  { id: 'altare', esce: '2026-12-29T19:30', testo: `Quando costruirono quest’altare, le piramidi di Giza non c’erano ancora. Si chiama Monte d’Accoddi e sta in mezzo alla campagna, fra Sassari e Porto Torres.
+  { id: 'altare', esce: '2026-12-28T19:30', youtube: '2026-12-28T19:10', testo: `Quando costruirono quest’altare, le piramidi di Giza non c’erano ancora. Si chiama Monte d’Accoddi e sta in mezzo alla campagna, fra Sassari e Porto Torres.
 
 Kosmico comincia da lì perché è la mia terra, e quello è uno dei luoghi più antichi che abbiamo.
 
 Si può visitare, e dal vivo è bellissimo.`, tag: '#montedaccoddi #sardegna #sassari #archeologia #kosmico', crediti: 'Terreno: Terrain Tiles, con dati Copernicus.', alt: 'Monte d’Accoddi com’è oggi, un rilievo di pietre nell’erba; poi le pietre si ricompongono e appare l’altare a gradoni con la sua rampa, com’era quasi cinquemila anni fa.' },
+  { id: 'croce', esce: '2026-12-29T19:30', testo: `Oggi per vedere bene la Croce del Sud bisogna fare le valigie e arrivare almeno ai Tropici. Chi ha costruito Monte d’Accoddi, quasi cinquemila anni fa, la vedeva da casa.
+
+È la Terra che si è mossa, non lei. Oscilla piano, come una trottola, e per completare un giro ci mette circa ventiseimila anni. Così, un poco alla volta, dalla Sardegna quelle stelle sono scese sotto l’orizzonte.`, tag: '#sardegna #crocedelsud #montedaccoddi #cielo #kosmico', crediti: 'Terreno: Terrain Tiles, con dati Copernicus.', alt: 'Notte di quasi cinquemila anni fa dalla cima di Monte d’Accoddi: la rampa illuminata dalle torce e, sopra l’orizzonte, la costellazione della Croce del Sud.' },
+  { id: 'polare', esce: '2026-12-30T19:30', online: true, testo: `Monte d’Accoddi è più vecchio della Stella Polare. La stella c’era già, naturalmente, ma il nord lo indicava un’altra.
+
+L’asse della Terra si sposta pianissimo, e ogni tanto cambia stella. Fra circa dodicimila anni toccherà a Vega, una delle più luminose del cielo, e chi ci sarà avrà una Polare molto più bella della nostra.`, tag: '#stellapolare #cielo #sardegna #astronomia #kosmico', crediti: 'Terreno: Terrain Tiles, con dati Copernicus.', alt: 'Cielo notturno di quasi cinquemila anni fa sopra Monte d’Accoddi: le stelle lasciano scie circolari attorno a Thuban.' },
   { id: 'albe', esce: '2026-12-31T17:00', testo: `Sulla Stazione Spaziale anche il Capodanno funziona a modo suo. Samantha Cristoforetti ha raccontato che quello del 2015 lo festeggiarono tre volte: a mezzanotte di Mosca, a mezzanotte nostra e a mezzanotte di Greenwich, che è l’ora della Stazione.
 
-{notte} Buon anno!`, tag: '#iss #spazio #sardegna #astronomia #kosmico', crediti: 'Modello della Stazione e mappa della Terra: NASA.', alt: 'Il Sole sorge dietro la Terra e accende di rosso e poi d’oro i pannelli della Stazione Spaziale Internazionale; alla fine tramonta e tutto torna buio.' },
-  { id: 'disastro', esce: '2027-01-03T18:30', testo: `Ogni volta che diciamo «che disastro» stiamo dando la colpa a una stella. Per secoli si è creduto che le sventure fossero scritte in cielo, e la parola ci è rimasta.
+Di albe, domani, ne vedranno sedici. Noi una sola, quindi conviene godersela. Buon anno!`, tag: '#iss #spazio #sardegna #astronomia #kosmico', crediti: 'Modello della Stazione e mappa della Terra: NASA.', alt: 'Il Sole sorge dietro la Terra e accende di rosso e poi d’oro i pannelli della Stazione Spaziale Internazionale; alla fine tramonta e tutto torna buio.' },
+  { id: 'terra', esce: '2027-01-01T19:30', youtube: '2027-01-01T19:10', testo: `Carl Sagan diceva che la superficie della Terra è la riva dell’oceano cosmico, e che noi ci siamo appena bagnati i piedi.
+
+Il nome sembra scelto apposta. In origine «terra» voleva dire la parte asciutta, quella che comincia dove finisce il mare.
+
+Poi abbiamo chiamato così un pianeta intero, che è coperto d’acqua per più di due terzi. Del resto il nome gliel’ha dato chi ci camminava sopra.`, tag: '#etimologia #terra #parole #carlsagan #kosmico', crediti: 'Mappa della Terra: NASA.', alt: 'La Terra vista dallo spazio, con gli oceani e le nuvole, che gira lentamente su uno sfondo di stelle.' },
+  { id: 'corona', esce: '2027-01-02T19:30', testo: `Il Sole è quattrocento volte più largo della Luna, ma è anche quattrocento volte più lontano. Per questo, quando si mettono in fila, lei riesce a coprirlo tutto, e attorno resta soltanto la corona.
+
+Succederà lunedì 2 agosto 2027. Dal sud della Spagna fino alla Mecca farà notte in pieno giorno, e a Luxor il buio durerà più di sei minuti. In Italia ne vedremo sparire una bella fetta: il 62 per cento a Milano, il 74 a Roma, l’88 a Cagliari, quasi tutto a Lampedusa.
+
+Per guardarla servono gli occhiali da eclissi, quelli certificati, e conviene procurarseli per tempo. Se invece non ti va di aspettare, nel Calendario del cielo di Kosmico c’è già.`, tag: '#eclissi #eclissi2027 #sole #etimologia #kosmico', alt: 'Simulazione dell’eclissi totale di Sole del 2 agosto 2027: la Luna copre il Sole, il cielo diventa blu notte e attorno al disco nero si apre la corona, con lunghi raggi bianchi.' },
+  { id: 'pianeta', esce: '2027-01-03T19:30', online: true, testo: `«Abbiamo cominciato come vagabondi, e vagabondi siamo ancora», scriveva Carl Sagan. Parlava di noi esseri umani, ma vale anche per il pianeta che ci porta in giro: pianeta, in greco, vuol dire proprio vagabondo.
+
+Nel tempo che ci hai messo a leggere fin qui, la Terra ha già fatto più di trecento chilometri attorno al Sole. Oggi, poi, corre più del solito, perché è il giorno dell’anno in cui gli passa più vicino. E magari tu sei sul divano.`, tag: '#etimologia #pianeti #copernico #carlsagan #kosmico', alt: 'Il Sistema Solare visto dall’alto con le orbite disegnate: Mercurio, Venere, la Terra e Marte girano attorno al Sole.' },
+  { id: 'anelli', esce: '2027-01-04T19:30', testo: `Nel 1610 Galileo puntò il cannocchiale su Saturno e credette di vedere tre corpi in fila. Due anni dopo i due ai lati erano spariti, e non riusciva a spiegarselo.
+
+Erano gli anelli, visti di taglio. Per farsi un’idea, un foglio di carta con le stesse proporzioni sarebbe largo quasi tre chilometri: se lo guardi dal bordo, non c’è più.
+
+Alla fine del video succede anche a te.`, tag: '#saturno #spazio #astronomia #pianeti #kosmico', crediti: 'Mappa e anelli di Saturno: Solar System Scope, CC BY 4.0.', alt: 'Saturno con i suoi anelli visti dall’alto; la camera scende fino a guardarli di taglio, e gli anelli diventano una linea sottile.' },
+  { id: 'betelgeuse', esce: '2027-01-05T19:30', online: true, testo: `D’inverno Orione è facile da trovare, per via delle tre stelle in fila. Quella arancione, in alto a sinistra, è Betelgeuse.
+
+Il nome, probabilmente, è nato da una svista. In arabo voleva dire «la mano di al-Jawzāʾ», una figura del cielo antico; poi qualcuno, copiando, perse un puntino, e la y diventò una b.
+
+Quanto all’esplosione non c’è fretta: potrebbero mancare centomila anni, ed è abbastanza lontana da non farci niente. Stasera puoi guardarla con calma.`, tag: '#betelgeuse #orione #stelle #astronomia #kosmico', alt: 'Betelgeuse, una stella arancione enorme con la superficie che ribolle.' },
+  { id: 'nurra', esce: '2027-01-06T19:30', online: true, testo: `Quando una stella molto più grande del Sole finisce il combustibile, crolla su se stessa e può restare una palla come questa. Si chiama stella di neutroni, e un cucchiaino della sua materia peserebbe più di un miliardo di tonnellate.
+
+Sono così piccole che trovarle è un’impresa. Giovanni Bignami e Patrizia Caraveo ne inseguirono una per quasi vent’anni. Lui la chiamò Geminga: gemin perché sta nei Gemelli, ga perché all’inizio si vedeva soltanto nei raggi gamma.
+
+Diceva che averle trovato il nome era il suo più grande contributo all’astrofisica.`, tag: '#stelladineutroni #astronomia #sardegna #universo #kosmico', alt: 'Simulazione di una stella di neutroni: una sfera blu brillante con le linee del campo magnetico che escono ad arco e lo spazio attorno piegato dalla gravità.' },
+  { id: 'polvere', esce: '2027-01-07T19:30', testo: `Carl Sagan diceva che per fare una torta di mele partendo da zero bisogna prima inventare l’universo. Margherita Hack la faceva più breve: siamo figli delle stelle.
+
+All’inizio c’erano quasi soltanto idrogeno ed elio, e con quelli non ci fai né le mele né le ossa. Il resto lo hanno cucinato le stelle, che morendo lo hanno sparso in giro.
+
+Nella Nebulosa di Orione, quella del video, stanno nascendo stelle nuove con gli avanzi di quelle vecchie.`, tag: '#margheritahack #carlsagan #stelle #universo #kosmico', crediti: 'Immagine: NASA, ESA, M. Robberto (STScI/ESA).', alt: 'La Nebulosa di Orione in tre dimensioni, una nuvola rosa e rossa con stelle azzurre; la camera ci entra lentamente.' },
+  { id: 'galassia', esce: '2027-01-08T19:30', online: true, testo: `Non tutti ci hanno visto del latte. Nel deserto del Kalahari c’è un popolo che la Via Lattea la chiama la spina dorsale della notte, come se il cielo fosse un grande animale e noi ci vivessimo dentro. Lo raccontava Carl Sagan.
+
+Dalle nostre città quasi non si vede più, ma basta una notte senza Luna, lontano dai lampioni, e la ritrovi. Stasera, per esempio, la Luna è già tramontata.
+
+Nel video invece la guardi da fuori, come non l’ha mai vista nessuno: è una ricostruzione.`, tag: '#vialattea #etimologia #carlsagan #astronomia #kosmico', alt: 'La Via Lattea vista da fuori, una spirale di stelle con il centro luminoso, che gira lentamente.' },
+  { id: 'disastro', esce: '2027-01-09T19:30', youtube: '2027-01-09T19:10', testo: `Ogni volta che diciamo «che disastro» stiamo dando la colpa a una stella. Per secoli si è creduto che le sventure fossero scritte in cielo, e la parola ci è rimasta.
 
 Margherita Hack, che le stelle le ha studiate per tutta la vita, degli oroscopi rideva. Quando le chiedevano di che segno fosse, rispondeva: «E chi lo sa?».
 
 La stella del video è esplosa sul serio, e da qui la vedemmo nel febbraio del 1987. Non ha fatto male a nessuno, perché era a più di 160.000 anni luce.
 
 Se c’è una parola di cui vorresti conoscere l’origine, scrivila nei commenti.`, tag: '#margheritahack #etimologia #parole #supernova #kosmico', alt: 'Una stella azzurra esplode in una palla di luce e lascia attorno a sé anelli di gas luminoso: è la supernova 1987A ricostruita in 3D.' },
-  { id: 'croce', esce: '2027-01-05T19:30', testo: `Oggi per vedere bene la Croce del Sud bisogna fare le valigie e arrivare almeno ai Tropici. Chi ha costruito Monte d’Accoddi, quasi cinquemila anni fa, la vedeva da casa.
-
-È la Terra che si è mossa, non lei. Oscilla piano, come una trottola, e per completare un giro ci mette circa ventiseimila anni. Così, un poco alla volta, dalla Sardegna quelle stelle sono scese sotto l’orizzonte.`, tag: '#sardegna #crocedelsud #montedaccoddi #cielo #kosmico', crediti: 'Terreno: Terrain Tiles, con dati Copernicus.', alt: 'Notte di quasi cinquemila anni fa dalla cima di Monte d’Accoddi: la rampa illuminata dalle torce e, sopra l’orizzonte, la costellazione della Croce del Sud.' },
-  { id: 'anelli', esce: '2027-01-07T19:30', testo: `Nel 1610 Galileo puntò il cannocchiale su Saturno e credette di vedere tre corpi in fila. Due anni dopo i due ai lati erano spariti, e non riusciva a spiegarselo.
-
-Erano gli anelli, visti di taglio. Per farsi un’idea, un foglio di carta con le stesse proporzioni sarebbe largo quasi tre chilometri: se lo guardi dal bordo, non c’è più.
-
-Alla fine del video succede anche a te.`, tag: '#saturno #spazio #astronomia #pianeti #kosmico', crediti: 'Mappa e anelli di Saturno: Solar System Scope, CC BY 4.0.', alt: 'Saturno con i suoi anelli visti dall’alto; la camera scende fino a guardarli di taglio, e gli anelli diventano una linea sottile.' },
-  { id: 'terra', esce: '2027-01-10T18:30', testo: `Carl Sagan diceva che la superficie della Terra è la riva dell’oceano cosmico, e che noi ci siamo appena bagnati i piedi.
-
-Il nome sembra scelto apposta. In origine «terra» voleva dire la parte asciutta, quella che comincia dove finisce il mare.
-
-Poi abbiamo chiamato così un pianeta intero, che è coperto d’acqua per più di due terzi. Del resto il nome gliel’ha dato chi ci camminava sopra.`, tag: '#etimologia #terra #parole #carlsagan #kosmico', crediti: 'Mappa della Terra: NASA.', alt: 'La Terra vista dallo spazio, con gli oceani e le nuvole, che gira lentamente su uno sfondo di stelle.' },
-  { id: 'polvere', esce: '2027-01-12T19:30', testo: `Carl Sagan diceva che per fare una torta di mele partendo da zero bisogna prima inventare l’universo. Margherita Hack la faceva più breve: siamo figli delle stelle.
-
-All’inizio c’erano quasi soltanto idrogeno ed elio, e con quelli non ci fai né le mele né le ossa. Il resto lo hanno cucinato le stelle, che morendo lo hanno sparso in giro.
-
-Nella Nebulosa di Orione, quella del video, stanno nascendo stelle nuove con gli avanzi di quelle vecchie.`, tag: '#margheritahack #carlsagan #stelle #universo #kosmico', crediti: 'Immagine: NASA, ESA, M. Robberto (STScI/ESA).', alt: 'La Nebulosa di Orione in tre dimensioni, una nuvola rosa e rossa con stelle azzurre; la camera ci entra lentamente.' },
-  { id: 'nurra', esce: '2027-01-14T19:30', testo: `Quando una stella molto più grande del Sole finisce il combustibile, crolla su se stessa e può restare una palla come questa. Si chiama stella di neutroni, e un cucchiaino della sua materia peserebbe più di un miliardo di tonnellate.
-
-Sono così piccole che trovarle è un’impresa. Giovanni Bignami e Patrizia Caraveo ne inseguirono una per quasi vent’anni. Lui la chiamò Geminga: gemin perché sta nei Gemelli, ga perché all’inizio si vedeva soltanto nei raggi gamma.
-
-Diceva che averle trovato il nome era il suo più grande contributo all’astrofisica.`, tag: '#stelladineutroni #astronomia #sardegna #universo #kosmico', alt: 'Simulazione di una stella di neutroni: una sfera blu brillante con le linee del campo magnetico che escono ad arco e lo spazio attorno piegato dalla gravità.' },
-  { id: 'pianeta', esce: '2027-01-17T18:30', testo: `«Abbiamo cominciato come vagabondi, e vagabondi siamo ancora», scriveva Carl Sagan. Parlava di noi esseri umani, ma vale anche per il pianeta che ci porta in giro: pianeta, in greco, vuol dire proprio vagabondo.
-
-Nel tempo che ci hai messo a leggere fin qui, la Terra ha già fatto più di trecento chilometri attorno al Sole. E magari tu sei sul divano.`, tag: '#etimologia #pianeti #copernico #carlsagan #kosmico', alt: 'Il Sistema Solare visto dall’alto con le orbite disegnate: Mercurio, Venere, la Terra e Marte girano attorno al Sole.' },
-  { id: 'galassia', esce: '2027-01-19T19:30', testo: `Non tutti ci hanno visto del latte. Nel deserto del Kalahari c’è un popolo che la Via Lattea la chiama la spina dorsale della notte, come se il cielo fosse un grande animale e noi ci vivessimo dentro. Lo raccontava Carl Sagan.
-
-Dalle nostre città quasi non si vede più, ma basta una notte senza Luna, lontano dai lampioni, e la ritrovi.
-
-Nel video invece la guardi da fuori, come non l’ha mai vista nessuno: è una ricostruzione.`, tag: '#vialattea #etimologia #carlsagan #astronomia #kosmico', alt: 'La Via Lattea vista da fuori, una spirale di stelle con il centro luminoso, che gira lentamente.' },
-  // ------------------------------------------------------------ di riserva, per le settimane dopo
-  { id: 'andromeda', esce: '2027-01-21T19:30', testo: `Se ti allontani dalle luci della città, nelle sere d’inverno Andromeda si vede a occhio nudo. È una macchiolina chiara, niente di che, ed è forse la cosa più lontana che vedrai mai senza strumenti.
+  { id: 'andromeda', esce: '2027-01-10T19:30', online: true, testo: `Se ti allontani dalle luci della città, nelle sere d’inverno Andromeda si vede a occhio nudo. È una macchiolina chiara, niente di che, ed è forse la cosa più lontana che vedrai mai senza strumenti.
 
 Il primo che ne scrisse, per quanto ne sappiamo, fu un astronomo persiano, al-Sufi, nel 964. La chiamò «piccola nube». Ci sono voluti quasi mille anni per capire che era un’altra galassia, più grande della nostra.`, tag: '#andromeda #galassia #universo #astronomia #kosmico', alt: 'La galassia di Andromeda, una spirale inclinata con il centro dorato, che si avvicina.' },
-  { id: 'betelgeuse', esce: '2027-01-24T18:30', testo: `D’inverno Orione è facile da trovare, per via delle tre stelle in fila. Quella arancione, in alto a sinistra, è Betelgeuse.
-
-Il nome, probabilmente, è nato da una svista. In arabo voleva dire «la mano di al-Jawzāʾ», una figura del cielo antico; poi qualcuno, copiando, perse un puntino, e la y diventò una b.
-
-Quanto all’esplosione non c’è fretta: potrebbero mancare centomila anni, ed è abbastanza lontana da non farci niente. Stasera puoi guardarla con calma.`, tag: '#betelgeuse #orione #stelle #astronomia #kosmico', alt: 'Betelgeuse, una stella arancione enorme con la superficie che ribolle.' },
-  { id: 'polare', esce: '2027-01-26T19:30', testo: `Monte d’Accoddi è più vecchio della Stella Polare. La stella c’era già, naturalmente, ma il nord lo indicava un’altra.
-
-La Terra oscilla piano, come una trottola, e ogni tanto cambia stella. Fra circa dodicimila anni toccherà a Vega, una delle più luminose del cielo, e chi ci sarà avrà una Polare molto più bella della nostra.`, tag: '#stellapolare #cielo #sardegna #astronomia #kosmico', crediti: 'Terreno: Terrain Tiles, con dati Copernicus.', alt: 'Cielo notturno di quasi cinquemila anni fa sopra Monte d’Accoddi: le stelle lasciano scie circolari attorno a Thuban.' },
   { id: 'luna', fermo: 'il disegno dello scontro è troppo semplice, e a ogni pezzo del video la scena riparte da capo: prima va rifatta', testo: `La storia più probabile è questa. Quattro miliardi e mezzo di anni fa un corpo grande come Marte ci venne addosso, e con i pezzi rimasti in giro si formò la Luna.
 
 Gli astronomi quel corpo lo chiamano Theia, come la madre di Selene, che per i greci era la Luna. Il resto di Theia, probabilmente, ce l’abbiamo sotto i piedi.`, tag: '#luna #terra #origini #astronomia #kosmico', alt: 'Disegno animato: Theia colpisce la giovane Terra rovente, i detriti formano un anello e dall’anello nasce la Luna.' },
 ];
-export const didascalia = (p, pagina = 'instagram') => [p.testo.replace(/\{(\w+)\}/g, (_, k) => DOVE[k][pagina]), PIEDE[pagina] + '\n' + [VOCE, p.crediti].filter(Boolean).join(' '), p.tag].join('\n\n');
+export const didascalia = (p, pagina = 'instagram') => [p.testo.replace(/\{(\w+)\}/g, (_, k) => DOVE[k][pagina]), (p.id === 'trailer' ? PIEDE : TAPPA)[pagina] + '\n' + [VOCE, p.crediti].filter(Boolean).join(' '), p.tag].join('\n\n');
 // Le frasi da spot, che non si scrivono più (docs/kosmico-instagram.md, «Come si scrive»). «minga» in Sardegna è ambiguo: di Geminga si dice gemin, i Gemelli, e ga, i raggi gamma, e il nome non va nei video, nei titoli e nelle etichette
 const VIETATE = [/una sola ripresa|senza (mai )?staccare|bordo di tutto/i, /\bminga\b/i, /a chi lo racconti|mandalo a|tagga|lo sapevi/i, /(?<!\p{L})non è [^.:]{1,60}: è(?!\p{L})/iu, /link in bio!/i];
 export const spot = (d) => VIETATE.map((r) => d.match(r)?.[0]).filter(Boolean);
 // `node tools/kosmico/reel/piano.mjs [reel]`: i testi pronti da copiare, con i controlli (lunghezza, etichette, prima riga)
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) for (const p of PIANO.filter((q) => !process.argv[2] || q.id === process.argv[2])) { const d = didascalia(p), riga = p.testo.split(/(?<=[.!?])\s/)[0]; console.log(`--- ${p.id}${p.fermo ? '  FERMO: ' + p.fermo : ''}  ${d.length} caratteri, prima frase ${riga.length}, etichette ${p.tag.split(' ').length}${d.length > 2200 || p.tag.split(' ').length > 5 || riga.length > 125 ? '  DA ACCORCIARE' : ''}${/@(?!kosmico\.app)/.test(d) ? '  LA CHIOCCIOLA CHIAMA UN ALTRO PROFILO: su Instagram il nostro è @kosmico.app' : ''}${spot(d).length ? '  FRASE DA SPOT: ' + spot(d).join(', ') : ''}\n${process.argv[2] ? d + '\n\nalt: ' + p.alt + '\n' : ''}`); }
+// `node tools/kosmico/reel/piano.mjs calendario`: il calendario unico dei tre canali, dal primo giorno all'ultimo
+export const suYoutube = (p) => (p.online ? null : p.youtube || p.esce);
+if (process.argv[2] === 'calendario' && import.meta.url.endsWith(process.argv[1].split('/').pop())) for (const p of PIANO.filter((q) => q.esce && !q.fermo)) { const y = suYoutube(p); console.log(`${p.esce.replace('T', ' ')}  ${p.id.padEnd(11)} Instagram, Facebook${y ? (y === p.esce ? ', YouTube' : `; YouTube ${y.replace('T', ' ')}`) : '; su YouTube c’è già'}`); }

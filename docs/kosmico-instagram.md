@@ -68,9 +68,19 @@ node tools/kosmico/reel/voci.mjs <parole>                               # le fra
 - Controlli prima di pubblicare: durata fra 12 e 60 secondi, meno di 100 MB, titolo leggibile nel fotogramma a 0,9 secondi (è la copertina), niente scritte coperte, voce e sottotitoli insieme.
 - I video non vanno nel repository: pesano.
 
+## Una strada sola
+
+Deciso il 27 dicembre 2026. I video uscivano un po' da Buffer e un po' a mano, in giorni diversi sui tre canali: chi ha creato Kosmico l'ha chiamata confusione, e non deve più succedere.
+
+- **Il film è la strada intera, ogni video breve è una tappa.** Le tappe escono nell'ordine del viaggio, dalla più vicina a casa alla più lontana. Ogni testo finisce dicendo dov'è il viaggio intero (`TAPPA` in `piano.mjs`): dal video breve si passa al film su YouTube, dal film a Kosmico.
+- **Lo stesso video, la stessa sera, sui tre canali**, alle 19:30. Su YouTube qualche volta è alle 19:10, per rispettare le 24 ore di Buffer. Giorni e ore stanno in un posto solo: `node tools/kosmico/reel/piano.mjs calendario`.
+- **Pubblica una mano sola**: Buffer, da questa chat. A mano resta ciò che Buffer non sa fare: un film quando il posto delle 24 ore è già preso, la sua copertina, il «Video correlato» degli Short, il link in bio, la storia con l'adesivo del link. Attenzione ai doppioni: un reel caricato a mano dall'app di Instagram, con la condivisione automatica accesa, finisce anche su Facebook.
+- **Uno alla volta.** I sei Short caricati a mano tutti insieme il 26 dicembre dopo un giorno stavano così: betelgeuse 1.072 visualizzazioni, gli altri cinque 25 in tutto. Non è una prova, ma il trailer, uscito da solo su Instagram, ne aveva fatte 1.258.
+- **Quando esce un film nuovo**: il trailer e una storia lo annunciano, il film esce all'ora detta, il trailer va sugli altri canali appena il film si può vedere, poi il link in bio, nella storia e nel «Video correlato».
+
 ## La pubblicazione
 
-Buffer, collegato a claude.ai come connettore. Canale: solo `kosmico.app` su Instagram. Il calendario vero è quello di Buffer; `esce` in `piano.mjs` dice la data che gli è stata data.
+Buffer, collegato a claude.ai come connettore. Canale: solo `kosmico.app` su Instagram. Il calendario vero è quello di Buffer; in `piano.mjs` ci sono le date che gli sono state date (`esce` per Instagram e Facebook, `youtube` quando lì l'ora è diversa, `online` se su YouTube c'è già).
 
 - **Dieci in coda, il resto in bozza.** Il piano gratuito tiene dieci reel programmati per canale. Gli altri si salvano come bozze, già complete (testo, video, copertina, etichetta, data): appena si libera un posto si programmano. Provato: `edit_post` con `saveToDraft: false`, `mode: customScheduled` e `dueAt` porta una bozza in coda senza perdere niente.
 - **Mandare un video**: `upload_asset` con nome e byte esatti, poi un solo `curl -X PUT --data-binary @file` all’indirizzo ricevuto (`uploads.buffer.com`, vale 30 minuti). Il video resta in Buffer: è anche la copia di riserva, perché il computer di Claude si svuota.
@@ -81,11 +91,11 @@ Buffer, collegato a claude.ai come connettore. Canale: solo `kosmico.app` su Ins
 
 ## La pagina Facebook
 
-Aperta il 26 dicembre 2026 e collegata a Buffer la sera stessa. Riceve gli stessi video, negli stessi giorni e alle stesse ore di Instagram, come canale a sé (il terzo dei tre gratuiti): si collega la Pagina, non il profilo personale. Il trailer è uscito il 26 dicembre; quindici video in calendario fino al 26 gennaio 2027, dieci programmati e cinque in bozza.
+Aperta il 26 dicembre 2026 e collegata a Buffer la sera stessa. Riceve gli stessi video, negli stessi giorni e alle stesse ore di Instagram, come canale a sé (il terzo dei tre gratuiti): si collega la Pagina, non il profilo personale. Il primo trailer è uscito il 26 dicembre; gli altri video seguono il calendario unico («Una strada sola»).
 
 - **L'automatismo di Instagram non porta i video di Buffer.** Provato il 26 dicembre: con «Condividi automaticamente su Facebook» acceso, il trailer uscito da Buffer su Instagram alle 20:30 alle 21:07 sulla Pagina non c'era. Vale solo per ciò che si pubblica a mano dall'app.
 - **Video**: quelli degli Shorts, che finiscono con «su kosmico.app» (il trailer invece è quello di Instagram). In `create_post`: `metadata.facebook.type: reel`.
-- **Testi**: `node tools/kosmico/reel/canale.mjs facebook <reel>`. Nessun indirizzo, solo «il link è in cima alla pagina»: chi non paga Meta One ha pochi link al mese (otto, secondo Meta) e Meta consiglia comunque di tenerli fuori dalla didascalia. Solo il trailer porta i link, al canale YouTube e all'app: quello del film cambia se il film si rifà, e un post uscito non si corregge da Buffer.
+- **Testi**: `node tools/kosmico/reel/canale.mjs facebook <reel>`. Nessun indirizzo, solo «il link è in cima alla pagina»: chi non paga Meta One ha pochi link al mese (otto, secondo Meta) e Meta consiglia comunque di tenerli fuori dalla didascalia. Solo il trailer porta i link, al film e all'app: per questo su Facebook esce dopo che il film si può vedere (un post uscito non si corregge da Buffer).
 - **Etichetta «IA»**: Meta la chiede anche per le voci realistiche create con l'IA. Buffer la mette su Instagram ma non ha ancora il comando per Facebook (Meta l'ha aperto alle app il 4 novembre 2026), e nemmeno Metricool: la voce sintetica è dichiarata nel testo, l'etichetta si aggiunge a mano dall'app. Senza, Meta può smettere di consigliare il video: appena Buffer ha il comando, va messo a tutti.
 - **Copertina** (1702×630; le scritte restano intere anche nei tagli del telefono). Da una cartella con `scaricati/via8k.jpg`: `node scritte.cjs '{"W":1702,"H":630,"B1":697,"B2":1002.8,"base":296.6,"riga":335,"claimY":413.3,"claimLargo":0.75}'` e poi `python3 -I componi.py '{"u":0.302,"b0":-0.03,"terra":0.86,"buio":1.75,"quiete":1,"anteprima":"copertina-facebook.png","misura":[1702,630]}'`.
 
@@ -106,10 +116,10 @@ In cima al profilo la parola «Kosmico» si compone in tre post, **Ko · smi · 
 
 ## I giri automatici
 
-Un’attività programmata di claude.ai sveglia la chat di Kosmico **il 4 e il 18 di ogni mese**, alle 9:54. Due volte bastano: i dieci posti in coda coprono più di tre settimane.
+Un’attività programmata di claude.ai sveglia la chat di Kosmico **il 4 e il 18 di ogni mese**, alle 9:54. Con tre video a settimana due volte bastano: i dieci posti in coda coprono più di tre settimane. Dal 28 dicembre 2026 al 10 gennaio 2027 però ne esce uno al giorno, e le scorte finiscono lì: il 4 gennaio si mettono in coda le ultime quattro bozze e si girano i video per dopo.
 
 - **Il 4**: che cosa è uscito e com’è andato, errori da rimediare, bozze in coda.
-- **Il 18**: le stesse cose, poi i video del mese dopo, tutti insieme: costa meno che farne pochi alla volta, e si decide con i numeri in mano. Il primo è il 18 gennaio 2027; fino al 26 gennaio c’è già tutto.
+- **Il 18**: le stesse cose, poi i video del mese dopo, tutti insieme: costa meno che farne pochi alla volta, e si decide con i numeri in mano. Il primo giro di video si anticipa al 4 gennaio 2027.
 
 Nel giro dei video: leggere le statistiche (visualizzazioni, secondi guardati in media, salvataggi, condivisioni, seguaci nuovi), capire che cosa ha funzionato (rubrica, prima frase, durata), cambiare **una cosa alla volta**, girare, guardare i fogli, caricare in coda o come bozze con la data.
 
@@ -136,3 +146,5 @@ Le chiavi sono quelle di `kosmico/voce/it/`; fra parentesi i secondi. Per legger
 
 | Data | Reel | Visualizzazioni | Salvataggi | Condivisioni | Nota |
 |---|---|---|---|---|---|
+| 26 dicembre 2026 | trailer (titolo vecchio) | 1.258 | 5 | 0 | Dopo 12 ore: 19 mi piace, 1.054 persone, 12,45 secondi guardati in media su 27,7. Resta dov'è |
+| 27 dicembre 2026 | ombra | | | | Su YouTube esce il 10 gennaio |
