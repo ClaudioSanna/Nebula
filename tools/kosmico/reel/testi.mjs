@@ -5,6 +5,10 @@ export let W = 1080, H = 1920;      // un video lungo per YouTube è orizzontale
 export const formato = (w, h) => { W = w; H = h; };
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', FONT = 'Manrope, Inter, sans-serif';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+// Nei titoli l'apostrofo di Manrope lascia un buco prima della lettera che segue: lo si stringe. `lunga` misura la riga, `scrivi` la scrive (px: il corpo del carattere)
+const STRETTO = 0.075, pezzi = (s) => s.split(/(?<=’)(?=\p{L})/u);
+export const lunga = (x, s, px) => pezzi(s).reduce((l, p) => l + x.measureText(p).width - STRETTO * px, STRETTO * px);
+export const scrivi = (x, s, X, Y, px) => { const al = x.textAlign; if (al === 'center') X -= lunga(x, s, px) / 2; x.textAlign = 'left'; for (const p of pezzi(s)) { x.fillText(p, X, Y); X += x.measureText(p).width - STRETTO * px; } x.textAlign = al; };
 
 // ------------------------------------------------------------------------------------------- quanto dura una parola
 const UNO = ['', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'tredici', 'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto', 'diciannove'], DECI = ['', '', 'venti', 'trenta', 'quaranta', 'cinquanta', 'sessanta', 'settanta', 'ottanta', 'novanta'];
@@ -81,8 +85,8 @@ export class Testi {
     const y0 = 292, vr = via * (r.rubricaFine ? 1 - dolce((t - r.rubricaFine) / 0.45) : 1); x.globalAlpha = 0.95 * vr; this._ombra(r.velo ? 24 : 14); x.drawImage(this.logo.o, 72, y0 - 38, 50, 50); this._f(650, 33, 0.3); x.fillStyle = ORO; x.textAlign = 'left'; x.fillText(r.rubrica, 138, y0); if (r.nota) { const l = x.measureText(r.rubrica).width; this._f(500, 29, 0); x.fillStyle = BIANCO; x.globalAlpha = 0.72 * vr; x.fillText('· ' + r.nota, 138 + l + 14, y0 - 1); }
     // il titolo
     if (at > 0) {
-      let px = r.corpo || 126; for (;;) { this._f(700, px, -px * 0.024); if (px < 50 || Math.max(...T.map((z) => x.measureText(z).width)) <= 930) break; px -= 2; }
-      this._ombra(30, 0.75 * at); x.fillStyle = BIANCO; const lh = px * 1.07, su = (1 - at / Math.max(via, 1e-3)) * -26; T.forEach((z, i) => { x.globalAlpha = at; x.fillText(z, 70, y0 + 40 + lh * (i + 0.92) + su); });
+      let px = r.corpo || 126; for (;;) { this._f(700, px, -px * 0.024); if (px < 50 || Math.max(...T.map((z) => lunga(x, z, px))) <= 930) break; px -= 2; }
+      this._ombra(30, 0.75 * at); x.fillStyle = BIANCO; const lh = px * 1.07, su = (1 - at / Math.max(via, 1e-3)) * -26; T.forEach((z, i) => { x.globalAlpha = at; scrivi(x, z, 70, y0 + 40 + lh * (i + 0.92) + su, px); });
     }
     // i sottotitoli: la parola si accende quando Rigel la dice
     if (b && via > 0) {

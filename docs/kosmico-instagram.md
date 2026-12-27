@@ -7,9 +7,29 @@ Questo foglio serve a chi porta avanti la pagina senza ricordare le conversazion
 - **Nome**: «Kosmico - Illùminati d'immenso» (scelto da chi ha creato Kosmico). **Utente**: `kosmico.app`, aperto il 26 dicembre 2026: https://www.instagram.com/kosmico.app
 - **Biografia**: «Esplora l’universo, gratis ↓», ridotta all’essenziale da chi ha creato Kosmico: non si allunga. Sotto, il link all’app: `https://kosmico.app` (funziona dal 26 dicembre 2026).
 - **Foto**: il logo (K dentro l’anello) su blu notte.
-- **Tono**: parole semplici, frasi corte, meraviglia senza esagerare. Si dice che cosa è certo, che cosa è un’ipotesi, che cosa è una simulazione. Niente «incredibile», niente maiuscole gridate, niente file di faccine.
+- **Tono**: quello di chi racconta il cielo a un amico. Si dice che cosa è certo, che cosa è un’ipotesi, che cosa è una simulazione. Le regole sono in «Come si scrive».
 - **Tre rubriche**: «Da vicino» (le meraviglie), «Com’era» (le origini, Monte d’Accoddi), «Da dove viene» (le parole). Si alternano.
 - **Ritmo**: martedì, giovedì e domenica sera, ora di Roma.
+
+## Come si scrive
+
+Il 27 dicembre 2026 chi ha creato Kosmico ha detto che testi e titoli erano spesso «molto artificiali e poco umani». Da allora si fa così, per i post, i titoli, le copertine e le scritte dentro i video.
+
+- **Come si parla a una persona seduta accanto.** Frasi intere, legate fra loro, con «tu» o «noi». Si comincia da una cosa vicina (una valigia, una torta di mele, la mezzanotte di Capodanno) e da lì si apre. È il modo di Carl Sagan; da tenere a mente anche Margherita Hack, schietta e allegra, e Giovanni Bignami.
+- **Il testo aggiunge qualcosa.** Prima di scriverlo si rilegge che cosa dice Rigel nel video: se il testo lo ripete, si cambia.
+- **I titoli** sono quelli che una persona direbbe a voce o scriverebbe nella ricerca: «Come si fa a vedere un buco nero», «Perché la Terra si chiama Terra».
+- **Da non scrivere**: «Non è questo: è quello»; i due punti che fanno il rullo di tamburi; tre frasi mozze di fila; la domanda finale messa per forza; «mandalo a…»; il gergo di chi monta («una sola ripresa», «senza staccare»); «il bordo di tutto»; «incredibile», le maiuscole gridate, le file di faccine. `piano.mjs` e `canale.mjs` cercano le più riconoscibili e scrivono «FRASE DA SPOT».
+- **In fondo le cose pratiche**: il link, la voce fatta con l’IA, i crediti. Mai in mezzo alla storia.
+- **Il viaggio, il film e il trailer** si chiamano «Fino al confine dell’infinito» (scelto da chi ha creato Kosmico).
+- **Geminga**, nei post e nei video, si spiega soltanto così: *gemin* dai Gemelli, *ga* dai raggi gamma. Il gioco di parole milanese sta nella scheda dell’app e lì resta: in Sardegna quella parola si capisce in un altro modo.
+- **Citazioni**: poche, corte, con il nome di chi le ha dette e una fonte sicura, tradotte in un italiano che si possa dire a voce.
+
+Citazioni e aneddoti già controllati:
+
+- Carl Sagan: [il puntino azzurro](https://www.planetary.org/worlds/pale-blue-dot), [la torta di mele](https://organism.earth/library/document/cosmos-9), [la riva dell’oceano cosmico](https://www.planetary.org/articles/20131014-cosmos-with-comos-the-shores-of-the-cosmic-ocean), [la spina dorsale della notte](https://organism.earth/library/document/cosmos-7). **Non è sua** «Da qualche parte, qualcosa di incredibile aspetta di essere scoperto» ([ricerca](https://quoteinvestigator.com/2013/03/18/incredible/)).
+- Margherita Hack: [«siamo veramente figli delle stelle»](https://www.fisica.unimib.it/sites/st08/files/Allegati/News/hack.pdf), [gli oroscopi e «E chi lo sa?»](https://www.meer.com/it/93214-margherita-delle-stelle).
+- Giovanni Bignami: [il nome di Geminga](https://www.media.inaf.it/2022/05/24/giovanni-fabrizio-bignami-cosmo/).
+- [Il Capodanno festeggiato tre volte sulla Stazione](https://www.focus.it/scienza/spazio/quando-festeggiano-capodanno-gli-astronauti-della-iss), [Galileo e i tre corpi di Saturno](https://catalogue.museogalileo.it/multimedia/SaturnsSystemBis.html), [il primo buco nero fotografato](https://www.nsf.gov/news/astronomers-capture-first-image-black-hole), [l’età di Monte d’Accoddi](https://cultura.gov.it/luogo/santuario-preistorico-di-monte-daccoddi).
 
 ## Regole che non si saltano
 

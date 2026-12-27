@@ -6,17 +6,17 @@ Canale aperto il 26 dicembre 2026: `youtube.com/@kosmico_app`, nome «Kosmico».
 
 - **Banner** (2560×1440, sotto i 6 MB; le scritte stanno nella fascia centrale di 1544×423, l'unica che si vede sul telefono): la stessa scena dei tre post fissati. Da una cartella con `scaricati/via8k.jpg`: `node scritte.cjs '{"W":2560,"H":1440,"B1":1066.2,"B2":1490.9,"base":728.7,"riga":782,"claimY":890.8,"claimLargo":0.75}'` e poi `python3 -I componi.py '{"u":0.42,"b0":-0.03,"terra":0.86,"buio":1.75,"quiete":1,"anteprima":"banner.jpg","misura":[2560,1440],"q":93}'` (script in `tools/kosmico/fissati`).
 - **Link**: «Apri Kosmico, gratis» → `https://kosmico.app`.
-- **Descrizione** (al massimo 1.000 caratteri):
+- **Descrizione** (al massimo 1.000 caratteri; si cambia solo a mano, da YouTube Studio). Riscritta il 27 dicembre 2026 secondo [«Come si scrive»](kosmico-instagram.md#come-si-scrive):
 
-> Un viaggio senza strappi nell'universo: dalla Terra alla Via Lattea, fino al bordo di tutto ciò che possiamo vedere. E un passo oltre.
+> Si parte spesso dalla Sardegna, da un altare che ha quasi cinquemila anni, e si finisce lontano: fra gli anelli di Saturno, dentro una nebulosa, davanti a un buco nero.
 >
-> Qui trovi i racconti più lunghi di Kosmico, con la voce di Rigel: pianeti, stelle, buchi neri, la nascita dell'universo, e da dove vengono i nomi del cielo.
+> Rigel è la voce che racconta. Ti dice che cosa stai guardando, come abbiamo fatto a scoprirlo e da dove vengono i nomi del cielo, perché quasi tutti hanno una storia.
 >
-> Le immagini sono ricostruzioni fatte con dati scientifici. Dove i dati finiscono e cominciano le ipotesi, lo diciamo.
+> Le immagini sono disegnate a partire da misure vere. Dove le misure finiscono e cominciano le ipotesi, te lo diciamo.
 >
-> Vuoi esplorarlo tu? Kosmico è gratis e si apre dal browser, senza account e senza installare niente: https://kosmico.app
+> Se vuoi andarci tu, Kosmico è gratis e si apre dal browser, senza account: https://kosmico.app
 >
-> La voce di Rigel è sintetica.
+> La voce è fatta con l'IA.
 >
 > Illùminati d'immenso.
 
@@ -71,9 +71,9 @@ La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni s
 
 ## Pubblicare
 
-- Titoli, descrizioni, capitoli e crediti sono in `tools/kosmico/reel/canale.mjs`: `node tools/kosmico/reel/canale.mjs bordo` li stampa pronti e li controlla. Ogni descrizione ha tre cose fisse: l'indirizzo dell'app nelle prime righe, da dove viene una parola, che cosa è vero e che cosa è disegnato.
+- Titoli, descrizioni, capitoli e crediti sono in `tools/kosmico/reel/canale.mjs`: `node tools/kosmico/reel/canale.mjs bordo` li stampa pronti e li controlla. Ogni descrizione ha tre cose fisse: l'indirizzo dell'app nelle prime righe, da dove viene una parola, che cosa è vero e che cosa è disegnato. Titolo, descrizione e copertina di un video già uscito si possono cambiare da YouTube Studio senza perdere visualizzazioni, mi piace e commenti; le scritte dentro il video no.
 - Dal 26 dicembre 2026 il canale è collegato a Buffer. Il piano gratuito pubblica **un solo video ogni 24 ore esatte** su YouTube, prove private comprese: non conta il giorno di calendario, contano le ore passate dall'ultimo uscito da Buffer (quelli caricati a mano no). Il 27 dicembre il trailer delle 12:00 è fallito perché il film era uscito alle 17:39 del giorno prima. Regola: fra due uscite **almeno 24 ore e un quarto d'ora**, quindi in giorni di fila l'orario va spostato in avanti ogni volta. Un post fallito si riprogramma con `edit_post` (`mode: customScheduled` e `dueAt`): testo, video e impostazioni restano ([regola di Buffer](https://support.buffer.com/articles/temporary-youtube-shorts-limits-Ao73PFhXaG)). Il file può pesare al massimo **100 MB**.
-- Si passa da Buffer, come per Instagram: il piano gratuito permette tre canali. I video lunghi passano, anche se le pagine di aiuto di Buffer dicono ancora «solo Shorts»: `type: "regularVideo"`, fino a 15 minuti. Il primo, «Fino al bordo di tutto», è uscito così il 26 dicembre 2026; la sera stessa è stato rifatto con la musica più bassa e ricaricato a mano, e il primo cancellato. Quello buono è [youtube.com/watch?v=x9VPnnDzO1o](https://www.youtube.com/watch?v=x9VPnnDzO1o): 2560×1440 in HEVC, 98 MB.
+- Si passa da Buffer, come per Instagram: il piano gratuito permette tre canali. I video lunghi passano, anche se le pagine di aiuto di Buffer dicono ancora «solo Shorts»: `type: "regularVideo"`, fino a 15 minuti. Il primo, «Fino al confine dell'infinito» (allora «Dalla Terra al bordo dell'universo, in una sola ripresa»), è uscito così il 26 dicembre 2026; la sera stessa è stato rifatto con la musica più bassa e ricaricato a mano, e il primo cancellato. Quello buono è [youtube.com/watch?v=x9VPnnDzO1o](https://www.youtube.com/watch?v=x9VPnnDzO1o): 2560×1440 in HEVC, 98 MB.
 - L'account Google che si collega deve essere il proprietario del canale. Un canale appena nato può dover aspettare un giorno o due.
 - Buffer su YouTube non mette le copertine: si caricano a mano da YouTube Studio, dopo aver verificato il telefono (`youtube.com/verify`).
 - **A mano** si può caricare quanto si vuole (dal computer fino a 15 file per volta), senza il limite delle 24 ore né dei 100 MB. **Dal telefono si sceglie un file solo**: se se ne toccano di più, l'app li cuce in un unico Short (successo il 26 dicembre con «galassia»: 2:06 invece di 0:38). Dopo un caricamento si controllano titoli e testi nel feed (`/feeds/videos.xml?channel_id=UCcgwThriRhdXtPYtZLyFF7A`) e le durate nella lista di tutti i video (`/playlist?list=UUcgwThriRhdXtPYtZLyFF7A`). Un video già uscito non si può sostituire: quello nuovo ha un altro indirizzo. Prima si carica il nuovo, poi si cambia il link in bio, e solo alla fine si cancella il vecchio.
@@ -85,7 +85,7 @@ La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni s
 
 Due video lunghi al mese, pochi e curati: YouTube non premia i canali fatti con lo stampino. La voce è già tutta registrata (minuti di sola voce):
 
-- **I viaggi**: «Fino al bordo di tutto» 2,0; «Come è nato l'universo» 2,7; l'altare di Monte d'Accoddi 3,7; le altre teorie sull'universo, in tutto 10,5.
+- **I viaggi**: «Fino al confine dell'infinito» 2,0; «Come è nato l'universo» 2,7; l'altare di Monte d'Accoddi 3,7; le altre teorie sull'universo, in tutto 10,5.
 - **Un mondo alla volta**: ogni pianeta fra 7 e 9 minuti; la Luna 9,2; il Sole 9,1; Plutone 8,0; Halley 6,7; Sagittarius A* 5,4. In tutto le schede hanno 20,6 ore di voce.
 - **Contemplazione**: 3,3 minuti di voce sopra la musica, per un video lungo e lento.
 
