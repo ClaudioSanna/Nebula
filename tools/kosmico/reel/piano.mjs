@@ -5,7 +5,7 @@ const PIEDE = { instagram: 'Kosmico è gratis. I due link sono in bio.', faceboo
 // Ogni video breve è una tappa della strada del film, e lo dice: così da un canale si arriva all'altro (il trailer il film lo nomina già nel testo)
 const TAPPA = { instagram: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, e Kosmico è gratis: i link sono in bio.', facebook: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, sul canale kosmico_app. Kosmico è gratis, il link è in cima alla pagina.', youtube: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è qui sul canale. Kosmico è gratis e si apre dal browser: kosmico.app' };
 // le parole che cambiano da una pagina all'altra: dove si vede il film
-const DOVE = { film: { instagram: 'è su YouTube.', facebook: 'è su YouTube: https://www.youtube.com/@kosmico_app', youtube: 'è qui sul canale.' } };
+const DOVE = { film: { instagram: 'è su YouTube.', facebook: 'è su YouTube: https://www.youtube.com/watch?v=nzFC3ObGE8I', youtube: 'è qui sul canale.' } };
 // Una strada sola: lo stesso video esce la stessa sera su Instagram, Facebook e YouTube, nell'ordine del viaggio, da casa ad Andromeda. `esce`: il giorno e l'ora dati a Buffer per Instagram e Facebook. `youtube`: solo quando lì l'ora è diversa (fra due uscite servono 24 ore e un quarto). `online`: su YouTube c'è già, caricato a mano il 26 dicembre 2026
 export const ORARI = { zona: 'Europe/Rome', ora: '19:30' };
 export const PIANO = [

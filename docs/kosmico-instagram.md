@@ -148,3 +148,5 @@ Le chiavi sono quelle di `kosmico/voce/it/`; fra parentesi i secondi. Per legger
 |---|---|---|---|---|---|
 | 26 dicembre 2026 | trailer (titolo vecchio) | 1.258 | 5 | 0 | Dopo 12 ore: 19 mi piace, 1.054 persone, 12,45 secondi guardati in media su 27,7. Resta dov'è |
 | 27 dicembre 2026 | ombra | | | | Su YouTube esce il 10 gennaio |
+| 27 dicembre 2026 | storia «Stasera alle 21 si parte» | | | | Immagine ferma, senza adesivo: su Facebook in pochi secondi, su Instagram dopo sei minuti e mezzo di `sending` |
+| 27 dicembre 2026 | trailer nuovo | | | | Alle 21:09, otto minuti dopo il film; YouTube Shorts alle 18:03 |
