@@ -6,19 +6,19 @@ Canale aperto il 26 dicembre 2026: `youtube.com/@kosmico_app`, nome «Kosmico».
 
 - **Banner** (2560×1440, sotto i 6 MB; le scritte stanno nella fascia centrale di 1544×423, l'unica che si vede sul telefono): la stessa scena dei tre post fissati. Da una cartella con `scaricati/via8k.jpg`: `node scritte.cjs '{"W":2560,"H":1440,"B1":1066.2,"B2":1490.9,"base":728.7,"riga":782,"claimY":890.8,"claimLargo":0.75}'` e poi `python3 -I componi.py '{"u":0.42,"b0":-0.03,"terra":0.86,"buio":1.75,"quiete":1,"anteprima":"banner.jpg","misura":[2560,1440],"q":93}'` (script in `tools/kosmico/fissati`).
 - **Link**: «Apri Kosmico, gratis» → `https://kosmico.app`.
-- **Descrizione** (al massimo 1.000 caratteri; si cambia solo a mano, da YouTube Studio). Riscritta il 27 dicembre 2026 secondo [«Come si scrive»](kosmico-instagram.md#come-si-scrive):
+- **Descrizione** (al massimo 1.000 caratteri; si cambia solo a mano, da YouTube Studio). Riscritta il 27 dicembre 2026 secondo [«Come si scrive»](kosmico-instagram.md#come-si-scrive), per tutto il canale e non per un film solo; la prima riga è quella che si legge in cima alla pagina, senza toccare «altro». Al massimo 1.000 caratteri. *Kósmos* vuol dire «ordine», opposto a caos ([Treccani](https://www.treccani.it/vocabolario/cosmo_(Sinonimi-e-Contrari)/)); che Pitagora sia stato il primo a chiamare così l'universo lo scrive [Diogene Laerzio](http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diogenes_Laertius/Lives_of_the_Eminent_Philosophers/8/Pythagoras*.html), che riporta anche i nomi di Parmenide e di Esiodo: per questo il testo dice «si racconta». Più indietro c'è forse una radice indoeuropea, *ḱens-*, «annunciare, mettere in ordine», la stessa del latino *censere* ([Wiktionary](https://en.wiktionary.org/wiki/%CE%BA%CF%8C%CF%83%CE%BC%CE%BF%CF%82)):
 
-> Si parte spesso dalla Sardegna, da un altare che ha quasi cinquemila anni, e si finisce lontano: fra gli anelli di Saturno, dentro una nebulosa, davanti a un buco nero.
+> Qui si viaggia nell’universo per capire da dove viene tutto quanto, noi compresi.
 >
-> Rigel è la voce che racconta. Ti dice che cosa stai guardando, come abbiamo fatto a scoprirlo e da dove vengono i nomi del cielo, perché quasi tutti hanno una storia.
+> Certe volte si va lontanissimo, fino alle ultime galassie che si riescono a vedere, o indietro nel tempo, a quando l’universo era appena nato. Altre volte si sceglie un posto solo, un pianeta, una stella o un buco nero, e ci si resta il tempo che serve. E siccome anche le parole vengono da qualche parte, raccontiamo pure quelle, a cominciare dal nostro nome. Kosmico viene da kósmos, che per i greci voleva dire ordine, il contrario del caos. Si racconta che il primo a chiamare così l’universo sia stato Pitagora.
 >
 > Le immagini sono disegnate a partire da misure vere. Dove le misure finiscono e cominciano le ipotesi, te lo diciamo.
 >
-> Se vuoi andarci tu, Kosmico è gratis e si apre dal browser, senza account: https://kosmico.app
+> Se vuoi viaggiare per conto tuo, alla velocità che preferisci, Kosmico è gratis e si apre dal browser: https://kosmico.app
 >
-> La voce è fatta con l'IA.
+> La voce che racconta si chiama Rigel, come la stella, ed è fatta con l’IA.
 >
-> Illùminati d'immenso.
+> Illùminati d’immenso.
 
 ## La fabbrica dei video lunghi
 
