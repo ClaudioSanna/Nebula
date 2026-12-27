@@ -11,10 +11,10 @@ const Y = (y) => J2000 + (y - 2000) * 365.25;
 // k = moltiplicatore della distanza di inquadratura di default; year = anno (anche molto lontano); con = costellazioni accese in quella tappa
 export const TOURS = [
   { id: 'dieci', intro: true, name: S('Potenze di dieci da Sassari', 'Powers of ten from Sassari'),
-    blurb: S('L’apertura, da Monte d’Accoddi alla Via Lattea, in un minuto.', 'The opening, from Monte d’Accoddi to the Milky Way, in a minute.'), steps: [] },
+    blurb: S('Il volo che apre l’app: si parte da Monte d’Accoddi e si arriva a vedere tutta la Via Lattea.', 'The flight that opens the app: it starts from Monte d’Accoddi and ends with the whole Milky Way in view.'), steps: [] },
   // un'unica inquadratura: la camera non fa che allontanarsi (js/cosmos.js), fino alle ipotesi; poi torna a casa in un fiato
-  { id: 'bordo', name: S('Fino al bordo di tutto', 'To the edge of everything'),
-    blurb: S('Dalla Terra alla luce più antica, e un passo oltre.', 'From Earth to the oldest light, and one step beyond.'), steps: [
+  { id: 'bordo', name: S('Fino al confine dell’infinito', 'To the edge of infinity'),
+    blurb: S('Dalla Terra alla luce più antica che possiamo vedere, e poi ancora un po’ più in là.', 'From Earth to the oldest light we can see, and then a little further.'), steps: [
       { to: 'earth', k: 1.2, cap: S('Adesso', 'Now'), it: 'Partiamo da qui. Guardare lontano è guardare indietro: la luce ci mette il suo tempo ad arrivare. Allontaniamoci, e vediamo fino a quando.', en: 'We start from here. Looking far is looking back: light takes its time to arrive. Let us move away, and see how far back we can go.' },
       { to: 'sun', dist: 1.1e10, yaw: 0.9, pitch: 0.5, cap: S('8 minuti', '8 minutes'), it: 'La luce del Sole che vedi è partita otto minuti fa. Quella che torna da Nettuno, quattro ore fa.', en: 'The sunlight you see left eight minutes ago. The light coming back from Neptune, four hours ago.' },
       { to: 'sun', dist: 1.4e14, yaw: 1.1, pitch: 0.4, cap: S('4 anni', '4 years'), it: 'Le stelle vicine. Proxima Centauri la vediamo com’era quattro anni fa: se oggi si spegnesse, per quattro anni non lo sapremmo.', en: 'The nearby stars. We see Proxima Centauri as it was four years ago: if it went out today, for four years we would not know.' },
@@ -29,7 +29,7 @@ export const TOURS = [
       { to: 'earth', k: 1.2, cap: S('Casa', 'Home'), it: 'E in tutto questo, per quanto ne sappiamo, il solo posto dove qualcuno si è chiesto che cosa ci sia là fuori è questo.', en: 'And in all of this, as far as we know, the only place where someone has wondered what is out there is this one.' },
     ] },
   { id: 'centro', name: S('Dal Sole al centro galattico', 'From the Sun to the galactic centre'),
-    blurb: S('Ventiseimila anni luce, in sei tappe.', 'Twenty-six thousand light-years, in six stops.'), steps: [
+    blurb: S('Sono ventiseimila anni luce. Noi li facciamo in sei tappe.', 'It is twenty-six thousand light-years away. We get there in six stops.'), steps: [
       { to: 'sun', k: 1.4, it: 'Il Sole: una stella ordinaria, una fra centinaia di miliardi nella Via Lattea. Da qui al centro della galassia ci sono circa 26 000 anni luce.', en: 'The Sun: an ordinary star, one of hundreds of billions in the Milky Way. From here to the centre of the galaxy it is about 26,000 light-years.' },
       { to: 's:65258', k: 1.2, it: 'Alfa Centauri, a 4,4 anni luce: il sistema stellare più vicino. Tra una stella e l’altra, nello spazio, c’è quasi solo vuoto.', en: 'Alpha Centauri, 4.4 light-years away: the nearest star system. Between one star and the next there is almost nothing but emptiness.' },
       { to: 'arm-orion', k: 1, it: 'Il Sole abita nel Braccio di Orione, un ramo minore della spirale: qualche migliaio di anni luce di larghezza, pieno di stelle giovani e di nebulose.', en: 'The Sun lives in the Orion Arm, a minor branch of the spiral: a few thousand light-years wide, full of young stars and nebulae.' },
@@ -63,7 +63,7 @@ export const TOURS = [
       { to: 's:109403', k: 1.6, it: 'Stephenson 2-18: fra le stelle più grandi che si conoscano, con un raggio stimato di oltre mille volte quello del Sole. Il valore esatto è discusso.', en: 'Stephenson 2-18: among the biggest stars known, with an estimated radius of more than a thousand times the Sun’s. The exact value is debated.' },
     ] },
   { id: 'prime', name: S('Le prime volte', 'The firsts'),
-    blurb: S('Dalla prima pulsar ai pianeti visti da JWST.', 'From the first pulsar to the planets seen by JWST.'), steps: [
+    blurb: S('Dalla prima pulsar ai pianeti visti dal telescopio Webb.', 'From the first pulsar to the planets seen by the Webb telescope.'), steps: [
       { to: 'psr1919', k: 1.2, it: 'Nel 1967 Jocelyn Bell trovò un segnale radio che pulsava con regolarità perfetta: la prima pulsar, una stella di neutroni che ruota su se stessa.', en: 'In 1967 Jocelyn Bell found a radio signal pulsing with perfect regularity: the first pulsar, a rotating neutron star.' },
       { to: 's:103171', k: 1.4, it: '51 Pegasi, 1995: Michel Mayor e Didier Queloz scoprono il primo pianeta attorno a una stella simile al Sole. Valse loro il Nobel nel 2019.', en: '51 Pegasi, 1995: Michel Mayor and Didier Queloz discover the first planet around a Sun-like star. It earned them the Nobel Prize in 2019.' },
       { to: 'exo:HD 209458', k: 1.4, it: 'HD 209458: il primo pianeta visto transitare davanti alla propria stella (1999), e poi il primo di cui si è studiata l’atmosfera.', en: 'HD 209458: the first planet seen to transit its star (1999), and later the first whose atmosphere was studied.' },
@@ -72,7 +72,7 @@ export const TOURS = [
       { to: 'exo:K2-18', k: 1.4, it: 'K2-18 b: nel 2023 Webb vi ha trovato metano e anidride carbonica. Altri segnali, proposti poi, sono ancora discussi.', en: 'K2-18 b: in 2023 Webb found methane and carbon dioxide there. Other signals proposed later are still debated.' },
     ] },
   { id: 'sfere', name: S('Musica delle sfere', 'Music of the spheres'), sound: true, note: true,
-    blurb: S('Da Pitagora a TRAPPIST-1: ogni orbita è una nota. Con il suono acceso.', 'From Pythagoras to TRAPPIST-1: every orbit is a note. With sound on.'), steps: [
+    blurb: S('Da Pitagora a TRAPPIST-1, ogni orbita ha la sua nota. Meglio con il suono acceso.', 'From Pythagoras to TRAPPIST-1, every orbit has its own note. Better with the sound on.'), steps: [
       { to: 'earth', k: 2, speed: 2629800, it: 'Per Pitagora i pianeti, muovendosi, suonavano. Noi possiamo dare una nota a ogni orbita: più il giro è lungo, più la nota è grave.', en: 'For Pythagoras the planets sounded as they moved. We can give every orbit a note: the longer the orbit, the lower the note.' },
       { to: 'jupiter', k: 1.4, speed: 86400, it: 'Giove e le sue lune. Io, Europa e Ganimede girano in rapporto 1:2:4, e tre note a un’ottava l’una dall’altra.', en: 'Jupiter and its moons. Io, Europa and Ganymede orbit in a ratio of 1:2:4, three notes an octave apart.' },
       { to: 'neptune', k: 1.4, speed: 315576000, it: 'Nettuno e Plutone: tre giri di Nettuno ogni due di Plutone. Fra le note, una quinta.', en: 'Neptune and Pluto: three turns of Neptune for every two of Pluto. Between the notes, a fifth.' },
@@ -80,7 +80,7 @@ export const TOURS = [
       { to: 'vela-pulsar', k: 1.4, speed: 1, it: 'Le pulsar suonano da sole: quella delle Vele batte undici volte al secondo.', en: 'Pulsars play on their own: the Vela pulsar beats eleven times a second.' },
     ] },
   { id: 'stelle', name: S('Siamo fatti di stelle', 'We are made of stars'),
-    blurb: S('L’origine degli elementi.', 'The origin of the elements.'), steps: [
+    blurb: S('Il ferro che hai nel sangue: da dove viene e come ci è arrivato.', 'The iron in your blood: where it comes from and how it got there.'), steps: [
       { to: 'm42', k: 1, it: 'Idrogeno ed elio nascono col Big Bang. Tutto il resto nasce dentro le stelle, che si formano in nubi come questa.', en: 'Hydrogen and helium were born in the Big Bang. Everything else is made inside stars, which form in clouds like this one.' },
       { to: 's:25821', k: 1.4, it: 'In una stella massiccia, il nucleo fonde elementi sempre più pesanti: carbonio, ossigeno, silicio, fino al ferro.', en: 'In a massive star, the core fuses ever heavier elements: carbon, oxygen, silicon, up to iron.' },
       { to: 'm1', k: 1, cap: S('1054 d.C.', '1054 AD'), it: 'Quando una stella massiccia esplode in supernova, spande questi elementi nello spazio. La Nebulosa del Granchio è il resto di una di queste esplosioni, vista nel 1054.', en: 'When a massive star explodes as a supernova, it scatters these elements into space. The Crab Nebula is the remnant of one such explosion, seen in 1054.' },
@@ -97,14 +97,14 @@ export const TOURS = [
       { to: 'sun', k: 1.6, cap: S('Fra 5 miliardi di anni', 'In 5 billion years'), it: 'Il Sole diventerà una gigante rossa come Aldebaran fra circa cinque miliardi di anni.', en: 'The Sun will become a red giant like Aldebaran in about five billion years.' },
     ] },
   { id: 'messaggi', name: S('Messaggi nel buio', 'Messages in the dark'),
-    blurb: S('Voyager, Pioneer, Arecibo e la musica per Luyten.', 'Voyager, Pioneer, Arecibo and the music for Luyten.'), steps: [
+    blurb: S('I saluti che abbiamo spedito nello spazio, sperando che qualcuno li trovi.', 'The greetings we have sent into space, hoping someone will find them.'), steps: [
       { to: 'pioneer10', k: 2, cap: S('1972', '1972'), it: 'Pioneer 10, 1972: sulla sonda c’è una targa d’alluminio con un uomo, una donna e la mappa del nostro posto nella galassia.', en: 'Pioneer 10, 1972: aboard the probe is an aluminium plaque with a man, a woman and a map of our place in the galaxy.' },
       { to: 'voyager1', k: 2, it: 'Le due Voyager portano un Disco d’oro: immagini, saluti in 55 lingue, suoni della Terra e musica, da Bach al blues. Voyager 1 è uscita dall’eliosfera nel 2012.', en: 'Both Voyagers carry a Golden Record: pictures, greetings in 55 languages, sounds of Earth and music, from Bach to blues. Voyager 1 left the heliosphere in 2012.' },
       { to: 'm13', k: 1, cap: S('1974', '1974'), it: 'Nel 1974 dal radiotelescopio di Arecibo partì un messaggio di 1 679 bit verso l’ammasso M13, a 25 000 anni luce. Fu soprattutto una dimostrazione tecnica.', en: 'In 1974 a message of 1,679 bits was sent from the Arecibo radio telescope towards the cluster M13, 25,000 light-years away. It was above all a technical demonstration.' },
       { to: 's:33152', k: 1.4, cap: S('2017', '2017'), it: 'La Stella di Luyten, a 12 anni luce: nel 2017 il festival Sónar le inviò musica e messaggi. Arriveranno nel 2030.', en: 'Luyten’s Star, 12 light-years away: in 2017 the Sónar festival sent it music and messages. They will arrive in 2030.' },
     ] },
   { id: 'vita', name: S('Dove potrebbe esserci vita', 'Where life might be'),
-    blurb: S('Mondi dove l’acqua liquida è possibile.', 'Worlds where liquid water is possible.'), steps: [
+    blurb: S('I posti dove l’acqua liquida c’è, c’è stata o potrebbe esserci.', 'The places where there is, was or could be liquid water.'), steps: [
       { to: 'mars', k: 1.6, it: 'Marte: tracce di antichi fiumi e laghi. Oggi l’acqua è ghiaccio o sale nel suolo, ma in passato il clima era diverso.', en: 'Mars: traces of ancient rivers and lakes. Today water is ice or salt in the ground, but the climate was different in the past.' },
       { to: 'europa', k: 1.4, it: 'Europa: un oceano globale sotto il ghiaccio, riscaldato dalle maree di Giove.', en: 'Europa: a global ocean under the ice, warmed by Jupiter’s tides.' },
       { to: 'enceladus', k: 1.4, it: 'Encelado: un mare nascosto che sparge ciò che contiene nello spazio, e che una sonda può quindi assaggiare.', en: 'Enceladus: a hidden sea that spills its contents into space, so that a probe can taste them.' },
@@ -113,14 +113,14 @@ export const TOURS = [
       { to: 'exop:TRAPPIST-1 e', k: 1.4, it: 'TRAPPIST-1 e: roccioso, di taglia terrestre, nella fascia abitabile. L’atmosfera, se c’è, la stanno cercando i telescopi.', en: 'TRAPPIST-1 e: rocky, Earth-sized, in the habitable zone. Telescopes are looking for an atmosphere, if there is one.' },
     ] },
   { id: 'futuro', name: S('Il futuro del cielo', 'The future of the sky'),
-    blurb: S('Il polo, le esplosioni, Andromeda.', 'The pole, the explosions, Andromeda.'), steps: [
+    blurb: S('Una stella polare nuova, Betelgeuse che esplode, Andromeda che arriva.', 'A new pole star, Betelgeuse exploding, Andromeda arriving.'), steps: [
       { to: 'earth', k: 2, year: 13700, con: true, it: 'Fra circa 11 700 anni, per effetto della precessione, il polo nord celeste punterà verso Vega: la stella polare non sarà più la stessa.', en: 'In about 11,700 years, because of precession, the north celestial pole will point towards Vega: the pole star will no longer be the same.' },
       { to: 's:25821', k: 1.6, year: 2026, it: 'Betelgeuse esploderà in supernova: non sappiamo quando, probabilmente entro centomila anni. Per qualche mese brillerà come la Luna piena.', en: 'Betelgeuse will explode as a supernova: we do not know when, probably within a hundred thousand years. For a few months it will shine like the full Moon.' },
       { to: 'sun', k: 1.6, year: 2026, it: 'Fra circa cinque miliardi di anni il Sole diventerà una gigante rossa, e poi una nana bianca. Molto prima, fra uno e due miliardi di anni, gli oceani terrestri evaporeranno.', en: 'In about five billion years the Sun will become a red giant, and then a white dwarf. Long before that, in one to two billion years, Earth’s oceans will evaporate.' },
       { to: 'm31', k: 1, year: 2026, it: 'Andromeda ci viene incontro a circa 110 chilometri al secondo. Le due galassie si fonderanno fra qualche miliardo di anni, ma gli studi recenti lasciano margini di incertezza.', en: 'Andromeda is approaching at about 110 kilometres per second. The two galaxies will merge in a few billion years, though recent studies leave room for uncertainty.' },
     ] },
   { id: 'viaggio', name: S('Il viaggio del Sole nella galassia', 'The Sun’s journey through the galaxy'),
-    blurb: S('Un giro attorno al centro dura 230 milioni di anni.', 'One turn around the centre takes 230 million years.'), steps: [
+    blurb: S('Anche il Sole gira. Per fare il giro della galassia ci mette 230 milioni di anni.', 'The Sun goes round too. One lap of the galaxy takes it 230 million years.'), steps: [
       { to: 'sun', k: 1.6, it: 'Il Sole non sta fermo: si muove attorno al centro della Via Lattea a circa 230 chilometri al secondo.', en: 'The Sun does not stand still: it moves around the centre of the Milky Way at about 230 kilometres per second.' },
       { to: 'sunpath', k: 1, it: 'Il suo percorso non è un cerchio perfetto: sale e scende attraverso il disco, e si sposta rispetto ai bracci.', en: 'Its path is not a perfect circle: it rises and falls through the disc, and drifts with respect to the arms.' },
       { to: 'milkyway', k: 1, pitch: 1.15, speed: -3.15576e14, it: 'Dalla nascita, il Sole ha compiuto circa venti giri. All’epoca dei dinosauri era in un’altra parte della sua orbita.', en: 'Since its birth the Sun has made about twenty turns. In the age of the dinosaurs it was in another part of its orbit.' },
@@ -185,13 +185,13 @@ export class Tours {
     const ed = this.app.editor, mine = !!ed && ed.list.length > 0;
     const miei = () => {
       box.append(el('h3', {}, L === 'it' ? 'I miei viaggi' : 'My journeys')); ed.cards(box);
-      box.append(card(7, 'plus', L === 'it' ? 'Costruisci un viaggio' : 'Build a journey', L === 'it' ? 'Scegli le tappe nel cielo, scrivi le parole, mandalo a un amico.' : 'Pick the stops in the sky, write the words, send it to a friend.', [L === 'it' ? 'tuo' : 'yours'], () => { this.closeList(); ed.open(); }));
+      box.append(card(7, 'plus', L === 'it' ? 'Costruisci un viaggio' : 'Build a journey', L === 'it' ? 'Scegli dove andare, scrivi due righe per ogni tappa e mandalo a chi vuoi.' : 'Choose where to go, write a couple of lines for each stop and send it to anyone you like.', [L === 'it' ? 'tuo' : 'yours'], () => { this.closeList(); ed.open(); }));
     };
     if (mine) { miei(); box.append(el('h3', {}, u('guided'))); }
     box.append(card(0, 'swap', L === 'it' ? 'Confronti in scala' : 'Scale comparisons', L === 'it' ? 'Metti i corpi in fila alle dimensioni vere e scopri quanto peseresti.' : 'Line bodies up at true size and see what you would weigh.', [L === 'it' ? 'interattivo' : 'interactive'], () => { this.closeList(); this.app.compare.open(); }));
     TOURS.forEach((T, i) => {
-      const n = T.steps.length, secs = T.steps.reduce((a, s) => a + Math.max(4.5, tx({ it: s.it, en: s.en }).split(/\s+/).length * 0.33), 0);
-      const meta = T.intro ? [L === 'it' ? '1 min' : '1 min'] : [`${n} ${L === 'it' ? 'tappe' : 'stops'}`, `${Math.max(1, Math.round(secs / 60))} min`];
+      const n = T.steps.length, secs = T.steps.reduce((a, s) => a + Math.max(4.5, tx({ it: s.it, en: s.en }).split(/\s+/).length * 0.45) + 1.2, 0);      // il passo di Rigel, più il respiro fra una tappa e l'altra
+      const meta = T.intro ? [L === 'it' ? '3 min' : '1 min'] : [`${n} ${L === 'it' ? 'tappe' : 'stops'}`, `${Math.max(1, Math.round(secs / 60))} min`];
       if (T.sound) meta.push(u('sound'));
       box.append(card(i + 1, T.intro ? 'eye' : 'route', tx(T.name), tx(T.blurb), meta, () => this.start(T.id)));
     });
