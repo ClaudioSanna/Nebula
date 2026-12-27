@@ -2,8 +2,12 @@
 // `titolo` al massimo 100 caratteri (sul telefono se ne leggono una cinquantina); le prime due righe del `testo` sono quelle che si vedono prima di «altro»; `capitoli`: secondi e nome, il primo a zero, ognuno di almeno dieci secondi; `parola`: da dove viene una parola del video; `vero`: che cosa è misurato e che cosa è disegnato, con i crediti che le licenze chiedono.
 import { PIANO, didascalia, spot } from './piano.mjs';
 const CHIUSA = 'La voce è fatta con l’IA, la musica la compone Kosmico.\n\nIllùminati d’immenso.', INVITO = 'Se vuoi rifare il viaggio per conto tuo, alla velocità che preferisci, Kosmico è gratis e si apre dal browser: https://kosmico.app';
+// il link all'app sta nella prima riga: è l'unica che si legge senza toccare «altro»
+const SUBITO = 'Questo viaggio lo puoi rifare da te, fermandoti dove vuoi. È gratis: https://kosmico.app';
 export const CANALE = [
-  { id: 'bordo', titolo: 'Fino al confine dell’infinito: un viaggio nell’universo', categoria: '28', testo: `Si parte da sopra la Sardegna e ci si allontana. Prima la Luna, poi Saturno, le stelle vicine, la Via Lattea, Andromeda, e avanti così fino alla luce più antica che si possa vedere.
+  { id: 'bordo', titolo: 'Fino al confine dell’infinito: un viaggio nell’universo', categoria: '28', testo: `${SUBITO}
+
+Si parte da sopra la Sardegna e ci si allontana. Prima la Luna, poi Saturno, le stelle vicine, la Via Lattea, Andromeda, e avanti così fino alla luce più antica che si possa vedere.
 
 Da lì in poi nessuno sa che cosa ci sia. Il film prova a immaginarlo, e lo dice. Poi si torna a casa.
 
