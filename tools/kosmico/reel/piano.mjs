@@ -1,11 +1,11 @@
 // Il piano della pagina Instagram: in che ordine escono i reel e che cosa c'è scritto sotto. Regole e lavoro della settimana: docs/kosmico-instagram.md
 // `fermo`: non si pubblica ancora, e perché. `testo` è già pronto da pubblicare (la prima riga è quella che si legge prima di «altro»); `alt` descrive il video a chi non lo vede; `crediti` si aggiunge in fondo quando la licenza lo chiede.
 // Il racconto sta in `testo` e non chiede niente a nessuno; le cose pratiche (dove si trova Kosmico, la voce, i crediti) stanno nel piede, uguali per tutti. Come si scrive: docs/kosmico-instagram.md, «Come si scrive»
-const PIEDE = { instagram: 'Kosmico è gratis, il link è in bio.', facebook: 'Kosmico è gratis, il link è in cima alla pagina.', youtube: 'Kosmico è gratis e si apre dal browser: kosmico.app' }, VOCE = 'La voce è fatta con l’IA.';
+const PIEDE = { instagram: 'Kosmico è gratis. I due link sono in bio.', facebook: 'Kosmico è gratis, il link è in cima alla pagina.', youtube: 'Kosmico è gratis e si apre dal browser: kosmico.app' }, VOCE = 'La voce è fatta con l’IA.';
 // Ogni video breve è una tappa della strada del film, e lo dice: così da un canale si arriva all'altro (il trailer il film lo nomina già nel testo)
 const TAPPA = { instagram: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, e Kosmico è gratis: i link sono in bio.', facebook: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, sul canale kosmico_app. Kosmico è gratis, il link è in cima alla pagina.', youtube: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è qui sul canale. Kosmico è gratis e si apre dal browser: kosmico.app' };
 // le parole che cambiano da una pagina all'altra: dove si vede il film
-const DOVE = { film: { instagram: 'è su YouTube (anche quel link è in bio)', facebook: 'è su YouTube: https://www.youtube.com/@kosmico_app', youtube: 'è qui sul canale' } };
+const DOVE = { film: { instagram: 'è su YouTube.', facebook: 'è su YouTube: https://www.youtube.com/@kosmico_app', youtube: 'è qui sul canale.' } };
 // Una strada sola: lo stesso video esce la stessa sera su Instagram, Facebook e YouTube, nell'ordine del viaggio, da casa ad Andromeda. `esce`: il giorno e l'ora dati a Buffer per Instagram e Facebook. `youtube`: solo quando lì l'ora è diversa (fra due uscite servono 24 ore e un quarto). `online`: su YouTube c'è già, caricato a mano il 26 dicembre 2026
 export const ORARI = { zona: 'Europe/Rome', ora: '19:30' };
 export const PIANO = [
@@ -13,7 +13,7 @@ export const PIANO = [
 
 In questo viaggio si parte da sopra la Sardegna e si va ancora più lontano, finché dentro un puntino ci sta tutto quello che riusciamo a vedere, galassie comprese. Poi si torna a casa.
 
-Il film intero {film}, e dura tre minuti e mezzo.`, tag: '#carlsagan #universo #spazio #sardegna #kosmico', alt: 'La Terra vista da sopra la Sardegna si allontana sempre più in fretta: passano la Luna, Saturno, le stelle, la Via Lattea e Andromeda, fino alla sfera arancione della prima luce, che diventa un puntino. Alla fine la copertina del film «Fino al confine dell’infinito».' },
+Il film intero {film}`, tag: '#carlsagan #universo #spazio #sardegna #kosmico', alt: 'La Terra vista da sopra la Sardegna si allontana sempre più in fretta: passano la Luna, Saturno, le stelle, la Via Lattea e Andromeda, fino alla sfera arancione della prima luce, che diventa un puntino. Alla fine la copertina del film «Fino al confine dell’infinito».' },
   { id: 'ombra', esce: '2026-12-27T18:30', youtube: '2027-01-10T19:30', testo: `Un buco nero non si può vedere, perché la luce che ci cade dentro non esce più. Si può vedere però il buio che lascia in mezzo alla luce che gli gira attorno, e gli astronomi quel buio lo chiamano ombra.
 
 La prima l’abbiamo vista nel 2019, grazie a una rete di radiotelescopi sparsi per il mondo, dalle Hawaii alla Spagna, che hanno lavorato come se fossero uno solo, grande quanto la Terra. È proprio quella di questo buco nero, M87*, che sta a 54 milioni di anni luce da noi.
