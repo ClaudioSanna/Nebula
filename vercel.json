@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "ccr-*": false } },
+  "redirects": [
+    { "source": "/kosmico", "destination": "https://kosmico.app/", "permanent": false },
+    { "source": "/kosmico/(.*)", "destination": "https://kosmico.app/$1", "permanent": false }
+  ]
+}

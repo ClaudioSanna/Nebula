@@ -98,6 +98,15 @@ export class Testi {
     if (f > 0) this._firma(t - firma, f);
     x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
   }
+  // la copertina di uno Short, della stessa famiglia di quella dei film: marchio, titolo pesante, la riga d'oro lunga quanto il titolo. In basso niente: lì YouTube scrive le visualizzazioni e, in certe pagine, il titolo.
+  // `foto`: il fotogramma pulito; `scena`: disegna i nomi e le linee che nel video si vedono sopra l'immagine
+  copertina(foto, c, grado, scena) {
+    const k = foto.width / W, tela = Object.assign(document.createElement('canvas'), { width: W * k, height: H * k }), era = this.x, x = this.x = tela.getContext('2d'), R = c.righe, X = 90, LARGO = W - 2 * X; x.imageSmoothingQuality = 'high'; x.scale(k, k); x.filter = grado || 'none'; x.drawImage(foto, 0, 0, W, H); x.filter = 'none';
+    if (scena) { x.save(); scena(x); x.restore(); } x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+    let px = 158; for (;; px--) { this._f(800, px, -px * 0.034); if (Math.max(...R.map((z) => lunga(x, z, px))) <= LARGO) break; } const l = Math.max(...R.map((z) => lunga(x, z, px))), lh = px * 0.99, lo = 104, Y = 132 + lo + 52 + px * 0.74, fine = Y + (R.length - 1) * lh + px * 0.34;
+    this._velo(0, fine + 330, c.velo ?? 0.5, false); this._f(800, px, -px * 0.034); this._ombra(30 * k, 0.7); x.globalAlpha = 1; x.drawImage(this.logo.b, X, 132, lo, lo); x.fillStyle = BIANCO; for (let j = 0; j < 2; j++) { R.forEach((z, i) => scrivi(x, z, X - px * 0.045, Y + i * lh, px)); x.shadowBlur = 0; } x.fillStyle = ORO;      // due volte: prima le ombre, poi le lettere pulite, se no l'ombra di una riga sporca quella di sopra
+     x.fillRect(X, fine, l - px * 0.075, 9); this.x = era; return { tela, px, fine };
+  }
   // la firma. t: secondi da quando comincia; f: quanto si vede
   _firma(t, f) {
     const { x, r } = this;

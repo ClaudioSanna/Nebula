@@ -8,6 +8,7 @@
 //   node tools/kosmico/reel/gira.cjs tutto <reel>                 riprese e montaggio di fila
 //   node tools/kosmico/reel/gira.cjs riduci <video> --largo       il file da consegnare: dentro i 100 MB (--mega 98 --alto 1440 --passo medium)
 //   node tools/kosmico/reel/gira.cjs copertina <video> --largo    la copertina per YouTube (--a 18,35: più fotogrammi fra cui scegliere; --pulito: i fotogrammi interi, 1920×1080, senza scritte)
+//   node tools/kosmico/reel/gira.cjs copertina <reel>            la copertina verticale di uno Short, 2160×3840, con il titolo pubblicato (copertine.mjs; anche con --a 5,8 e --bozza 4)
 //   node tools/kosmico/reel/gira.cjs corsa <video> --largo        di quanti pixel si sposta il bordo dell'immagine in un fotogramma, ogni mezzo secondo: dove si corre servono le `scie`
 // I video lunghi (lunghi.mjs) sono orizzontali: --largo. Con --bozza 3 le immagini si disegnano tre volte più piccole: brutte, ma bastano per vedere tempi e salti
 // Per provare un'altra copia dell'app prima di metterla nel repository: --radice <cartella che contiene index.html>
@@ -37,7 +38,7 @@ async function lavora(B, che) {
   const pezzo = (p) => path.join(LAV, `pezzo${p}.mp4`), elenco = path.join(LAV, 'pezzi.txt'), muto = path.join(LAV, YT ? 'muto-youtube.mp4' : 'muto.mp4'), out = path.join(FUORI, YT ? 'youtube' : '', id + '.mp4'), t0 = Date.now(), aperte = new Map(); let r, fatti = 0;
   const t = setInterval(async () => console.log(id, che, ((Date.now() - t0) / 60000).toFixed(0) + ' min', che === 'gira' ? `pezzi finiti ${fatti}` : '', (await Promise.all([...aperte].map(async ([p, pg]) => `${p}: ${await dove(pg)}`))).join('  ')), 180000);
   if (che === 'provini') r = await chiama(await pagina(B[0]), che, { n: +quanti || 12, passi: +arg('passi', 3), tempiFissi: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito') });
-  if (che === 'copertina') r = await chiama(await pagina(B[0]), che, { a: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito') });
+  if (che === 'copertina') r = await chiama(await pagina(B[0]), che, { a: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito'), titolo: (await import('./canale.mjs')).CORTI[id], bozza: +arg('bozza', 1) });
   if (che === 'corsa') r = await chiama(await pagina(B[0]), che, {});
   if (che === 'gira') {
     const N = +arg('pezzi', 9), coda = arg('solo') ? arg('solo').split(',').map(Number) : [N - 1, ...Array(N - 1).keys()]; r = [];      // l'ultimo pezzo per primo: attraversa tutto il video e registra la musica

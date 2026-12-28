@@ -1,24 +1,24 @@
 # Kosmico su YouTube
 
-Canale aperto il 26 dicembre 2026: `youtube.com/@kosmico_app`, nome «Kosmico». Qui vanno i racconti più lunghi, in orizzontale; i reel di Instagram ([kosmico-instagram.md](kosmico-instagram.md)) ci vanno anche come Shorts.
+Canale aperto il 26 dicembre 2026: `youtube.com/@kosmico_app`. Dal 27 dicembre il nome è «Kosmico - Illùminati d'immenso», lo stesso di Instagram e Facebook. Qui vanno i racconti più lunghi, in orizzontale; i reel di Instagram ([kosmico-instagram.md](kosmico-instagram.md)) ci vanno anche come Shorts.
 
 ## Aspetto
 
 - **Banner** (2560×1440, sotto i 6 MB; le scritte stanno nella fascia centrale di 1544×423, l'unica che si vede sul telefono): la stessa scena dei tre post fissati. Da una cartella con `scaricati/via8k.jpg`: `node scritte.cjs '{"W":2560,"H":1440,"B1":1066.2,"B2":1490.9,"base":728.7,"riga":782,"claimY":890.8,"claimLargo":0.75}'` e poi `python3 -I componi.py '{"u":0.42,"b0":-0.03,"terra":0.86,"buio":1.75,"quiete":1,"anteprima":"banner.jpg","misura":[2560,1440],"q":93}'` (script in `tools/kosmico/fissati`).
-- **Link**: «Apri Kosmico, gratis» → `https://kosmico.app`.
-- **Descrizione** (al massimo 1.000 caratteri; si cambia solo a mano, da YouTube Studio). Riscritta il 27 dicembre 2026 secondo [«Come si scrive»](kosmico-instagram.md#come-si-scrive):
+- **Link**: «Esplora l'universo, gratis!» → `https://kosmico.app`.
+- **Descrizione** (al massimo 1.000 caratteri; si cambia solo a mano, da YouTube Studio). Questa è online dal 27 dicembre 2026, ore 23, riletta sul canale. Riscritta il 27 dicembre 2026 secondo [«Come si scrive»](kosmico-instagram.md#come-si-scrive), per tutto il canale e non per un film solo; la prima riga è quella che si legge in cima alla pagina, senza toccare «altro». *Kósmos* vuol dire «ordine», opposto a caos ([Treccani](https://www.treccani.it/vocabolario/cosmo_(Sinonimi-e-Contrari)/)); che Pitagora sia stato il primo a chiamare così l'universo lo scrive [Diogene Laerzio](http://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diogenes_Laertius/Lives_of_the_Eminent_Philosophers/8/Pythagoras*.html), che riporta anche i nomi di Parmenide e di Esiodo: per questo il testo dice «si racconta». Più indietro c'è forse una radice indoeuropea, *ḱens-*, «annunciare, mettere in ordine», la stessa del latino *censere* ([Wiktionary](https://en.wiktionary.org/wiki/%CE%BA%CF%8C%CF%83%CE%BC%CE%BF%CF%82)):
 
-> Si parte spesso dalla Sardegna, da un altare che ha quasi cinquemila anni, e si finisce lontano: fra gli anelli di Saturno, dentro una nebulosa, davanti a un buco nero.
+> Qui si viaggia nell’universo per capire da dove viene tutto quanto, noi compresi.
 >
-> Rigel è la voce che racconta. Ti dice che cosa stai guardando, come abbiamo fatto a scoprirlo e da dove vengono i nomi del cielo, perché quasi tutti hanno una storia.
+> Certe volte si va lontanissimo, fino alle ultime galassie che si riescono a vedere, o indietro nel tempo, a quando l’universo era appena nato. Altre volte si sceglie un posto solo, un pianeta, una stella o un buco nero, e ci si resta il tempo che serve. E siccome anche le parole vengono da qualche parte, raccontiamo pure quelle, a cominciare dal nostro nome. Kosmico viene da kósmos, che per i greci voleva dire ordine, il contrario del caos. Si racconta che il primo a chiamare così l’universo sia stato Pitagora.
 >
 > Le immagini sono disegnate a partire da misure vere. Dove le misure finiscono e cominciano le ipotesi, te lo diciamo.
 >
-> Se vuoi andarci tu, Kosmico è gratis e si apre dal browser, senza account: https://kosmico.app
+> Se vuoi viaggiare per conto tuo, alla velocità che preferisci, Kosmico è gratis e si apre dal browser: https://kosmico.app
 >
-> La voce è fatta con l'IA.
+> La voce che racconta si chiama Rigel, come la stella, ed è fatta con l’IA.
 >
-> Illùminati d'immenso.
+> Illùminati d’immenso.
 
 ## La fabbrica dei video lunghi
 
@@ -59,6 +59,26 @@ node tools/kosmico/reel/gira.cjs monta anelli --youtube --fuori <cartella dei re
 node tools/kosmico/reel/canale.mjs anelli                                                             # titolo e descrizione
 ```
 
+**Le copertine degli Short** (`copertine.mjs`) sono della stessa famiglia di quella del film: la K, il titolo grande, la riga d'oro lunga quanto il titolo. Due regole, chieste il 27 dicembre 2026:
+
+- **il titolo è quello pubblicato**, parola per parola: lo dà `canale.mjs`, e se le due versioni non coincidono la copertina non si fa;
+- **lo sfondo è una scena di quel video**: lo stesso istante, rigirato in grande e senza sottotitoli, con il soggetto un poco più in basso per lasciare posto al titolo.
+
+```
+node tools/kosmico/reel/gira.cjs copertina anelli --bozza 4 --fuori <cartella>                       # prova piccola, dieci secondi; con --a 5,6.6,8 più istanti fra cui scegliere
+node tools/kosmico/reel/gira.cjs copertina anelli --fuori <cartella>                                 # quella vera: 2160×3840, sotto i 2 MB
+```
+
+Un articolo non resta mai da solo in fondo a una riga («spessi / gli anelli», non «spessi gli / anelli»). Nel quinto più basso niente di importante: lì YouTube scrive le visualizzazioni. Si guarda sempre larga un dito, accanto alle altre: è così che si vede sul canale. Si caricano a mano, da YouTube Studio: Buffer non lo sa fare.
+
+Dove si caricano: YouTube Studio → «Contenuti» → «Shorts» → lo Short → «Miniatura» → «Salva» (diretto: `https://studio.youtube.com/video/<id>/edit`). Per gli Short ancora in programma si aspetta che escano. Che cosa dicono le fonti, lette il 27 dicembre 2026:
+
+- dal 25 novembre 2026 le copertine degli Short sono aperte a tutti i canali, da computer e da telefono ([Tubefilter](https://www.tubefilter.com/2026/11/25/youtube-shorts-thumbnails-all-creators/)); a luglio erano solo per il Programma partner;
+- la [pagina di aiuto](https://support.google.com/youtube/answer/72431?hl=it) dice ancora «solo da computer»; consiglia 2160×3840, almeno 640 px, JPG o PNG, e vuole il canale verificato;
+- c'è un limite al giorno: se compare «Hai raggiunto il limite giornaliero», si riprende dopo 24 ore.
+
+Provato la notte del 28 dicembre 2026: funziona anche per gli Short già usciti, sette copertine una dietro l'altra. Per controllare da fuori basta la pagina `/@kosmico_app/shorts`: dove la copertina è stata caricata l'immagine si chiama `sardefault.jpg`, dove YouTube usa un fotogramma suo si chiama `oar2.jpg` o `oardefault.jpg`.
+
 **Il trailer** è la strada del film rifatta di corsa, in verticale (`trailer.mjs`): in mezzo Rigel tace e parla un contagiri, che dice dove siamo e quanto ci mette la luce a tornare a casa. Si gira una volta sola e si monta due: per Instagram chiude con «Il viaggio intero è su YouTube», con `--youtube` diventa uno Short e chiude con «è qui, sul canale». La copertina del film nella chiusa è un file della cartella dei video (`copertina-bordo.jpg`, la fa `copertina`).
 
 ```
@@ -78,8 +98,11 @@ La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni s
 - Buffer su YouTube non mette le copertine: si caricano a mano da YouTube Studio, dopo aver verificato il telefono (`youtube.com/verify`).
 - **A mano** si può caricare quanto si vuole (dal computer fino a 15 file per volta), senza il limite delle 24 ore né dei 100 MB. **Dal telefono si sceglie un file solo**: se se ne toccano di più, l'app li cuce in un unico Short (successo il 26 dicembre con «galassia»: 2:06 invece di 0:38). Dopo un caricamento si controllano titoli e testi nel feed (`/feeds/videos.xml?channel_id=UCcgwThriRhdXtPYtZLyFF7A`) e le durate nella lista di tutti i video (`/playlist?list=UUcgwThriRhdXtPYtZLyFF7A`). Un video già uscito non si può sostituire: quello nuovo ha un altro indirizzo. Prima si carica il nuovo, poi si cambia il link in bio, e solo alla fine si cancella il vecchio.
 - L'handle non può somigliare a un indirizzo web.
-- **I link nelle descrizioni** si possono toccare solo quando il canale ha le «funzionalità avanzate»: prima si verifica il telefono, poi si verifica l'identità (documento o video) oppure si aspetta che il canale abbia un po' di storia. Negli Short non si possono toccare mai.
-- **Dallo Short al film** si passa con il «Video correlato»: si aggiunge a mano da YouTube Studio, nella modifica dello Short, dopo averlo pubblicato.
+- **I link nelle descrizioni** si possono toccare solo quando il canale ha le «funzionalità avanzate»: prima si verifica il telefono, poi si verifica l'identità (documento o video) oppure si aspetta che il canale abbia un po' di storia. Il canale le ha: servono anche per il «Video correlato», che il 27 dicembre si è potuto mettere.
+- **Un testo sul canale resta per sempre**, quello di un post no: niente «oggi» o «stasera» che valgano solo la sera in cui esce. Il 27 dicembre, sotto due Short già online, erano finite le frasi scritte per il 3 gennaio (il perielio) e per l'8 gennaio (la Luna tramontata). Ora `canale.mjs` le toglie dai testi di YouTube e avvisa con «vale un giorno solo».
+- **Per controllare** se i testi online sono quelli del piano: titoli e descrizioni stanno nel feed del canale, da confrontare con `node tools/kosmico/reel/canale.mjs <video>`. Fatto il 27 dicembre alle 23:15, dopo che i sei Short caricati a mano hanno avuto titoli e testi nuovi.
+- **Da YouTube all'app** si arriva da tre punti che si toccano: il link in cima al canale («kosmico.app», c'è), la prima riga della descrizione di ogni film (sotto finisce dietro «altro»: nel primo film stava al quarto paragrafo) e un commento di Kosmico messo in primo piano. Descrizione e commento si fanno a mano. Sotto gli Short i link non si toccano mai, per nessuno: di lì si passa dal nome del canale, e dagli Short nuovi di gennaio la chiusa dice anche «link in cima al canale». Il bottone con un sito nella schermata finale c'è solo col Programma partner.
+- **Dallo Short al film** si passa con il «Video correlato»: si aggiunge a mano da YouTube Studio, nella modifica dello Short, dopo averlo pubblicato. Sul trailer è stato messo il 27 dicembre alle 22, quando lo Short aveva 391 visualizzazioni e il film, online da un'ora, una sola; subito dopo su Betelgeuse, che ne aveva 1.062. Da qui si vede quanto portano.
 
 ## Che cosa pubblicare
 
@@ -92,5 +115,7 @@ Due video lunghi al mese, pochi e curati: YouTube non premia i canali fatti con 
 ## Guadagni
 
 Dal 1° febbraio 2027 un canale nuovo può chiedere la pubblicità con 1.000 iscritti e 8.000 ore di visione in un anno, oppure 20 milioni di visualizzazioni degli Shorts in novanta giorni.
+
+Fonti dei link (27 dicembre 2026): [quali si toccano](https://support.google.com/youtube/answer/13748639?hl=it), [funzionalità avanzate](https://support.google.com/youtube/answer/9890437?hl=it), [prime righe della descrizione](https://support.google.com/youtube/answer/12948449?hl=it), [commento in primo piano](https://support.google.com/youtube/answer/6000976?hl=it), [schermata finale](https://support.google.com/youtube/answer/6388789?hl=it).
 
 Fonti (26 dicembre 2026): [soglie dal 2027](https://support.google.com/youtube/answer/12843009?hl=en), [banner](https://support.google.com/youtube/answer/10456525?hl=en&co=GENIE.Platform%3DAndroid), [profilo del canale](https://support.google.com/youtube/answer/2657964?hl=en&co=GENIE.Platform%3DAndroid), [handle](https://support.google.com/youtube/answer/11585688?hl=en), [verifica del telefono](https://support.google.com/youtube/answer/171664?hl=en), [link nelle descrizioni](https://support.google.com/youtube/answer/13748639?hl=en), [video correlato negli Short](https://support.google.com/youtube/answer/14075157?hl=en), [collegare i canali a Buffer](https://support.buffer.com/article/564-connecting-your-channels-to-buffer), [Buffer e YouTube](https://support.buffer.com/article/562-using-youtube-shorts-with-buffer).

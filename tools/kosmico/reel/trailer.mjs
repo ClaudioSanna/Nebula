@@ -5,7 +5,7 @@ import { Largo, linea, posto, quanto, luce, BORDO } from './lunghi.mjs';
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 // il centro della Sardegna: l'altare è nell'angolo a nord-ovest, da lì 82 km a sud e 51 a est
-const isola = (app) => { const A = app.find('accoddi').dpos, T = app.find('earth').dpos, u = A.map((c, i) => c - T[i]), r = Math.hypot(...u), [x, y, z] = u.map((c) => c / r), h = Math.hypot(x, y), est = [-y / h, x / h, 0], nord = [-z * x / h, -z * y / h, h]; return A.map((c, i) => c - 82 * nord[i] + 51 * est[i]); };
+export const isola = (app) => { const A = app.find('accoddi').dpos, T = app.find('earth').dpos, u = A.map((c, i) => c - T[i]), r = Math.hypot(...u), [x, y, z] = u.map((c) => c / r), h = Math.hypot(x, y), est = [-y / h, x / h, 0], nord = [-z * x / h, -z * y / h, h]; return A.map((c, i) => c - 82 * nord[i] + 51 * est[i]); };
 
 class Trailer extends Testi {
   constructor(r, q) { super(r, q); this.foto = new Image(); this.pronto = Promise.all([this.pronto, new Promise((si, no) => { this.foto.onload = si; this.foto.onerror = () => no(new Error('manca la copertina: ' + r.foto)); this.foto.src = '/__reel/fuori/' + r.foto; })]); }

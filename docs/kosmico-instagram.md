@@ -22,6 +22,7 @@ Il 27 dicembre 2026 chi ha creato Kosmico ha detto che testi e titoli erano spes
 - **In fondo le cose pratiche**: il link, la voce fatta con l’IA, i crediti. Mai in mezzo alla storia.
 - **Il viaggio, il film e il trailer** si chiamano «Fino al confine dell’infinito» (scelto da chi ha creato Kosmico).
 - **Geminga**, nei post e nei video, si spiega soltanto così: *gemin* dai Gemelli, *ga* dai raggi gamma. Il gioco di parole milanese sta nella scheda dell’app e lì resta: in Sardegna quella parola si capisce in un altro modo.
+- **Kósmos**, nei post e nei video, si spiega con la sua origine: «ordine», il contrario del caos. Non con la parentela con «cosmetico» (detto da chi ha creato Kosmico, 27 dicembre 2026).
 - **Citazioni**: poche, corte, con il nome di chi le ha dette e una fonte sicura, tradotte in un italiano che si possa dire a voce.
 
 Citazioni e aneddoti già controllati:
@@ -150,3 +151,4 @@ Le chiavi sono quelle di `kosmico/voce/it/`; fra parentesi i secondi. Per legger
 | 27 dicembre 2026 | ombra | | | | Su YouTube esce il 10 gennaio |
 | 27 dicembre 2026 | storia «Stasera alle 21 si parte» | | | | Immagine ferma, senza adesivo: su Facebook in pochi secondi, su Instagram dopo sei minuti e mezzo di `sending` |
 | 27 dicembre 2026 | trailer nuovo | | | | Alle 21:09, otto minuti dopo il film; YouTube Shorts alle 18:03 |
+| 27 dicembre 2026 | storia con il reel del trailer | | | | Fatta a mano, con il link che porta al film su YouTube: Buffer pubblica le storie, ma senza reel condivisi e senza link |
