@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /* I miei viaggi, come li usa un telefono (360×780): dare un nome, un colore, un simbolo, parole; aggiungere, spostare e togliere tappe; cambiare la vista; eliminare e tornare indietro; il tasto Indietro; il link.
+ * E i viaggi già pronti: toccata la sua carta, ognuno parte (anche «Potenze di dieci da Sassari», che di tappe non ne ha: è il volo d'apertura).
  * Circa un minuto. Serve Playwright.
  * Uso: node tools/kosmico/prova-viaggi-schermo.cjs [cartella di Kosmico]
  */
@@ -90,6 +91,19 @@ const PARTI = [async ({ p, P, di, ok, mem, dove, attesa, nomi, tocca, largo }) =
 
   di('schermo piccolo e inglese'); await p.setViewportSize({ width: 320, height: 568 }); await p.evaluate(() => { A.editor.open(); }); await attesa(350); await largo('elenco a 320 px'); await p.evaluate(() => A.editor.edit(A.editor.list[0])); await attesa(350); await largo('personalizza a 320 px');
   await p.evaluate(() => { document.querySelector('.kp:last-of-type .ed-name').blur(); }); const en = await p.evaluate(async () => { const { setLang } = await import(location.origin + '/js/i18n.js'); setLang('en'); await new Promise((y) => setTimeout(y, 200)); return document.querySelector('.kp:last-of-type').innerText; }); ok(/Journey name/i.test(en) && !/\b(Tappe|Colore|Simbolo|Elimina|Aggiungi)\b/.test(en), 'in inglese non resta italiano', en.slice(0, 300)); await largo('personalizza in inglese');
+}, async ({ p, P, di, ok, attesa }) => {
+  di('i viaggi già pronti: ogni carta fa partire il suo');      // dalla versione 25 alla 39 la carta di «Potenze di dieci da Sassari» non faceva niente: il controllo «viaggio ancora senza tappe» fermava anche il volo d'apertura
+  const carte = await p.evaluate(async () => { const { TOURS } = await import(location.origin + '/js/tours.js'); A.rigel.cfg.auto = false; return TOURS.map((T) => ({ id: T.id, nome: T.name.it, apertura: !!T.intro })); });
+  ok(carte.length >= 8 && carte.filter((c) => c.apertura).length === 1, 'nell’elenco ci sono i viaggi, e fra loro il volo d’apertura', carte.map((c) => c.id));
+  const fermi = [], esatto = (s) => new RegExp('^' + s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$');
+  for (const c of carte) {
+    await p.evaluate(() => A.tours.openList()); await attesa(250);
+    const carta = p.locator(P + ' .tour-card').filter({ has: p.locator('.tc-n', { hasText: esatto(c.nome) }) }).first(); await carta.scrollIntoViewIfNeeded(); await carta.tap();
+    const partito = await p.waitForFunction((c) => !A.tours.pn && (c.apertura ? A.intro.active && !A.tours.active : A.tours.active && A.tours.tour.id === c.id), c, { timeout: 8000, polling: 50 }).then(() => true, () => false);
+    if (!partito) fermi.push(c.nome);
+    await p.evaluate(() => { if (A.intro.active) A.intro.finish('skip'); if (A.tours.active) A.tours.stop(true); A.panels.closeAll(); }); await attesa(250);
+  }
+  ok(!fermi.length, `toccate tutte e ${carte.length}: l’elenco si chiude e il viaggio parte`, fermi);
 }];
 (async () => {
   await new Promise((y) => srv.listen(0, '127.0.0.1', y));
