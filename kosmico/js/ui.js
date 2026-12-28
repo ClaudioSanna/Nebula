@@ -85,6 +85,7 @@ export class UI {
   applyLang() {
     const L = getLang();
     $('#chip-go').textContent = t('go'); $('#chip-card').textContent = t('card');
+    $('#chip-x').setAttribute('aria-label', t('close')); $('#sheet-x').setAttribute('aria-label', t('close')); $('#sheet').setAttribute('aria-label', t('card')); $('#ruler').setAttribute('aria-label', t('scale')); $('#crumbs').setAttribute('aria-label', L === 'it' ? 'Percorso' : 'Path');      // i nomi letti da chi usa lo schermo a voce: in inglese restavano in italiano
     $('#q').placeholder = t('search'); $('#q-hint').textContent = t('searchHint');
     $('#btn-search').setAttribute('aria-label', t('search')); $('#btn-ask').setAttribute('aria-label', getLang() === 'en' ? 'Ask Rigel' : 'Chiedi a Rigel'); $('#btn-ask').title = $('#btn-ask').getAttribute('aria-label'); $('#sheet-zitto').setAttribute('aria-label', t('rgStop')); $('#sheet-min').setAttribute('aria-label', t('sheetLower')); $('#mini-up').setAttribute('aria-label', t('sheetRaise')); if (!this._rec) $('#q-mic').setAttribute('aria-label', t('micStart')); $('#btn-share').setAttribute('aria-label', t('shareView')); $('#btn-share').title = t('shareView'); $('#btn-settings').setAttribute('aria-label', t('settings'));
     $('#btn-tavola').title = t('viewTavola'); $('#btn-scale').title = t('scale'); $('#btn-tours').title = t('tours'); $('#btn-studio').title = t('studio'); $('#btn-hub').title = t('hub');

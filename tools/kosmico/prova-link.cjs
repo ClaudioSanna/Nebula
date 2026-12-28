@@ -40,9 +40,10 @@ const guarda = () => { const A = window.__app; return { bersaglio: A.nav.target 
     if (/^#t=/.test(h)) await giro('#t= offre il viaggio dell’amico', h, 9000, (s) => !s.apertura && /Giro di prova/.test(s.testo) && s.hash === ''); }
   // un link toccato mentre Kosmico è già aperto
   { const { p, cx, err } = await apri('', { nuovo: false, query: '?nosw&nointro&nocoach' });
-    await p.evaluate(() => { location.hash = '#v=jupiter~9e8~0.4~0.2'; }); await p.waitForTimeout(5000); let s = await p.evaluate(guarda); ok(s.bersaglio === 'jupiter' && s.hash === '', 'già aperta: #v= porta a Giove', s);
-    await p.evaluate(() => { location.hash = '#nascita=ciclico'; }); await p.waitForTimeout(5000); s = await p.evaluate(guarda); ok(/inizio/.test(s.pila), 'già aperta: #nascita= apre la teoria', s);
-    await p.evaluate(() => { window.__app.panels.closeAll(); }); await p.waitForTimeout(1500); await p.evaluate(() => { location.hash = '#altare'; }); await p.waitForTimeout(9000);      // (chiudere e, nello stesso istante, cambiare indirizzo non è cosa che un dito possa fare: il passo indietro della cronologia si mangerebbe il link) s = await p.evaluate(guarda); ok(/altare/.test(s.pila), 'già aperta: #altare apre l’altare', s);
+    const finche = async (va, max = 30) => { let s = null; for (let i = 0; i < max * 2; i++) { await p.waitForTimeout(500); s = await p.evaluate(guarda); if (va(s)) break; } return s; };      // il volo dura qualche secondo, di più su una macchina carica: si guarda finché arriva
+    await p.evaluate(() => { location.hash = '#v=jupiter~9e8~0.4~0.2'; }); let s = await finche((s) => s.bersaglio === 'jupiter' && s.hash === ''); ok(s.bersaglio === 'jupiter' && s.hash === '', 'già aperta: #v= porta a Giove', s);
+    await p.evaluate(() => { location.hash = '#nascita=ciclico'; }); s = await finche((s) => /inizio/.test(s.pila)); ok(/inizio/.test(s.pila), 'già aperta: #nascita= apre la teoria', s);
+    await p.evaluate(() => { window.__app.panels.closeAll(); }); await p.waitForTimeout(1500); await p.evaluate(() => { location.hash = '#altare'; }); s = await finche((s) => /altare/.test(s.pila), 40); ok(/altare/.test(s.pila), 'già aperta: #altare apre l’altare', s);      // (chiudere e, nello stesso istante, cambiare indirizzo non è cosa che un dito possa fare: il passo indietro della cronologia si mangerebbe il link)
     ok(!err.length, 'nessun errore con i link a pagina aperta', err); await cx.close(); }
   // durante l'apertura: il link la fa lasciare e porta lì
   { const { p, cx, err } = await apri('', { nuovo: true, query: '?nosw' }); await p.waitForTimeout(2500); const prima = await p.evaluate(guarda);

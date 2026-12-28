@@ -9,12 +9,13 @@
  *
  * Muti che non sono difetti (visti il 28 dicembre 2026): una scelta già scelta («3D», «9:16», «Tempo reale», «30», «HD», «Con voce», «In evidenza», «Adesso»,
  * l'epoca dell'altare in cui si è già); «Schermo intero» (qui uno schermo non c'è); «Chiedi» senza domanda; i tasti che cambiano solo un disegno («Riduci»,
- * «Ingrandisci», «La forma del tempo»); le briciole verso il posto in cui si è già; «Render perfetto» quando l'avviso che lo spiega è già a schermo.
+ * «Ingrandisci», «La forma del tempo»); le briciole verso il posto in cui si è già, o toccate mentre un volo è in corso (lo deviano: non si osserva); «Render perfetto» quando l'avviso che lo spiega è già a schermo.
  * Persi che non sono difetti: la foto dell'altare (qui, senza scheda grafica, ci mette più di dieci secondi), e il film di una teoria se un comando di prima
  * ne ha scelta un'altra.
  *
- * Uso: node tools/kosmico/giro-tasti.cjs [--computer] [--da '["#btn-hub|0"]'] [--fondo 2] [--fetta 0/3] [--max 60] [--schermi 40] [--salta '<regex>'] [--tutto] [--disegna] [cartella di Kosmico]
+ * Uso: node tools/kosmico/giro-tasti.cjs [--computer] [--inglese] [--da '["#btn-hub|0"]'] [--fondo 2] [--fetta 0/3] [--max 60] [--schermi 40] [--salta '<regex>'] [--tutto] [--disegna] [cartella di Kosmico]
  *   --computer   schermo 1366×768 e mouse, invece di telefono 360×780 e dita
+ *   --inglese    l'app in inglese; segna come GUAIO anche le scritte corte rimaste in italiano (vanno lette: «Monte d'Accoddi» e simili non sono difetti)
  *   --da         i passi per arrivare alla schermata da cui partire: chiavi come le stampa il giro, oppure "js:<codice>"
  *   --fetta i/n  solo una parte dei comandi della prima schermata (per dividerlo fra più processi: tre insieme, non di più)
  *   --salta      i comandi da non toccare (espressione regolare sulla chiave)
@@ -23,11 +24,12 @@
  * Tutta l'app, sul telefono, sono circa 700 comandi e un'ora buona. Come è stata divisa: la casa (--fondo 1 --salta '^#btn-hub'); «Scopri»
  * (--da '["#btn-hub|0"]' --fondo 2, in due fette); il calendario (--da '["#btn-hub|0","button.pill|Stasera nel cielo|0"]' --fondo 0); la scheda di un corpo
  * (--da '["js:(()=>{const A=window.__app,o=A.find(\"earth\");A.ui.select(o);A.ui.go(o);})()"]' --fondo 2 --salta '^#btn-|^#t-|^#audio-tab|^#lato|^button.cr');
- * l'altare e la nascita dell'universo a caricamento finito (--da con la loro carta di «Scopri», --fondo 1). Poi la casa e «Scopri» con --computer.
+ * l'altare e la nascita dell'universo a caricamento finito (--da con la loro carta di «Scopri», --fondo 1). Poi la casa e «Scopri» con --computer
+ * (--fondo 1: quasi 600 comandi), e con --inglese --fondo 0 (una schermata dopo l'altra, senza entrarci: un minuto l'una).
  */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ARG = process.argv.slice(2), opt = (n, d) => { const i = ARG.indexOf('--' + n); return i < 0 ? d : ARG.splice(i, 2)[1]; }, flag = (n) => { const i = ARG.indexOf('--' + n); if (i < 0) return false; ARG.splice(i, 1); return true; };
-const PC = flag('computer'), TUTTO = flag('tutto'), DISEGNA = flag('disegna'), DA = JSON.parse(opt('da', '[]')), FONDO = +opt('fondo', 2), FETTA = opt('fetta', '0/1').split('/').map(Number), MAX = +opt('max', 60), SCHERMI = +opt('schermi', 40), SALTA = new RegExp(opt('salta', '^$'));
+const PC = flag('computer'), TUTTO = flag('tutto'), DISEGNA = flag('disegna'), INGLESE = flag('inglese'), DA = JSON.parse(opt('da', '[]')), FONDO = +opt('fondo', 2), FETTA = opt('fetta', '0/1').split('/').map(Number), MAX = +opt('max', 60), SCHERMI = +opt('schermi', 40), SALTA = new RegExp(opt('salta', '^$'));
 const ROOT = path.resolve(ARG[0] || path.resolve(__dirname, '../../kosmico'));
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
@@ -56,6 +58,8 @@ function strumenti(piano) {
   G.candidati = () => G.tutti().filter(([, e]) => G.punto(e)).map(([k, e]) => { const p = e.parentElement; p.__g = p.__g || ++G.gid; return { k, g: p.__g + e.tagName + (typeof e.className === 'string' ? e.className.split(/\s+/).filter((c) => !STATO.test(c)).join('.') : ''), tipo: e.tagName === 'SELECT' ? 'scelta' : e.tagName === 'A' && !/^(#|javascript:)/.test(e.getAttribute('href')) ? 'link:' + e.getAttribute('href') : 'tasto' }; });
   G.trova = (k) => { const x = G.tutti().find(([q]) => q === k); if (!x) return null; const e = x[1], pt = G.punto(e); return pt && { x: pt[0], y: pt[1], scelta: e.tagName === 'SELECT' }; };
   G.scegli = (k) => { const x = G.tutti().find(([q]) => q === k); if (!x) return false; const e = x[1], o = [...e.options].find((q) => !q.selected && !q.disabled); if (!o) return false; e.value = o.value; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); return true; };
+  // in inglese: le scritte corte rimaste in italiano (tasti, etichette, titoli; i nomi propri restano fuori perché si cercano parole comuni)
+  G.italiano = () => { const IT = /(^|[^a-zà-ù])(della|delle|degli|dello|nella|nelle|nel|perché|più|così|è|anche|questo|questa|sono|dove|ogni|senza|quando|tocca|scegli|apri|chiudi|qui|con|per|che|gli|una|uno|il|lo|le|di|da|su|tra|fra|come|cosa|oggi|ieri|domani|vai|torna|avanti|indietro|cerca|mostra|nascondi|ascolta|ferma)([^a-zà-ù]|$)/i, o = new Set(); for (const e of document.querySelectorAll('#app button, #app label, #app h1, #app h2, #app h3, #app .kp-sub, #app .set-note, #app summary, #app [aria-label], #app [placeholder], #toast')) { if (!e.checkVisibility || !e.checkVisibility()) continue; for (const s of [e.children.length ? '' : e.textContent, e.getAttribute('aria-label') || '', e.getAttribute('placeholder') || '']) { const x = s.trim().replace(/\s+/g, ' '); if (x && x.length < 90 && IT.test(x)) o.add(x.slice(0, 70)); } } return [...o].slice(0, 12); };
   G.strano = () => { const t = document.getElementById('app').innerText, m = /\bundefined\b|\bNaN\b|\[object [A-Za-z]+\]|\bnull\b|\bInfinity\b/.exec(t); return m ? t.slice(Math.max(0, m.index - 40), m.index + 30).replace(/\s+/g, ' ') : ''; };
   G.stato = () => {
     const A = window.__app, h = (s) => { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return String(x); }, vis = (e) => !e.checkVisibility || e.checkVisibility({ checkVisibilityCSS: true });
@@ -80,7 +84,7 @@ const corto = (s) => s.replace(/ ~ /g, ' · ').replace(/\.kp-?\S*|\s+/g, ' ').re
 (async () => {
   await new Promise((y) => srv.listen(0, '127.0.0.1', y));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
-  const cx = await b.newContext(PC ? { viewport: { width: 1366, height: 768 }, locale: 'it-IT', hasTouch: false } : { viewport: { width: 360, height: 780 }, locale: 'it-IT', hasTouch: true, isMobile: true, geolocation: { latitude: 40.727, longitude: 8.56 }, permissions: ['geolocation'] });
+  const cx = await b.newContext(PC ? { viewport: { width: 1366, height: 768 }, locale: INGLESE ? 'en-US' : 'it-IT', hasTouch: false } : { viewport: { width: 360, height: 780 }, locale: INGLESE ? 'en-US' : 'it-IT', hasTouch: true, isMobile: true, geolocation: { latitude: 40.727, longitude: 8.56 }, permissions: ['geolocation'] });
   await cx.addInitScript(strumenti, !DISEGNA);
   const p = await cx.newPage(), URL0 = `http://127.0.0.1:${srv.address().port}/?nointro&nocoach&nosw`; let ora = 'avvio', guai = [], extra = 0;
   const guaio = (che) => { if (!guai.some((g) => g.che === che)) guai.push({ dove: ora, che }); };
@@ -118,7 +122,7 @@ const corto = (s) => s.replace(/ ~ /g, ' · ').replace(/\.kp-?\S*|\s+/g, ' ').re
       if (d.some((x) => RESTA.includes(x))) sporco = true;
       if (!d.length) { muti.push(ora); qui.push('    MUTO ' + c.k); } else if (TUTTO) qui.push('    ok ' + c.k + ' · ' + d.join(','));
 
-      const str = await p.evaluate(() => window.__giro.strano()).catch(() => ''); if (str) guaio('testo strano: «' + str + '»');
+      const str = await p.evaluate(() => window.__giro.strano()).catch(() => ''); if (str) guaio('testo strano: «' + str + '»'); if (INGLESE) for (const x of await p.evaluate(() => window.__giro.italiano()).catch(() => [])) guaio('in italiano: «' + x + '»');
       for (const g of guai.slice(n0)) qui.push('    GUAIO dopo ' + c.k + ' · ' + g.che);
       if (d.length && sc.fondo < FONDO) { const f = await fermo(1800), nid = identita(f); if (nid !== sc.id && !visti.has(nid)) { visti.add(nid); coda.push({ passi: [...sc.passi, c.k], id: nid, fondo: sc.fondo + 1 }); } }
     }
