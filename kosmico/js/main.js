@@ -13,6 +13,7 @@ import { BuchiNeri } from './buconero.js';
 import { Neutroni } from './neutroni.js';
 import { Supernova } from './supernova.js';
 import { Quasar } from './quasar.js';
+import { Piega } from './piega.js';
 import { neb3d } from './nebulae.js';
 import { Nav } from './nav.js';
 import { PC, AU, J2000, DEG, jdFromMs, vlen, vadd, vsub, vscale, vdot, vcross, vnorm, smoothstep, clamp, prendi } from './util.js';
@@ -108,7 +109,7 @@ export class Kosmico {
     this.cosmos.onFail = () => { if (this.panels) this.panels.toast(tr({ it: 'Le galassie si scaricano la prima volta che arrivi qui: serve la rete. Riprovo da solo.', en: 'Galaxies are downloaded the first time you get here: a connection is needed. I will keep trying.' }), 5000); };
     this.volumes = new Volumes(this.R.sceneA, this.deepfield); this.volumes.quality = this.R.quality;
     this.buchi = new BuchiNeri(this.R.sceneA, this.galaxy.skyTex); this.neutroni = new Neutroni(this.R.sceneA, this.galaxy.skyTex); this.supernova = new Supernova(this.R.sceneA, this.galaxy.skyTex); this.quasar = new Quasar(this.R.sceneA, this.galaxy.skyTex);
-    this.modelli = [this.buchi, this.neutroni, this.supernova, this.quasar]; for (const m of this.modelli) m.quality = this.R.quality;
+    this.piega = new Piega(this); this.modelli = [this.buchi, this.neutroni, this.supernova, this.quasar, this.piega]; for (const m of this.modelli) m.quality = this.R.quality;
     this.bodies.pix = this.R.pix;
 
     // luoghi speciali
@@ -336,7 +337,8 @@ export class Kosmico {
     const gone = 1 - smoothstep(Math.log(4e6), Math.log(2.2e7), Math.log(Math.max(dSun, 1)));
     // la mappa della Via Lattea si chiede appena si esce dai dintorni del Sole, o quattro secondi dopo l'avvio: quando la Galassia compare c'è già
     if (dSun > 30 || (this._pronta4 ||= performance.now() + 4000) < performance.now()) this.bodies.tex.get('galassia');
-    const g = this.galaxy.update(view, { mappa: this.bodies.tex.isReady('galassia') ? this.bodies.tex.get('galassia') : null, dt: this.dt, camGal, dSun, tMyr, gone, domeGain: 0.75 * (1 - day), galGain: 0.055 * alba * (1 - day), dustGain: 1.0 });
+    this.piega.passo(this.dt || 0, tMyr);
+    const g = this.galaxy.update(view, { piega: this.piega, mappa: this.bodies.tex.isReady('galassia') ? this.bodies.tex.get('galassia') : null, dt: this.dt, camGal, dSun, tMyr, gone, domeGain: 0.75 * (1 - day), galGain: 0.055 * alba * (1 - day), dustGain: 1.0 });
     const figure = 1 - smoothstep(3e4, 1e5, Math.abs(tMyr) * 1e6);                 // le costellazioni sono di oggi: in centomila anni le stelle si spostano e le figure si sciolgono
     this.constellations.update(view, this.layers.constellations && figure > 0, figure * (1 - smoothstep(Math.log(60), Math.log(400), Math.log(Math.max(dSun, 1e-9)))), this.intro && this.intro.active ? this.intro.orione : null);
     // livelli del Sistema Solare in funzione della distanza dalla camera al Sole
@@ -345,7 +347,7 @@ export class Kosmico {
     const far = (a, b) => 1 - smoothstep(a * AU, b * AU, dSunKm), near = (a, b) => smoothstep(a * AU, b * AU, dSunKm), rado = (a) => Math.min(1, Math.pow(a * AU / dSunKm, 1.5));      // rado: da lontano i puntini di una fascia si ammucchiano in pochi pixel; con meno luce ciascuno il Sole non diventa una palla bianca
     // fuori dalla Via Lattea il Sole e i pianeti non hanno più un segno loro: resta il nome della galassia
     const out = 1 - smoothstep(1.5e19, 5e19, dSunKm);
-    const markFade = (imp) => imp <= 2 ? out : imp <= 3 ? far(50, 70) : far(4, 6);
+    const markFade = (imp) => (imp <= 2 ? out : imp <= 3 ? far(50, 70) : far(4, 6)) * (1 - this.piega.vic);      // guardando la piega della Via Lattea il Sole ha la sua targhetta, che gira con lui
     this.bodies.showOrbits = this.layers.orbits; this.bodies.showBelts = this.layers.belts && !this.gravity.on; this.bodies.showMarkers = this.layers.markers;
     this.bodies.esposizione = this.exposure + starPiu; this.bodies.giorno = day;
     this.bodies.update(view, { dt: this.dt || 0, dayDim: day, aria: this.sky && this.sky.onEarth ? this.R.main.back : null, suolo: this.sky && this.sky.obj, markFade, orbitLevel: this.layers.smallOrbits ? 3 : 2, orbitIds: this.orbitIds, orbitAlpha: 0.5, gravity: this.gravity, gravTarget: this.nav.target, gravDist: this.nav.dist, belts: { main: rado(14) * far(22, 48), trojan: rado(14) * far(22, 48), kuiper: near(2, 5) * rado(75) * far(400, 1500), oort: near(2e3, 6e3) * far(2e6, 5e6) } });
@@ -390,6 +392,7 @@ export class Kosmico {
     }
     if (t.mod) { t.mod.foto = !!(opts && opts.foto); t.mod.strato.prepara(this.R); if (t.bh && t.bh !== t.mod) t.bh.strato.prepara(this.R); }
     if (t.mod && (!opts || opts.yaw === undefined)) { const v = t.mod.foto ? this.nav.anglesFor(vnorm(vscale(t.dpos, -1)), t, opts.dist) : t.mod.strato.vista(t, this.jd, this.R.cssW > this.R.cssH); opts = { ...opts, yaw: v.yaw, pitch: (opts && opts.pitch) ?? v.pitch }; }
+    if (t.id === 'piega' && (!opts || opts.yaw === undefined)) opts = { ...this.piega.vista(), ...opts };                // quasi di taglio: dall'alto la piega non si vede
     if ((t.mod || (t.deep && t.deep.far)) && !(opts && opts.dist)) opts = { ...opts, dist: t.viewDist };
     if (t.ahead && (!opts || opts.yaw === undefined)) opts = { ...opts, ...this._versoStazione(t) };
     this.nav.flyTo(t, opts);

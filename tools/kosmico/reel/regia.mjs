@@ -4,6 +4,7 @@ import { Testi, parole, battute, unisci, formato, W, H } from './testi.mjs';
 import { REEL } from './reel.mjs';
 import { LUNGHI, Largo, srt, srtAltra, posto } from './lunghi.mjs';
 import { TRAILER, isola } from './trailer.mjs';
+import { GIRI } from './giri.mjs';
 import { COPERTINE } from './copertine.mjs';
 import { scie } from './scie.mjs';
 import { missa } from './missaggio.mjs';
@@ -12,26 +13,30 @@ export const FPS = 30, FIRMA = 3.1; const SR = 48000, PRE = 5, GIORNO = Date.UTC
 const app = window.__app, k = window.__k, vero = performance.now.bind(performance), oggi = Date.now.bind(Date); let finto = null; performance.now = () => (finto === null ? vero() : finto); Date.now = () => (finto === null ? oggi() : GIORNO + finto);
 const attesa = (ms = 0) => new Promise((y) => setTimeout(y, ms)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const manda = async (dove, corpo) => { const r = await fetch('/__reel/' + dove, { method: 'POST', body: corpo }); if (!r.ok) throw new Error(dove + ' ' + r.status); return r.text(); };
-export const trova = (id) => { const r = LUNGHI.find((q) => q.id === id && location.search.includes('largo')) || [...REEL, ...TRAILER].find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
+export const trova = (id) => { const r = LUNGHI.find((q) => q.id === id && location.search.includes('largo')) || [...REEL, ...GIRI, ...TRAILER].find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
 
 const scritte = (r, q) => new (r.testi || (r.largo ? Largo : Testi))(r, q);      // un reel può portarsi le sue: vedi trailer.mjs
 
 // ------------------------------------------------------------------------------------------- i tempi
 const semplice = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 export async function tempi(r) {
-  const V = await (await fetch('/__reel/voci.json')).json(), ctx = new OfflineAudioContext(1, 1, SR), voci = []; let t = r.inizio ?? 0.5;
+  const V = await (await fetch('/__reel/voci.json')).json(), ctx = new OfflineAudioContext(1, 1, SR), voci = []; let t = r.inizio ?? (r.giro ? 0 : 0.5);
   for (const v of r.voci) {      // il carattere dell'app non ha la «a» lunga: nei sottotitoli diventa una a. I numeri lunghi prendono i punti: 450.000
     const q = typeof v === 'string' ? { k: v } : v, testo = unisci(q.testo || V[q.k] || '').replace(/ā/g, 'a'); if (!testo) throw new Error('voce sconosciuta: ' + q.k); const f = await fetch(`/kosmico/voce/it/${q.k}.mp3`), a = await ctx.decodeAudioData(await f.arrayBuffer()), pcm = a.getChannelData(0), m = parole(V[q.k], pcm, a.sampleRate);
     t = q.a ?? t + (q.prima || 0); const da = t - m.da, mostra = testo.replace(/(?<![\d.,])\d{5,}(?![\d.,]*\d)/g, (n) => n.replace(/\B(?=(\d{3})+$)/g, '.')).trim().split(/\s+/); if (mostra.length !== m.parole.length) throw new Error(`«${q.k}»: ${mostra.length} parole scritte, ${m.parole.length} dette`);
+    if (q.taglia) {      // solo un pezzo della registrazione, da un secondo all'altro: i due tagli stanno dentro una pausa, che resta com'è
+      const [x, y] = q.taglia, P = m.parole.map((p, i) => ({ p: mostra[i], t0: p.t0 - x + t, t1: p.t1 - x + t, m: (p.t0 + p.t1) / 2 })).filter((p) => p.m > x && p.m < y); voci.push({ k: q.k, pcm: pcm.slice(Math.round(x * SR), Math.round(y * SR)), da: t, t0: P[0].t0, t1: P[P.length - 1].t1, P, muta: q.muta }); t += y - x + (q.dopo ?? 0); continue;
+    }
     const P = m.parole.map((p, i) => ({ p: mostra[i], t0: p.t0 + da, t1: p.t1 + da })); voci.push({ k: q.k, pcm, da, t0: t, t1: m.a + da, P, muta: q.muta }); t = m.a + da + (q.dopo ?? 0.5);
   }
-  const fineVoce = voci.length ? voci[voci.length - 1].t1 : t, firma = r.durata ? r.durata - FIRMA : fineVoce + (r.coda ?? 0.9), D = firma + (r.chiusa ?? FIRMA), tutte = voci.flatMap((v) => v.P);
+  const fineVoce = voci.length ? voci[voci.length - 1].t1 : t, firma = r.giro ? 1e9 : r.durata ? r.durata - FIRMA : fineVoce + (r.coda ?? 0.9), D = r.giro ? Math.ceil(t * FPS - 1e-6) / FPS : firma + (r.chiusa ?? FIRMA), tutte = voci.flatMap((v) => v.P);
   // «quando»: a che secondo Rigel dice quella parola (o quel gruppo di parole)
   const cerca = (s, da = 0) => { const q = s.split(/\s+/).map(semplice), L = tutte.map((p) => semplice(p.p)); for (let i = da; i <= L.length - q.length; i++) if (q.every((w, j) => L[i + j] === w || (j === q.length - 1 && L[i + j].endsWith(w)) || (j === 0 && L[i].endsWith(w)))) return i; throw new Error(`«${s}» non c’è`); };
   const quando = (s, bordo = 0) => (typeof s === 'number' ? s : bordo ? tutte[cerca(s) + s.split(/\s+/).length - 1].t1 : tutte[cerca(s)].t0);
   for (const s of r.oro || []) { const i = cerca(s); for (let j = 0; j < s.split(/\s+/).length; j++) tutte[i + j].oro = true; }
   const grandi = (r.grandi || []).map((g) => { const t0 = quando(g.a) + (g.piu || 0); return { ...g, t0, t1: g.fino !== undefined ? quando(g.fino, 1) + 0.3 : t0 + (g.dura || 3) }; });
-  return { voci, D, firma, fineVoce, titoloFine: r.titoloFine === undefined ? 3.6 : quando(r.titoloFine), battute: voci.filter((v) => !v.muta).flatMap((v) => battute(v.P)), grandi, quando };
+  const B = voci.filter((v) => !v.muta).flatMap((v) => battute(v.P)); if (r.giro) B.forEach((b, i) => { b.t1 = Math.min(b.t1, i + 1 < B.length ? B[i + 1].t0 : B[0].t0 + D); });      // i pezzi di un giro sono attaccati: un sottotitolo finisce dove comincia il prossimo, anche fra la fine e l'inizio
+  return { voci, D, firma, fineVoce, titoloFine: r.titoloFine === undefined ? 3.6 : quando(r.titoloFine), battute: B, grandi, quando, invito: r.giro && r.invito ? [quando(r.invitoDa), D - 1.6] : null };
 }
 
 // ------------------------------------------------------------------------------------------- la camera
@@ -43,7 +48,9 @@ export function curva(punti) {
 export class Regia {
   constructor(r, q) { this.app = app; this.nav = app.nav; this.k = k; this.r = r; this.q = q; this.D = q.D; this.quando = q.quando; this.i = 0; }
   // inquadra un corpo e lascia che `passo` lo segua con una curva; dist in multipli della distanza di inquadratura
-  piano(id, punti, o = {}) { const t = app.find(id); if (!t) throw new Error('corpo sconosciuto: ' + id); const D = o.assoluta ? 1 : app.ui.cat.viewDistFor(t); this._c = { t, f: curva(punti.map(([s, d, y, p]) => [this.quando(s), Math.log(d * D), y, p])) }; const [d, y, p] = this._c.f(this.t || 0); this.nav.jumpTo(t, Math.exp(d), y, p); }
+  piano(id, punti, o = {}) { const t = app.find(id); if (!t) throw new Error('corpo sconosciuto: ' + id); const D = o.assoluta ? 1 : app.ui.cat.viewDistFor(t); this._c = { t, f: curva(this.anello(punti.map(([s, d, y, p]) => [this.quando(s), Math.log(d * D), y, p]), [0, o.giro || 0, 0])) }; const [d, y, p] = this._c.f(this.t || 0); this.nav.jumpTo(t, Math.exp(d), y, p); }
+  // in uno Short a giro continuo la camera passa dal primo punto anche alla fine, con la stessa velocità: si aggiungono i punti del giro prima e del giro dopo. `g`: di quanto cresce ogni numero in un giro (chi ha fatto un giro intorno torna al punto di partenza più 2π)
+  anello(P, g = []) { if (!this.r.giro) return P; const L = [...P].sort((a, b) => a[0] - b[0]), copia = (k) => L.map(([s, ...x]) => [s + k * this.D, ...x.map((v, i) => v + k * (g[i] || 0))]); return [...copia(-1), ...L, ...copia(1)]; }
   segui(t) { const c = this._c; if (!c) return; const [d, y, p] = c.f(t), n = this.nav; n.flight = null; n.yawV = n.pitchV = 0; n.logDist = n.logDistT = d; n.yaw = y; n.pitch = clamp(p, -1.5, 1.5); }
   data(anno, mese = 1, giorno = 1, ora = 0) { app.jd = Date.UTC(anno, mese - 1, giorno, ora) / 864e5 + 2440587.5; }
   luce(id, dist, giro = 0.5, alto = 0.25) { return app.inLuce(app.find(id), dist, giro, alto); }
@@ -147,6 +154,8 @@ export async function monta(id, { invito } = {}) {
 // il suono finito: la voce, e sotto la musica che l'app suonava durante le riprese oppure una colonna scritta apposta (`colonna` nel copione). Come si dosano lo dice missaggio.mjs
 export async function suono(id) {
   const r = trova(id), q = await tempi(r), n = Math.round(q.D * SR), voce = new Float32Array(n); for (const v of q.voci) { const s = Math.round(v.da * SR); for (let i = 0; i < v.pcm.length; i++) if (s + i >= 0 && s + i < n) voce[s + i] += v.pcm[i]; }
+  // in un giro continuo si dosano tre giri di fila e si tiene quello di mezzo: così la musica alla fine sa già che cosa viene dopo, e niente si alza o si spegne alla giunta
+  if (r.giro) { const [L, R] = await (await import('./colonna.mjs')).suona(r.colonna, q.D, SR, true), M = new Float32Array(6 * n), V = new Float32Array(3 * n); for (let g = 0; g < 3; g++) { V.set(voce, g * n); for (let i = 0; i < n; i++) { M[2 * (g * n + i)] = L[i]; M[2 * (g * n + i) + 1] = R[i]; } } const m = missa(M, V, r.missaggio); await manda('wav?nome=musica', onda([L, R])); await manda('wav?nome=mix', onda([m.L.subarray(n, 2 * n), m.R.subarray(n, 2 * n)])); return { ...m.misure, tratti: undefined }; }
   if (r.colonna) await manda('wav?nome=musica', onda(await (await import('./colonna.mjs')).suona(r.colonna, q.D)));
   const m = missa(new Float32Array(await (await fetch('/__reel/musica.wav32')).arrayBuffer()), voce, r.missaggio); await manda('wav?nome=mix', onda([m.L, m.R])); return m.misure;
 }

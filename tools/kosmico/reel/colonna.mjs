@@ -11,6 +11,11 @@ const nota = (s) => { const m = /^([a-z]+)(\d)$/.exec(s); return TONICA * N[m[1]
 // accordi: [inizio, fine (poi si spegne piano), note dal basso, quanto riverbero, salita in secondi, discesa (4,6 se non è scritta)]
 // note: [quando, nota, forza, timbro]: 'a' arpa, 'c' cristallo
 export const COLONNE = {
+  // per gli Short a giro continuo, lunghi D secondi: Re, Si minore, Sol, La sospeso. L'ultima nota è il Do diesis, la sensibile: chiama il Re, e il Re è l'inizio del video
+  giro: (D) => { const q = D / 4, su = (k, L) => L.map(([t, ...x]) => [k * q + t * q / 8.1, ...x]); return {
+    accordi: [[0, q - 0.6, 're3 la3 re4 fad4', 0.44, 1.1, 3.4], [q, 2 * q - 0.5, 'si2 fad3 la3 re4', 0.48, 1.6, 3.6], [2 * q, 3 * q - 0.5, 'sol2 re3 si3 fad4 la4', 0.52, 1.6, 3.6], [3 * q, 4 * q - 0.7, 'la2 mi3 la3 re4 mi4', 0.5, 1.6, 2.6]],
+    note: [...su(0, [[0.05, 're3', 9], [1.1, 'la3', 8], [2.3, 'mi4', 7], [3.7, 'fad4', 7], [5.6, 'la4', 5, 'c']]), ...su(1, [[0.4, 'si3', 8], [1.7, 'fad4', 7], [3.4, 'la4', 6], [5.4, 're5', 5, 'c']]), ...su(2, [[0.4, 'sol3', 8], [1.6, 're4', 7], [3.0, 'si4', 7], [4.9, 'fad4', 6]]), ...su(3, [[0.4, 'la3', 8], [1.9, 'mi4', 7], [3.6, 're4', 7], [5.2, 'mi4', 6], [6.7, 'dod4', 7]])],
+  }; },
   bordo: {
     accordi: [
       [0, 8.5, 're3 la3 re4 fad4', 0.42, 1.8],                    // la Terra: casa
@@ -66,12 +71,15 @@ function canto(rig, r, t0, t1, f, g, sale, pan, scende = 4.6) {
   flt.connect(inv); inv.connect(rig.bus);
 }
 
-export async function suona(id, D, SR = 48000) {
-  const C = COLONNE[id], ctx = new OfflineAudioContext(2, Math.round(D * SR), SR), rig = creaRig(ctx, { volume: 0.8 }), r = rng(20261226);
+// `giro`: la colonna si suona tre volte di fila e si tiene quella di mezzo, che comincia con la coda della precedente e finisce dove comincia la successiva
+export async function suona(id, D, SR = 48000, giro = false) {
+  const C = typeof COLONNE[id] === 'function' ? COLONNE[id](D) : COLONNE[id], n = Math.round(D * SR), ctx = new OfflineAudioContext(2, giro ? 3 * n : n, SR), rig = creaRig(ctx, { volume: 0.8 }); let r;
+  for (let g = 0; g < (giro ? 3 : 1); g++) { r = rng(20261226); const da = g * n / SR;
   for (const [t0, t1, note, riv, sale, scende] of C.accordi) {
-    const F = note.split(' ').map(nota); rig.mood(t0, { cut: 5200, send: riv });
-    F.forEach((f, i) => canto(rig, r, t0 + i * 0.09, t1, f, 0.062 * Math.min(1.35, (330 / f) ** 0.42), sale, F.length > 1 ? (i % 2 ? 1 : -1) * 0.12 * i : 0, scende));
+    const F = note.split(' ').map(nota); rig.mood(da + t0, { cut: 5200, send: riv });
+    F.forEach((f, i) => canto(rig, r, da + t0 + i * 0.09, da + t1, f, 0.062 * Math.min(1.35, (330 / f) ** 0.42), sale, F.length > 1 ? (i % 2 ? 1 : -1) * 0.12 * i : 0, scende));
   }
-  for (const [t, n, forza, timbro] of C.note) pluck(rig, t, nota(n), { gain: forza / 100, timbre: timbro === 'c' ? 'cristallo' : 'arpa', dur: timbro === 'c' ? 4.4 : 3.6, pan: r() * 0.9 - 0.45 });
-  const b = await ctx.startRendering(); return [b.getChannelData(0), b.getChannelData(1)];
+  for (const [t, nt, forza, timbro] of C.note) pluck(rig, da + t, nota(nt), { gain: forza / 100, timbre: timbro === 'c' ? 'cristallo' : 'arpa', dur: timbro === 'c' ? 4.4 : 3.6, pan: r() * 0.9 - 0.45 });
+  }
+  const b = await ctx.startRendering(); return [0, 1].map((c) => (giro ? b.getChannelData(c).slice(n, 2 * n) : b.getChannelData(c)));
 }

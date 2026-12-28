@@ -68,6 +68,8 @@ export class Testi {
   constructor(reel, tempi) {
     this.r = reel; this.q = tempi; this.tela = document.createElement('canvas'); this.tela.width = W; this.tela.height = H; this.x = this.tela.getContext('2d', { willReadFrequently: true }); this.logo = { b: new Image(), o: new Image() };
     const svg = (c, im) => new Promise((si) => { im.onload = im.onerror = si; im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(LOGO_SVG.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" color="${c}" `).replace('width="48" height="48"', 'width="480" height="480"')); });
+    // in uno Short a giro continuo l'ultimo sottotitolo vale anche prima dell'inizio e il primo anche dopo la fine: alla giunta si passano la parola come tutti gli altri
+    const B = tempi.battute, sposta = (b, s) => ({ ...b, t0: b.t0 + s, t1: b.t1 + s, righe: b.righe.map((R) => R.map((p) => ({ ...p, t0: p.t0 + s, t1: p.t1 + s }))) }); this.B = reel.giro && B.length ? [sposta(B[B.length - 1], -tempi.D), ...B, sposta(B[0], tempi.D)] : B;
     this.pronto = Promise.all([svg(BIANCO, this.logo.b), svg(ORO, this.logo.o), ...[500, 600, 700, 750].map((p) => document.fonts.load(`${p} 60px Manrope`, 'Àèìòù «»’'))]);
   }
   _f(peso, px, sp = 0) { this.x.font = `${peso} ${px}px ${FONT}`; this.x.letterSpacing = sp + 'px'; }
@@ -76,18 +78,20 @@ export class Testi {
   // t: secondi dall'inizio
   disegna(t) {
     const { x, r, q } = this, D = q.D, firma = q.firma, f = dolce((t - firma) / 0.55), via = 1 - dolce((t - firma) / 0.3); x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic';
-    const T = r.titolo.split('|'), tf = q.titoloFine, at = (1 - dolce((t - tf) / 0.45)) * via;
+    const T = r.titolo.split('|'), tf = q.titoloFine, torna = r.giro ? dolce((t - D + 1.5) / 0.5) : 0, at = Math.max(1 - dolce((t - tf) / 0.45), torna) * via;      // nei giri il titolo torna un attimo prima della fine, così alla giunta c'è già
     // quanto si vede, adesso, ogni scritta grande
-    const gr = q.grandi.map((g) => [g, dolce((t - g.t0) / 0.35) * (1 - dolce((t - g.t1 + 0.35) / 0.35)) * via]).filter(([, a]) => a > 0), su0 = Math.max(at, ...gr.map(([, a]) => a)); if (su0 > 0) this._velo(0, 1000, 0.62 * su0, false);
-    const b = q.battute.find((z) => t >= z.t0 && t < z.t1), cv = q.battute.reduce((m, z) => Math.max(m, dolce((t - z.t0 + 0.25) / 0.3) * (1 - dolce((t - z.t1) / 0.4))), 0) * via; if (cv > 0) this._velo(1120, 1920, 0.6 * cv, true);
+    const gr = q.grandi.map((g) => [g, dolce((t - g.t0) / 0.35) * (1 - dolce((t - g.t1 + 0.35) / 0.35)) * via]).filter(([, a]) => a > 0), iv = q.invito ? dolce((t - q.invito[0]) / 0.5) * (1 - dolce((t - q.invito[1] + 0.45) / 0.45)) : 0, su0 = Math.max(at, 0.7 * iv, ...gr.map(([, a]) => a)); if (su0 > 0) this._velo(0, 1000, 0.62 * su0, false);
+    const b = this.B.find((z) => t >= z.t0 && t < z.t1), cv = this.B.reduce((m, z) => Math.max(m, dolce((t - z.t0 + 0.25) / 0.3) * (1 - dolce((t - z.t1) / 0.4))), 0) * via; if (cv > 0) this._velo(1120, 1920, 0.6 * cv, true);
     // marchio e rubrica: piccoli, sempre presenti. Nelle scene di giorno (`velo` nel copione) il cielo in alto si scurisce un poco, se no sulle nuvole non si leggono
     if (r.velo) this._velo(0, 640, r.velo * via * (1 - su0), false);
     const y0 = 292, vr = via * (r.rubricaFine ? 1 - dolce((t - r.rubricaFine) / 0.45) : 1); x.globalAlpha = 0.95 * vr; this._ombra(r.velo ? 24 : 14); x.drawImage(this.logo.o, 72, y0 - 38, 50, 50); this._f(650, 33, 0.3); x.fillStyle = ORO; x.textAlign = 'left'; x.fillText(r.rubrica, 138, y0); if (r.nota) { const l = x.measureText(r.rubrica).width; this._f(500, 29, 0); x.fillStyle = BIANCO; x.globalAlpha = 0.72 * vr; x.fillText('· ' + r.nota, 138 + l + 14, y0 - 1); }
     // il titolo
     if (at > 0) {
       let px = r.corpo || 126; for (;;) { this._f(700, px, -px * 0.024); if (px < 50 || Math.max(...T.map((z) => lunga(x, z, px))) <= 930) break; px -= 2; }
-      this._ombra(30, 0.75 * at); x.fillStyle = BIANCO; const lh = px * 1.07, su = (1 - at / Math.max(via, 1e-3)) * -26; T.forEach((z, i) => { x.globalAlpha = at; scrivi(x, z, 70, y0 + 40 + lh * (i + 0.92) + su, px); });
+      this._ombra(30, 0.75 * at); x.fillStyle = BIANCO; const lh = px * 1.07, su = (1 - at / Math.max(via, 1e-3)) * (torna > 0 ? 26 : -26); T.forEach((z, i) => { x.globalAlpha = at; scrivi(x, z, 70, y0 + 40 + lh * (i + 0.92) + su, px); });
     }
+    // l'invito dei giri: non c'è una scheda finale, quindi si scrive sull'immagine, dove prima stava il titolo, e se ne va prima che il titolo torni
+    if (iv > 0) { this._ombra(26, 0.8); x.textAlign = 'left'; x.globalAlpha = 0.94 * iv; x.fillStyle = BIANCO; this._f(600, 54, -0.9); x.fillText(r.invito[0], 72, y0 + 104); x.globalAlpha = iv; x.fillStyle = ORO; this._f(700, 84, -1.9); x.fillText(r.invito[1], 70, y0 + 194); if (r.invito[2]) { x.globalAlpha = 0.86 * iv; x.fillStyle = BIANCO; this._f(550, 40, -0.2); x.fillText(r.invito[2], 72, y0 + 262); } }
     // i sottotitoli: la parola si accende quando Rigel la dice
     if (b && via > 0) {
       const px = 62, lh = 81, e = dolce((t - b.t0) / 0.14) * (1 - dolce((t - b.t1 + 0.1) / 0.1)) * via, n = b.righe.length, yb = 1424 + (n - 1) * lh / 2; x.textAlign = 'left'; this._f(650, px, -0.6);

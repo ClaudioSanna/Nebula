@@ -25,6 +25,7 @@ const DEEP = [[-2699, '2700 a.C. · Thuban, vicina al polo nord celeste', '2700 
   [1002000, '+1 milione di anni', '+1 million years'], [100002000, '+100 milioni di anni', '+100 million years'], [230002000, '+230 milioni di anni · un giro del Sole nella galassia', '+230 million years · one turn of the Sun around the galaxy'], [1000002000, '+1 miliardo di anni', '+1 billion years']];
 const LN10 = Math.LN10;
 
+const PIEGATE = ['milkyway', 'arm-outer'];                                    // le schede da cui si va a vedere la piega della Via Lattea
 export class UI {
   constructor(app) {
     this.app = app;
@@ -116,6 +117,7 @@ export class UI {
     const cv = el('button', { id: 'chip-video', class: 'btn' }, 'Video'); $('#chip-go').before(cv); cv.onclick = () => { if (this.sel && app.features.studio) app.studio.start({ move: 'scheda' }); };
     $('#chip-x').onclick = () => this.clearSel();
     const sk = el('button', { id: 'chip-sky', class: 'btn', hidden: true }); $('#chip-go').before(sk); sk.onclick = () => { if (this.sel) app.sky.enter(this.sel); };
+    const pg = el('button', { id: 'chip-piega', class: 'btn', hidden: true }); $('#chip-go').before(pg); pg.onclick = () => this.goEntity(this.cat.get('piega'));      // dalla Via Lattea alla sua piega
     $('#chip .chip-main').onclick = () => { if (this.selEnt) this.openSheet(); };
     // barra del tempo
     $('#t-play').onclick = () => { app.playing = !app.playing; this.updateTime(true); };
@@ -621,7 +623,7 @@ export class UI {
     const kindKey = ent.deep ? ent.kind : obj.kind;
     const sub = ent.sub ? tr(ent.sub) : t('kind.' + (kindKey || 'place'));
     $('#chip-kind').textContent = sub;
-    { const sk = $('#chip-sky'); if (sk) { sk.hidden = !canSky(obj); sk.textContent = t('skyFrom'); } }
+    { const sk = $('#chip-sky'); if (sk) { sk.hidden = !canSky(obj); sk.textContent = t('skyFrom'); } const pg = $('#chip-piega'); pg.hidden = !PIEGATE.includes(ent.id); pg.textContent = tr({ it: 'La piega', en: 'The warp' }); }
     const token = ++this.cardToken;
     $('#chip-lead').textContent = '';
     try {
@@ -738,6 +740,7 @@ export class UI {
       this.app.rigel.decorateCard(body.querySelector('.card'), lb);                        // e un altoparlante accanto alle sezioni che hanno la voce registrata
     }
     if (this.selEnt.id === 'accoddi' && this.app.altare) body.querySelector('.card-head').append(el('button', { class: 'btn da-film', html: ICONS.altare + `<span>${getLang() === 'it' ? 'Com’era: guardalo in 3D' : 'As it was: see it in 3D'}</span>`, onclick: () => { this.closeSheet(); this.app.altare.apri(); } }));
+    if (PIEGATE.includes(this.selEnt.id)) body.querySelector('.card-head').append(el('button', { class: 'btn da-film', html: ICONS.piega + `<span>${getLang() === 'it' ? 'Guarda la piega del disco' : 'See the warp of the disc'}</span>`, onclick: () => { this.closeSheet(); this.goEntity(this.cat.get('piega')); } }));
     if (film) body.querySelector('.card-head').append(el('button', { class: 'btn da-film', html: ICONS.inizio + `<span>${getLang() === 'it' ? 'Guarda come è nato' : 'See how it was born'}</span>`, onclick: () => { this.closeSheet(); this.app.inizio.apri(...film); } }));
     const rel = this._relatives(this.sel);
     if (rel.length) {

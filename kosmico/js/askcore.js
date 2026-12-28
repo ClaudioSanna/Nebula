@@ -31,12 +31,14 @@ export function intentOf(q) {
 // concetti generali che non hanno una scheda a nome loro: Rigel li racconta con la scheda di un esempio.
 // [parole, schede, come si chiama, sezione]: con la sezione, la risposta sta lì (e queste espressioni si cercano prima dei nomi: «l'anello di Einstein» non è la nebulosa Anello)
 const BN = "buc[oh]i? ner[oi]";
+const VL = '\\b(?:via lattea|galassia|milky way)\\b', STORTA = '\\b(?:stort|pieg|deforma|piatt|incurvat|flat|warp|bent)\\w*', PIEGA = `(?:${VL}.*${STORTA}|${STORTA}.*${VL})`;
 export const CONCETTI = [
   [/\borizzonte degli eventi\b/, ['cygx1'], 'l’orizzonte degli eventi', 'etym'], [/\banell\w* di fotoni\b/, ['sgra'], 'l’anello di fotoni', 'vista'], [/\bdisc\w* di accrescimento\b|\bdisco\b.*\bombra\b/, ['sgra'], 'il disco di accrescimento', 'vista'],
   [/\banell\w* di einstein\b/, ['gaiabh3'], 'l’anello di Einstein', 'vista'], [/\beffetto doppler\b/, ['m87bh'], 'l’effetto Doppler', 'analogy'], [/\bfoton[ei]\b/, ['m87bh'], 'un fotone', 'etym'],
   [new RegExp(`\\bdentro\\b.*\\b${BN}\\b|\\b${BN}\\b.*\\bdentro\\b`), ['m87bh'], 'che cosa c’è dentro un buco nero', 'thought'],
   [new RegExp(`\\bombra\\b.*\\b${BN}\\b|\\b${BN}\\b.*\\bombra\\b`), ['sgra'], 'l’ombra di un buco nero', 'vista'], [new RegExp(`\\b(foto|immagine)\\w*\\b.*\\b${BN}\\b`), ['m87bh'], 'la foto di un buco nero', 'principle'],
   [new RegExp(`\\b(chiama\\w*|nome|significa|scopert\\w*|scopri\\w*|inventat\\w*)\\b.*\\b${BN}\\b`), ['m87bh'], 'un buco nero', ''],
+  [new RegExp(`\\b(?:perche|come mai|chi|cos\\w* ha|causa|why|who)\\b(?!.*\\bscop).*${PIEGA}`), ['piega'], 'chi ha piegato la Via Lattea', 'origin'], [new RegExp(`${PIEGA}|\\bwarp\\b`), ['piega'], 'la piega della Via Lattea', ''],
   [/\bbuc[oh]i? ner[oi]\b/, ['cygx1', 'sgra'], 'un buco nero'], [/\bpulsar\b/, ['psr1919', 'crab-pulsar'], 'una pulsar'], [/\bmagnetar\b/, ['sgr1806'], 'un magnetar'],
   [/\bstell\w* di neutroni\b/, ['j0030', 'crab-pulsar'], 'una stella di neutroni'], [/\bneutrin[oi]\b/, ['sn1987a'], 'un neutrino', 'principle'], [/\bsupernov\w*\b/, ['sn1987a', 'sn1604'], 'una supernova'], [/\bquasar\b/, ['3c273'], 'un quasar'], [/\bcomet\w*\b/, ['halley', '67p'], 'una cometa'], [/\bnebulos\w*\b/, ['m42', 'm57'], 'una nebulosa'],
   [/\bammass\w* globular\w*\b/, ['m13'], 'un ammasso globulare'], [/\bmateria oscura\b/, ['darkhalo'], 'la materia oscura'], [/\bgalassi\w*\b/, ['milkyway', 'm31'], 'una galassia'],

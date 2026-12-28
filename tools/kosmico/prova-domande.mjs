@@ -2,7 +2,7 @@
 // Prova «Chiedi a Rigel» senza browser: capisce la domanda (tipo, parole) e sceglie il paragrafo giusto sulle schede di tools/kosmico/voce/schede.json.
 //   node tools/kosmico/prova-domande.mjs
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { intentOf, ngrams, keywords, pick, norm, CONCETTI, NASCITA, pickNascita } from '../../kosmico/js/askcore.js'; import BUCHI from '../../kosmico/js/cards/buchi.js'; import { teoria } from '../../kosmico/js/iniziodati.js';
+import { intentOf, ngrams, keywords, pick, norm, CONCETTI, NASCITA, pickNascita } from '../../kosmico/js/askcore.js'; import BUCHI from '../../kosmico/js/cards/buchi.js'; import GALASSIA from '../../kosmico/js/cards/galaxy.js'; import { teoria } from '../../kosmico/js/iniziodati.js';
 import { quantita, risposta, daiDati, paragrafo, numero, frazione, con } from '../../kosmico/js/asknum.js';
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const S = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(AQUI, 'voce/schede.json'), 'utf8')).schede.map((c) => [c.id, c.n.map(([sec, text]) => ({ sec, text }))]));
@@ -31,14 +31,18 @@ for (const [q, id, sub, want, sec] of T) {
   ok(got === sec, `${q}: risposta da «${got}», attesa «${sec}»`);
   console.log(`${got === sec && it === want ? '✓' : '✗'} ${q} → ${r.kind}/${got}${r.paras[0] ? ' · ' + r.paras[0].text.slice(0, 70) + '…' : ''}`);
 }
+// la piega della Via Lattea: si legge dalla scheda com'è scritta (in schede.json entra quando è registrata)
+if (!S.piega) S.piega = ['lead', 'origin', 'principle', 'rhythm', 'story', 'analogy'].flatMap((sec) => GALASSIA.piega[sec].it.split('\n\n').map((text) => ({ sec, text }))).concat(GALASSIA.piega.etym.map((e) => ({ sec: 'etym', text: e.gloss.it, word: e.word })), Object.values(GALASSIA.piega.thought).map((t) => ({ sec: 'thought', text: t.it })));
 // i buchi neri: l'espressione porta alla scheda e alla sezione giusta (dalle schede come le legge Rigel; le parole spiegate dalle etimologie stanno in cards/buchi.js)
 const PEZZI = (id) => (S[id] || []).map((x) => { const e = x.sec === 'etym' && ((BUCHI[id] || {}).etym || []).find((y) => y.gloss.it === x.text); return e ? { ...x, word: e.word } : x; });
 for (const [q, id, sec, dice] of [['Che cos’è l’orizzonte degli eventi?', 'cygx1', 'etym', 'confine'], ['Che cos’è l’anello di fotoni?', 'sgra', 'vista', 'anello di fotoni'], ['Perché il disco si vede sopra l’ombra?', 'sgra', 'vista', 'piega la luce'], ['Che cos’è un anello di Einstein?', 'gaiabh3', 'vista', 'anello di Einstein'],
   ['Che cos’è l’effetto Doppler?', 'm87bh', 'analogy', 'corno'], ['Che cosa significa fotone?', 'm87bh', 'etym', 'granello di luce'], ['Perché si chiama buco nero?', 'm87bh', 'etym', 'Calcutta'], ['Chi ha scoperto i buchi neri?', 'm87bh', 'story', 'Michell'], ['Chi ha fotografato il buco nero?', 'm87bh', 'principle', 'fotografa'],
-  ['Che cosa c’è dentro un buco nero?', 'm87bh', 'thought', 'singolarità'], ['Che cos’è un buco nero?', 'cygx1', 'lead', 'buco nero'], ['Come nasce un buco nero?', 'cygx1', 'origin', 'collasso']]) {
+  ['Che cosa c’è dentro un buco nero?', 'm87bh', 'thought', 'singolarità'], ['Che cos’è un buco nero?', 'cygx1', 'lead', 'buco nero'], ['Come nasce un buco nero?', 'cygx1', 'origin', 'collasso'],
+  ['La Via Lattea è piatta?', 'piega', 'lead', 'storta'], ['Perché la Via Lattea è storta?', 'piega', 'origin', 'sospettato'], ['Chi ha piegato la galassia?', 'piega', 'origin', 'sospettato'], ['Chi ha scoperto la piega della Via Lattea?', 'piega', 'story', 'Burke'], ['Che cosa significa warp?', 'piega', 'etym', 'Weorpan'], ['Che cos’è la Via Lattea?', 'milkyway', 'lead', 'La nostra galassia']]) {
   const n = norm(q), c = CONCETTI.find((x) => x.length > 3 && x[0].test(n)) || CONCETTI.find((x) => x[0].test(n)), r = c && pick(PEZZI(c[1][0]), q, '', intentOf(q), c[3]), p = r && r.paras[0];
   const bene = !!p && c[1][0] === id && p.sec === sec && p.text.includes(dice); ok(bene, `${q}: ${c && c[1][0]}/${p && p.sec}, atteso ${id}/${sec} con «${dice}»`); console.log(`${bene ? '✓' : '✗'} ${q} → ${c && c[1][0]}/${p && p.sec}`);
 }
+for (const q of ['Quante stelle ci sono nella Via Lattea?', 'Che forma ha la Via Lattea?', 'Quanto è grande la Via Lattea?', 'Perché la luce si piega vicino a un buco nero?', 'Come è nata la galassia?']) ok(!(CONCETTI.find((x) => x.length > 3 && x[0].test(norm(q))) || [0, []])[1].includes('piega'), `${q}: non parla della piega`);
 // le domande con un numero: quale grandezza si chiede
 for (const [q, che] of [['Quanto è grande la luna', 'size'], ['Quanto è lontano Marte?', 'dist'], ['A che distanza è Giove dal Sole?', 'dist'], ['Quanto pesa Saturno?', 'mass'], ['Quanto peserei su Marte?', 'grav'], ['Che temperatura c’è su Venere?', 'temp'], ['Quanto fa caldo su Mercurio?', 'temp'],
   ['Quanti anni ha il Sole?', 'age'], ['Quanto è vecchia la Via Lattea?', 'age'], ['Quanto è luminosa Sirio?', 'lum'], ['Quanto va veloce la Terra?', 'speed'], ['Qual è il diametro di Io?', 'size'], ['Quanto dista Andromeda?', 'dist'], ['Quanto è vicina Proxima?', 'dist'], ['Quanto è piccolo Plutone?', 'size']]) {
