@@ -113,7 +113,12 @@ void main(){
 }`;
 
 // ------------------------------------------------------------------------------------------ punti generici (galassia, fasce)
-export const GALAXY_VERT = /* glsl */ `${COMMON}
+// Il disco non è piatto: oltre i 7.720 parsec dal centro, da una parte sale e dall'altra scende. La stessa formula, con le fonti, sta in js/piega.js: se cambia una cambia anche l'altra
+const PIEGA = /* glsl */ `
+uniform vec3 uPiega;         // quante volte il vero (1: com'è), coseno e seno della direzione da cui sale
+float piega(vec2 p){ float R = max(length(p), 1.0); return uPiega.x * 60.0 * pow(max(min(R * 0.001, 17.0) - 7.72, 0.0), 1.33) * (p.y * uPiega.y + p.x * uPiega.z) / R; }
+`;
+export const GALAXY_VERT = /* glsl */ `${COMMON}${PIEGA}
 const float MEZZO_MAPPA = 16500.0;
 in vec4 aPos;      // x,y,z in pc (frame galattico centrato sul centro), w: raggio fisico in pc (negativo per le stelle del disco liscio)
 in vec4 aCol;      // rgb + luminosità
@@ -123,6 +128,7 @@ uniform vec2 uProj;
 uniform float uLato;        // 0: tutti i punti · −1: solo quelli più lontani del centro della Galassia · 1: solo i più vicini
 uniform float uHalfH;       // metà altezza dello schermo in pixel dispositivo
 uniform float uMinPx, uRefPx, uMaxPoint, uFade, uGain, uTime, uGiro;  // uTime: milioni di anni; uGiro: di quanto sono girati i bracci
+uniform vec2 uAvanti;       // «Falla girare» (js/piega.js): di quanti milioni di anni è avanti la Galassia, e quanta parte del giro resta da disfare quando torna a oggi (1: tutto)
 uniform vec3 uHideC;        // regione del Sole da attenuare (pc, frame galattico)
 uniform float uHideR;
 uniform sampler2D uMappa;   // la mappa del disco (galassia.webp): i punti prendono da lei nubi, corsie scure e colori
@@ -132,9 +138,10 @@ void main(){
   vec3 q = aPos.xyz;
   // Bracci, barra e polvere sono onde: girano tutti insieme, e così non si arrotolano mai. Le stelle del disco vanno ciascuna al suo passo, 220 km/s (225 parsec ogni milione di anni):
   // più vicine al centro, più svelte dei bracci. In senso orario, viste dal polo nord galattico
-  float a = aPos.w < 0.0 ? -225.0 * uTime / max(length(q.xy), 400.0) : uGiro;
+  float k0 = -225.0 / max(length(q.xy), 400.0), a = aPos.w < 0.0 ? k0 * uTime + uAvanti.y * (mod(k0 * uAvanti.x + PI, TAU) - PI) : uGiro;
   float c = cos(a), s = sin(a);
   q.xy = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
+  q.z += piega(q.xy);
   vec3 p = q - uCam;
   vec3 v = uView * p;
   float r = max(length(p), 1.0);
@@ -164,8 +171,8 @@ void main(){
   float f = exp(-d2 * 3.2);
   outColor = vec4(vCol.rgb * f, 1.0);
 }`;
-// La mappa stesa sul disco: la luce di tutte le stelle troppo piccole per essere punti, la polvere, le zone rosa dove nascono le stelle. È un foglio: di taglio svanisce, e restano i punti a fare lo spessore
-export const DISCO_VERT = /* glsl */ `${COMMON}
+// La mappa stesa sul disco: la luce di tutte le stelle troppo piccole per essere punti, la polvere, le zone rosa dove nascono le stelle. È un foglio: dove lo si guarda di taglio svanisce, e restano i punti a fare lo spessore; dove la piega lo mostra di faccia, si vede
+export const DISCO_VERT = /* glsl */ `${COMMON}${PIEGA}
 const float MEZZO_MAPPA = 16500.0;
 in vec2 aCorner;
 uniform vec3 uCam;
@@ -173,21 +180,24 @@ uniform mat3 uView;
 uniform vec2 uProj;
 uniform float uGiro;
 out vec3 vP;
+out vec3 vN;                // verso dove guarda il foglio in quel punto
 out vec2 vUv;
 void main(){
   vec2 m = aCorner * MEZZO_MAPPA; float c = cos(uGiro), s = sin(uGiro);
-  vec3 q = vec3(c * m.x - s * m.y, s * m.x + c * m.y, 0.0), p = q - uCam, v = uView * p;
+  vec3 q = vec3(c * m.x - s * m.y, s * m.x + c * m.y, 0.0); q.z = piega(q.xy); vec3 p = q - uCam, v = uView * p;
+  vec2 e = vec2(60.0, 0.0); vN = vec3(piega(q.xy - e) - piega(q.xy + e), piega(q.xy - e.yx) - piega(q.xy + e.yx), 120.0);
   vP = p; vUv = aCorner * 0.5 + 0.5;
   gl_Position = vec4(v.xy * uProj, 0.0, -v.z);
 }`;
 export const DISCO_FRAG = /* glsl */ `${COMMON}
 in vec3 vP;
+in vec3 vN;
 in vec2 vUv;
 uniform sampler2D uMappa;
 uniform float uGain;
 layout(location = 0) out vec4 outColor;
 void main(){
-  outColor = vec4(texture(uMappa, vUv).rgb * uGain * smoothstep(0.05, 0.34, abs(vP.z) / max(length(vP), 1.0)), 1.0);
+  outColor = vec4(texture(uMappa, vUv).rgb * uGain * smoothstep(0.05, 0.34, abs(dot(normalize(vN), vP)) / max(length(vP), 1.0)), 1.0);
 }`;
 // polvere: oscura senza sommare
 export const DUST_FRAG = /* glsl */ `${COMMON}

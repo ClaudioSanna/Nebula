@@ -7,6 +7,7 @@ import { tr, onLang } from './i18n.js';
 import { ICONS } from './icons.js';
 import { BUCHI } from './buchidati.js';
 import { ALTRI, testoGiu, giu } from './estremi.js';
+import { PIEGA } from './piega.js';
 
 const $ = (s) => document.querySelector(s), S = (it, en) => ({ it, en });
 // un segmento (x0, y0, x1, y1) attraversa un rettangolo [sinistra, sopra, destra, sotto]?
@@ -34,6 +35,7 @@ const FOTO = {
   sgra: S('Vista dalla Terra e sfocata come la foto vera del 2022: di più, un telescopio grande quanto la Terra non distingue.', 'Seen from Earth and blurred like the real 2022 photo: a telescope as big as the Earth cannot see any sharper.'),
   m87bh: S('Vista dalla Terra e sfocata come la foto vera del 2019: di più, un telescopio grande quanto la Terra non distingue.', 'Seen from Earth and blurred like the real 2019 photo: a telescope as big as the Earth cannot see any sharper.'),
 };
+ALTRI.piega = PIEGA;                                                            // la piega della Via Lattea sta nel suo file
 
 export class Anatomia {
   constructor(ui) {
@@ -204,7 +206,7 @@ export class Anatomia {
   _pr(view, W, H) { return (d) => { const z = vdot(d, view.back); return z >= -0.02 * Math.hypot(...d) ? null : [(vdot(d, view.right) * view.proj[0] / -z * 0.5 + 0.5) * W, (0.5 - vdot(d, view.up) * view.proj[1] / -z * 0.5) * H]; }; }
   // stelle di neutroni, supernove, quasar: ogni parte ha la sua direzione (parti() in estremi.js, in ordine di importanza), e il nome le sta vicino
   _altri(view, it, altro) {
-    const ui = this.ui, pr = this._pr(view, ui.W, ui.H), { centro, px, P } = altro.parti(this, it, view), o = pr(centro); if (!o) return; const F = this._foglio(view, o, clamp(px, 20, 90)), { W, top, base } = F;
+    const ui = this.ui, pr = this._pr(view, ui.W, ui.H), { centro, px, P } = altro.parti(this, it, view), o = pr(centro); if (!o) return; const F = this._foglio(view, o, clamp(px, 20, 90)), { W, top, base } = F; if (altro.sfondo) altro.sfondo(this, F, view);
     const punti = (P) => { const q = {}; for (const [k, d] of P) { const p = pr(d); if (p && p[0] > 4 && p[0] < W - 4 && p[1] > top - 10 && p[1] < base - 4) q[k] = p; } return q; };
     this._ferme(altro.chi, punti(P), o, px, F, (k) => altro.testi(it, k).map((x) => (x ? tr(x) : '')), altro.giro && (() => altro.giro(this, it, view).map(punti)), altro.segno && altro.segno(it)); F.cx.globalAlpha = 1;
   }

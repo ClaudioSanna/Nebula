@@ -315,6 +315,7 @@ export class Catalog {
     if (d.id === 'sn1987a') { app.supernova.aggiungi(p); app.supernova.tempo(app); }      // la supernova, con la sua data vera (js/supernova.js)
     if (NEUTRONI[d.id]) app.neutroni.aggiungi(p);         // una stella di neutroni, con la sua superficie e il suo campo (js/neutroni.js)
     if (BUCHI[d.id]) app.buchi.aggiungi(p);               // un buco nero si vede com'è: ombra, disco che gira, cielo deformato (js/buconero.js)
+    if (d.id === 'piega') app.piega.aggiungi(p);          // il disco della Via Lattea non è piatto: qui lo si vede (js/piega.js)
     app.quasar.aggiungi(p);                               // attorno a quello di 3C 273 c'è il resto del quasar (js/quasar.js)
     const nome = p.labelPos, disco = A.nelDisco(d, distKm / PC), dove = (v, G) => (!v || !G ? v : disco ? G.gira(v.map((x) => x / PC)).map((x) => x * PC) : v.map((x, i) => x + G.centro[i] * PC));       // fra milioni di anni la Galassia sarà girata, e lui con lei
     p.getPos = () => { const G = app.galassiaOra; if (nome) p.labelPos = dove(nome, G); return dove(pos, G); };

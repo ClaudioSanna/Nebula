@@ -378,7 +378,7 @@ function deepCard(app, ent) {
   const dLy = d.dLy ?? (d.dPc ? d.dPc * PC / LY : 0);
   if (dLy > 0) card.facts.push({ v: both((l) => dLy >= 1e6 ? fmtDist(dLy * LY, l) : `${num(dLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Distanza dal Sole', 'Distance from the Sun'), c: null });
   if (d.sizeLy) card.facts.push({ v: both((l) => d.sizeLy >= 1e6 ? fmtDist(d.sizeLy * LY, l) : `${num(d.sizeLy, 3, l)} ${l === 'it' ? 'anni luce' : 'ly'}`), l: L('Dimensione', 'Size'), c: null });
-  if (dLy > 0 && dLy < 5e8) card.numbers.push({ v: both((l) => fmtSeconds(dLy * LY / C_KMS, l)), l: L('tempo che la sua luce impiega a raggiungerci', 'time its light takes to reach us'), c: null });
+  if (dLy > 0 && dLy < 5e8 && d.id !== 'piega') card.numbers.push({ v: both((l) => fmtSeconds(dLy * LY / C_KMS, l)), l: L('tempo che la sua luce impiega a raggiungerci', 'time its light takes to reach us'), c: null });
   card.lead = ent.sub;
   return card;
 }

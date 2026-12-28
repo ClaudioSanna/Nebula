@@ -76,7 +76,7 @@ Chiesto il 28 dicembre 2026, dopo aver visto [«Chi ha piegato la Via Lattea?»]
 I copioni stanno in `giri.mjs`, con `giro: true`. Non c'è la scheda finale con il marchio.
 
 - **La voce** comincia a metà di una frase e finisce con le prime parole della stessa frase. In `piega` si parte da «il disco non è più piatto: da un lato si alza…» e si arriva a «Ai confini della galassia». Si taglia dentro una pausa della registrazione: `taglia: [da, a]`, in secondi. La frase con cui si parte deve reggersi da sola per chi il video lo vede una volta: il titolo dice di che cosa si parla.
-- **Le immagini**: la camera di `K.piano` si chiude da sola. Ciò che gira fa giri interi: nella Galassia di `piega` i bracci ne fanno uno, le stelle più interne due, tre o quattro.
+- **Le immagini**: la camera di `K.piano` si chiude da sola. Ciò che gira fa giri interi: nella Galassia di `piega` i bracci ne fanno uno, le stelle più interne due, tre o quattro. Dalla versione 39 la piega la fa l'app stessa (`kosmico/js/piega.js`): `pieghevole` in `giri.mjs` le dice solo quanto ingrandirla e di quanto girarla, e non riscrive più gli shader.
 - **La musica** è la colonna `giro`: quattro accordi, e l'ultimo resta in sospeso finché il video non riparte.
 - **Il titolo** c'è dal primo fotogramma, se ne va, e torna un secondo e mezzo prima della fine. **L'invito** (`invito`, `invitoDa`) sono tre righe sull'immagine verso la fine, uguali per tutti i canali: «il link è nel profilo». Così il video è uno solo.
 - **Per controllare**: `guarda.mjs` misura la giunta, immagini e suono. `gira.cjs giri <reel> --fuori <cartella>` mette due giri di fila in un file solo: è quello da vedere e ascoltare. Dove il video riparte, l'app che lo mostra può aggiungere un attimo di silenzio che non dipende da noi: per questo il taglio sta in una pausa.
@@ -174,7 +174,8 @@ Le chiavi sono quelle di `kosmico/voce/it/`; fra parentesi i secondi. Per legger
 | Data | Reel | Visualizzazioni | Salvataggi | Condivisioni | Nota |
 |---|---|---|---|---|---|
 | 26 dicembre 2026 | trailer (titolo vecchio) | 1.258 | 5 | 0 | Dopo 12 ore: 19 mi piace, 1.054 persone, 12,45 secondi guardati in media su 27,7. Resta dov'è |
-| 27 dicembre 2026 | ombra | | | | Su YouTube esce il 10 gennaio |
+| 27 dicembre 2026 | ombra | 1.290 | 3 | 0 | Dopo 14 ore: 26 mi piace, 1.129 persone, 15,58 secondi guardati in media. Su YouTube esce il 10 gennaio |
 | 27 dicembre 2026 | storia «Stasera alle 21 si parte» | | | | Immagine ferma, senza adesivo: su Facebook in pochi secondi, su Instagram dopo sei minuti e mezzo di `sending` |
-| 27 dicembre 2026 | trailer nuovo | | | | Alle 21:09, otto minuti dopo il film; YouTube Shorts alle 18:03 |
+| 27 dicembre 2026 | trailer nuovo | 1.267 | 6 | 0 | Dopo 11 ore: 14 mi piace, 1.021 persone, 12,29 secondi in media. Alle 21:09, otto minuti dopo il film; YouTube Shorts alle 18:03 |
 | 27 dicembre 2026 | storia con il reel del trailer | | | | Fatta a mano, con il link che porta al film su YouTube: Buffer pubblica le storie, ma senza reel condivisi e senza link |
+| 28 dicembre 2026 | il conto dei primi due giorni | 3.877 | 14 | 0 | Instagram, nove post: 59 mi piace, 3.246 persone, 12 ore guardate in tutto, nessun commento. Facebook (dati della sera del 27): 702 volte sullo schermo, 555 persone, 5 reazioni, un clic. YouTube alle 11:40: 10 iscritti, circa 3.280 visualizzazioni (trailer e Betelgeuse 1.100 l'uno, Andromeda 607, Nurra 147, pianeti 144, galassia 91, Polare 88; il film 6). Gli iscritti a Instagram e a Facebook da qui non si vedono |

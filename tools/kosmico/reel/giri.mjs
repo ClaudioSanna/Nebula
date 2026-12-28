@@ -2,21 +2,22 @@
 // Solo gli Short (e gli stessi video su Instagram e Facebook), non i film. `giro: true`: niente scheda finale; la voce si taglia dentro una pausa (`taglia`, in secondi della registrazione); la camera si chiude da sola.
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
-// La Via Lattea piegata. La forma è quella misurata con le Cefeidi (Chen e altri 2019, Nature Astronomy 3, 320): piatta fino a 7,7 mila parsec dal centro, poi da una parte sale e dall'altra scende, circa mille parsec a sedicimila.
-// `volte` la ingrandisce, e nel video si scrive. Si piega tutto: le stelle, la polvere, la mappa dei bracci
-const PIEGA = `uniform float uPiega, uFase, uGiri;
-float piega(vec2 p){ return uPiega * 60.0 * pow(max(min(length(p) / 1000.0, 17.0) - 7.72, 0.0), 1.33) * sin(atan(p.y, p.x) + 0.305 - uFase); }
-`;
+// La Via Lattea piegata. Dalla versione 39 la piega la fa l'app (kosmico/js/piega.js e shaders.js: la forma misurata con le Cefeidi, Chen e altri 2019, Nature Astronomy 3, 320): qui le si dice solo
+// quanto ingrandirla (`uPiega`: 1 è il vero, e se è di più nel video si scrive) e di quanto girarla (`uFase`). `alta` è la stessa formula, per disegnare l'orlo
 const alta = (K, R, f) => K.U.uPiega.value * 60 * Math.max(Math.min(R / 1000, 17) - 7.72, 0) ** 1.33 * Math.sin(f + 0.305 - K.U.uFase.value), GRADI = Math.PI / 180;
 // Nello Short il disco fa un giro solo, esatto: i bracci uno, le stelle più interne due, tre o quattro (sono più svelte). Così alla fine ogni stella è dove stava all'inizio
 async function pieghevole(K) {
-  const g = K.app.galaxy, U = K.U = { uPiega: { value: 0 }, uFase: { value: 0 }, uGiri: { value: 0 } }, T = await import('three'), cambia = (m, vert, frag) => { Object.assign(m.uniforms, U); for (const [che, L] of [['vertexShader', vert], ['fragmentShader', frag || []]]) for (const [a, b] of L) { if (!m[che].includes(a)) throw new Error('shader cambiato: ' + a); m[che] = m[che].replace(a, b); } m.needsUpdate = true; };
-  for (const o of [g.points, ...g.strati]) cambia(o.material, [['void main(){', PIEGA + 'void main(){'], ['-225.0 * uTime / max(length(q.xy), 400.0)', 'uGiri * clamp(floor(7857.0 / max(length(q.xy), 1.0) + 0.5), 1.0, 4.0)'], ['vec3 p = q - uCam;', 'q.z += piega(q.xy); vec3 p = q - uCam;']]);
+  const g = K.app.galaxy, U = K.U = { uPiega: { value: 0 }, uFase: { value: 0 }, uGiri: { value: 0 } }, T = await import('three');
+  for (const o of [g.points, ...g.strati]) {
+    const m = o.material; m.uniforms.uGiri = U.uGiri;
+    for (const [a, b] of [['void main(){', 'uniform float uGiri;\nvoid main(){'], ['k0 * uTime + uAvanti.y * (mod(k0 * uAvanti.x + PI, TAU) - PI)', 'uGiri * clamp(floor(7857.0 / max(length(q.xy), 1.0) + 0.5), 1.0, 4.0)']]) { if (!m.vertexShader.includes(a)) throw new Error('shader cambiato: ' + a); m.vertexShader = m.vertexShader.replace(a, b); }
+    m.needsUpdate = true;
+  }
+  // il foglio del disco a quadretti più fitti di quello dell'app: nel video la piega si guarda da vicino e ingrandita
   const n = 180, P = new Float32Array(2 * (n + 1) ** 2), I = new Uint32Array(6 * n * n); for (let i = 0, k = 0; i <= n; i++) for (let j = 0; j <= n; j++) { P[k++] = 2 * j / n - 1; P[k++] = 2 * i / n - 1; } for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + n + 1; for (const q of [a, a + 1, b + 1, a, b + 1, b]) I[k++] = q; }
   const G = new T.BufferGeometry(); G.setAttribute('aCorner', new T.BufferAttribute(P, 2)); G.setAttribute('position', G.getAttribute('aCorner')); G.setIndex(new T.BufferAttribute(I, 1)); G.boundingSphere = new T.Sphere(new T.Vector3(), 1e30); g.disco.geometry = G;
-  cambia(g.disco.material, [['void main(){', PIEGA + 'out vec3 vN;\nvoid main(){'], ['0.0), p = q - uCam, v = uView * p;', '0.0); q.z = piega(q.xy); vec2 e = vec2(60.0, 0.0); vN = vec3(piega(q.xy - e) - piega(q.xy + e), piega(q.xy - e.yx) - piega(q.xy + e.yx), 120.0); vec3 p = q - uCam, v = uView * p;']],
-    [['in vec3 vP;', 'in vec3 vP;\nin vec3 vN;'], ['abs(vP.z)', 'abs(dot(normalize(vN), vP))']]);
-  const era = g.update; g.update = function (...x) { const r = era.apply(this, x), a = U.uGiri.value % (2 * Math.PI); for (const o of [g.points, ...g.strati, g.disco]) o.material.uniforms.uGiro.value = a; return r; };
+  // dopo che l'app ha fatto i suoi conti, la piega e il giro li decide il video
+  const era = g.update; g.update = function (...x) { const r = era.apply(this, x), a = U.uGiri.value % (2 * Math.PI), f = 0.305 - U.uFase.value; g.piega.set(U.uPiega.value, Math.cos(f), Math.sin(f)); g.avanti.set(0, 1); for (const o of [g.points, ...g.strati, g.disco]) o.material.uniforms.uGiro.value = a; return r; };
 }
 // da che parte si guarda la Galassia: `f` gradi attorno al centro (180: dalla parte del Sole, 90: da dove il Sole sta andando). Torna il giro della camera
 async function attorno(K) { const { galToEq } = await import('/kosmico/js/astro.js'), M = K.app.find('milkyway'), y = (f) => K.nav.anglesFor(galToEq([Math.cos(f * GRADI), Math.sin(f * GRADI), 0]), M, M.viewDist).yaw, y0 = y(160), d = Math.sin(y(170) - y0) > 0 ? 1 : -1; return (f) => y0 + d * (f - 160) * GRADI; }

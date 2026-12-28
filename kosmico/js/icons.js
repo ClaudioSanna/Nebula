@@ -42,6 +42,7 @@ export const ICONS = {
   quasar: P('<ellipse cx="12" cy="12" rx="8.8" ry="3"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><path d="M12 8.2V2.6M12 21.4v-5.6M10.4 4.4 12 2.6l1.6 1.8M10.4 19.6l1.6 1.8 1.6-1.8"/>'),
   sparkle: P('<path d="M11 3.8l1.9 5.3 5.3 1.9-5.3 1.9L11 18.2l-1.9-5.3L3.8 11l5.3-1.9z"/><path d="M18.6 3.4v3.2M17 5h3.2M18.2 15.4v3M16.7 16.9h3"/>'),
   // l'altare a gradoni con la rampa davanti; e un cartellino per i nomi
+  piega: P('<path d="M2.2 8.4c3.4-1.7 5.4.9 7.4 2.5M21.8 15.6c-3.4 1.7-5.4-.9-7.4-2.5"/><ellipse cx="12" cy="12" rx="3.3" ry="2.3" transform="rotate(24 12 12)" fill="currentColor" fill-opacity=".22"/>'),
   altare: P('<path d="M2.8 19.6h18.4M4.6 19.6v-4.4h14.8v4.4M7.4 15.2v-3.4h9.2v3.4M9.8 11.8V8.6L12 6l2.2 2.6v3.2M10.7 15.2 9.3 19.6M13.3 15.2l1.4 4.4"/>'),
   nomi: P('<path d="M4 11.4V5.6A1.6 1.6 0 0 1 5.6 4h5.8l8.4 8.4-7.4 7.4z"/><circle cx="8.4" cy="8.4" r="1.2" fill="currentColor"/>'),
   star: P('<path d="M12 4.2l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z"/>'),
