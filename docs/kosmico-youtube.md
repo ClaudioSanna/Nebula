@@ -75,8 +75,9 @@ Dove si caricano: YouTube Studio → «Contenuti» → «Shorts» → lo Short �
 
 - dal 25 novembre 2026 le copertine degli Short sono aperte a tutti i canali, da computer e da telefono ([Tubefilter](https://www.tubefilter.com/2026/11/25/youtube-shorts-thumbnails-all-creators/)); a luglio erano solo per il Programma partner;
 - la [pagina di aiuto](https://support.google.com/youtube/answer/72431?hl=it) dice ancora «solo da computer»; consiglia 2160×3840, almeno 640 px, JPG o PNG, e vuole il canale verificato;
-- c'è un limite al giorno: se compare «Hai raggiunto il limite giornaliero», si riprende dopo 24 ore;
-- se per uno Short già uscito la voce «Miniatura» non c'è, vuol dire che YouTube non lo permette: non si ricarica il video (si perderebbero visualizzazioni e commenti).
+- c'è un limite al giorno: se compare «Hai raggiunto il limite giornaliero», si riprende dopo 24 ore.
+
+Provato la notte del 28 dicembre 2026: funziona anche per gli Short già usciti, sette copertine una dietro l'altra. Per controllare da fuori basta la pagina `/@kosmico_app/shorts`: dove la copertina è stata caricata l'immagine si chiama `sardefault.jpg`, dove YouTube usa un fotogramma suo si chiama `oar2.jpg` o `oardefault.jpg`.
 
 **Il trailer** è la strada del film rifatta di corsa, in verticale (`trailer.mjs`): in mezzo Rigel tace e parla un contagiri, che dice dove siamo e quanto ci mette la luce a tornare a casa. Si gira una volta sola e si monta due: per Instagram chiude con «Il viaggio intero è su YouTube», con `--youtube` diventa uno Short e chiude con «è qui, sul canale». La copertina del film nella chiusa è un file della cartella dei video (`copertina-bordo.jpg`, la fa `copertina`).
 
