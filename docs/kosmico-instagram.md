@@ -54,7 +54,7 @@ node tools/kosmico/reel/piano.mjs <reel>                                # testo,
 node tools/kosmico/reel/voci.mjs <parole>                               # le frasi di Rigel già registrate, con chiave e durata
 ```
 
-- `reel.mjs`: i copioni (scena, camera, voce, titolo). `piano.mjs`: ordine di uscita e testi. `testi.mjs`: scritte e sottotitoli. `regia.mjs`: camera, tempi, suono.
+- `reel.mjs`: i copioni (scena, camera, voce, titolo); `giri.mjs`: quelli dei video che ricominciano da soli, cioè tutti i nuovi. `piano.mjs`: ordine di uscita e testi. `testi.mjs`: scritte e sottotitoli. `regia.mjs`: camera, tempi, suono.
 - Un reel nuovo: si cerca una frase già registrata (`voci.mjs`), si scrive il copione, si guardano i provini, si gira, si passa il video finito sotto `guarda.mjs` e se ne guarda il foglio.
 - `guarda.mjs` segnala i salti fra un fotogramma e l'altro. Quelli voluti (il lampo della supernova in «disastro») si dichiarano nel copione con `lampi`, in secondi. Un salto non voluto quasi sempre è un difetto dell'app: si corregge lì, poi si rigira solo quel pezzo.
 - I provini vanno a scatti (tre passi al secondo): dove qualcosa si trasforma (pietre, epoche, esplosioni) si guardano con `--passi 20 --a <secondi, separati da virgole>`, che dura alcuni minuti ma mostra i tempi veri.
@@ -68,6 +68,32 @@ node tools/kosmico/reel/voci.mjs <parole>                               # le fra
 - Per cambiare solo il suono: `gira.cjs suono <reel> --fuori <cartella>` (con `--youtube` per lo Short). Pochi secondi, le immagini restano identiche.
 - Controlli prima di pubblicare: durata fra 12 e 60 secondi, meno di 100 MB, titolo leggibile nel fotogramma a 0,9 secondi (è la copertina), niente scritte coperte, voce e sottotitoli insieme.
 - I video non vanno nel repository: pesano.
+
+### I video che ricominciano da soli
+
+Chiesto il 28 dicembre 2026, dopo aver visto [«Chi ha piegato la Via Lattea?»](https://www.youtube.com/shorts/2c0mr1aVmJI) del canale Principium: finisce dove comincia, e sembra un video solo che continua. In più si vuole che anche la voce riporti all'inizio. **Vale per ogni video breve nuovo, dal 12 gennaio 2027, sui tre canali. Non vale per i film.** Quelli già usciti o in coda fino al 10 gennaio restano come sono.
+
+I copioni stanno in `giri.mjs`, con `giro: true`. Non c'è la scheda finale con il marchio.
+
+- **La voce** comincia a metà di una frase e finisce con le prime parole della stessa frase. In `piega` si parte da «il disco non è più piatto: da un lato si alza…» e si arriva a «Ai confini della galassia». Si taglia dentro una pausa della registrazione: `taglia: [da, a]`, in secondi. La frase con cui si parte deve reggersi da sola per chi il video lo vede una volta: il titolo dice di che cosa si parla.
+- **Le immagini**: la camera di `K.piano` si chiude da sola. Ciò che gira fa giri interi: nella Galassia di `piega` i bracci ne fanno uno, le stelle più interne due, tre o quattro.
+- **La musica** è la colonna `giro`: quattro accordi, e l'ultimo resta in sospeso finché il video non riparte.
+- **Il titolo** c'è dal primo fotogramma, se ne va, e torna un secondo e mezzo prima della fine. **L'invito** (`invito`, `invitoDa`) sono tre righe sull'immagine verso la fine, uguali per tutti i canali: «il link è nel profilo». Così il video è uno solo.
+- **Per controllare**: `guarda.mjs` misura la giunta, immagini e suono. `gira.cjs giri <reel> --fuori <cartella>` mette due giri di fila in un file solo: è quello da vedere e ascoltare. Dove il video riparte, l'app che lo mostra può aggiungere un attimo di silenzio che non dipende da noi: per questo il taglio sta in una pausa.
+- Su YouTube ogni ripartenza di uno Short conta come una visualizzazione ([regola](https://support.google.com/youtube/answer/10059070?hl=it)).
+
+Le frasi da richiudere si cercano fra quelle già registrate, e non costa niente: `node tools/kosmico/reel/voci.mjs <parole> --giro` mostra solo quelle che si possono tagliare, con il secondo in cui farlo e quanto è lunga la pausa.
+
+Quelle già trovate, con la pausa misurata (prima del taglio, dopo il taglio):
+
+- **Il film che finisce dove comincia** (l'universo stazionario): «Tre amici vanno al cinema: / il film finisce dove era cominciato. E se l'universo fosse così, senza un inizio?» (`2dxxkg2cuzr`, a 1,53 s). In mezzo `12yfj28qwfl`, `53yu9b921o`, `rdqcnjlox6`. È la più adatta di tutte: il video fa quello che racconta. È l'aneddoto che si racconta di Hoyle, Bondi e Gold dopo aver visto *Dead of Night*, un film del 1945 ([fonte](https://telescoper.blog/tag/dead-of-night/)): nel testo va detto così, come un aneddoto.
+- **La fine è l'inizio** (gli eoni di Penrose): «E la storia riparte: / prima luce, stelle, galassie…» (`nsqa5wg21q`, a 1,50 s). In mezzo `z8605bddpd`, `7njz5ipkzv`, `1f4xszwgd0z`.
+- **Il Sole è bianco**: «Visto dallo spazio, il Sole è bianco: / il giallo è un effetto dell'atmosfera…» (`596tvo7n8b`, a 3,40 s).
+- **Il Sole su una giostra**: «Oltre a girare attorno al centro, / il Sole oscilla su e giù…» (`1mr5clwqfcd`, a 2,26 s).
+- **Due ballerini** (Sirio e la sua compagna): «Quando due ballerini girano tenendosi per mano, / anche il più pesante si muove…» (`i1i3dj0tta`, a 3,33 s).
+- **Capovolti** (l'universo specchio): «Per chi vivesse laggiù, / saremmo noi quelli capovolti» (`2en5uom68f1`, a 1,41 s).
+
+La nota di Betelgeuse (`vdzpidlnb3`) e l'accordo di TRAPPIST-1 (`9dbkqcu8ft`) sarebbero belle, ma lì Rigel non prende fiato: per tagliarle andrebbero registrate di nuovo.
 
 ## Una strada sola
 

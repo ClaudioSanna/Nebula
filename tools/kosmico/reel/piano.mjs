@@ -81,6 +81,11 @@ Se c’è una parola di cui vorresti conoscere l’origine, scrivila nei comment
   { id: 'andromeda', esce: '2027-01-10T19:30', online: true, testo: `Se ti allontani dalle luci della città, nelle sere d’inverno Andromeda si vede a occhio nudo. È una macchiolina chiara, niente di che, ed è forse la cosa più lontana che vedrai mai senza strumenti.
 
 Il primo che ne scrisse, per quanto ne sappiamo, fu un astronomo persiano, al-Sufi, nel 964. La chiamò «piccola nube». Ci sono voluti quasi mille anni per capire che era un’altra galassia, più grande della nostra.`, tag: '#andromeda #galassia #universo #astronomia #kosmico', alt: 'La galassia di Andromeda, una spirale inclinata con il centro dorato, che si avvicina.' },
+  { id: 'piega', esce: '2027-01-12T19:30', fermo: 'è il primo che ricomincia da solo: prima deve piacere a chi ha creato Kosmico', testo: `Hai presente un vinile dimenticato in macchina d’estate? Un bordo va su e l’altro va giù. La nostra galassia è messa più o meno così, e gli inglesi usano la stessa parola per tutti e due: warp. Mille anni fa voleva dire lanciare.
+
+I primi ad accorgersene furono i radioastronomi, nel 1957. Nel 2019 un gruppo di astronomi l’ha disegnata in tre dimensioni misurando 1.339 stelle che pulsano.
+
+Nel video la piega è ingrandita tre volte, altrimenti si vedrebbe appena. Chi l’abbia fatta, per certo, non lo sa ancora nessuno.`, tag: '#vialattea #galassia #universo #astronomia #kosmico', alt: 'La Via Lattea vista da fuori, quasi di taglio: il disco è piegato, da un lato sale e dall’altro scende, e una linea d’oro ne segue il bordo. Accanto si vedono due galassie più piccole.' },
   { id: 'luna', fermo: 'il disegno dello scontro è troppo semplice, e a ogni pezzo del video la scena riparte da capo: prima va rifatta', testo: `La storia più probabile è questa. Quattro miliardi e mezzo di anni fa un corpo grande come Marte ci venne addosso, e con i pezzi rimasti in giro si formò la Luna.
 
 Gli astronomi quel corpo lo chiamano Theia, come la madre di Selene, che per i greci era la Luna. Il resto di Theia, probabilmente, ce l’abbiamo sotto i piedi.`, tag: '#luna #terra #origini #astronomia #kosmico', alt: 'Disegno animato: Theia colpisce la giovane Terra rovente, i detriti formano un anello e dall’anello nasce la Luna.' },

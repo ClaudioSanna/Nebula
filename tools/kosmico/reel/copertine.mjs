@@ -4,6 +4,7 @@
 export const COPERTINE = {
   trailer: { t: 1.4, giu: 0.13, righe: ['Dalla Sardegna', 'al confine', 'dell’infinito'], cerchio: 'Sardegna' },
   betelgeuse: { t: 6.4, giu: 0.15, righe: ['Betelgeuse,', 'la stella', 'che prima o poi', 'esploderà'] },
+  piega: { t: 6.4, giu: 0.1, righe: ['La Via Lattea', 'è storta'] },
   galassia: { t: 12.6, giu: 0.12, righe: ['Che cosa', 'c’entra il latte', 'con la Via Lattea'] },
   pianeta: { t: 11.8, giu: 0.14, lato: -0.025, righe: ['Perché', 'i pianeti', 'si chiamano', 'così'], fascia: [960, 1760], corpo: 1.4 },
   nurra: { t: 8.4, giu: 0.16, righe: ['Una stella', 'larga come', 'da Sassari', 'ad Alghero'] },
