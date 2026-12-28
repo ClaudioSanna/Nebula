@@ -4,10 +4,20 @@ import { el } from './util.js';
 import { ICONS } from './icons.js';
 import { tr, getLang } from './i18n.js';
 
+// Le file di tasti che scorrono di lato: sul telefono si trascinano col dito; con un mouse le muove la rotella (prima, su un computer, i tasti oltre il bordo non si raggiungevano)
+const FILE = '#crumbs, .cal-filters, .nm-filters, .nm-chips, .lab-chips, .sl-chips, .in-chips, .ac-chips';
+const rotella = (e) => {
+  if (e.ctrlKey || e.shiftKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;      // Ctrl ingrandisce la pagina, Maiusc e i touchpad vanno già di lato da soli
+  const f = e.target && e.target.closest && e.target.closest(FILE); if (!f || f.scrollWidth <= f.clientWidth + 1) return;
+  const prima = f.scrollLeft; f.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? f.clientWidth : 1);
+  if (f.scrollLeft !== prima) e.preventDefault();      // arrivata in fondo, la rotella torna a scorrere il pannello
+};
+
 export class Panels {
   constructor(app) {
     this.app = app; this.stack = []; this.byId = new Map(); this._quiet = 0; this._after = null;
     window.addEventListener('popstate', () => this._pop());
+    document.addEventListener('wheel', rotella, { passive: false });
     this.toastEl = el('div', { id: 'toast', role: 'status', 'aria-live': 'polite', hidden: true });
     document.getElementById('app').append(this.toastEl); this._salta();
   }
@@ -113,11 +123,12 @@ export class Panels {
 
   // `act` ({label, run}) aggiunge un tasto: serve per «Annulla» dopo un'eliminazione
   toast(text, ms = 2600, act = null) {
-    const t = this.toastEl, via = () => { t.classList.remove('show'); clearTimeout(this._tt); clearTimeout(this._th); this._th = setTimeout(() => { t.hidden = true; }, 250); };
+    const t = this.toastEl, mio = this._tn = (this._tn || 0) + 1, via = () => { if (this._tn !== mio) return; t.classList.remove('show'); clearTimeout(this._tt); clearTimeout(this._th); this._th = setTimeout(() => { t.hidden = true; }, 250); };      // via() toglie questo avviso, non quello che nel frattempo ne ha preso il posto
     t.textContent = ''; t.append(el('span', {}, tr(text))); t.classList.toggle('act', !!act);
     if (act) t.append(el('button', { onclick: () => { via(); act.run(); } }, tr(act.label)));
     clearTimeout(this._tt); clearTimeout(this._th); t.hidden = false; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
     this._tt = setTimeout(via, ms);
+    return via;      // chi l'ha mostrato può toglierlo prima del tempo (un avviso d'attesa, quando l'attesa finisce)
   }
 }
 

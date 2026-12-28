@@ -203,7 +203,7 @@ export class Tours {
   start(id) {
     const ed = this.app.editor, mine = typeof id === 'string' && ed ? ed.get(id) : null;
     const T = (id && typeof id === 'object') ? id : (TOURS.find((x) => x.id === id) || (mine && ed.asTour(mine))); if (!T) return;
-    if (T.steps && !T.steps.length) { if (mine) ed.edit(mine); return; }          // un viaggio tuo ancora senza tappe: si apre per aggiungerle
+    if (!T.intro && T.steps && !T.steps.length) { if (mine) ed.edit(mine); return; }          // un viaggio tuo ancora senza tappe: si apre per aggiungerle (il volo d'apertura di tappe non ne ha, ed è giusto così)
     this.closeList();
     const app = this.app;
     if (T.intro) { if (this.tour) this.stop(); app.intro.start(); return; }

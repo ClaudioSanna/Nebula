@@ -69,7 +69,7 @@ class Finder {
     app.on('frame', (view) => this._frame(view));
   }
   set(t) {
-    this.target = t; this.tagName.textContent = tx(t.name); this.root.hidden = false; this.root.classList.remove('hit');
+    this.target = t; this.tagName.textContent = tx(t.name); this.x.setAttribute('aria-label', getLang() === 'it' ? 'Chiudi' : 'Close'); this.root.hidden = false; this.root.classList.remove('hit');
     const con = t.id.startsWith('con:'); this.app.constellations.highlight(con ? t.id.slice(4) : null);
     this.here.sky.refreshBar();
   }

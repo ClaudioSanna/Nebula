@@ -43,7 +43,8 @@ export class Inizio {
     if (app.paused) { app.panels.toast(T('Chiudi prima ciò che è aperto.', 'Close what is open first.')); return; }
     this._apro = true; try { await Promise.all([this._moduli(), app.rigel.whenReady()]); } catch (e) { app.panels.toast(T('La prima volta questa parte va scaricata: serve la rete.', 'The first time, this part must be downloaded: you need a connection.'), 4200); this._apro = false; this._poi = null; return; }
     if (app.studio) app.studio.lascia(); if (app.tours && app.tours.active) app.tours.stop(true); if (app.sky && app.sky.active) app.sky.exit(true); app.ui.closeSheet(); app.ui.clearSel(); if (app.rigel) { app.rigel.hideBubble && app.rigel.hideBubble(); app.rigel.stop(); app.rigel.cardsReady().then(() => this._altoparlante()); }
-    if (!this.root) this._build(); this.t = this.da.teoria(id); this._suono = app.sound.prestito(); app.sound.setQuiet(true);
+    if (!this.root) this._build(); this.d.tit.textContent = T('Come è nato l’universo?', 'How was the universe born?'); this.b.esci.setAttribute('aria-label', T('Chiudi', 'Close'));      // la testata si vede già mentre si carica: titolo e tasto per uscire
+    this.t = this.da.teoria(id); this._suono = app.sound.prestito(); app.sound.setQuiet(true);
     document.body.classList.add('inizio-on'); this.root.hidden = false; void this.root.offsetWidth; this.root.className = 'on carica'; awake.hold('inizio'); app.panels.push('inizio', () => this.chiudi());
     if (!this.s) { const s = new this.sc.Scena(); for (const g = s.crea(); !g.next().done;) await attesa(); this.s = s; this._scarica(); }
     if (!this.root.classList.contains('on')) { this._apro = false; const q = this._poi; this._poi = null; return q && this.apri(...q); }       // chiuso mentre si preparava
