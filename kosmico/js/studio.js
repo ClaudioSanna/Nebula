@@ -9,6 +9,7 @@ import { filma } from './filmato.js';
 
 const RATIOS = { '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1], '16:9': [16, 9] };
 const SAFE = { '9:16': { t: 0.14, b: 0.2, l: 0.06, r: 0.06 } };       // le zone che l'interfaccia di Instagram copre in reel e storie
+const LARGO = '(min-width: 700px) and (min-aspect-ratio: 5/4)';      // computer, tablet e telefono di traverso: la stessa regola sta in css/kosmico.css, a #studio
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const D = {
   it: { title: 'Studio', frame: 'Cornice', move: 'Movimento', dur: 'Durata', photo: 'Foto', rec: 'Registra', perfect: 'Render perfetto', real: 'Tempo reale', size: 'Risoluzione', mode: 'Video',
@@ -45,11 +46,11 @@ export class Studio {
   // ----------------------------------------------------------------------------------------- cornice
   boxFor() {
     const [rw, rh] = RATIOS[this.st.ratio];
-    const W = window.innerWidth, H = window.innerHeight;
-    const top = 62, bottom = (this.panel.offsetHeight || 260) + 10, side = 10;
-    const aw = W - 2 * side, ah = Math.max(120, H - top - bottom);
+    const W = window.innerWidth, H = window.innerHeight, lato = window.matchMedia(LARGO).matches;      // schermo largo: il pannello sta a destra e la cornice prende tutta l'altezza (sotto il pannello, su un computer, restava un francobollo; col telefono di traverso non restava niente)
+    const top = 62, bottom = lato ? 12 : (this.panel.offsetHeight || 260) + 10, side = 10, sx = lato && this.panel.offsetWidth ? this.panel.getBoundingClientRect().left : W - 402, destra = lato ? W - sx + 12 : side;
+    const aw = Math.max(120, W - side - destra), ah = Math.max(120, H - top - bottom);
     let w = aw, h = w * rh / rw; if (h > ah) { h = ah; w = h * rw / rh; }
-    return { x: Math.round((W - w) / 2), y: Math.round(top + (ah - h) / 2), w: Math.round(w), h: Math.round(h) };
+    return { x: Math.round(side + (aw - w) / 2), y: Math.round(top + (ah - h) / 2), w: Math.round(w), h: Math.round(h) };
   }
   layout() {
     const b = this.boxFor(), c = this.canvas.style;

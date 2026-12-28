@@ -26,7 +26,7 @@ export const tr = (o) => (o == null ? '' : typeof o === 'string' ? o : (o[lang] 
 const D = {
   it: {
     app: 'Kosmico', tagline: 'La Via Lattea, in scala continua',
-    loading: 'Accendo le stelle…', loadErr: 'Kosmico non riesce a partire',
+    loading: 'Accendo le stelle…', loadErr: 'Kosmico non riesce a partire', cardWait: 'Apro la scheda…',
     search: 'Cerca un corpo, una stella, un luogo…', searchHint: 'Prova: Rigel, Titano, TRAPPIST-1, Sagittarius A*',
     go: 'Vai', sheetLower: 'Abbassa la scheda', sheetRaise: 'Riapri la scheda', rgListen: 'Ascolta', rgStop: 'Ferma', micStart: 'Cerca con la voce', micStop: 'Smetti di ascoltare', micListening: 'Ti ascolto… di’ il nome di un corpo o di un luogo', micHeard: 'Ho sentito:', micDenied: 'Il microfono è bloccato: consentilo dalle impostazioni del sito (lucchetto accanto all’indirizzo).', micNoSpeech: 'Non ho sentito nulla. Riprova.', micOffline: 'La ricerca vocale ha bisogno della rete.', micFail: 'La ricerca vocale non è partita. Riprova.', card: 'Scheda', close: 'Chiudi', more: 'Approfondisci', less: 'Meno', back: 'Indietro',
     settings: 'Impostazioni', graphics: 'Grafica', language: 'Lingua', scale: 'Scala', scaleReadable: 'Leggibile', scaleTrue: 'Vera',
@@ -60,7 +60,7 @@ const D = {
   },
   en: {
     app: 'Kosmico', tagline: 'The Milky Way, at continuous scale',
-    loading: 'Lighting the stars…', loadErr: 'Kosmico cannot start',
+    loading: 'Lighting the stars…', loadErr: 'Kosmico cannot start', cardWait: 'Opening the card…',
     search: 'Search a body, a star, a place…', searchHint: 'Try: Rigel, Titan, TRAPPIST-1, Sagittarius A*',
     go: 'Go', sheetLower: 'Lower the card', sheetRaise: 'Reopen the card', rgListen: 'Listen', rgStop: 'Stop', micStart: 'Search by voice', micStop: 'Stop listening', micListening: 'Listening… say the name of a body or place', micHeard: 'I heard:', micDenied: 'The microphone is blocked: allow it in the site settings (padlock next to the address).', micNoSpeech: 'I heard nothing. Try again.', micOffline: 'Voice search needs a connection.', micFail: 'Voice search did not start. Try again.', card: 'Card', close: 'Close', more: 'Learn more', less: 'Less', back: 'Back',
     settings: 'Settings', graphics: 'Graphics', language: 'Language', scale: 'Scale', scaleReadable: 'Readable', scaleTrue: 'True',

@@ -69,7 +69,7 @@ export class Accoddi {
     const app = this.app, R = app.R, [ep, mo] = dove || ['grande']; if (this.attivo) { if (this.pronto) this.vaiA(ep, mo); return; }
     if (app.paused) { if (da) this.smonta(); app.panels.toast(T('Chiudi prima ciò che è aperto.', 'Close what is open first.')); return; }
     if (app.studio) app.studio.lascia(); if (app.inizio && app.inizio.attivo) app.inizio.chiudi(); if (app.tours && app.tours.active) app.tours.stop(true); if (app.sky && app.sky.active) app.sky.exit(true); app.ui.closeSheet(); app.ui.clearSel(); if (app.rigel) { app.rigel.hideBubble && app.rigel.hideBubble(); app.rigel.stop(); }
-    if (!this.root) this._build(); this.giusta(); clearTimeout(this._via); this.attivo = true; this._suono = app.sound.prestito(); app.sound.setQuiet(true); document.body.classList.add('altare-on'); this.root.hidden = false; void this.root.offsetWidth; awake.hold('altare'); app.panels.push('altare', () => this.chiudi()); app.emit('audio');
+    if (!this.root) this._build(); this.b.esci.setAttribute('aria-label', T('Chiudi', 'Close')); this.giusta(); clearTimeout(this._via); this.attivo = true; this._suono = app.sound.prestito(); app.sound.setQuiet(true); document.body.classList.add('altare-on'); this.root.hidden = false; void this.root.offsetWidth; awake.hold('altare'); app.panels.push('altare', () => this.chiudi()); app.emit('audio');
     return this._entra(ep, mo, da);
   }
   // torna: si rientra dove si era (stessa ora, l'altare già in piedi) dopo che la grafica si era persa

@@ -714,7 +714,8 @@ export class UI {
   }
   async openSheet() {
     if (!this.selEnt) return;
-    await this.renderSheet();
+    let via = null; const attesa = setTimeout(() => { via = this.app.panels.toast(t('cardWait'), 20000); }, 700);      // i testi delle schede arrivano a parte: al primo ingresso, con la rete lenta, tardano. Lo dice, invece di restare muta
+    try { await this.renderSheet(); } finally { clearTimeout(attesa); if (via) via(); }
     this._setSheet(window.innerWidth >= 900 ? 'full' : 'half');
   }
   async renderSheet() {

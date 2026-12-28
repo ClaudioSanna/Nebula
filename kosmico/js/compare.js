@@ -17,8 +17,8 @@ const PRESETS = [
 ];
 const COL = ['#e6c06a', '#8fb8ff', '#ff8f7a', '#7fd6a6', '#c9a0ff'];
 const T = {
-  it: { title: 'Confronti in scala', add: 'Aggiungi il corpo selezionato', none: 'Tocca un corpo sul cielo, poi torna qui.', radius: 'Raggio', ratio: 'rispetto al primo', weight: 'Il tuo peso', kg: 'kg', note: 'Cerchi concentrici alle dimensioni vere. Il peso è quello che segnerebbe una bilancia in superficie; nelle stelle è un valore teorico, e dove la massa non è nota non lo calcolo.', close: 'Chiudi', rm: 'Togli' },
-  en: { title: 'Scale comparisons', add: 'Add the selected body', none: 'Tap a body in the sky, then come back.', radius: 'Radius', ratio: 'relative to the first', weight: 'Your weight', kg: 'kg', note: 'Concentric circles at true size. The weight is what a scale would read at the surface; for stars it is a theoretical value, and where the mass is unknown I do not compute it.', close: 'Close', rm: 'Remove' },
+  it: { title: 'Confronti in scala', add: 'Aggiungi il corpo selezionato', none: 'Tocca un corpo sul cielo, poi torna qui.', gia: 'C’è già, qui sopra.', max: 'Qui ne stanno cinque: prima togline uno.', radius: 'Raggio', ratio: 'rispetto al primo', weight: 'Il tuo peso', kg: 'kg', note: 'Cerchi concentrici alle dimensioni vere. Il peso è quello che segnerebbe una bilancia in superficie; nelle stelle è un valore teorico, e dove la massa non è nota non lo calcolo.', close: 'Chiudi', rm: 'Togli' },
+  en: { title: 'Scale comparisons', add: 'Add the selected body', none: 'Tap a body in the sky, then come back.', gia: 'It is already here, above.', max: 'Five fit here: remove one first.', radius: 'Radius', ratio: 'relative to the first', weight: 'Your weight', kg: 'kg', note: 'Concentric circles at true size. The weight is what a scale would read at the surface; for stars it is a theoretical value, and where the mass is unknown I do not compute it.', close: 'Close', rm: 'Remove' },
 };
 const u = (k) => T[getLang()][k];
 
@@ -58,7 +58,7 @@ export class Compare {
       });
       box.append(rows);
     }
-    const add = el('button', { class: 'btn', onclick: () => { const s = this.app.ui && this.app.ui.sel; if (s && s.R > 0 && !this.ids.includes(s.id) && this.ids.length < 5) { this.ids.push(s.id); this.render(); } } }, u('add'));
+    const add = el('button', { class: 'btn', onclick: () => { const s = this.app.ui && this.app.ui.sel, dici = (k) => this.app.panels.toast(u(k), 3200); if (!s || !(s.R > 0)) dici('none'); else if (this.ids.includes(s.id)) dici('gia'); else if (this.ids.length >= 5) dici('max'); else { this.ids.push(s.id); this.render(); } } }, u('add'));      // se non può aggiungere, dice perché (prima restava muto)
     const w = el('label', { class: 'cmp-m' }, u('weight') + ' ', el('input', { type: 'number', min: 1, max: 300, value: this.mass, onchange: (e) => { this.mass = Math.max(1, Math.min(300, Number(e.target.value) || 70)); this.render(); } }), ' ' + u('kg'));
     box.append(el('div', { class: 'cmp-act' }, add, w), el('p', { class: 'set-note' }, u('note')));
   }
