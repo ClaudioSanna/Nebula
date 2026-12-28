@@ -81,7 +81,7 @@ Se c’è una parola di cui vorresti conoscere l’origine, scrivila nei comment
   { id: 'andromeda', esce: '2027-01-10T19:30', online: true, testo: `Se ti allontani dalle luci della città, nelle sere d’inverno Andromeda si vede a occhio nudo. È una macchiolina chiara, niente di che, ed è forse la cosa più lontana che vedrai mai senza strumenti.
 
 Il primo che ne scrisse, per quanto ne sappiamo, fu un astronomo persiano, al-Sufi, nel 964. La chiamò «piccola nube». Ci sono voluti quasi mille anni per capire che era un’altra galassia, più grande della nostra.`, tag: '#andromeda #galassia #universo #astronomia #kosmico', alt: 'La galassia di Andromeda, una spirale inclinata con il centro dorato, che si avvicina.' },
-  { id: 'piega', esce: '2027-01-12T19:30', fermo: 'è il primo che ricomincia da solo: prima deve piacere a chi ha creato Kosmico', testo: `Hai presente un vinile dimenticato in macchina d’estate? Un bordo va su e l’altro va giù. La nostra galassia è messa più o meno così, e gli inglesi usano la stessa parola per tutti e due: warp. Mille anni fa voleva dire lanciare.
+  { id: 'piega', esce: '2027-01-12T19:30', testo: `Hai presente un vinile dimenticato in macchina d’estate? Un bordo va su e l’altro va giù. La nostra galassia è messa più o meno così, e gli inglesi usano la stessa parola per tutti e due: warp. Mille anni fa voleva dire lanciare.
 
 I primi ad accorgersene furono i radioastronomi, nel 1957. Nel 2019 un gruppo di astronomi l’ha disegnata in tre dimensioni misurando 1.339 stelle che pulsano.
 
