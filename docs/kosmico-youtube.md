@@ -126,6 +126,14 @@ Titolo proposto: «Come è nato l'universo, e come potrebbe finire». Circa 18 m
 | 14:30 | E come finirà? | gelo (entropia, Eliot), strappo, crollo, vuoto |
 | 18:00 | Si torna a noi | l'ultima frase del Big Bang: ogni protone del tuo corpo c'era già |
 
+### Il racconto unico (richiesta del 29 dicembre, dopo il sì alla scaletta)
+
+Un racconto solo, alla Carl Sagan, al posto dei pezzi cuciti: stessa strada della scaletta, un filo che parte da Monte d'Accoddi e ci ritorna, testo nuovo e **voce nuova di Rigel**. La registrazione costa e aspetta il sì: meno di 5 centesimi per il minuto di prova, meno di mezzo dollaro per tutto. Apertura proposta:
+
+> Quasi cinquemila anni fa, nella campagna della Nurra, qualcuno salì la rampa di un grande altare di pietra per stare un poco più vicino al cielo. Non sappiamo che cosa gli chiedesse. Forse quello che ci chiediamo anche noi, in una notte limpida, quando le stelle sembrano non finire mai: da dove viene tutto questo?
+>
+> I Greci chiamarono kósmos tutto ciò che esiste, e la parola vuol dire ordine. Avevano visto che le stelle ritornano, che le stagioni si ripetono, che il mondo, un poco alla volta, si lascia capire. Da allora abbiamo imparato a leggere la sua luce. La luce ci mette del tempo ad arrivare: più guardiamo lontano, più guardiamo indietro. Proviamo allora a guardare il più lontano possibile.
+
 ## Guadagni
 
 Dal 1° febbraio 2027 un canale nuovo può chiedere la pubblicità con 1.000 iscritti e 8.000 ore di visione in un anno, oppure 20 milioni di visualizzazioni degli Shorts in novanta giorni.
