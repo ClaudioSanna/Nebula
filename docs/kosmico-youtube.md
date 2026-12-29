@@ -112,6 +112,20 @@ Due video lunghi al mese, pochi e curati: YouTube non premia i canali fatti con 
 - **Un mondo alla volta**: ogni pianeta fra 7 e 9 minuti; la Luna 9,2; il Sole 9,1; Plutone 8,0; Halley 6,7; Sagittarius A* 5,4. In tutto le schede hanno 20,6 ore di voce.
 - **Contemplazione**: 3,3 minuti di voce sopra la musica, per un video lungo e lento.
 
+## Il documentario «Come è nato l'universo» (proposta del 29 dicembre 2026)
+
+Titolo proposto: «Come è nato l'universo, e come potrebbe finire». Circa 18 minuti, in orizzontale, per domenica 24 gennaio 2027. La voce è tutta registrata (13,2 minuti dai film delle teorie, 2,5 dalle schede): nessuna spesa. Prima del film intero si fa una prova di un minuto, anche per sentire se le due riprese (`film` e `teorie`) hanno lo stesso timbro. Aspetta il sì sulla scaletta.
+
+| Da | Capitolo | Che cosa c'è |
+|---|---|---|
+| 0:00 | Che cosa ci fosse qui non lo sa nessuno | la prima frase del film del Big Bang, poi il titolo |
+| 0:30 | Il racconto che regge: il Big Bang | il film, la prima luce (1965), la parola «bang» |
+| 4:00 | Un inizio, ma diverso | senza bordo, l'universo specchio |
+| 6:00 | C'era un prima? | rimbalzo, due mondi (ecpirosi e gli Stoici), eoni (Eraclito), corde, buco nero (materia, da mater) |
+| 11:30 | Da sempre? | stazionario (l'idea nata al cinema), immobile, inflazione eterna |
+| 14:30 | E come finirà? | gelo (entropia, Eliot), strappo, crollo, vuoto |
+| 18:00 | Si torna a noi | l'ultima frase del Big Bang: ogni protone del tuo corpo c'era già |
+
 ## Guadagni
 
 Dal 1° febbraio 2027 un canale nuovo può chiedere la pubblicità con 1.000 iscritti e 8.000 ore di visione in un anno, oppure 20 milioni di visualizzazioni degli Shorts in novanta giorni.
