@@ -6,7 +6,7 @@ const PIEDE = { instagram: 'Kosmico è gratis. I due link sono in bio.', faceboo
 const TAPPA = { instagram: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, e Kosmico è gratis: i link sono in bio.', facebook: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, sul canale kosmico_app. Kosmico è gratis, il link è in cima alla pagina.', youtube: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è qui sul canale. Kosmico è gratis e si apre dal browser: kosmico.app' };
 // le parole che cambiano da una pagina all'altra: dove si vede il film
 const DOVE = { film: { instagram: 'è su YouTube.', facebook: 'è su YouTube: https://www.youtube.com/watch?v=nzFC3ObGE8I', youtube: 'è qui sul canale.' } };
-// Una strada sola: lo stesso video esce la stessa sera su Instagram, Facebook e YouTube, nell'ordine del viaggio, da casa ad Andromeda. `esce`: il giorno e l'ora dati a Buffer per Instagram e Facebook. `youtube`: solo quando lì l'ora è diversa (fra due uscite servono 24 ore e un quarto). `online`: su YouTube c'è già, caricato a mano il 26 dicembre 2026
+// Una strada sola: lo stesso video esce la stessa sera su Instagram, Facebook e YouTube, nell'ordine del viaggio, da casa ad Andromeda. `esce`: il giorno e l'ora dati a Buffer per Instagram e Facebook. `youtube`: solo quando lì il giorno o l'ora sono diversi. Dal 29 dicembre 2026 Buffer gratuito su YouTube non pubblica più: gli Short si caricano a mano e si programmano da YouTube Studio, alla stessa ora degli altri due. `online`: su YouTube c'è già, caricato a mano il 26 dicembre 2026
 export const ORARI = { zona: 'Europe/Rome', ora: '19:30' };
 export const PIANO = [
   { id: 'trailer', esce: '2026-12-27T21:05', youtube: '2026-12-27T18:03', testo: `Nel 1990, su proposta di Carl Sagan, la sonda Voyager 1 si voltò indietro e fotografò la Terra da sei miliardi di chilometri. Nella foto siamo un puntino. «Guarda ancora quel puntino», scrisse lui. «È qui. È casa. Siamo noi.»
@@ -33,7 +33,7 @@ L’asse della Terra si sposta pianissimo, e ogni tanto cambia stella. Fra circa
   { id: 'albe', esce: '2026-12-31T17:00', testo: `Sulla Stazione Spaziale anche il Capodanno funziona a modo suo. Samantha Cristoforetti ha raccontato che quello del 2015 lo festeggiarono tre volte: a mezzanotte di Mosca, a mezzanotte nostra e a mezzanotte di Greenwich, che è l’ora della Stazione.
 
 Di albe, domani, ne vedranno sedici. Noi una sola, quindi conviene godersela. Buon anno!`, tag: '#iss #spazio #sardegna #astronomia #kosmico', crediti: 'Modello della Stazione e mappa della Terra: NASA.', alt: 'Il Sole sorge dietro la Terra e accende di rosso e poi d’oro i pannelli della Stazione Spaziale Internazionale; alla fine tramonta e tutto torna buio.' },
-  { id: 'terra', esce: '2027-01-01T19:30', youtube: '2027-01-01T19:10', testo: `Carl Sagan diceva che la superficie della Terra è la riva dell’oceano cosmico, e che noi ci siamo appena bagnati i piedi.
+  { id: 'terra', esce: '2027-01-01T19:30', testo: `Carl Sagan diceva che la superficie della Terra è la riva dell’oceano cosmico, e che noi ci siamo appena bagnati i piedi.
 
 Il nome sembra scelto apposta. In origine «terra» voleva dire la parte asciutta, quella che comincia dove finisce il mare.
 
@@ -71,7 +71,7 @@ Nella Nebulosa di Orione, quella del video, stanno nascendo stelle nuove con gli
 Dalle nostre città quasi non si vede più, ma basta una notte senza Luna, lontano dai lampioni, e la ritrovi. Stasera, per esempio, la Luna è già tramontata.
 
 Nel video invece la guardi da fuori, come non l’ha mai vista nessuno: è una ricostruzione.`, tag: '#vialattea #etimologia #carlsagan #astronomia #kosmico', alt: 'La Via Lattea vista da fuori, una spirale di stelle con il centro luminoso, che gira lentamente.' },
-  { id: 'disastro', esce: '2027-01-09T19:30', youtube: '2027-01-09T19:10', testo: `Ogni volta che diciamo «che disastro» stiamo dando la colpa a una stella. Per secoli si è creduto che le sventure fossero scritte in cielo, e la parola ci è rimasta.
+  { id: 'disastro', esce: '2027-01-09T19:30', testo: `Ogni volta che diciamo «che disastro» stiamo dando la colpa a una stella. Per secoli si è creduto che le sventure fossero scritte in cielo, e la parola ci è rimasta.
 
 Margherita Hack, che le stelle le ha studiate per tutta la vita, degli oroscopi rideva. Quando le chiedevano di che segno fosse, rispondeva: «E chi lo sa?».
 
