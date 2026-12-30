@@ -1,9 +1,9 @@
 # «Come è nato l'universo, e come potrebbe finire» · il testo del racconto
 
-**Da approvare.** È il testo che Rigel dirà nel documentario del 24 gennaio 2027: un racconto solo, che parte da Monte d'Accoddi e ci ritorna, lungo la scaletta approvata il 29 dicembre. L'apertura è già registrata (è il trailer) e non si tocca; tutto il resto è nuovo e si può cambiare finché non si registra. Niente si registra senza un sì.
+**Approvato il 30 dicembre 2026** («il testo mi piace»). È il testo che Rigel dirà nel documentario del 24 gennaio 2027: un racconto solo, che parte da Monte d'Accoddi e ci ritorna, lungo la scaletta approvata il 29 dicembre. L'apertura è già registrata (è il trailer) e non si tocca; tutto il resto è nuovo e si può ancora ritoccare finché non si registra. Niente si registra senza un sì a parte, sul preventivo qui sotto.
 
 - **Quanto dura**: circa 2.000 parole nuove, più le 121 dell'apertura. Rigel ne dice 123 al minuto: sono poco più di 17 minuti di voce, e con le pause, il titolo e la chiusa il video arriva a 19 minuti. I minuti scritti accanto ai capitoli sono una stima.
-- **Quanto costa registrarlo**: meno di mezzo dollaro (due riprese di ogni paragrafo, per scegliere la migliore). L'apertura, con lo stesso metodo, è costata 1,4 centesimi.
+- **Quanto costa registrarlo** (preventivo del 30 dicembre, dai numeri veri dell'apertura: 3.055 gettoni per due riprese di 121 parole, cioè 12,6 gettoni a parola): le 2.008 parole nuove sono circa 25.300 gettoni a ripresa, quasi 17 minuti di voce. Con due riprese di tutto, in un lotto solo, la voce costa **23 centesimi di dollaro**; il riascolto automatico, che controlla le parole una per una, ne aggiunge una decina (nelle registrazioni passate è costato fra 0,2 e 0,4 centesimi per minuto riascoltato, e qui i minuti sono 34). In tutto **circa 35 centesimi, con un tetto di 50**: se servisse di più ci si ferma e si chiede. **Vale fino al 31 dicembre 2026.** Dal 1° gennaio Google raddoppia il prezzo di questa voce (da 9 a 18 dollari per milione di gettoni, [listino di Google](https://cloud.google.com/text-to-speech/pricing)): la stessa registrazione costerebbe circa 60 centesimi.
 - **Che cosa si vede**: è scritto in corsivo in testa a ogni capitolo. Quasi tutto esiste già dentro Kosmico (i film delle teorie, la prima luce, l'altare).
 - **I titoli dei capitoli** sono quelli che compariranno nella barra di YouTube; Rigel non li dice.
 
@@ -129,6 +129,6 @@ Poche, e tutte con una fonte che si può controllare. Sono le stesse delle sched
 
 ## Che cosa succede dopo il sì
 
-1. Il preventivo esatto della registrazione, e il sì a parte per registrare.
-2. La voce: un paragrafo per file, due riprese, si tiene la migliore; controllo delle parole e del timbro contro l'apertura.
+1. Il sì a parte per registrare, sul preventivo scritto in testa (il testo è approvato dal 30 dicembre).
+2. La voce: ogni capitolo si registra in una richiesta sola, perché la voce resti la stessa dall'inizio alla fine, e due volte; poi si taglia in un file per paragrafo. Di ogni capitolo si tiene la ripresa migliore, tutta intera quando si può: un paragrafo si prende dall'altra solo se una parola è sbagliata e il timbro combacia. Controllo delle parole (riascolto) e del timbro contro l'apertura (`stessa-voce.py`, minimo 0,73).
 3. Le riprese. Diciannove minuti sono molte ore di macchina (non di spesa): si gira un capitolo alla volta, e ogni capitolo si può guardare prima di passare al successivo.

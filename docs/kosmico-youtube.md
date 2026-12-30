@@ -181,13 +181,17 @@ node tools/kosmico/reel/guarda.mjs origini-verticale --fino 90 --fuori <cartella
 node tools/kosmico/reel/gira.cjs copertina origini-verticale --fuori <cartella>      # la copertina dello Short
 ```
 
-I testi: `node tools/kosmico/reel/piano.mjs origini-verticale` (Instagram e Facebook) e `node tools/kosmico/reel/canale.mjs origini-verticale` (lo Short). In `piano.mjs` è `fermo` finché non c'è il giorno di uscita.
+I testi: `node tools/kosmico/reel/piano.mjs origini-verticale` (Instagram e Facebook) e `node tools/kosmico/reel/canale.mjs origini-verticale` (lo Short). In `piano.mjs` esce domenica 17 gennaio 2027 alle 19:30, una settimana prima del documentario.
 
 **A che punto è (30 dicembre):** l'orizzontale è rimontato e consegnato con il mare corretto (file per YouTube da 97,8 MB, HEVC 2560×1440, 2.296 fotogrammi; giunte fra i pezzi lisce, suono identico a prima). Il verticale è montato e consegnato: 1080×1920, 76,5 secondi, 84,2 MB, 19,3 megabit nel secondo più pieno, 2.296 fotogrammi, giunte lisce, suono uguale all'orizzontale secondo per secondo. Dura apposta più di un minuto (è la voce dell'apertura, intera), quindi si controlla con `--fino 90`: Facebook prende reel fino a 90 secondi, Instagram e gli Short di più. Lo Short ha un titolo suo, «Arriva il documentario su come è nato l'universo», perché sul canale non ci siano due video con lo stesso nome; la copertina (`copertina-origini-verticale.jpg`, 2160×3840) porta lo stesso titolo sopra il cielo che gira.
 
-**Il testo intero del racconto** è in `docs/kosmico-documentario.md`, da approvare prima di registrare.
+**Il testo intero del racconto** è in `docs/kosmico-documentario.md`, approvato il 30 dicembre («il testo mi piace»). Per registrarlo serve ancora un sì a parte, sul preventivo scritto lì in testa.
 
-**Aspetta una risposta:** il giorno in cui esce il trailer sui tre canali (proposta: domenica 17 gennaio alle 19:30, una settimana prima del documentario); il sì al testo del documentario.
+**Quando esce (deciso il 30 dicembre, «Sì per tutto»):** domenica 17 gennaio 2027 alle 19:30, sui tre canali insieme.
+
+- **Instagram e Facebook**: il verticale è in coda su Buffer dal 30 dicembre, come reel, con un video solo caricato una volta (`6b3523b98a0d3d9003dea216`). Post di Instagram `6b3523eb0ddb17bb3eed6b7a`, di Facebook `6b3523feefeef029ca1d7978`. Con questi i reel programmati sono nove per canale, su dieci. Su Facebook l'etichetta dell'IA si mette a mano dopo l'uscita.
+- **YouTube**: si carica a mano con YouTube Studio e «Programma» per le 19:30 dello stesso giorno. Sono due video: il trailer orizzontale (video normale, con la sua copertina e i sottotitoli) e il verticale come Short. I titoli sono diversi apposta: «Come è nato l'universo: il trailer» e «Arriva il documentario su come è nato l'universo».
+- **Il 24 gennaio**, quando esce il documentario: il suo link va nella prima riga della descrizione del trailer, e nella descrizione dello Short.
 
 ## Guadagni
 

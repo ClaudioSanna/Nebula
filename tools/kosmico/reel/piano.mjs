@@ -88,8 +88,8 @@ Il primo che ne scrisse, per quanto ne sappiamo, fu un astronomo persiano, al-Su
 I primi ad accorgersene furono i radioastronomi, nel 1957. Nel 2019 un gruppo di astronomi l’ha disegnata in tre dimensioni misurando 1.339 stelle che pulsano.
 
 Nel video la piega è ingrandita tre volte, altrimenti si vedrebbe appena. Chi l’abbia fatta, per certo, non lo sa ancora nessuno.`, tag: '#vialattea #galassia #universo #astronomia #kosmico', alt: 'La Via Lattea vista da fuori, quasi di taglio: il disco è piegato, da un lato sale e dall’altro scende, e una linea d’oro ne segue il bordo. Accanto si vedono due galassie più piccole.' },
-  // Il trailer del documentario, in verticale (`origini-verticale` in origini.mjs). `annuncio`: non è una tappa del viaggio, quindi in fondo ha il piede semplice. Il giorno lo sceglie chi ha creato Kosmico: finché manca resta fermo
-  { id: 'origini-verticale', fermo: 'manca il giorno di uscita', annuncio: true, testo: `Per secoli è sembrata una collina qualsiasi, in mezzo ai campi fra Sassari e Porto Torres. Nel 1952 hanno cominciato a scavare, e sotto c’era un altare a gradoni di quasi cinquemila anni fa. Si chiama Monte d’Accoddi.
+  // Il trailer del documentario, in verticale (`origini-verticale` in origini.mjs). `annuncio`: non è una tappa del viaggio, quindi in fondo ha il piede semplice. Esce domenica 17 gennaio 2027, una settimana prima del documentario (deciso il 30 dicembre); su YouTube lo Short e il trailer orizzontale si caricano a mano per la stessa ora
+  { id: 'origini-verticale', esce: '2027-01-17T19:30', youtube: '2027-01-17T19:30', annuncio: true, testo: `Per secoli è sembrata una collina qualsiasi, in mezzo ai campi fra Sassari e Porto Torres. Nel 1952 hanno cominciato a scavare, e sotto c’era un altare a gradoni di quasi cinquemila anni fa. Si chiama Monte d’Accoddi.
 
 Chi saliva quella rampa aveva sopra la testa un cielo un poco diverso dal nostro. La stella attorno a cui gira tutto, nel video, è Thuban, nel Drago. La Polare, allora, girava come tutte le altre.
 
