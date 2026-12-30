@@ -5,7 +5,9 @@ const PIEDE = { instagram: 'Kosmico è gratis. I due link sono in bio.', faceboo
 // Ogni video breve è una tappa della strada del film, e lo dice: così da un canale si arriva all'altro (il trailer il film lo nomina già nel testo)
 const TAPPA = { instagram: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, e Kosmico è gratis: i link sono in bio.', facebook: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, sul canale kosmico_app. Kosmico è gratis, il link è in cima alla pagina.', youtube: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è qui sul canale. Kosmico è gratis e si apre dal browser: kosmico.app' };
 // le parole che cambiano da una pagina all'altra: dove si vede il film
-const DOVE = { film: { instagram: 'è su YouTube.', facebook: 'è su YouTube: https://www.youtube.com/watch?v=nzFC3ObGE8I', youtube: 'è qui sul canale.' } };
+const DOVE = { film: { instagram: 'è su YouTube.', facebook: 'è su YouTube: https://www.youtube.com/watch?v=nzFC3ObGE8I', youtube: 'è qui sul canale.' },
+  // il documentario «Come è nato l'universo»: «dal 24 gennaio» resta vero anche dopo l'uscita, così il testo non scade
+  doc: { instagram: 'è su YouTube dal 24 gennaio.', facebook: 'è su YouTube dal 24 gennaio, sul canale kosmico_app.', youtube: 'è qui sul canale dal 24 gennaio 2027.' } };
 // Una strada sola: lo stesso video esce la stessa sera su Instagram, Facebook e YouTube, nell'ordine del viaggio, da casa ad Andromeda. `esce`: il giorno e l'ora dati a Buffer per Instagram e Facebook. `youtube`: solo quando lì il giorno o l'ora sono diversi. Dal 29 dicembre 2026 Buffer gratuito su YouTube non pubblica più: gli Short si caricano a mano e si programmano da YouTube Studio, alla stessa ora degli altri due. `online`: su YouTube c'è già, caricato a mano il 26 dicembre 2026
 export const ORARI = { zona: 'Europe/Rome', ora: '19:30' };
 export const PIANO = [
@@ -86,11 +88,17 @@ Il primo che ne scrisse, per quanto ne sappiamo, fu un astronomo persiano, al-Su
 I primi ad accorgersene furono i radioastronomi, nel 1957. Nel 2019 un gruppo di astronomi l’ha disegnata in tre dimensioni misurando 1.339 stelle che pulsano.
 
 Nel video la piega è ingrandita tre volte, altrimenti si vedrebbe appena. Chi l’abbia fatta, per certo, non lo sa ancora nessuno.`, tag: '#vialattea #galassia #universo #astronomia #kosmico', alt: 'La Via Lattea vista da fuori, quasi di taglio: il disco è piegato, da un lato sale e dall’altro scende, e una linea d’oro ne segue il bordo. Accanto si vedono due galassie più piccole.' },
+  // Il trailer del documentario, in verticale (`origini-verticale` in origini.mjs). `annuncio`: non è una tappa del viaggio, quindi in fondo ha il piede semplice. Il giorno lo sceglie chi ha creato Kosmico: finché manca resta fermo
+  { id: 'origini-verticale', fermo: 'manca il giorno di uscita', annuncio: true, testo: `Per secoli è sembrata una collina qualsiasi, in mezzo ai campi fra Sassari e Porto Torres. Nel 1952 hanno cominciato a scavare, e sotto c’era un altare a gradoni di quasi cinquemila anni fa. Si chiama Monte d’Accoddi.
+
+Chi saliva quella rampa aveva sopra la testa un cielo un poco diverso dal nostro. La stella attorno a cui gira tutto, nel video, è Thuban, nel Drago. La Polare, allora, girava come tutte le altre.
+
+Da lì parte il racconto di come è cominciato l’universo, e di come potrebbe finire. Il documentario intero {doc}`, tag: '#universo #montedaccoddi #sardegna #astronomia #kosmico', alt: 'Al tramonto si sale la rampa di un grande altare di pietra, fino al focolare acceso in cima. Poi la Via Lattea sopra l’altare, e le stelle che girano attorno al polo mentre compare la parola greca kósmos, ordine. La Terra si allontana sempre più in fretta, fino alla sfera della prima luce. Alla fine il titolo, «Come è nato l’universo», e la scritta «Dal 24 gennaio su YouTube».' },
   { id: 'luna', fermo: 'il disegno dello scontro è troppo semplice, e a ogni pezzo del video la scena riparte da capo: prima va rifatta', testo: `La storia più probabile è questa. Quattro miliardi e mezzo di anni fa un corpo grande come Marte ci venne addosso, e con i pezzi rimasti in giro si formò la Luna.
 
 Gli astronomi quel corpo lo chiamano Theia, come la madre di Selene, che per i greci era la Luna. Il resto di Theia, probabilmente, ce l’abbiamo sotto i piedi.`, tag: '#luna #terra #origini #astronomia #kosmico', alt: 'Disegno animato: Theia colpisce la giovane Terra rovente, i detriti formano un anello e dall’anello nasce la Luna.' },
 ];
-export const didascalia = (p, pagina = 'instagram') => [p.testo.replace(/\{(\w+)\}/g, (_, k) => DOVE[k][pagina]), (p.id === 'trailer' ? PIEDE : TAPPA)[pagina] + '\n' + [VOCE, p.crediti].filter(Boolean).join(' '), p.tag].join('\n\n');
+export const didascalia = (p, pagina = 'instagram') => [p.testo.replace(/\{(\w+)\}/g, (_, k) => DOVE[k][pagina]), (p.id === 'trailer' || p.annuncio ? PIEDE : TAPPA)[pagina] + '\n' + [VOCE, p.crediti].filter(Boolean).join(' '), p.tag].join('\n\n');
 // Le frasi da spot, che non si scrivono più (docs/kosmico-instagram.md, «Come si scrive»). «minga» in Sardegna è ambiguo: di Geminga si dice gemin, i Gemelli, e ga, i raggi gamma, e il nome non va nei video, nei titoli e nelle etichette
 const VIETATE = [/una sola ripresa|senza (mai )?staccare|bordo di tutto/i, /\bminga\b/i, /a chi lo racconti|mandalo a|tagga|lo sapevi/i, /(?<!\p{L})non è [^.:]{1,60}: è(?!\p{L})/iu, /link in bio!/i];
 export const spot = (d) => VIETATE.map((r) => d.match(r)?.[0]).filter(Boolean);
