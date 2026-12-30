@@ -5,6 +5,7 @@ import { REEL } from './reel.mjs';
 import { LUNGHI, Largo, srt, srtAltra, posto } from './lunghi.mjs';
 import { TRAILER, isola } from './trailer.mjs';
 import { GIRI } from './giri.mjs';
+import { ORIGINI } from './origini.mjs';
 import { COPERTINE } from './copertine.mjs';
 import { scie } from './scie.mjs';
 import { missa } from './missaggio.mjs';
@@ -13,7 +14,7 @@ export const FPS = 30, FIRMA = 3.1; const SR = 48000, PRE = 5, GIORNO = Date.UTC
 const app = window.__app, k = window.__k, vero = performance.now.bind(performance), oggi = Date.now.bind(Date); let finto = null; performance.now = () => (finto === null ? vero() : finto); Date.now = () => (finto === null ? oggi() : GIORNO + finto);
 const attesa = (ms = 0) => new Promise((y) => setTimeout(y, ms)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const manda = async (dove, corpo) => { const r = await fetch('/__reel/' + dove, { method: 'POST', body: corpo }); if (!r.ok) throw new Error(dove + ' ' + r.status); return r.text(); };
-export const trova = (id) => { const r = LUNGHI.find((q) => q.id === id && location.search.includes('largo')) || [...REEL, ...GIRI, ...TRAILER].find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
+export const trova = (id) => { const r = [...LUNGHI, ...ORIGINI].find((q) => q.id === id && location.search.includes('largo')) || [...REEL, ...GIRI, ...TRAILER].find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
 
 const scritte = (r, q) => new (r.testi || (r.largo ? Largo : Testi))(r, q);      // un reel può portarsi le sue: vedi trailer.mjs
 
@@ -145,7 +146,7 @@ const onda = (C) => { const n = C[0].length, o = new Float32Array(n * 2); for (l
 // seconda passata: le scritte (trasparenti)
 export async function monta(id, { invito } = {}) {
   const r = trova(id), q = await tempi(r), T = scritte(r, q); T.invito = invito; await T.pronto; const N = Math.round(q.D * FPS); let coda = Promise.resolve(), K = null;
-  if (r.largo || r.testi) { await allestisci(r, W / 10, H / 10); K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K, 2); finto = BASE; }      // i nomi seguono i corpi: la scena si rifà, senza disegnarla
+  if (r.largo || r.testi) { await allestisci(r, W / 10, H / 10); K = new Regia(r, q); K.soloTesti = true; K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K, 2); finto = BASE; }      // i nomi seguono i corpi: la scena si rifà, senza disegnarla
   app.draw = () => {};      // qui servono solo le scritte: l'app dietro non deve disegnarsi, o il montaggio dura tre volte tanto
   if (r.largo) { await manda('foto?nome=' + id + '.srt', srt(q)); const en = await fetch('/__reel/voci-en.json').then((f) => (f.ok ? f.json() : null)).catch(() => null); if (en) await manda('foto?nome=' + id + '.en.srt', srtAltra(q, en)); }
   for (let i = 0; i < N; i++) { if (K) { finto = BASE + i * 1000 / FPS; scatto(K, i / FPS, i ? 1 / FPS : 1e-4); } T.disegna(i / FPS, K); const d = T.x.getImageData(0, 0, W, H).data; await coda; coda = manda('f?p=0', d); if (i % 30 === 0) { window.__passo = `${i}/${N}`; await attesa(0); } } await coda; finto = null;
