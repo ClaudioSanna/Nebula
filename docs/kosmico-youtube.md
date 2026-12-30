@@ -177,13 +177,13 @@ Senza `--svelto`: le nuvole e il fuoco dell'altare vanno avanti con il tempo tra
 node tools/kosmico/reel/gira.cjs provini origini-verticale 12 --fuori <cartella>
 node tools/kosmico/reel/gira.cjs gira origini-verticale --muto --pezzi 9 --insieme 3 --fuori <cartella>
 node tools/kosmico/reel/gira.cjs monta origini-verticale --fuori <cartella>
-node tools/kosmico/reel/guarda.mjs origini-verticale --fuori <cartella>
+node tools/kosmico/reel/guarda.mjs origini-verticale --fino 90 --fuori <cartella>
 node tools/kosmico/reel/gira.cjs copertina origini-verticale --fuori <cartella>      # la copertina dello Short
 ```
 
 I testi: `node tools/kosmico/reel/piano.mjs origini-verticale` (Instagram e Facebook) e `node tools/kosmico/reel/canale.mjs origini-verticale` (lo Short). In `piano.mjs` è `fermo` finché non c'è il giorno di uscita.
 
-**A che punto è (30 dicembre):** l'orizzontale è rimontato e consegnato con il mare corretto (file per YouTube da 97,8 MB, HEVC 2560×1440, 2.296 fotogrammi; giunte fra i pezzi lisce, suono identico a prima). Il verticale è girato; montaggio, controlli e copertina dello Short sono in corso.
+**A che punto è (30 dicembre):** l'orizzontale è rimontato e consegnato con il mare corretto (file per YouTube da 97,8 MB, HEVC 2560×1440, 2.296 fotogrammi; giunte fra i pezzi lisce, suono identico a prima). Il verticale è montato e consegnato: 1080×1920, 76,5 secondi, 84,2 MB, 19,3 megabit nel secondo più pieno, 2.296 fotogrammi, giunte lisce, suono uguale all'orizzontale secondo per secondo. Dura apposta più di un minuto (è la voce dell'apertura, intera), quindi si controlla con `--fino 90`: Facebook prende reel fino a 90 secondi, Instagram e gli Short di più. Lo Short ha un titolo suo, «Arriva il documentario su come è nato l'universo», perché sul canale non ci siano due video con lo stesso nome; la copertina (`copertina-origini-verticale.jpg`, 2160×3840) porta lo stesso titolo sopra il cielo che gira.
 
 **Il testo intero del racconto** è in `docs/kosmico-documentario.md`, da approvare prima di registrare.
 

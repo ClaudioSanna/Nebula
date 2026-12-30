@@ -1,6 +1,7 @@
 // Un reel finito sotto la lente. Uso: node tools/kosmico/reel/guarda.mjs <reel> [--fuori cartella] [--a 1,5.5,9]
 // Misura durata, peso, formato, volume e fotogrammi; cerca i salti (un pezzo che non combacia, un lampo) e i fermi immagine; prepara un foglio con otto fotogrammi: visti/<reel>.jpg.
 // I video lunghi di YouTube: --largo (orizzontali, da uno a quindici minuti; Buffer accetta file fino a 100 MB).
+// Un verticale che dura apposta più di un minuto: --fino 90 (il trailer del documentario dura quanto la voce dell'apertura, 77 secondi; Facebook prende reel fino a 90 secondi, Instagram e gli Short di più).
 // Il foglio va GUARDATO: le misure non sanno se l'immagine racconta quello che dice la voce.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,7 +12,7 @@ const [id] = process.argv.slice(2), opz = (n, d) => { const i = process.argv.ind
 const esito = (b, t) => { if (!b) ok = false; console.log((b ? 'ok   ' : 'NO   ') + t); };
 if (!fs.existsSync(f)) { console.log('NO   manca ' + f); process.exit(1); }
 const P = JSON.parse(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration,size:stream=codec_name,codec_type,width,height,r_frame_rate,pix_fmt,sample_rate', '-of', 'json', f]).stdout), v = P.streams.find((s) => s.codec_type === 'video') || {}, a = P.streams.find((s) => s.codec_type === 'audio') || {}, D = +P.format.duration, MB = P.format.size / 1e6;
-const [d0, d1] = LARGO ? [60, 900] : [12, 60]; esito(D >= d0 && D <= d1, `durata ${D.toFixed(1)} s (da ${d0} a ${d1})`); esito(MB < (LARGO ? 104.8 : 100), `peso ${MB.toFixed(1)} MB (meno di 100)`);
+const [d0, d1] = LARGO ? [60, 900] : [12, +opz('fino', 60)]; esito(D >= d0 && D <= d1, `durata ${D.toFixed(1)} s (da ${d0} a ${d1})`); esito(MB < (LARGO ? 104.8 : 100), `peso ${MB.toFixed(1)} MB (meno di 100)`);
 // Instagram rifiuta oltre 25 megabit al secondo: conta il secondo più pieno, non la media
 const alSecondo = {}; for (const r of spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=pts_time,size', '-of', 'csv=p=0', f], { maxBuffer: 1 << 26 }).stdout.toString().split('\n')) { const [t, n] = r.split(','); if (n) alSecondo[Math.floor(+t)] = (alSecondo[Math.floor(+t)] || 0) + +n * 8 / 1e6; }
 const pieno = Math.max(...Object.values(alSecondo)); if (LARGO) console.log(`     in media ${(MB * 8 / D).toFixed(1)} megabit al secondo, nel secondo più pieno ${pieno.toFixed(1)}`); else esito(pieno > 0 && pieno < 22, `secondo più pieno ${pieno.toFixed(1)} megabit (meno di 22: Instagram si ferma a 25)`);

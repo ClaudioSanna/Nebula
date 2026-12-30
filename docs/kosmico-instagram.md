@@ -66,7 +66,7 @@ node tools/kosmico/reel/voci.mjs <parole>                               # le fra
 - **Guardare che la storia succeda davvero.** Il primo reel dell’altare aveva volume, giunte e scritte perfetti, ma le pietre restavano quelle di oggi mentre gli anni tornavano al 2800 a.C.: lo si vede solo confrontando le parole con l’immagine.
 - **Quanto sta forte la musica si misura.** Il primo film aveva il volume giusto e la musica 2 decibel sotto la voce, più forte nelle pause: Rigel si sentiva a fatica. Ora la regola sta in `missaggio.mjs`: la voce ha lo stesso volume in tutti i video, la musica le sta 18 decibel sotto, nelle pause vere risale restando sotto la voce, e fra due frasi vicine non si muove. `guarda.mjs` lo ricontrolla sul video finito.
 - Per cambiare solo il suono: `gira.cjs suono <reel> --fuori <cartella>` (con `--youtube` per lo Short). Pochi secondi, le immagini restano identiche.
-- Controlli prima di pubblicare: durata fra 12 e 60 secondi, meno di 100 MB, titolo leggibile nel fotogramma a 0,9 secondi (è la copertina), niente scritte coperte, voce e sottotitoli insieme.
+- Controlli prima di pubblicare: durata fra 12 e 60 secondi (il trailer del documentario ne dura 77, apposta: `guarda.mjs … --fino 90`), meno di 100 MB, titolo leggibile nel fotogramma a 0,9 secondi (è la copertina), niente scritte coperte, voce e sottotitoli insieme.
 - I video non vanno nel repository: pesano.
 
 ### I video che ricominciano da soli
