@@ -78,6 +78,66 @@ export const COLONNE = {
     ],
   },
   'origini-1': origini(0), 'origini-trailer': origini(1),
+  // «Il racconto che regge», il secondo capitolo (origini.mjs). I secondi seguono la voce: se nel copione si sposta una frase, si sposta anche qui.
+  // Si parte dal La maggiore della prima luce, e ci si torna quando l'antenna di Holmdel la sente. In mezzo: le onde di suono sono gli armonici di un Re, come in una canna d'organo;
+  // i raddoppi dell'inflazione sono ottave; mentre si ascolta il fruscio la musica tace; e in fondo non si torna a casa, perché il capitolo finisce su una domanda.
+  'origini-2': {
+    accordi: [
+      [0.6, 10.6, 'la2 mi3 la3 dod4 mi4', 0.6, 2.6],              // la prima luce: La maggiore, che nasce piano
+      [11.6, 19.6, 'fad2 dod3 la3 mi4', 0.62, 1.8],               // è partita 13,8 miliardi di anni fa: Fa diesis minore, più antico
+      [20.2, 27.3, 'si2 fad3 la3 re4', 0.6, 1.6],                 // più in là, la nebbia: Si minore
+      [28.1, 41.6, 'sol2 re3 si3 fad4', 0.62, 1.8],               // più vicino, più denso, più caldo: Sol, largo
+      [42.7, 47.6, 'mim2 si2 sol3 re4', 0.6, 1.6],                // la luce prigioniera: Mi minore
+      [48.2, 54.6, 'la2 mi3 la3 re4 mi4', 0.6, 1.8],              // lo spazio si allarga: La sospeso, aspetta…
+      [55.2, 62.4, 're2 la2 re3 fad3 la3 re4', 0.62, 1.8],        // …e la nebbia si dirada: Re
+      [63.6, 69.1, 're2 la2 re3 la3', 0.7, 1.4],                  // le onde di suono: quinte vuote, la canna d'organo
+      [69.0, 75.4, 're2 la2 fad3 la3 dod4 mi4', 0.7, 1.6],        // le macchie che hanno lasciato: lo stesso Re, con i suoi colori
+      [77.3, 82.9, 'si2 fad3 re4 la4', 0.6, 1.6],                 // l'abbiamo capito un poco alla volta
+      [83.6, 90, 'sol2 re3 si3 fad4 la4', 0.64, 1.8],             // le galassie si allontanano: Sol, che si apre
+      [90.6, 97, 'la2 mi3 dod4 la4', 0.6, 1.6],                   // lo spazio che cresce
+      [97.8, 104.2, 'fad2 dod3 la3 mi4', 0.62, 1.5],              // Lemaître riavvolge il film
+      [105.7, 112.4, 're2 la2 re3 la3 fad4 mi5', 0.74, 0.5, 5],   // un inizio: Re, il più largo, che arriva con il lampo
+      [112.4, 118.4, 'si2 fad3 la3 re4', 0.66, 1.8, 5],           // i soli che si spengono piano
+      [119.2, 126.8, 'sol2 re3 sib3 re4', 0.6, 1.5],              // chi non ci credeva: Sol minore
+      [127, 131.6, 'la2 mi3 la3 re4', 0.58, 1.4],                 // per farsi capire… La sospeso
+      [131.9, 135.2, 're3 la3 re4 fad4', 0.5, 0.6, 3],            // …due parole
+      [135.5, 139.6, 'si2 fad3 re4 fad4', 0.6, 1.4],              // nessun botto, nessuna esplosione in un punto
+      [139.8, 142.4, 'sol2 re3 si3 re4', 0.58, 1.2, 3.4],         // ma il nome è rimasto
+      [143.3, 149, 're3 la3 mi4 fad4', 0.56, 1.6],                // la prova, per caso
+      [149.4, 158.6, 'mim2 si2 sol3 re4', 0.6, 1.8],              // l'antenna che non voleva stare zitta; poi silenzio: si ascolta il fruscio
+      [166.3, 172.4, 'la2 mi3 sol3 dod4', 0.56, 1.5],             // un guasto, i piccioni: La settima, leggero
+      [172.6, 183.4, 'la2 mi3 dod4 la4 mi5', 0.74, 2.4, 5],       // era la prima luce: il La dell'inizio
+      [184.7, 190.9, 'fad2 re3 la3 re4 fad4', 0.62, 1.6],         // un'altra prova, nella materia
+      [191.1, 198.3, 'sol2 re3 si3 fad4 la4', 0.64, 1.6],         // il forno dei primi venti minuti: Sol, caldo
+      [198.4, 203.6, 'la2 mi3 la3 dod4', 0.58, 1.4, 3.5],         // la quantità che misuriamo
+      [204.7, 211.8, 'si2 fad3 la3 re4', 0.6, 1.6],               // un capitolo in più
+      [212.2, 219, 'sol2 re3 si3 re4 la4', 0.7, 3.5],             // l'inflazione: cresce piano
+      [219, 222.6, 're2 la2 re3 la3 fad4', 0.72, 0.8, 4],         // il cielo uguale dappertutto
+      [222.7, 226, 'la2 mi3 la3 re4', 0.6, 1.2, 3.5],             // ma una prova ancora non c'è: La sospeso, non si scioglie
+      [226.8, 231, 're3 la3 re4 fad4 la4', 0.56, 1.4],            // la storia regge: Re
+      [231.2, 240, 'sol2 re3 sib3 re4 la4', 0.7, 1.8],            // la materia oscura e l'energia oscura: Sol minore, una luce che non conosciamo
+      [240.4, 244.4, 'mim2 si2 sol3 re4 fad4', 0.66, 1.4],        // indietro, fino all'inizio
+      [244.6, 250.6, 'sib2 fa3 re4 fa4 la4', 0.72, 1.6],          // le due teorie che si contraddicono: Re-La contro Si bemolle-Fa
+      [250.8, 257.4, 'la2 mi3 re4 la4', 0.62, 1.4, 2.2],          // non lo sa nessuno
+      [259.4, 263, 're3 la3 mi4', 0.5, 1.4, 3],                   // chi ha provato a immaginarlo: quinte aperte, una domanda
+    ],
+    note: [
+      [0.8, 'la3', 8], [1.8, 'mi4', 7], [2.9, 'dod5', 6], [4.1, 'mi5', 5, 'c'], [5.4, 'la4', 5],
+      [27.3, 'fad4', 5], [47.5, 'sol4', 5],
+      [60.9, 're4', 7], [61.7, 'la4', 6], [62.6, 're5', 6, 'c'],
+      [63.9, 're3', 8], [64.9, 're4', 7], [65.9, 'la4', 7], [66.9, 're5', 6], [67.9, 'fad5', 5, 'c'],      // gli armonici del Re, uno dopo l'altro: 1, 2, 3, 4, 5
+      [75.2, 'la4', 6], [76.2, 'mi5', 5, 'c'], [96.9, 'dod5', 5, 'c'],
+      [105.95, 're3', 9], [106.3, 'la3', 8], [106.8, 're4', 8], [107.5, 'fad4', 7], [108.6, 'la4', 6], [110.2, 'mi5', 5, 'c'],
+      [117.6, 'fad4', 6], [118.5, 'si3', 6],
+      [131.9, 're3', 8], [141.6, 'si4', 5, 'c'], [142.5, 're4', 6],
+      [172.8, 'la3', 7], [173.8, 'mi4', 7], [175.0, 'dod5', 6], [176.6, 'mi5', 5, 'c'], [182.4, 'la4', 5, 'c'], [183.6, 'dod5', 4, 'c'],      // le note dell'inizio
+      [203.2, 'mi4', 6], [204.0, 'la4', 5],
+      [212.4, 're3', 7], [213.3, 're4', 7], [214.2, 're5', 6, 'c'], [215.1, 're6', 5, 'c'],      // raddoppiare è salire di un'ottava
+      [219.2, 're3', 8], [219.9, 'la3', 7], [220.8, 'fad4', 6],
+      [225.1, 're4', 6], [226.0, 'mi4', 5], [240.3, 'si3', 6],
+      [262.0, 'la3', 6], [263.0, 'mi4', 5], [264.2, 'la4', 4, 'c'],
+    ],
+  },
 };
 
 // una voce dell'accordo: un'onda morbida (sette parziali) con due compagne appena scostate, una per lato. Poche: due onde uguali e scordate, sommate, pulsano — ed era il ronzio

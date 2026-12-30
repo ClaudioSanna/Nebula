@@ -164,3 +164,24 @@ Si è scelto così: prima le parole e le stecche, poi la ripresa che somiglia di
 **La riserva.** In `tools/kosmico/reel/voce/riserva/` c'è, con lo stesso nome, l'altra ripresa di ogni paragrafo nuovo (tagliata e portata al timbro allo stesso modo). Se all'ascolto un paragrafo non convince si prova prima quello, gratis: si riascolta (`ripresa.mjs --controlla … --solo chiave`: nella riserva restano dubbi mai sciolti perché non servivano, per esempio «ovunque» per «dovunque» e «assomigli» per «somigli», e il paragrafo di Penrose non è stato trascritto), si copia al posto dell'altro e si riguarda il passaggio con `stessa-voce.py --tutti`. Nella riserva c'è anche il paragrafo di Veneziano con la stecca: quello no. Un paragrafo preso dalla riserva in mezzo a un capitolo può far sentire il cambio: meglio cambiare da lì fino alla fine del capitolo. Le riprese intere (WAV, 83 MB) non sono nel progetto; sul server di Google il lotto resta 48 ore.
 
 **Se servisse registrare ancora**, dal 1° gennaio 2027 la voce costa il doppio: un capitolo da quattro minuti, in lotto, 5 o 6 centesimi invece di 3. E una ripresa nuova è una voce un poco diversa: va rifatto il capitolo intero, non il paragrafo.
+
+## Le riprese (dal 30 dicembre 2026)
+
+Le immagini dei capitoli nuovi non sono disegnate apposta: sono **il film «Come è nato l'universo» dell'app**, guidato dalle parole di Rigel. Il capitolo dice «qui la voce pronuncia *tremila gradi*: il film deve stare a 380.000 anni», e la fabbrica (`tools/kosmico/reel/origini.mjs`, la scena `nascita`) porta il film in quel punto in quel momento, avanti e indietro, anche di corsa. Ogni fotogramma dipende soltanto dal suo secondo: i pezzi girati in parallelo combaciano, e un tratto si può rigirare da solo.
+
+| Capitolo | Nome in fabbrica | Durata | Stato |
+| --- | --- | --- | --- |
+| Il racconto che regge | `origini-2` | 4:26 | in lavorazione |
+
+**Che cosa si è dovuto cambiare rispetto al film dell'app**, perché a trenta fotogrammi al secondo e a tutto schermo certe cose non reggono:
+
+- **I riavvolgimenti.** Quando il film corre (tre capitoli al secondo) i passaggi fra un capitolo e l'altro durerebbero un fotogramma. Ogni valore è perciò la media di sei decimi di secondo; e dove un passaggio resta brusco lo stesso (la nebbia del capitolo «L'energia diventa materia», che sparisce in cinque fotogrammi) non ci si passa dentro: si sfuma da una scena all'altra in due secondi.
+- **L'inflazione.** Nell'app la trama viola cambia scala di un'ottava al secondo, e ogni fotogramma è un'altra immagine: sul telefono è un brulichio, in un video è neve da televisore. Qui la trama sta ferma e lo spazio che raddoppia lo fa la lente: uno zoom vero, dal centro, dentro tre trame una dopo l'altra, con la scia di movimento di una cinepresa. Alla fine le pieghe sono così stirate che lo schermo è liscio (è quello che l'inflazione fa allo spazio); poi una vampa bianca, e sotto il bianco nasce la materia.
+- **I lampi** salgono in mezzo secondo e scendono in tre: mai un fotogramma bianco da solo.
+- **Le bolle delle prime stelle** stanno al 40 per cento: il loro capitolo qui passa in un secondo e mezzo, e a piena luce sarebbe una vampata rosa.
+
+**La fotografia.** Una sola, in tutto il capitolo: l'antenna a corno di Holmdel (NASA, 1962, pubblico dominio; i dati in `tools/kosmico/reel/foto/LEGGIMI.md`). La didascalia dice «la loro antenna»: le due persone sulla piattaforma non sono indicate nella scheda della NASA, e la foto è di due anni prima della scoperta. Per questo la camera stringe sulla bocca del corno e non su di loro. Nei crediti del documentario vanno la NASA per la fotografia e NASA/WMAP per la mappa della prima luce.
+
+**Come si controlla.** Lo sfarfallio non si giudica a occhio su un foglio di provini: `python3 tools/kosmico/reel/salti.py <video>` misura fotogramma per fotogramma quanto cambia l'immagine e segnala i lampi di un fotogramma solo, gli stacchi e i punti dove tutto cambia più in fretta. Il capitolo si gira prima in piccolo (`gira origini-2 --largo --muto --bozza 3`), si misura, si guardano i fotogrammi nei punti segnalati, e solo dopo si gira in grande. È così che sono venuti fuori i due difetti dell'app corretti in Kosmico 42 (le particelle ferme, i fili di gas in ritardo di un fotogramma).
+
+**La musica** del capitolo (`colonna.mjs`, `origini-2`) segue le frasi: La maggiore per la prima luce, e di nuovo quando l'antenna la sente; gli armonici del Re uno dopo l'altro per la nebbia che suona; **otto secondi di silenzio** mentre i due radioastronomi ascoltano il fruscio; le ottave del Re che si impilano mentre lo spazio raddoppia; un accordo che non si chiude su «una prova diretta ancora non c'è»; e le quinte vuote alla fine, dove la storia si ferma.
