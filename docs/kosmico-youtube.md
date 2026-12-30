@@ -156,7 +156,38 @@ Senza `--svelto`: le nuvole e il fuoco dell'altare vanno avanti con il tempo tra
 
 **Com'è andata (30 dicembre).** Girato in 52 minuti (nove pezzi, tre alla volta), montato in due. `guarda.mjs`: 76,5 secondi, 2.296 fotogrammi, nessun salto; alle giunte fra i pezzi la differenza tra un fotogramma e l'altro è la stessa di prima e di dopo. Voce a −14,5 LUFS, musica 20 dB sotto mentre Rigel parla e 10,6 nelle pause, mai sopra. Al primo montaggio, finita la voce, la musica quasi spariva per un secondo e mezzo, proprio durante la corsa (un accordo si spegneva e il successivo non era ancora entrato): ora il La entra sotto le ultime parole. Il file intero pesa 221 MB, troppo per consegnarlo: a chi ha creato Kosmico è andato un file leggero per guardarlo (H.264, 47 MB). Quello da caricare su YouTube si fa con `riduci` quando il trailer è approvato. Tutto girato in Chromium con SwiftShader; il suono è misurato, non ascoltato.
 
-**Aspetta una risposta:** se il tono e le immagini vanno bene; se la data scritta in fondo (24 gennaio, proposta il 29 dicembre e mai confermata) resta quella. Dopo il sì: il file per YouTube con titolo, descrizione e copertina; il taglio verticale per Instagram, Facebook e gli Short (inquadratura nuova e sottotitoli dentro l'immagine: è un'altra ripresa); il testo intero del racconto, da approvare prima di registrare.
+**Approvato il 30 dicembre** («Sì, mi piace, prepara il file per YouTube e il verticale»): il trailer va bene così, e la data scritta in fondo resta il 24 gennaio.
+
+**Il mare che si accendeva.** Guardando la copertina è saltato fuori un difetto dell'altare: di notte, all'orizzonte verso nord-ovest, il mare era una striscia chiara come un neon. Nel trailer si vedeva in basso a sinistra fra 0:29 e 0:44, piccola. Era un errore dell'app (il colore dell'acqua seguiva l'esposizione), corretto in Kosmico 41: vedi `docs/kosmico-stato.md`. Si sono rigirati solo i tre pezzi dove si vedeva (`gira … --solo 3,4,5`) e si è rimontato.
+
+**Per pubblicarlo su YouTube** (video normale, non uno Short; si carica a mano con YouTube Studio):
+
+- il file: `node tools/kosmico/reel/gira.cjs riduci origini-trailer --largo --fuori <cartella>` → `origini-trailer-1440.mp4` (HEVC, 2560×1440, sotto i 100 MB);
+- la copertina: `node tools/kosmico/reel/gira.cjs copertina origini-trailer --largo --fuori <cartella>` → `copertina-origini-trailer.jpg`, 1280×720. Non è un fotogramma del video: la scena si mette in posa (`POSA` in `origini.mjs`, e `K.copertina` in `regia.mjs`), con il cielo che gira sopra il tempio a destra e il titolo a sinistra, sotto la riga «Trailer». È diversa da quella del film, che ha la sfera della prima luce;
+- titolo e descrizione: `node tools/kosmico/reel/canale.mjs origini-trailer`. Niente capitoli (dura poco più di un minuto: in `canale.mjs` ora `capitoli` si può lasciare fuori). La prima riga dice che il documentario è sul canale dal 24 gennaio; quel giorno le si aggiunge il link;
+- i sottotitoli: `origini-trailer.srt`, che esce dal montaggio.
+
+**Il trailer in verticale** (`origini-verticale`, nello stesso file): un video solo per Instagram, Facebook e gli Short di YouTube. Voce, musica e durata sono quelle dell'orizzontale (la musica è proprio lo stesso file: si copia `musica.wav32` nella cartella di lavoro e si gira con `--muto`). Cambia tutto il resto, perché non è un ritaglio:
+
+- **le riprese all'altare** mirano in un altro modo. In basso ci sono i sottotitoli: sulla rampa lo sguardo resta dritto, con il Sole a sinistra e il focolare a destra, e il fuoco sta sopra le parole invece che dietro; finché è giorno l'immagine si scurisce verso il fondo (`basso`), perché sulle pietre al sole le parole non ancora dette non si leggevano. Il cielo che gira si guarda dalla stessa linea dell'app, ma da più indietro e mirando più in basso: il tempio sopra i sottotitoli, il polo a un terzo dello schermo;
+- **nello spazio** si guarda da più lontano, perché lo schermo è stretto: la Terra parte a 35.000 km, la Galassia si ferma fra 1,7 e 3,5 × 10¹⁸ km, e la sfera della prima luce si guarda da 4,1 × 10²⁴ km, spostata verso il basso. A quella distanza l'app disegnerebbe anche gli altri universi dell'ipotesi, che qui non c'entrano: `soloNoi` li spegne;
+- **le scritte** sono quelle dei reel (`RaccontoAlto`, che estende `Testi`): in alto il marchio con «Il documentario · dal 24 gennaio su YouTube», i sottotitoli dentro l'immagine, la parola greca, il contatore e, in fondo, la locandina.
+
+```
+node tools/kosmico/reel/gira.cjs provini origini-verticale 12 --fuori <cartella>
+node tools/kosmico/reel/gira.cjs gira origini-verticale --muto --pezzi 9 --insieme 3 --fuori <cartella>
+node tools/kosmico/reel/gira.cjs monta origini-verticale --fuori <cartella>
+node tools/kosmico/reel/guarda.mjs origini-verticale --fuori <cartella>
+node tools/kosmico/reel/gira.cjs copertina origini-verticale --fuori <cartella>      # la copertina dello Short
+```
+
+I testi: `node tools/kosmico/reel/piano.mjs origini-verticale` (Instagram e Facebook) e `node tools/kosmico/reel/canale.mjs origini-verticale` (lo Short). In `piano.mjs` è `fermo` finché non c'è il giorno di uscita.
+
+**A che punto è (30 dicembre):** l'orizzontale è rimontato e consegnato con il mare corretto (file per YouTube da 97,8 MB, HEVC 2560×1440, 2.296 fotogrammi; giunte fra i pezzi lisce, suono identico a prima). Il verticale è girato; montaggio, controlli e copertina dello Short sono in corso.
+
+**Il testo intero del racconto** è in `docs/kosmico-documentario.md`, da approvare prima di registrare.
+
+**Aspetta una risposta:** il giorno in cui esce il trailer sui tre canali (proposta: domenica 17 gennaio alle 19:30, una settimana prima del documentario); il sì al testo del documentario.
 
 ## Guadagni
 
