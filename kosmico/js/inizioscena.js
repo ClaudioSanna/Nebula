@@ -323,12 +323,15 @@ export class Scena {
     const f = this.uf, [c, e] = tinte(s.T), lu = 1 - s.buio; f.uCaldo.value.set(...c); f.uFreddo.value.set(...e); f.uCam.value.set(this.via[0] * 4, this.via[1] * 4, this.via[2] * 4);
     f.uNeb.value.set(s.neb * 4.5 * lu, 1.35, s.muro, 0.07); f.uOnda.value.set(s.onde, s.rs, 0, 0); f.uGonfia.value.set(s.inf * lu, s.zoom, s.trem, 0); f.uCmb.value.set(s.cmb * lu, s.cmbr, 0, 0); f.uLampo.value = s.lampo * 3 * lu * (v.calmo ? 0.2 : 1); f.uN.value = v.q > 0 ? 20 : 14;
     f.uFondo.value.set(0.012 * s.fondo * lu, 0.018 * s.fondo * lu, 0.055 * s.fondo * lu);
+    // i fili di gas fra le galassie: si regolano qui, prima di disegnare il fondale. Regolati dopo, arrivavano un fotogramma in ritardo su tutto il resto
+    const lf = this.conFili ? s.rete * lu : 0; f.uFu.value.x = lf > 0.003 ? lf : 0;
+    if (lf > 0.003) { const a = clamp(s.a, 0.004, 1), D = crescita, S = Math.max(0.62, s.S), w = [0, 0, 0, 0]; let base = 0, j = 0, sp = 0; if (a < AF[0]) { w[0] = D(a) / D(AF[0]); base = 0.1875 * (1 - w[0]); } else { while (j < 2 && a > AF[j + 1]) j++; w[j + 1] = clamp((D(a) - D(AF[j])) / (D(AF[j + 1]) - D(AF[j])), 0, 1); w[j] = 1 - w[j + 1]; } w.forEach((x, i) => { sp += x * [0.112, 0.26, 0.3, 0.33][i]; }); f.uFq.value.set(...w); f.uFs.value.set(0.1875 + 0.1 * sp, 1.25 * sp, 10 * Math.pow(S, -1.3)); f.uFu.value.set(lf * Math.pow(S, -0.4), S, s.dop, base); f.uFc.value.set(...this.cam); f.uFn.value = v.q > 1 ? 44 : v.q > 0 ? 36 : 26; }
     if (v.gl) {
       const alto = Math.round(clamp(v.h * 0.5, 440, 1000)), largo = Math.round(alto * v.P[1] / v.P[0]); if (!this.mezza || this.mezza.width !== largo || this.mezza.height !== alto) { this.mezza?.dispose(); this.mezza = new THREE.WebGLRenderTarget(largo, alto, { type: THREE.HalfFloatType, depthBuffer: false }); this.um.uM.value = this.mezza.texture; }
       const p = v.gl.getRenderTarget(); v.gl.setRenderTarget(this.mezza); v.gl.render(this.F, this.occhio); v.gl.setRenderTarget(p);
     }
     // particelle
-    this.fase += dt * 0.05 * s.pvel; this.giro += dt * Math.min(2, s.pvel); this.part.visible = s.part * lu > 0.003 || s.anti > 0.003; this.up.uL.value.set(s.part * lu, s.legq, s.legn, s.anti / Math.max(s.part, 0.01)); if (s.part < 0.01) this.up.uL.value.set(0.01, -1, 0, s.anti * 100 * lu);      // -1: soltanto i lampi, senza particelle this.up.uF.value.set(this.fase % 512, this.giro % 1024); this.up.uC.value.set(...this.cam);
+    this.fase += dt * 0.05 * s.pvel; this.giro += dt * Math.min(2, s.pvel); this.part.visible = s.part * lu > 0.003 || s.anti > 0.003; this.up.uL.value.set(s.part * lu, s.legq, s.legn, s.anti / Math.max(s.part, 0.01)); if (s.part < 0.01) this.up.uL.value.set(0.01, -1, 0, s.anti * 100 * lu); this.up.uF.value.set(this.fase % 512, this.giro % 1024); this.up.uC.value.set(...this.cam);      // -1: soltanto i lampi, senza particelle
     // rete e galassie
     if (this.reteT) {
       const va = s.rete * lu > 0.003, vg = s.gal * lu > 0.003, vi = s.ion * lu > 0.003; this.reteT.visible = va; this.reteG.visible = vg; this.reteI.visible = vi;
@@ -339,8 +342,6 @@ export class Scena {
         this.gt.instanceCount = this.gg.instanceCount = copie; this.gt.setDrawRange(0, Math.ceil(this.d.nt * lim));
       }
     }
-    const lf = this.conFili ? s.rete * lu : 0; f.uFu.value.x = lf > 0.003 ? lf : 0;
-    if (lf > 0.003) { const a = clamp(s.a, 0.004, 1), D = crescita, S = Math.max(0.62, s.S), w = [0, 0, 0, 0]; let base = 0, j = 0, sp = 0; if (a < AF[0]) { w[0] = D(a) / D(AF[0]); base = 0.1875 * (1 - w[0]); } else { while (j < 2 && a > AF[j + 1]) j++; w[j + 1] = clamp((D(a) - D(AF[j])) / (D(AF[j + 1]) - D(AF[j])), 0, 1); w[j] = 1 - w[j + 1]; } w.forEach((x, i) => { sp += x * [0.112, 0.26, 0.3, 0.33][i]; }); f.uFq.value.set(...w); f.uFs.value.set(0.1875 + 0.1 * sp, 1.25 * sp, 10 * Math.pow(S, -1.3)); f.uFu.value.set(lf * Math.pow(S, -0.4), S, s.dop, base); f.uFc.value.set(...this.cam); f.uFn.value = v.q > 1 ? 44 : v.q > 0 ? 36 : 26; }
     // la scultura e l'oggetto
     const sc = this.scultura, F = this.scu; F.morf = Math.min(1, F.morf + dt / 1.7); F.u.uMorf.value = F.morf; F.o.visible = !F.vuota && sc.luce > 0.003; F.u.uOra.value = sc.ora; F.u.uFut.value = sc.futuro; F.u.uLuce.value = sc.luce; F.u.uPosto.value.set(...sc.posto); if (sc.R) F.u.uR.value.set(...sc.R);
     F.o.geometry.setDrawRange(0, sc.quanti || F.n);

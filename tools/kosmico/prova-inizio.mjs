@@ -55,6 +55,13 @@ console.log('I film');
   ok(!stonati.length, 'ogni capitolo sa quanto dura la sua frase, misurata sulla registrazione', stonati.slice(0, 5)); ok(!stretti.length, 'e dura abbastanza per dirla tutta, con un respiro prima e uno dopo', stretti.slice(0, 5));
 }
 
+console.log('Le particelle');
+{
+  // Dalla 28 alla 41 quark, protoni e nuclei sono rimasti fermi: le due istruzioni che li muovono erano finite, sulla stessa riga, dietro un commento. Qui si legge il sorgente senza i commenti.
+  const src = fs.readFileSync(new URL('../../kosmico/js/inizioscena.js', import.meta.url), 'utf8').split('\n').map((r) => r.replace(/\/\/.*$/, '')).join('\n');
+  ok(/this\.up\.uF\.value\.set\(this\.fase/.test(src) && /this\.up\.uC\.value\.set\(\.\.\.this\.cam\)/.test(src), 'volano, girano e seguono la camera: a ogni passo la scena aggiorna il loro tempo e il punto di vista');
+}
+
 console.log('Le quindici teorie');
 {
   const vuoti = [], dritti = [], due = (x, dove) => { for (const L of ['it', 'en']) if (!x || !x[L] || !String(x[L]).trim()) vuoti.push(`${dove}.${L}`); else if (/['"]|  | [,.;:]|\.\.\.|\u00a0\u00a0/.test(x[L])) dritti.push([dove, L, x[L].slice(0, 80)]); };
