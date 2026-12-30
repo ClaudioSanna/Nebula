@@ -171,7 +171,7 @@ Le immagini dei capitoli nuovi non sono disegnate apposta: sono **il film «Come
 
 | Capitolo | Nome in fabbrica | Durata | Stato |
 | --- | --- | --- | --- |
-| Il racconto che regge | `origini-2` | 4:26 | in lavorazione |
+| Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026, da far vedere |
 
 **Che cosa si è dovuto cambiare rispetto al film dell'app**, perché a trenta fotogrammi al secondo e a tutto schermo certe cose non reggono:
 
@@ -181,6 +181,10 @@ Le immagini dei capitoli nuovi non sono disegnate apposta: sono **il film «Come
 - **Le bolle delle prime stelle** stanno al 40 per cento: il loro capitolo qui passa in un secondo e mezzo, e a piena luce sarebbe una vampata rosa.
 
 **La fotografia.** Una sola, in tutto il capitolo: l'antenna a corno di Holmdel (NASA, 1962, pubblico dominio; i dati in `tools/kosmico/reel/foto/LEGGIMI.md`). La didascalia dice «la loro antenna»: le due persone sulla piattaforma non sono indicate nella scheda della NASA, e la foto è di due anni prima della scoperta. Per questo la camera stringe sulla bocca del corno e non su di loro. Nei crediti del documentario vanno la NASA per la fotografia e NASA/WMAP per la mappa della prima luce.
+
+**Le misure della ripresa del 30 dicembre** (`origini-2`, 7.971 fotogrammi): nessun lampo di un fotogramma, nessuno stacco; il passo più grande fra due fotogrammi è 24 (lo zoom dell'inflazione, che corre apposta), e nei tre passaggi di corsa 17-18, come nel resto del capitolo. La luce dei due lampi scende senza gradini: al massimo 5 punti su 255 per fotogramma dopo il lampo di Lemaître, 2 dopo la vampa. Sono misure fatte sul computer che gira i video (Chromium senza scheda grafica): il suono si misura soltanto, non lo si può ascoltare da lì.
+
+**La copia da guardare.** Il capitolo montato pesa quasi un gigabyte. `node tools/kosmico/reel/gira.cjs riduci origini-2 --largo --alto 1080 --passo fast --fuori <cartella>` ne fa una copia dentro i 100 MB, che si può mandare e guardare; nel documentario va il file pieno.
 
 **Come si controlla.** Lo sfarfallio non si giudica a occhio su un foglio di provini: `python3 tools/kosmico/reel/salti.py <video>` misura fotogramma per fotogramma quanto cambia l'immagine e segnala i lampi di un fotogramma solo, gli stacchi e i punti dove tutto cambia più in fretta. Il capitolo si gira prima in piccolo (`gira origini-2 --largo --muto --bozza 3`), si misura, si guardano i fotogrammi nei punti segnalati, e solo dopo si gira in grande. Per i lampi si guarda anche la luce media di ogni fotogramma (`ffmpeg … signalstats`): deve scendere senza gradini. È così che sono venuti fuori i due difetti dell'app corretti in Kosmico 42 (le particelle ferme, i fili di gas in ritardo di un fotogramma).
 
