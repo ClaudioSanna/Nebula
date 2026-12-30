@@ -191,7 +191,9 @@ I testi: `node tools/kosmico/reel/piano.mjs origini-verticale` (Instagram e Face
 
 - **Instagram e Facebook**: il verticale è in coda su Buffer dal 30 dicembre, come reel, con un video solo caricato una volta (`6b3523b98a0d3d9003dea216`). Post di Instagram `6b3523eb0ddb17bb3eed6b7a`, di Facebook `6b3523feefeef029ca1d7978`. Con questi i reel programmati sono nove per canale, su dieci. Su Facebook l'etichetta dell'IA si mette a mano dopo l'uscita.
 - **YouTube**: si carica a mano con YouTube Studio e «Programma» per le 19:30 dello stesso giorno. Sono due video: il trailer orizzontale (video normale, con la sua copertina e i sottotitoli) e il verticale come Short. I titoli sono diversi apposta: «Come è nato l'universo: il trailer» e «Arriva il documentario su come è nato l'universo».
-- **Il 24 gennaio**, quando esce il documentario: il suo link va nella prima riga della descrizione del trailer, e nella descrizione dello Short.
+- **Dove sono i file da caricare**: nella pagina privata «Da caricare su YouTube», la stessa degli altri Short da caricare a mano, in fondo, sotto «Domenica 17 gennaio: il trailer del documentario». Lì ci sono i due video, le due copertine, i titoli e le descrizioni da copiare. I file stanno in Buffer come copie da scaricare, tenuti da due «idee» (da lì non si pubblica niente): il trailer orizzontale `6b3526128a0d3d9003dea7a8`, la sua copertina `6b352663e91b07b2f62fb190`, la copertina dello Short `6b352663b7bc0dfc310534a3`; il verticale è lo stesso file dei due reel. I sottotitoli (il file `.srt`) sono stati consegnati in chat il 30 dicembre: su YouTube si aggiungono da «Sottotitoli», «Carica file», «Con codici di tempo».
+- **Dallo Short al trailer, e poi al documentario**: quando sono usciti tutti e due, sullo Short si mette come «Video correlato» il trailer orizzontale (prima dell'uscita YouTube non lo lascia scegliere). Va ricordato nel giro del 18 gennaio.
+- **Il 24 gennaio**, quando esce il documentario: il suo link va nella prima riga della descrizione del trailer, e nella descrizione dello Short; il «Video correlato» dello Short passa dal trailer al documentario.
 
 ## Guadagni
 
