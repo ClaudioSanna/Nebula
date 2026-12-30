@@ -4,7 +4,8 @@
 Le misure di altezza, bassi e chiarezza non bastano: due registrazioni possono avere numeri uguali e sembrare due persone. Qui si misura la somiglianza (da −1 a 1):
 le schede fra loro stanno in media a 0,83 e 0,79 (due riconoscitori), mai sotto 0,76 e 0,72 su frasi di cinque secondi o più; una frase breve vale meno, per tutti.
 
-Uso:  python3 tools/kosmico/voce/stessa-voce.py cartella-dei-modelli file.mp3 [file2.mp3 …]
+Uso:  python3 tools/kosmico/voce/stessa-voce.py cartella-dei-modelli file.mp3 [file2.mp3 …] [--tutti]
+      --tutti scrive ogni passaggio fra un file e il successivo, non solo il peggiore (serve quando si mettono in fila riprese diverse: capitoli, paragrafi presi da un'altra ripresa)
 Serve ffmpeg, numpy e sherpa-onnx (pip). I due modelli, 55 MB in tutto, si scaricano una volta da
 https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/ : wespeaker_en_voxceleb_CAM++.onnx e 3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx"""
 import sys, os, json, random, subprocess
@@ -29,19 +30,21 @@ def somiglianza(a, b): return [float(a[i] @ b[i]) for i in range(2)]
 
 
 if __name__ == '__main__':
-    R = carica(sys.argv[1]); j = json.load(open(VOCE + 'indice-schede.json')); c = j.get('clip', j); c = c.get('it', c); ks = sorted(c); random.Random(5).shuffle(ks)
+    FILE = [a for a in sys.argv[2:] if not a.startswith('--')]; R = carica(sys.argv[1]); j = json.load(open(VOCE + 'indice-schede.json')); c = j.get('clip', j); c = c.get('it', c); ks = sorted(c); random.Random(5).shuffle(ks)
     lunghe = [impronta(R, suono(f'{VOCE}it/{k}.mp3')) for k in [k for k in ks if 5000 < c[k] < 9000][:24]]; rif = media(lunghe)
     brevi = [somiglianza(impronta(R, suono(f'{VOCE}it/{k}.mp3')), rif) for k in [k for k in ks if 1500 < c[k] < 3500][:24]]; ml, mb = np.min([somiglianza(e, media(lunghe[:i] + lunghe[i + 1:])) for i, e in enumerate(lunghe)], 0), np.min(brevi, 0)
     print('schede, il minimo: frasi lunghe %.2f %.2f · brevi %.2f %.2f' % (*ml, *mb)); E, male = [], 0
-    for f in sys.argv[2:]:
+    for f in FILE:
         x = suono(f); e = impronta(R, x); E.append(e); s = somiglianza(e, rif); lim = ml if len(x) > 80000 else mb; ok = np.mean(np.array(s) - lim) > -0.03; male += not ok; print('%s %5.1f s  %.2f %.2f  %s' % ('ok  ' if ok else 'NO  ', len(x) / 16000, *s, os.path.basename(f)))
     if len(E) > 5: a, b = media(E[:len(E) // 2]), media(E[len(E) // 2:]); print('tutte insieme contro le schede %.2f %.2f · prima metà contro seconda %.2f %.2f' % (*somiglianza(media(E), rif), *somiglianza(a, b)))
     # frasi che si ascoltano di seguito (nell'ordine dato): 18 secondi prima e 18 dopo ogni passaggio. In una ripresa sola sta fra 0,91 e 0,95; un salto fa sentire due persone
-    X, N, q = [suono(f) for f in sys.argv[2:]], len(E), []
+    X, N, q = [suono(f) for f in FILE], len(E), []
     def lato(i, v):
         y, k = [], i if v > 0 else i - 1
         while 0 <= k < N and sum(map(len, y)) < 288000: y.append(X[k]); k += v
         return impronta(R, np.concatenate(y[::v]))
-    for i in range(3, N - 2): q.append((float(np.mean(somiglianza(lato(i, -1), lato(i, 1)))), os.path.basename(sys.argv[2 + i])))
+    for i in range(3, N - 2): q.append((float(np.mean(somiglianza(lato(i, -1), lato(i, 1)))), os.path.basename(FILE[i])))
+    if '--tutti' in sys.argv:
+        for v, n in q: print('  %.2f prima di %s' % (v, n))
     if q: m = min(q); male += m[0] < 0.88; print('continuità: media %.2f, il passaggio peggiore %.2f prima di %s' % (np.mean([v for v, _ in q]), *m), '' if m[0] >= 0.88 else '← QUI SEMBRANO DUE VOCI')
     print('fuori soglia:', male); sys.exit(1 if male else 0)

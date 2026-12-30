@@ -185,7 +185,7 @@ I testi: `node tools/kosmico/reel/piano.mjs origini-verticale` (Instagram e Face
 
 **A che punto è (30 dicembre):** l'orizzontale è rimontato e consegnato con il mare corretto (file per YouTube da 97,8 MB, HEVC 2560×1440, 2.296 fotogrammi; giunte fra i pezzi lisce, suono identico a prima). Il verticale è montato e consegnato: 1080×1920, 76,5 secondi, 84,2 MB, 19,3 megabit nel secondo più pieno, 2.296 fotogrammi, giunte lisce, suono uguale all'orizzontale secondo per secondo. Dura apposta più di un minuto (è la voce dell'apertura, intera), quindi si controlla con `--fino 90`: Facebook prende reel fino a 90 secondi, Instagram e gli Short di più. Lo Short ha un titolo suo, «Arriva il documentario su come è nato l'universo», perché sul canale non ci siano due video con lo stesso nome; la copertina (`copertina-origini-verticale.jpg`, 2160×3840) porta lo stesso titolo sopra il cielo che gira.
 
-**Il testo intero del racconto** è in `docs/kosmico-documentario.md`, approvato il 30 dicembre («il testo mi piace»). Per registrarlo serve ancora un sì a parte, sul preventivo scritto lì in testa.
+**Il testo intero del racconto** è in `docs/kosmico-documentario.md`, approvato il 30 dicembre («il testo mi piace»). **La voce è registrata dal 30 dicembre**: 15 minuti e 27 secondi con l'apertura, 35 file in `tools/kosmico/reel/voce/`; com'è andata, e che cosa si è tenuto di ogni capitolo, è scritto lì in fondo. Il video starà fra i 17 e i 18 minuti. Ora si gira un capitolo alla volta; chi ha creato Kosmico deve ancora dire com'è la voce all'ascolto.
 
 **Quando esce (deciso il 30 dicembre, «Sì per tutto»):** domenica 17 gennaio 2027 alle 19:30, sui tre canali insieme.
 
