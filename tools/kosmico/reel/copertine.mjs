@@ -19,4 +19,5 @@ export const COPERTINE = {
   anelli: { t: 6.6, giu: 0.18, righe: ['Quanto sono', 'spessi', 'gli anelli', 'di Saturno?'] },
   terra: { t: 10.6, giu: 0.19, zoom: 0.94, righe: ['Perché', 'la Terra', 'si chiama', 'Terra'] },
   polvere: { t: 14, giu: 0.12, righe: ['Il ferro che hai', 'nel sangue viene', 'dalle stelle'] },
+  'origini-verticale': { t: 41, giu: 0.1, righe: ['Arriva il', 'documentario', 'su come è nato', 'l’universo'], velo: 0.55 },      // il trailer del documentario: il cielo che gira sopra il tempio, come nella copertina orizzontale
 };

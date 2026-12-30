@@ -106,6 +106,7 @@ export class Largo {
   copertina(foto, c) {
     const { x } = this, R = c.testo.split('|'), px = c.px || 210, lh = px * 0.98, [X, Y] = c.dove || [90, 330]; x.clearRect(0, 0, W, H); x.globalAlpha = 1; x.shadowBlur = 0; x.filter = c.grado || 'none'; x.drawImage(foto, 0, 0, W, H); x.filter = 'none'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
     this._f(800, px, -px * 0.034); const l = Math.max(...R.map((z) => lunga(x, z, px))); if (c.buio !== 0) this._macchia(X + l * 0.45, Y + (R.length - 1.4) * lh / 2, l * 1.05, R.length * lh * 1.05, c.buio ?? 0.72); this._f(800, px, -px * 0.034); this._ombra(c.buio === 0 ? 0 : 34, 0.75); x.fillStyle = BIANCO; R.forEach((z, i) => scrivi(x, z, X, Y + i * lh, px)); x.shadowBlur = 0; x.fillStyle = ORO; x.fillRect(X + 6, Y + (R.length - 1) * lh + px * 0.3, lunga(x, R[R.length - 1], px) - 12, 12);
+    if (c.sopra) { this._f(700, 66, 10); this._ombra(18, 0.8); x.fillStyle = ORO; x.fillText(c.sopra.toUpperCase(), X + 8, Y - px * 0.96); x.shadowBlur = 0; }      // che cos'è, in piccolo sopra il titolo: «trailer»
     x.drawImage(this.logo, W - 90 - 130, 70, 130, 130); x.letterSpacing = '0px'; return this.tela;
   }
   _firma(t, f) {

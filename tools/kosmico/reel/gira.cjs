@@ -29,7 +29,9 @@ const srv = http.createServer(async (q, r) => {
     if (p === '/__reel/wav') { fs.writeFileSync(path.join(LAV, path.basename(u.searchParams.get('nome')) + '.wav32'), await corpo(q)); r.writeHead(200); return r.end(); }
     if (p.startsWith('/__reel/fuori/')) { const f = path.join(FUORI, path.basename(p)); r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); return r.end(fs.readFileSync(f)); }      // la copertina di un film, che nel repository non c'è
     if (p === '/__reel/musica.wav32') { r.writeHead(200); return fs.createReadStream(path.join(LAV, 'musica.wav32')).pipe(r); }
-    const q1 = p.endsWith('/') ? p + 'index.html' : p, mia = q1.startsWith('/kosmico/'), f = mia ? path.join(APP, q1.slice(8)) : path.join(ROOT, q1); if (!f.startsWith(mia ? APP : ROOT)) throw 0; const d = fs.readFileSync(f); r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(d);
+    const q1 = p.endsWith('/') ? p + 'index.html' : p, mia = q1.startsWith('/kosmico/'); let f = mia ? path.join(APP, q1.slice(8)) : path.join(ROOT, q1); if (!f.startsWith(mia ? APP : ROOT)) throw 0;
+    if (q1.startsWith('/kosmico/voce/it/') && !fs.existsSync(f)) f = path.join(__dirname, 'voce', path.basename(f));      // la voce registrata solo per i video sta accanto alla fabbrica, non nell'app
+    const d = fs.readFileSync(f); r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(d);
   } catch (e) { r.writeHead(e && e.code === 'ENOENT' ? 404 : 500); r.end(); }
 }).listen(0);
 const LARGO = process.argv.includes('--largo'), YT = process.argv.includes('--youtube'), RGBA = ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', LARGO ? '1920x1080' : '1080x1920', '-r', '30'], COL = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
@@ -70,7 +72,7 @@ async function pagina(b) {
   await Promise.resolve().then(() => pg._connection.toImpl(pg).delegate._mainFrameSession._client.send('Network.disable')).catch((e) => console.log('attenzione: la memoria può non bastare per i video lunghi (' + e.message + ')')); return pg;
 }
 (async () => {
-  const { raccogli } = await import('../voce/testi.mjs'); const it = (await raccogli('it', 'tutti')).items; voci = JSON.stringify(Object.fromEntries(it.map((x) => [x.key, x.base])));
+  const { raccogli } = await import('../voce/testi.mjs'); const it = (await raccogli('it', 'tutti')).items; const miei = path.join(__dirname, 'voce', 'testi.json'); voci = JSON.stringify({ ...Object.fromEntries(it.map((x) => [x.key, x.base])), ...(fs.existsSync(miei) ? JSON.parse(fs.readFileSync(miei, 'utf8')) : {}) });      // più le frasi registrate solo per i video (voce/): quelle di un racconto non stanno nell'app
   if (LARGO) { const per = (L) => L.reduce((m, x) => { const k = x.fonti[0].replace(/#.*/, ''); (m[k] ||= []).push(x); return m; }, {}), A = per(it), B = per((await raccogli('en', 'tutti')).items); inglesi = JSON.stringify(Object.fromEntries(Object.keys(A).filter((k) => B[k] && B[k].length === A[k].length).flatMap((k) => A[k].map((x, i) => [x.key, B[k][i].base])))); }      // le frasi inglesi stanno nello stesso ordine delle italiane
   while (fs.existsSync(path.join(FUORI, 'ferma'))) await new Promise((y) => setTimeout(y, 5000));      // un file di nome «ferma» nella cartella dei video mette in attesa il reel successivo
   // un processo per pezzo: senza scheda grafica ognuno usa un solo processore

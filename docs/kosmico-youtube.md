@@ -92,7 +92,7 @@ La scena `linea` è una ripresa sola: `rotta` dice quanto si è lontani a ogni s
 ## Pubblicare
 
 - Titoli, descrizioni, capitoli e crediti sono in `tools/kosmico/reel/canale.mjs`: `node tools/kosmico/reel/canale.mjs bordo` li stampa pronti e li controlla. Ogni descrizione ha tre cose fisse: l'indirizzo dell'app nelle prime righe, da dove viene una parola, che cosa è vero e che cosa è disegnato. Titolo, descrizione e copertina di un video già uscito si possono cambiare da YouTube Studio senza perdere visualizzazioni, mi piace e commenti; le scritte dentro il video no.
-- Dal 26 dicembre 2026 il canale è collegato a Buffer. Il piano gratuito pubblica **un solo video ogni 24 ore esatte** su YouTube, prove private comprese: non conta il giorno di calendario, contano le ore passate dall'ultimo uscito da Buffer (quelli caricati a mano no). Il 27 dicembre il trailer delle 12:00 è fallito perché il film era uscito alle 17:39 del giorno prima. Regola: fra due uscite **almeno 24 ore e un quarto d'ora**, quindi in giorni di fila l'orario va spostato in avanti ogni volta. Un post fallito si riprogramma con `edit_post` (`mode: customScheduled` e `dueAt`): testo, video e impostazioni restano ([regola di Buffer](https://support.buffer.com/articles/temporary-youtube-shorts-limits-Ao73PFhXaG)). Il file può pesare al massimo **100 MB**.
+- **Dal 29 dicembre 2026 su YouTube non si passa più da Buffer.** Quella sera il piano gratuito ha smesso di pubblicarci da solo: «Quando dalla Sardegna si vedeva la Croce del Sud» è fallito alle 19:30 con l'avviso del «limite giornaliero», e a ogni tentativo di riprogrammare Buffer risponde che la pubblicazione automatica su YouTube nel piano gratuito non c'è, o che il massimo di post al giorno è **0**. Non era l'orario: Monte d'Accoddi era uscito 24 ore e 18 minuti prima. Dal 26 al 28 dicembre ne lasciava passare uno ogni 24 ore ([la regola di allora](https://support.buffer.com/articles/temporary-youtube-shorts-limits-Ao73PFhXaG)): il film il 26, il trailer il 27 al secondo tentativo, Monte d'Accoddi il 28. **Adesso gli Short si caricano a mano e si programmano da YouTube** («Visibilità» → «Programma»): in una seduta sola si mettono tutti, e YouTube li fa uscire da sé nel giorno e all'ora del calendario, la stessa di Instagram e Facebook. Che cosa caricare sta nella pagina «Da caricare su YouTube» (un Artifact privato): per ogni video il link per scaricarlo, il giorno e l'ora, il titolo e la descrizione da copiare; le copertine si mandano in chat in un file solo. Gli otto Short che erano in programma su Buffer (albe, terra, corona, anelli, polvere, disastro, ombra, piega) sono stati messi **in bozza**, perché nessuno fallisca né esca doppio: testi e video restano lì. Un video non sta mai insieme in programma su Buffer e su YouTube. Per tornare a pubblicare da Buffer serve un piano a pagamento: a dicembre 2026 sono 6 dollari al mese per canale ([prezzi](https://buffer.com/pricing)), e allora le bozze si rimettono in programma con `edit_post` (`mode: customScheduled` e `dueAt`). Via Buffer il file può pesare al massimo **100 MB**.
 - Si passa da Buffer, come per Instagram: il piano gratuito permette tre canali. I video lunghi passano, anche se le pagine di aiuto di Buffer dicono ancora «solo Shorts»: `type: "regularVideo"`, fino a 15 minuti. Il primo, «Fino al confine dell'infinito» (allora «Dalla Terra al bordo dell'universo, in una sola ripresa»), è uscito così il 26 dicembre 2026; la sera stessa è stato rifatto con la musica più bassa e ricaricato a mano, e il primo cancellato. Dal 27 dicembre 2026 alle 21:01 quello buono è [youtube.com/watch?v=nzFC3ObGE8I](https://www.youtube.com/watch?v=nzFC3ObGE8I), col titolo e la copertina nuovi (2560×1440 in HEVC, 98 MB); quello del 26 (`x9VPnnDzO1o`) resta «Non in elenco», perché i vecchi link continuino ad aprirsi. Al prossimo film cambia anche `DOVE.film.facebook` in `piano.mjs`.
 - L'account Google che si collega deve essere il proprietario del canale. Un canale appena nato può dover aspettare un giorno o due.
 - Buffer su YouTube non mette le copertine: si caricano a mano da YouTube Studio, dopo aver verificato il telefono (`youtube.com/verify`).
@@ -111,6 +111,89 @@ Due video lunghi al mese, pochi e curati: YouTube non premia i canali fatti con 
 - **I viaggi**: «Fino al confine dell'infinito» 2,0; «Come è nato l'universo» 2,7; l'altare di Monte d'Accoddi 3,7; le altre teorie sull'universo, in tutto 10,5.
 - **Un mondo alla volta**: ogni pianeta fra 7 e 9 minuti; la Luna 9,2; il Sole 9,1; Plutone 8,0; Halley 6,7; Sagittarius A* 5,4. In tutto le schede hanno 20,6 ore di voce.
 - **Contemplazione**: 3,3 minuti di voce sopra la musica, per un video lungo e lento.
+
+## Il documentario «Come è nato l'universo» (proposta del 29 dicembre 2026)
+
+Titolo proposto: «Come è nato l'universo, e come potrebbe finire». Circa 18 minuti, in orizzontale, per domenica 24 gennaio 2027. La voce è tutta registrata (13,2 minuti dai film delle teorie, 2,5 dalle schede): nessuna spesa. Prima del film intero si fa una prova di un minuto, anche per sentire se le due riprese (`film` e `teorie`) hanno lo stesso timbro. Aspetta il sì sulla scaletta.
+
+| Da | Capitolo | Che cosa c'è |
+|---|---|---|
+| 0:00 | Che cosa ci fosse qui non lo sa nessuno | la prima frase del film del Big Bang, poi il titolo |
+| 0:30 | Il racconto che regge: il Big Bang | il film, la prima luce (1965), la parola «bang» |
+| 4:00 | Un inizio, ma diverso | senza bordo, l'universo specchio |
+| 6:00 | C'era un prima? | rimbalzo, due mondi (ecpirosi e gli Stoici), eoni (Eraclito), corde, buco nero (materia, da mater) |
+| 11:30 | Da sempre? | stazionario (l'idea nata al cinema), immobile, inflazione eterna |
+| 14:30 | E come finirà? | gelo (entropia, Eliot), strappo, crollo, vuoto |
+| 18:00 | Si torna a noi | l'ultima frase del Big Bang: ogni protone del tuo corpo c'era già |
+
+### Il racconto unico (richiesta del 29 dicembre, dopo il sì alla scaletta)
+
+Un racconto solo, alla Carl Sagan, al posto dei pezzi cuciti: stessa strada della scaletta, un filo che parte da Monte d'Accoddi e ci ritorna, testo nuovo e **voce nuova di Rigel**. La registrazione costa e ogni volta aspetta il sì: meno di 5 centesimi per l'apertura, meno di mezzo dollaro per tutto. L'apertura:
+
+> Quasi cinquemila anni fa, nella campagna della Nurra, qualcuno salì la rampa di un grande altare di pietra per stare un poco più vicino al cielo. Non sappiamo che cosa gli chiedesse. Forse quello che ci chiediamo anche noi, in una notte limpida, quando le stelle sembrano non finire mai: da dove viene tutto questo?
+>
+> I Greci chiamarono kósmos tutto ciò che esiste, e la parola vuol dire ordine. Avevano visto che le stelle ritornano, che le stagioni si ripetono, che il mondo, un poco alla volta, si lascia capire. Da allora abbiamo imparato a leggere la sua luce. La luce ci mette del tempo ad arrivare: più guardiamo lontano, più guardiamo indietro. Proviamo allora a guardare il più lontano possibile.
+
+**La voce dell'apertura è registrata** (sì del 30 dicembre): due riprese in un lotto solo, 3.055 gettoni, 1,4 centesimi di dollaro. Si tiene la prima (59 secondi): le parole tornano tutte (chi trascrive scrive «cosmos» per «kósmos», che ha lo stesso suono) e contro le schede la voce è la stessa, fra 0,79 e 0,89 (il minimo è 0,73). Sono cinque file in `tools/kosmico/reel/voce/`, con i testi in `testi.json`: è voce fatta solo per i video, nell'app non entra, e la fabbrica la serve da lì. Come tutte le frasi registrate, non si ritocca. Il resto del racconto aspetta il testo approvato, un preventivo nuovo e un altro sì.
+
+### Il trailer (30 dicembre: «il minuto di prova lo userò come trailer»)
+
+Il minuto di prova e il trailer sono lo stesso video: l'apertura del documentario, che finisce con «Proviamo allora a guardare il più lontano possibile». Dura 1:17, in orizzontale. Si vede: la salita sulla rampa del grande altare mentre il Sole va giù; la Via Lattea sopra le pietre; il cielo che gira attorno al polo di allora, con la parola «κόσμος» quando Rigel la dice; poi, da «Da allora», la Terra dallo spazio e una corsa di quattordici secondi fino alla prima luce, con il contatore «Da qui a casa la luce ci mette». In fondo una locandina: marchio, titolo, «Il documentario», «Dal 24 gennaio su YouTube».
+
+- **I copioni** sono in `tools/kosmico/reel/origini.mjs`: `origini-trailer` e `origini-1`, la stessa apertura come primo capitolo (la voce entra un secondo dopo, e in fondo c'è solo il titolo, che si spegne). Quasi tutti i tempi sono parole di Rigel: se la voce si sposta, le immagini la seguono.
+- **Le riprese a Monte d'Accoddi** sono funzioni del tempo (dove sta la camera, dove guarda, che ora è, quante ore di scia hanno le stelle) e si passano il posto con una dissolvenza incrociata; poi comincia il volo del film (`linea`). Lo fa `racconto()`. Le scritte (`Racconto`): la parola greca, il contatore, il titolo e, solo nel trailer, la locandina (`uscita`).
+- **La data** è scritta in un posto solo, `uscita.testo` nel copione. Se cambia: si corregge lì e si rimonta (`monta`, due minuti), senza girare di nuovo.
+- **La musica** è scritta per l'apertura (`origini` in `colonna.mjs`): Re e La senza terza sulla rampa, Si minore per la domanda, Sol per «kósmos», La sospeso alla partenza, e il Re pieno solo sul titolo.
+
+```
+node tools/kosmico/reel/gira.cjs provini origini-trailer 12 --largo --fuori <cartella>             # un foglio di fotogrammi, per vedere prima di girare
+node tools/kosmico/reel/gira.cjs gira origini-trailer --largo --muto --pezzi 9 --insieme 3 --fuori <cartella>
+node tools/kosmico/reel/gira.cjs monta origini-trailer --largo --fuori <cartella>
+node tools/kosmico/reel/guarda.mjs origini-trailer --largo --fuori <cartella>
+```
+
+Senza `--svelto`: le nuvole e il fuoco dell'altare vanno avanti con il tempo trascorso, e con la rincorsa corta i pezzi non combacerebbero. Per questo ogni pezzo ricomincia da capo in formato francobollo, e la ripresa è lenta.
+
+**Com'è andata (30 dicembre).** Girato in 52 minuti (nove pezzi, tre alla volta), montato in due. `guarda.mjs`: 76,5 secondi, 2.296 fotogrammi, nessun salto; alle giunte fra i pezzi la differenza tra un fotogramma e l'altro è la stessa di prima e di dopo. Voce a −14,5 LUFS, musica 20 dB sotto mentre Rigel parla e 10,6 nelle pause, mai sopra. Al primo montaggio, finita la voce, la musica quasi spariva per un secondo e mezzo, proprio durante la corsa (un accordo si spegneva e il successivo non era ancora entrato): ora il La entra sotto le ultime parole. Il file intero pesa 221 MB, troppo per consegnarlo: a chi ha creato Kosmico è andato un file leggero per guardarlo (H.264, 47 MB). Quello da caricare su YouTube si fa con `riduci` quando il trailer è approvato. Tutto girato in Chromium con SwiftShader; il suono è misurato, non ascoltato.
+
+**Approvato il 30 dicembre** («Sì, mi piace, prepara il file per YouTube e il verticale»): il trailer va bene così, e la data scritta in fondo resta il 24 gennaio.
+
+**Il mare che si accendeva.** Guardando la copertina è saltato fuori un difetto dell'altare: di notte, all'orizzonte verso nord-ovest, il mare era una striscia chiara come un neon. Nel trailer si vedeva in basso a sinistra fra 0:29 e 0:44, piccola. Era un errore dell'app (il colore dell'acqua seguiva l'esposizione), corretto in Kosmico 41: vedi `docs/kosmico-stato.md`. Si sono rigirati solo i tre pezzi dove si vedeva (`gira … --solo 3,4,5`) e si è rimontato.
+
+**Per pubblicarlo su YouTube** (video normale, non uno Short; si carica a mano con YouTube Studio):
+
+- il file: `node tools/kosmico/reel/gira.cjs riduci origini-trailer --largo --fuori <cartella>` → `origini-trailer-1440.mp4` (HEVC, 2560×1440, sotto i 100 MB);
+- la copertina: `node tools/kosmico/reel/gira.cjs copertina origini-trailer --largo --fuori <cartella>` → `copertina-origini-trailer.jpg`, 1280×720. Non è un fotogramma del video: la scena si mette in posa (`POSA` in `origini.mjs`, e `K.copertina` in `regia.mjs`), con il cielo che gira sopra il tempio a destra e il titolo a sinistra, sotto la riga «Trailer». È diversa da quella del film, che ha la sfera della prima luce;
+- titolo e descrizione: `node tools/kosmico/reel/canale.mjs origini-trailer`. Niente capitoli (dura poco più di un minuto: in `canale.mjs` ora `capitoli` si può lasciare fuori). La prima riga dice che il documentario è sul canale dal 24 gennaio; quel giorno le si aggiunge il link;
+- i sottotitoli: `origini-trailer.srt`, che esce dal montaggio.
+
+**Il trailer in verticale** (`origini-verticale`, nello stesso file): un video solo per Instagram, Facebook e gli Short di YouTube. Voce, musica e durata sono quelle dell'orizzontale (la musica è proprio lo stesso file: si copia `musica.wav32` nella cartella di lavoro e si gira con `--muto`). Cambia tutto il resto, perché non è un ritaglio:
+
+- **le riprese all'altare** mirano in un altro modo. In basso ci sono i sottotitoli: sulla rampa lo sguardo resta dritto, con il Sole a sinistra e il focolare a destra, e il fuoco sta sopra le parole invece che dietro; finché è giorno l'immagine si scurisce verso il fondo (`basso`), perché sulle pietre al sole le parole non ancora dette non si leggevano. Il cielo che gira si guarda dalla stessa linea dell'app, ma da più indietro e mirando più in basso: il tempio sopra i sottotitoli, il polo a un terzo dello schermo;
+- **nello spazio** si guarda da più lontano, perché lo schermo è stretto: la Terra parte a 35.000 km, la Galassia si ferma fra 1,7 e 3,5 × 10¹⁸ km, e la sfera della prima luce si guarda da 4,1 × 10²⁴ km, spostata verso il basso. A quella distanza l'app disegnerebbe anche gli altri universi dell'ipotesi, che qui non c'entrano: `soloNoi` li spegne;
+- **le scritte** sono quelle dei reel (`RaccontoAlto`, che estende `Testi`): in alto il marchio con «Il documentario · dal 24 gennaio su YouTube», i sottotitoli dentro l'immagine, la parola greca, il contatore e, in fondo, la locandina.
+
+```
+node tools/kosmico/reel/gira.cjs provini origini-verticale 12 --fuori <cartella>
+node tools/kosmico/reel/gira.cjs gira origini-verticale --muto --pezzi 9 --insieme 3 --fuori <cartella>
+node tools/kosmico/reel/gira.cjs monta origini-verticale --fuori <cartella>
+node tools/kosmico/reel/guarda.mjs origini-verticale --fino 90 --fuori <cartella>
+node tools/kosmico/reel/gira.cjs copertina origini-verticale --fuori <cartella>      # la copertina dello Short
+```
+
+I testi: `node tools/kosmico/reel/piano.mjs origini-verticale` (Instagram e Facebook) e `node tools/kosmico/reel/canale.mjs origini-verticale` (lo Short). In `piano.mjs` esce domenica 17 gennaio 2027 alle 19:30, una settimana prima del documentario.
+
+**A che punto è (30 dicembre):** l'orizzontale è rimontato e consegnato con il mare corretto (file per YouTube da 97,8 MB, HEVC 2560×1440, 2.296 fotogrammi; giunte fra i pezzi lisce, suono identico a prima). Il verticale è montato e consegnato: 1080×1920, 76,5 secondi, 84,2 MB, 19,3 megabit nel secondo più pieno, 2.296 fotogrammi, giunte lisce, suono uguale all'orizzontale secondo per secondo. Dura apposta più di un minuto (è la voce dell'apertura, intera), quindi si controlla con `--fino 90`: Facebook prende reel fino a 90 secondi, Instagram e gli Short di più. Lo Short ha un titolo suo, «Arriva il documentario su come è nato l'universo», perché sul canale non ci siano due video con lo stesso nome; la copertina (`copertina-origini-verticale.jpg`, 2160×3840) porta lo stesso titolo sopra il cielo che gira.
+
+**Il testo intero del racconto** è in `docs/kosmico-documentario.md`, approvato il 30 dicembre («il testo mi piace»). Per registrarlo serve ancora un sì a parte, sul preventivo scritto lì in testa.
+
+**Quando esce (deciso il 30 dicembre, «Sì per tutto»):** domenica 17 gennaio 2027 alle 19:30, sui tre canali insieme.
+
+- **Instagram e Facebook**: il verticale è in coda su Buffer dal 30 dicembre, come reel, con un video solo caricato una volta (`6b3523b98a0d3d9003dea216`). Post di Instagram `6b3523eb0ddb17bb3eed6b7a`, di Facebook `6b3523feefeef029ca1d7978`. Con questi i reel programmati sono nove per canale, su dieci. Su Facebook l'etichetta dell'IA si mette a mano dopo l'uscita.
+- **YouTube**: si carica a mano con YouTube Studio e «Programma» per le 19:30 dello stesso giorno. Sono due video: il trailer orizzontale (video normale, con la sua copertina e i sottotitoli) e il verticale come Short. I titoli sono diversi apposta: «Come è nato l'universo: il trailer» e «Arriva il documentario su come è nato l'universo».
+- **Dove sono i file da caricare**: nella pagina privata «Da caricare su YouTube», la stessa degli altri Short da caricare a mano, in fondo, sotto «Domenica 17 gennaio: il trailer del documentario». Lì ci sono i due video, le due copertine, i titoli e le descrizioni da copiare. I file stanno in Buffer come copie da scaricare, tenuti da due «idee» (da lì non si pubblica niente): il trailer orizzontale `6b3526128a0d3d9003dea7a8`, la sua copertina `6b352663e91b07b2f62fb190`, la copertina dello Short `6b352663b7bc0dfc310534a3`; il verticale è lo stesso file dei due reel. I sottotitoli (il file `.srt`) sono stati consegnati in chat il 30 dicembre: su YouTube si aggiungono da «Sottotitoli», «Carica file», «Con codici di tempo».
+- **Dallo Short al trailer, e poi al documentario**: quando sono usciti tutti e due, sullo Short si mette come «Video correlato» il trailer orizzontale (prima dell'uscita YouTube non lo lascia scegliere). Va ricordato nel giro del 18 gennaio.
+- **Il 24 gennaio**, quando esce il documentario: il suo link va nella prima riga della descrizione del trailer, e nella descrizione dello Short; il «Video correlato» dello Short passa dal trailer al documentario.
 
 ## Guadagni
 

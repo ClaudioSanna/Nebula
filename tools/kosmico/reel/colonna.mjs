@@ -8,6 +8,29 @@ import { creaRig, pluck, rng } from '/kosmico/js/synth.js';
 const N = { re: 1, mi: 9 / 8, mim: 10 / 9, fa: 6 / 5, fad: 5 / 4, sol: 4 / 3, la: 3 / 2, sib: 8 / 5, si: 5 / 3, dod: 15 / 8 };
 const nota = (s) => { const m = /^([a-z]+)(\d)$/.exec(s); return TONICA * N[m[1]] * 2 ** (+m[2] - 3); };      // l'ottava cambia sul Re: «la2» è il La sotto il Re3
 
+// «Come è nato l'universo», l'apertura (origini.mjs). I secondi seguono la voce del capitolo: se si sposta una frase nel copione, si sposta anche qui.
+// Nel trailer la voce entra `via` secondi prima, e la musica con lei; in fondo il Re del titolo resta finché si legge la locandina, e l'arpa torna a casa
+const origini = (via) => { const T = via > 0, s = (t) => Math.max(0.2, t - via); return {
+  accordi: [
+    [0.3, 13.2, 're2 la2 re3 la3', 0.5, T ? 2.0 : 3.2],         // la rampa al tramonto: Re e La, senza terza. Non è né lieto né triste: è antico
+    [15.0, 27.6, 'si2 fad3 la3 re4', 0.52, 1.8],                // la notte, e la domanda: Si minore settima
+    [29.6, 45.2, 'sol2 re3 si3 fad4 la4', 0.54, 1.8],           // kósmos, l'ordine: Sol, largo e caldo
+    [46.9, 57.4, 'la2 mi3 la3 re4 mi4', 0.6, 2.0],              // si parte: La sospeso, aspetta
+    [58.9, 62.6, 'fad2 dod3 la3 mi4', 0.68, 1.4, 2.4],          // più lontano, più indietro: Fa diesis minore
+    [62.4, 67.3, 'la2 mi3 dod4 la4 mi5', 0.74, 2.4, 2.4],       // la prima luce: La maggiore. Entra sotto le ultime parole, così quando la voce tace la musica c'è già e cresce durante la corsa (partendo dopo, lì restava un secondo e mezzo di vuoto)
+    [67.9, T ? 73.9 : 70.6, 're2 la2 re3 la3 fad4 mi5', 0.74, 1.5, T ? 3.6 : 4.2],      // il titolo: Re, il più largo di tutti, e finalmente con la terza
+  ].map(([a, b, ...x]) => [s(a), s(b), ...x]),
+  note: [
+    [1.1, 're3', 8], [2.3, 'la3', 7], [14.7, 're4', 6],
+    [19.3, 'si3', 7], [20.7, 'fad4', 6], [22.7, 'la4', 5, 'c'], [25.0, 're5', 5, 'c'],      // le stelle, una per volta
+    [30.0, 'sol3', 8], [31.4, 're4', 7], [33.2, 'si4', 6], [36.8, 'fad4', 6], [40.2, 'la4', 5, 'c'], [43.4, 're5', 5, 'c'],
+    [47.2, 'la3', 8], [48.5, 'mi4', 7], [52.9, 'la4', 6], [55.6, 're5', 5, 'c'],
+    [59.2, 'fad3', 7], [61.1, 'dod5', 5, 'c'],
+    [64.4, 'la3', 7], [65.1, 'mi4', 7], [65.9, 'dod5', 7], [67.9, 're3', 9], [68.3, 'la4', 6], [69.0, 're4', 8], [69.8, 'fad4', 8], [70.7, 'la4', 7],
+    ...(T ? [[72.4, 're5', 6, 'c'], [74.0, 're3', 8]] : []),
+  ].map(([t, ...x]) => [s(t), ...x]),
+}; };
+
 // accordi: [inizio, fine (poi si spegne piano), note dal basso, quanto riverbero, salita in secondi, discesa (4,6 se non è scritta)]
 // note: [quando, nota, forza, timbro]: 'a' arpa, 'c' cristallo
 export const COLONNE = {
@@ -54,6 +77,7 @@ export const COLONNE = {
       [208.0, 're3', 9], [208.6, 'la3', 8], [209.3, 're4', 8], [210.2, 'fad4', 8], [211.4, 'la4', 7], [213.0, 'mi5', 6, 'c'], [214.9, 're5', 6, 'c'],
     ],
   },
+  'origini-1': origini(0), 'origini-trailer': origini(1),
 };
 
 // una voce dell'accordo: un'onda morbida (sette parziali) con due compagne appena scostate, una per lato. Poche: due onde uguali e scordate, sommate, pulsano — ed era il ronzio

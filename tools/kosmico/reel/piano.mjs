@@ -5,8 +5,10 @@ const PIEDE = { instagram: 'Kosmico è gratis. I due link sono in bio.', faceboo
 // Ogni video breve è una tappa della strada del film, e lo dice: così da un canale si arriva all'altro (il trailer il film lo nomina già nel testo)
 const TAPPA = { instagram: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, e Kosmico è gratis: i link sono in bio.', facebook: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è su YouTube, sul canale kosmico_app. Kosmico è gratis, il link è in cima alla pagina.', youtube: 'Questa è solo una tappa. Il viaggio intero, fino al confine dell’infinito, è qui sul canale. Kosmico è gratis e si apre dal browser: kosmico.app' };
 // le parole che cambiano da una pagina all'altra: dove si vede il film
-const DOVE = { film: { instagram: 'è su YouTube.', facebook: 'è su YouTube: https://www.youtube.com/watch?v=nzFC3ObGE8I', youtube: 'è qui sul canale.' } };
-// Una strada sola: lo stesso video esce la stessa sera su Instagram, Facebook e YouTube, nell'ordine del viaggio, da casa ad Andromeda. `esce`: il giorno e l'ora dati a Buffer per Instagram e Facebook. `youtube`: solo quando lì l'ora è diversa (fra due uscite servono 24 ore e un quarto). `online`: su YouTube c'è già, caricato a mano il 26 dicembre 2026
+const DOVE = { film: { instagram: 'è su YouTube.', facebook: 'è su YouTube: https://www.youtube.com/watch?v=nzFC3ObGE8I', youtube: 'è qui sul canale.' },
+  // il documentario «Come è nato l'universo»: «dal 24 gennaio» resta vero anche dopo l'uscita, così il testo non scade
+  doc: { instagram: 'è su YouTube dal 24 gennaio.', facebook: 'è su YouTube dal 24 gennaio, sul canale kosmico_app.', youtube: 'è qui sul canale dal 24 gennaio 2027.' } };
+// Una strada sola: lo stesso video esce la stessa sera su Instagram, Facebook e YouTube, nell'ordine del viaggio, da casa ad Andromeda. `esce`: il giorno e l'ora dati a Buffer per Instagram e Facebook. `youtube`: solo quando lì il giorno o l'ora sono diversi. Dal 29 dicembre 2026 Buffer gratuito su YouTube non pubblica più: gli Short si caricano a mano e si programmano da YouTube Studio, alla stessa ora degli altri due. `online`: su YouTube c'è già, caricato a mano il 26 dicembre 2026
 export const ORARI = { zona: 'Europe/Rome', ora: '19:30' };
 export const PIANO = [
   { id: 'trailer', esce: '2026-12-27T21:05', youtube: '2026-12-27T18:03', testo: `Nel 1990, su proposta di Carl Sagan, la sonda Voyager 1 si voltò indietro e fotografò la Terra da sei miliardi di chilometri. Nella foto siamo un puntino. «Guarda ancora quel puntino», scrisse lui. «È qui. È casa. Siamo noi.»
@@ -33,7 +35,7 @@ L’asse della Terra si sposta pianissimo, e ogni tanto cambia stella. Fra circa
   { id: 'albe', esce: '2026-12-31T17:00', testo: `Sulla Stazione Spaziale anche il Capodanno funziona a modo suo. Samantha Cristoforetti ha raccontato che quello del 2015 lo festeggiarono tre volte: a mezzanotte di Mosca, a mezzanotte nostra e a mezzanotte di Greenwich, che è l’ora della Stazione.
 
 Di albe, domani, ne vedranno sedici. Noi una sola, quindi conviene godersela. Buon anno!`, tag: '#iss #spazio #sardegna #astronomia #kosmico', crediti: 'Modello della Stazione e mappa della Terra: NASA.', alt: 'Il Sole sorge dietro la Terra e accende di rosso e poi d’oro i pannelli della Stazione Spaziale Internazionale; alla fine tramonta e tutto torna buio.' },
-  { id: 'terra', esce: '2027-01-01T19:30', youtube: '2027-01-01T19:10', testo: `Carl Sagan diceva che la superficie della Terra è la riva dell’oceano cosmico, e che noi ci siamo appena bagnati i piedi.
+  { id: 'terra', esce: '2027-01-01T19:30', testo: `Carl Sagan diceva che la superficie della Terra è la riva dell’oceano cosmico, e che noi ci siamo appena bagnati i piedi.
 
 Il nome sembra scelto apposta. In origine «terra» voleva dire la parte asciutta, quella che comincia dove finisce il mare.
 
@@ -71,7 +73,7 @@ Nella Nebulosa di Orione, quella del video, stanno nascendo stelle nuove con gli
 Dalle nostre città quasi non si vede più, ma basta una notte senza Luna, lontano dai lampioni, e la ritrovi. Stasera, per esempio, la Luna è già tramontata.
 
 Nel video invece la guardi da fuori, come non l’ha mai vista nessuno: è una ricostruzione.`, tag: '#vialattea #etimologia #carlsagan #astronomia #kosmico', alt: 'La Via Lattea vista da fuori, una spirale di stelle con il centro luminoso, che gira lentamente.' },
-  { id: 'disastro', esce: '2027-01-09T19:30', youtube: '2027-01-09T19:10', testo: `Ogni volta che diciamo «che disastro» stiamo dando la colpa a una stella. Per secoli si è creduto che le sventure fossero scritte in cielo, e la parola ci è rimasta.
+  { id: 'disastro', esce: '2027-01-09T19:30', testo: `Ogni volta che diciamo «che disastro» stiamo dando la colpa a una stella. Per secoli si è creduto che le sventure fossero scritte in cielo, e la parola ci è rimasta.
 
 Margherita Hack, che le stelle le ha studiate per tutta la vita, degli oroscopi rideva. Quando le chiedevano di che segno fosse, rispondeva: «E chi lo sa?».
 
@@ -86,11 +88,17 @@ Il primo che ne scrisse, per quanto ne sappiamo, fu un astronomo persiano, al-Su
 I primi ad accorgersene furono i radioastronomi, nel 1957. Nel 2019 un gruppo di astronomi l’ha disegnata in tre dimensioni misurando 1.339 stelle che pulsano.
 
 Nel video la piega è ingrandita tre volte, altrimenti si vedrebbe appena. Chi l’abbia fatta, per certo, non lo sa ancora nessuno.`, tag: '#vialattea #galassia #universo #astronomia #kosmico', alt: 'La Via Lattea vista da fuori, quasi di taglio: il disco è piegato, da un lato sale e dall’altro scende, e una linea d’oro ne segue il bordo. Accanto si vedono due galassie più piccole.' },
+  // Il trailer del documentario, in verticale (`origini-verticale` in origini.mjs). `annuncio`: non è una tappa del viaggio, quindi in fondo ha il piede semplice. Esce domenica 17 gennaio 2027, una settimana prima del documentario (deciso il 30 dicembre); su YouTube lo Short e il trailer orizzontale si caricano a mano per la stessa ora
+  { id: 'origini-verticale', esce: '2027-01-17T19:30', youtube: '2027-01-17T19:30', annuncio: true, testo: `Per secoli è sembrata una collina qualsiasi, in mezzo ai campi fra Sassari e Porto Torres. Nel 1952 hanno cominciato a scavare, e sotto c’era un altare a gradoni di quasi cinquemila anni fa. Si chiama Monte d’Accoddi.
+
+Chi saliva quella rampa aveva sopra la testa un cielo un poco diverso dal nostro. La stella attorno a cui gira tutto, nel video, è Thuban, nel Drago. La Polare, allora, girava come tutte le altre.
+
+Da lì parte il racconto di come è cominciato l’universo, e di come potrebbe finire. Il documentario intero {doc}`, tag: '#universo #montedaccoddi #sardegna #astronomia #kosmico', alt: 'Al tramonto si sale la rampa di un grande altare di pietra, fino al focolare acceso in cima. Poi la Via Lattea sopra l’altare, e le stelle che girano attorno al polo mentre compare la parola greca kósmos, ordine. La Terra si allontana sempre più in fretta, fino alla sfera della prima luce. Alla fine il titolo, «Come è nato l’universo», e la scritta «Dal 24 gennaio su YouTube».' },
   { id: 'luna', fermo: 'il disegno dello scontro è troppo semplice, e a ogni pezzo del video la scena riparte da capo: prima va rifatta', testo: `La storia più probabile è questa. Quattro miliardi e mezzo di anni fa un corpo grande come Marte ci venne addosso, e con i pezzi rimasti in giro si formò la Luna.
 
 Gli astronomi quel corpo lo chiamano Theia, come la madre di Selene, che per i greci era la Luna. Il resto di Theia, probabilmente, ce l’abbiamo sotto i piedi.`, tag: '#luna #terra #origini #astronomia #kosmico', alt: 'Disegno animato: Theia colpisce la giovane Terra rovente, i detriti formano un anello e dall’anello nasce la Luna.' },
 ];
-export const didascalia = (p, pagina = 'instagram') => [p.testo.replace(/\{(\w+)\}/g, (_, k) => DOVE[k][pagina]), (p.id === 'trailer' ? PIEDE : TAPPA)[pagina] + '\n' + [VOCE, p.crediti].filter(Boolean).join(' '), p.tag].join('\n\n');
+export const didascalia = (p, pagina = 'instagram') => [p.testo.replace(/\{(\w+)\}/g, (_, k) => DOVE[k][pagina]), (p.id === 'trailer' || p.annuncio ? PIEDE : TAPPA)[pagina] + '\n' + [VOCE, p.crediti].filter(Boolean).join(' '), p.tag].join('\n\n');
 // Le frasi da spot, che non si scrivono più (docs/kosmico-instagram.md, «Come si scrive»). «minga» in Sardegna è ambiguo: di Geminga si dice gemin, i Gemelli, e ga, i raggi gamma, e il nome non va nei video, nei titoli e nelle etichette
 const VIETATE = [/una sola ripresa|senza (mai )?staccare|bordo di tutto/i, /\bminga\b/i, /a chi lo racconti|mandalo a|tagga|lo sapevi/i, /(?<!\p{L})non è [^.:]{1,60}: è(?!\p{L})/iu, /link in bio!/i];
 export const spot = (d) => VIETATE.map((r) => d.match(r)?.[0]).filter(Boolean);
