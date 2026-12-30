@@ -128,11 +128,31 @@ Titolo proposto: «Come è nato l'universo, e come potrebbe finire». Circa 18 m
 
 ### Il racconto unico (richiesta del 29 dicembre, dopo il sì alla scaletta)
 
-Un racconto solo, alla Carl Sagan, al posto dei pezzi cuciti: stessa strada della scaletta, un filo che parte da Monte d'Accoddi e ci ritorna, testo nuovo e **voce nuova di Rigel**. La registrazione costa e aspetta il sì: meno di 5 centesimi per il minuto di prova, meno di mezzo dollaro per tutto. Apertura proposta:
+Un racconto solo, alla Carl Sagan, al posto dei pezzi cuciti: stessa strada della scaletta, un filo che parte da Monte d'Accoddi e ci ritorna, testo nuovo e **voce nuova di Rigel**. La registrazione costa e ogni volta aspetta il sì: meno di 5 centesimi per l'apertura, meno di mezzo dollaro per tutto. L'apertura:
 
 > Quasi cinquemila anni fa, nella campagna della Nurra, qualcuno salì la rampa di un grande altare di pietra per stare un poco più vicino al cielo. Non sappiamo che cosa gli chiedesse. Forse quello che ci chiediamo anche noi, in una notte limpida, quando le stelle sembrano non finire mai: da dove viene tutto questo?
 >
 > I Greci chiamarono kósmos tutto ciò che esiste, e la parola vuol dire ordine. Avevano visto che le stelle ritornano, che le stagioni si ripetono, che il mondo, un poco alla volta, si lascia capire. Da allora abbiamo imparato a leggere la sua luce. La luce ci mette del tempo ad arrivare: più guardiamo lontano, più guardiamo indietro. Proviamo allora a guardare il più lontano possibile.
+
+**La voce dell'apertura è registrata** (sì del 30 dicembre): due riprese in un lotto solo, 3.055 gettoni, 1,4 centesimi di dollaro. Si tiene la prima (59 secondi): le parole tornano tutte (chi trascrive scrive «cosmos» per «kósmos», che ha lo stesso suono) e contro le schede la voce è la stessa, fra 0,79 e 0,89 (il minimo è 0,73). Sono cinque file in `tools/kosmico/reel/voce/`, con i testi in `testi.json`: è voce fatta solo per i video, nell'app non entra, e la fabbrica la serve da lì. Come tutte le frasi registrate, non si ritocca. Il resto del racconto aspetta il testo approvato, un preventivo nuovo e un altro sì.
+
+### Il trailer (30 dicembre: «il minuto di prova lo userò come trailer»)
+
+Il minuto di prova e il trailer sono lo stesso video: l'apertura del documentario, che finisce con «Proviamo allora a guardare il più lontano possibile». Dura 1:17, in orizzontale. Si vede: la salita sulla rampa del grande altare mentre il Sole va giù; la Via Lattea sopra le pietre; il cielo che gira attorno al polo di allora, con la parola «κόσμος» quando Rigel la dice; poi, da «Da allora», la Terra dallo spazio e una corsa di quattordici secondi fino alla prima luce, con il contatore «Da qui a casa la luce ci mette». In fondo una locandina: marchio, titolo, «Il documentario», «Dal 24 gennaio su YouTube».
+
+- **I copioni** sono in `tools/kosmico/reel/origini.mjs`: `origini-trailer` e `origini-1`, la stessa apertura come primo capitolo (la voce entra un secondo dopo, e in fondo c'è solo il titolo, che si spegne). Quasi tutti i tempi sono parole di Rigel: se la voce si sposta, le immagini la seguono.
+- **Le riprese a Monte d'Accoddi** sono funzioni del tempo (dove sta la camera, dove guarda, che ora è, quante ore di scia hanno le stelle) e si passano il posto con una dissolvenza incrociata; poi comincia il volo del film (`linea`). Lo fa `racconto()`. Le scritte (`Racconto`): la parola greca, il contatore, il titolo e, solo nel trailer, la locandina (`uscita`).
+- **La data** è scritta in un posto solo, `uscita.testo` nel copione. Se cambia: si corregge lì e si rimonta (`monta`, due minuti), senza girare di nuovo.
+- **La musica** è scritta per l'apertura (`origini` in `colonna.mjs`): Re e La senza terza sulla rampa, Si minore per la domanda, Sol per «kósmos», La sospeso alla partenza, e il Re pieno solo sul titolo.
+
+```
+node tools/kosmico/reel/gira.cjs provini origini-trailer 12 --largo --fuori <cartella>             # un foglio di fotogrammi, per vedere prima di girare
+node tools/kosmico/reel/gira.cjs gira origini-trailer --largo --muto --pezzi 9 --insieme 3 --fuori <cartella>
+node tools/kosmico/reel/gira.cjs monta origini-trailer --largo --fuori <cartella>
+node tools/kosmico/reel/guarda.mjs origini-trailer --largo --fuori <cartella>
+```
+
+Senza `--svelto`: le nuvole e il fuoco dell'altare vanno avanti con il tempo trascorso, e con la rincorsa corta i pezzi non combacerebbero. Per questo ogni pezzo ricomincia da capo in formato francobollo, e la ripresa è lenta.
 
 ## Guadagni
 
