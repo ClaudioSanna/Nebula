@@ -111,8 +111,8 @@ export const COLONNE = {
       [191.1, 198.3, 'sol2 re3 si3 fad4 la4', 0.64, 1.6],         // il forno dei primi venti minuti: Sol, caldo
       [198.4, 203.6, 'la2 mi3 la3 dod4', 0.58, 1.4, 3.5],         // la quantità che misuriamo
       [204.7, 211.8, 'si2 fad3 la3 re4', 0.6, 1.6],               // un capitolo in più
-      [212.2, 219, 'sol2 re3 si3 re4 la4', 0.7, 3.5],             // l'inflazione: cresce piano
-      [219, 222.6, 're2 la2 re3 la3 fad4', 0.72, 0.8, 4],         // il cielo uguale dappertutto
+      [212.2, 216.1, 'sol2 re3 si3 re4 la4', 0.7, 3.5, 2.5],      // l'inflazione: cresce per tutto lo zoom
+      [216.1, 222.6, 're2 la2 re3 la3 fad4', 0.72, 0.5, 4],       // la vampa: Re, largo; e resta sotto «il cielo uguale in ogni direzione»
       [222.7, 226, 'la2 mi3 la3 re4', 0.6, 1.2, 3.5],             // ma una prova ancora non c'è: La sospeso, non si scioglie
       [226.8, 231, 're3 la3 re4 fad4 la4', 0.56, 1.4],            // la storia regge: Re
       [231.2, 240, 'sol2 re3 sib3 re4 la4', 0.7, 1.8],            // la materia oscura e l'energia oscura: Sol minore, una luce che non conosciamo
@@ -133,7 +133,7 @@ export const COLONNE = {
       [172.8, 'la3', 7], [173.8, 'mi4', 7], [175.0, 'dod5', 6], [176.6, 'mi5', 5, 'c'], [182.4, 'la4', 5, 'c'], [183.6, 'dod5', 4, 'c'],      // le note dell'inizio
       [203.2, 'mi4', 6], [204.0, 'la4', 5],
       [212.4, 're3', 7], [213.3, 're4', 7], [214.2, 're5', 6, 'c'], [215.1, 're6', 5, 'c'],      // raddoppiare è salire di un'ottava
-      [219.2, 're3', 8], [219.9, 'la3', 7], [220.8, 'fad4', 6],
+      [216.3, 're3', 8], [216.75, 'la3', 7], [217.4, 're4', 6], [219.2, 'la3', 6], [220.0, 'fad4', 5], [221.0, 'la4', 5, 'c'],
       [225.1, 're4', 6], [226.0, 'mi4', 5], [240.3, 'si3', 6],
       [262.0, 'la3', 6], [263.0, 'mi4', 5], [264.2, 'la4', 4, 'c'],
     ],

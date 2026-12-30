@@ -112,7 +112,7 @@ const nascita = ({ film, per = {}, metti = {}, vista = {}, fermo = [], strati = 
       await ini.pronto; if (ini.povera) throw new Error('la rete delle galassie o la mappa della prima luce non si sono caricate'); a.paused = true; ini.ripresa = true; a.rigel.stop(); ini.root.style.display = 'none'; document.getElementById('app').style.visibility = 'hidden';
     },
     disegna: (K, t, dt) => {
-      const a = K.app, q = stato(t), e = q.eta; K.nascita = { eta: da.scriviEta(e), gradi: e >= 1e-32 ? da.scriviT(da.storia(e).T) : '', raddoppi: q.i === 1 && avanti(t) ? Math.round(85 * q.u) : null, p: q.i + q.u }; if (K.soloTesti) return a.R.canvas;
+      const a = K.app, q = stato(t), e = q.eta; K.nascita = { eta: da.scriviEta(e), gradi: e >= 1e-32 ? da.scriviT(da.storia(e).T) : '', raddoppi: q.i === 1 && avanti(t) && q.u >= 1 / 170 ? Math.round(85 * q.u) : null, p: q.i + q.u }; if (K.soloTesti) return a.R.canvas;
       const R = a.R, s = a.inizio.s, c = [0, 1, 2].map((k) => tab(via, t, 3, k)), st = { ...q.s, vel: 0 };
       const posa = (v, L, piu) => {
         const py = 2 ** L / Math.tan(0.475 * v.fz), px = py * R.cssH / R.cssW; s.via = c; s.cam = c.map((z) => ((z % 1) + 1) % 1); s.fase = tab(fase, t) - dt * 0.05 * st.pvel; s.giro = tab(giro, t) - dt * Math.min(2, st.pvel); s.u.uT.value = (((t - dt) % 3600) + 3600) % 3600; s.scultura.luce = 0;
@@ -285,7 +285,7 @@ const regge = () => ({ id: 'origini-2', largo: true, testi: Capitolo, colonna: '
   voci: [['1iavgf7l7yh', { a: 6.8 }], ['1rnw66ed297', { prima: 0.9 }], ['20ady63vubl', { prima: 3.1 }], ['j70j42225j', { prima: 2.5 }], ['3b57fbx0iy', { prima: 1.3 }], ['ejulna872e', { prima: 2.1 }], ['15i0atfdh6a', { prima: 2.1 }], ['dzzkn2cveh', { prima: 2.7 }], ['36dfcy334y', { prima: 1.9 }], ['7elp5ilff5', { prima: 2.1 }]].map(([k, o]) => ({ k, ...o })),
   parole: [{ da: 'big bang', a: ['>è rimasto.', 1.2], greco: 'Big Bang', sotto: [['il grande botto', 'il grande botto.']], dove: [150, 470] }],
   // il contatore si vede quando il film scorre; dove si guarda la mappa com'è oggi, o una fotografia, tace
-  eta: [[['perché prima', 0.2], ['Le macchie', 1.2]], [['Che le cose', -1], ['Georges Lemaître', -0.4]], [['provò a riavvolgere', 0], ['>immaginò un inizio.', -0.6]], [['Per una ventina', -0.6], ['Spiega perché', -0.3]], [['Questa storia regge', 0.3], ['>non vuol dire niente.', 0.4]]],
+  eta: [[['perché prima', 0.2], ['Le macchie', 1.2]], [['Che le cose', -1], ['Georges Lemaître', -0.4]], [['provò a riavvolgere', 0], ['>immaginò un inizio.', -0.6]], [['Per una ventina', -0.6], ['>di fila.', -0.45]], [['Questa storia regge', 0.3], ['>non vuol dire niente.', 0.4]]],
   cartelli: [
     { da: ['È partita', -0.2], a: ['Più in là', -0.2], sopra: 'La mappa vera della prima luce', testo: '13,8 miliardi di anni fa', sotto: 'misurata dal satellite WMAP della NASA' },
     { da: ['Georges Lemaître', 0.1], a: ['provò a riavvolgere', -0.5], testo: 'Georges Lemaître', sotto: '1931 · l’ipotesi dell’atomo primitivo' },
@@ -302,13 +302,16 @@ const regge = () => ({ id: 'origini-2', largo: true, testi: Capitolo, colonna: '
       [['Non c’era stato', 0.5], 2.45, 1.8], [['>è rimasto.', 0.6], 2.6], ['Due radioastronomi', 2.7],      // nessun botto in un punto: tutto lo spazio, caldo dappertutto
       ['Sentivano un fruscio', 8, 0], ['stirata dal viaggio', 8], ['>microonde,', 8.25], [['Un’altra prova', -0.7], 8.25],      // sotto la fotografia si salta alla prima luce: color brace, poi come la vede un'antenna
       [['Un’altra prova', 0.4], 5, 2.2], ['Per una ventina', 5], ['>è diventato elio.', 5.975], ['>dovunque guardiamo.', 5.9995],      // i primi venti minuti: protoni e neutroni si legano
-      ['La versione di oggi', 5.9995], ['In una frazione', 3], [['In una frazione', 2.2], 2.7],      // indietro fino al brodo di quark
-      [['In una frazione', 1.1], 1.6, 2], ['lo spazio sarebbe', 1], ['>di fila.', 1.985], [['>di fila.', 0.45], 2], ['Spiega perché', 2.12], ['>in ogni direzione,', 2.3], ['>non c’è.', 2.4],      // di lì si sfuma, in due secondi, nella trama dell'inflazione (passandoci dentro col film, la nebbia del capitolo di mezzo sparirebbe in cinque fotogrammi); poi l'inflazione in avanti, la vampa e la materia
-      [['>non c’è.', 0.3], 2.4], ['le servono due', 12.2], ['l’energia oscura,', 12.25], ['>che cosa siano.', 13], [['Lì le nostre', -1.6], 3], [['Lì le nostre', 0.5], 2.8],      // tutta la storia in avanti, e un'ultima volta indietro
+      ['La versione di oggi', 5.9995], ['In una frazione', 3.35], [['In una frazione', 2.2], 3.22],      // indietro fino al brodo di quark (più indietro, da 3 a 2,2, c'è la nebbia fitta e chiara del primo istante: la si vedrà dopo, in avanti)
+      [['In una frazione', 1.1], 1.6, 2], ['lo spazio sarebbe', 1], [['>di fila.', -0.9], 1.955], ['>di fila.', 1.985], [['>di fila.', 0.45], 2], ['Spiega perché', 2.12], ['>in ogni direzione,', 2.3], ['>non c’è.', 2.4],      // di lì si sfuma, in due secondi, nella trama dell'inflazione (passandoci dentro col film, la nebbia fitta sparirebbe in cinque fotogrammi); poi l'inflazione in avanti, la vampa e la materia
+      [['>non c’è.', 0.3], 2.4], ['le servono due', 12.2], ['l’energia oscura,', 12.25], ['>che cosa siano.', 13], [['Lì le nostre', -1.6], 3.35], [['Lì le nostre', 0.5], 3.22],      // tutta la storia in avanti, e un'ultima volta indietro
       [['Lì le nostre', -0.8], 0.5, 1.6], ['Lì le nostre', 0.45], ['>si contraddicono.', 0.3], ['>non vuol dire niente.', 0.05], ['>a immaginarlo.', 0]],      // dal brodo di quark si sfuma in «Prima di tutto», dove la storia si ferma
     per: { onde: [[0, 0], [['In quella nebbia', -1.9], 0], [['In quella nebbia', 0.2], 1]], ion: [[0, 0.4]],      // le bolle delle prime stelle: qui il loro capitolo passa in un secondo e mezzo, e a piena luce sarebbe una vampata rosa
+      trem: [[0, 0], [['Lì le nostre', -1.6], 0], ['Lì le nostre', 1]],      // la trama trema soltanto alla fine, in «Prima di tutto»
       gal: [[0, 1], [['Per far tornare', 0.5], 1], [['la materia oscura', 0.2], 0.25], [['l’energia oscura,', 0.6], 0.25], [['>che cosa siano.', -0.5], 1]] },      // la materia oscura: restano i fili, le galassie si abbassano
     metti: { lampo: [...lampo('>immaginò un inizio.', 0.2), ...vampa('>di fila.', 0.35)],
+      // quanta trama dell'inflazione si vede lo si decide qui, non il film: affiora in due secondi sul brodo di quark, resta piena per tutto lo zoom (nel film, all'inizio del capitolo, sarebbe ancora a metà), se ne va sotto il bianco della vampa, e torna alla fine
+      inf: [[0, 0], [['In una frazione', 0.1], 0], [['In una frazione', 2.1], 1], [['>di fila.', 0.35], 1], [['>di fila.', 1], 0], [['Lì le nostre', -1.6], 0], ['Lì le nostre', 0.45], ['>a immaginarlo.', 0.45]],
       // la trama dell'inflazione qui sta ferma. Nel film dell'app cambia scala di un'ottava al secondo, e ogni fotogramma è un'altra immagine: a trenta fotogrammi al secondo è neve da televisore.
       // Il raddoppio dello spazio lo fa la lente (più sotto, in `vista`): uno zoom vero, sempre dentro la stessa trama
       zoom: [[0, 0.7], ['>che cosa siano.', 0.7], ['Lì le nostre', 0.32], ['>si contraddicono.', 0.21], ['>non vuol dire niente.', 0.04], ['>a immaginarlo.', 0]],
