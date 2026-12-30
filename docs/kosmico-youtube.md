@@ -154,6 +154,10 @@ node tools/kosmico/reel/guarda.mjs origini-trailer --largo --fuori <cartella>
 
 Senza `--svelto`: le nuvole e il fuoco dell'altare vanno avanti con il tempo trascorso, e con la rincorsa corta i pezzi non combacerebbero. Per questo ogni pezzo ricomincia da capo in formato francobollo, e la ripresa è lenta.
 
+**Com'è andata (30 dicembre).** Girato in 52 minuti (nove pezzi, tre alla volta), montato in due. `guarda.mjs`: 76,5 secondi, 2.296 fotogrammi, nessun salto; alle giunte fra i pezzi la differenza tra un fotogramma e l'altro è la stessa di prima e di dopo. Voce a −14,5 LUFS, musica 20 dB sotto mentre Rigel parla e 10,6 nelle pause, mai sopra. Al primo montaggio, finita la voce, la musica quasi spariva per un secondo e mezzo, proprio durante la corsa (un accordo si spegneva e il successivo non era ancora entrato): ora il La entra sotto le ultime parole. Il file intero pesa 221 MB, troppo per consegnarlo: a chi ha creato Kosmico è andato un file leggero per guardarlo (H.264, 47 MB). Quello da caricare su YouTube si fa con `riduci` quando il trailer è approvato. Tutto girato in Chromium con SwiftShader; il suono è misurato, non ascoltato.
+
+**Aspetta una risposta:** se il tono e le immagini vanno bene; se la data scritta in fondo (24 gennaio, proposta il 29 dicembre e mai confermata) resta quella. Dopo il sì: il file per YouTube con titolo, descrizione e copertina; il taglio verticale per Instagram, Facebook e gli Short (inquadratura nuova e sottotitoli dentro l'immagine: è un'altra ripresa); il testo intero del racconto, da approvare prima di registrare.
+
 ## Guadagni
 
 Dal 1° febbraio 2027 un canale nuovo può chiedere la pubblicità con 1.000 iscritti e 8.000 ore di visione in un anno, oppure 20 milioni di visualizzazioni degli Shorts in novanta giorni.

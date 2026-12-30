@@ -17,7 +17,7 @@ const origini = (via) => { const T = via > 0, s = (t) => Math.max(0.2, t - via);
     [29.6, 45.2, 'sol2 re3 si3 fad4 la4', 0.54, 1.8],           // kósmos, l'ordine: Sol, largo e caldo
     [46.9, 57.4, 'la2 mi3 la3 re4 mi4', 0.6, 2.0],              // si parte: La sospeso, aspetta
     [58.9, 62.6, 'fad2 dod3 la3 mi4', 0.68, 1.4, 2.4],          // più lontano, più indietro: Fa diesis minore
-    [64.0, 67.3, 'la2 mi3 dod4 la4 mi5', 0.74, 2.2, 2.4],       // la prima luce: La maggiore, che nasce piano
+    [62.4, 67.3, 'la2 mi3 dod4 la4 mi5', 0.74, 2.4, 2.4],       // la prima luce: La maggiore. Entra sotto le ultime parole, così quando la voce tace la musica c'è già e cresce durante la corsa (partendo dopo, lì restava un secondo e mezzo di vuoto)
     [67.9, T ? 73.9 : 70.6, 're2 la2 re3 la3 fad4 mi5', 0.74, 1.5, T ? 3.6 : 4.2],      // il titolo: Re, il più largo di tutti, e finalmente con la terza
   ].map(([a, b, ...x]) => [s(a), s(b), ...x]),
   note: [
