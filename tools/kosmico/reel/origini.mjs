@@ -376,10 +376,10 @@ const cera = () => { const voci = [...pezzi('1dl6px05zbv', [0, 4.55, 0.6], [4.55
   ],
   // sotto ogni parola c'è una cosa che la voce non dice: in Omero aión è la vita (Iliade XVI, 453); i liutai chiamano minugia le corde di budello; in spagnolo il legno è rimasto madera
   parole: [
-    { da: ['ecpirosi,', -0.1], a: ['pirotecnico,', -0.3], greco: 'ἐκπύρωσις', font: 'Inter', sotto: [['ekpýrosis, '], ['da pyr, «fuoco»', 'È il fuoco']], dove: [150, 450], corpo: 150 },
+    { da: ['ecpirosi,', -0.1], a: ['pirotecnico,', -0.7], greco: 'ἐκπύρωσις', font: 'Inter', sotto: [['ekpýrosis, '], ['da pyr, «fuoco»', 'È il fuoco']], dove: [150, 450], corpo: 150 },
     { da: ['eoni,', -0.1], a: ['>ed eterno.', 0.1], greco: 'αἰών', font: 'Inter', sotto: [['aión, '], ['che in Omero era la vita', 'il tempo lunghissimo,']], dove: [150, 450], corpo: 190 },
     { da: ['Corda, in greco,', 0.2], a: ['si facevano le lire.', 0.3], greco: 'χορδή', font: 'Inter', sotto: [['chordé: '], ['i liutai dicono ancora «minugia»', 'budello']], dove: [150, 450], corpo: 180 },
-    { da: ['materia,', -0.1], a: ['>madre.', 0.1], greco: 'materia', dentro: [5, 'mater,'], sotto: [['in spagnolo '], ['madera è ancora il legno', 'legno vivo']], dove: [150, 450], corpo: 170 },
+    { da: ['materia,', -0.1], a: ['>madre.', -0.62], greco: 'materia', dentro: [5, 'mater,'], sotto: [['in spagnolo '], ['madera è ancora il legno', 'legno vivo']], dove: [150, 450], corpo: 170 },
   ],
   scena: prima() }; };
 export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro(), cera()];

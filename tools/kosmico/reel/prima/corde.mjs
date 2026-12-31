@@ -50,7 +50,7 @@ export default ({ m }) => {
   const posto = (t) => { const a = imb(t) * Math.PI / 180, b = alza(t) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cx = lato(t), cy = centro(t), fo = lerp(30000, 2600, liscio(VIA + 0.9, VIA + 2.2, t)); return (x, y, h, o) => { const x1 = x * ca + h * sa, z1 = -x * sa + h * ca, y2 = y * cb + z1 * sb, z2 = z1 * cb - y * sb, k = fo / (fo - z2); o[0] = cx + x1 * k; o[1] = cy - y2 * k; o[2] = z2; return o; }; };
 
   return [{
-    nome: 'corde', da: DA, a: FINE + 0.1, N, pose: (t) => ((t > LIRA + 0.35 && t < LIRA + 1.3) || (t > APRE - 0.25 && t < APRE + 1.05) ? 4 : 1),      // dove le righe corrono (l'anello che ci passa attorno, le sei corde che vanno al loro posto)
+    nome: 'corde', da: DA, a: FINE + 0.1, N, pose: (t) => ((t > LIRA + 0.35 && t < LIRA + 1.3) ? 11 : (t > APRE - 0.25 && t < APRE + 1.05) ? 7 : 1),      // dove le righe corrono (l'anello che ci passa attorno, le sei corde che vanno al loro posto)
     peso: (t) => liscio(DA, DA + 1.2, t) * (1 - liscio(FINE - 1.1, FINE, t)),
     crea(K, s) {
       const r = mulberry32(64); N.fondo = new Nuvola(s, 2600, 6); N.fondo.forme(polvere(2600, { palla: 7, vuoto: 1.7, k: 0.32 })); N.corde = new Fili(s, ECO + ALTRE.length * ECO2 + 1, MC, { chiusi: false, ordine: 8 }); N.mini = new Fili(s, MINI, MM, { chiusi: true, ordine: 7 }); N.polvere = new Fili(s, NP + GAL * PG + EROE, 3, { ordine: 8 }); N.fibre = new Fili(s, NF, MF, { ordine: 9 });

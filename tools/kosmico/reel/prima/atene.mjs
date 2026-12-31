@@ -111,7 +111,7 @@ const atene = ({ m }) => {
   const manca = pista([[VOLA - 0.25, 0], [VOLA + 0.25, 0.05], [VOLA + 0.65, 0.2], [VOLA + 1, 0.5], [VOLA + 1.3, 1.02], [VOLA + 1.6, 1.62], [VOLA + 1.95, 2], [VOLA + 2.4, 2.13], [FINE + 0.8, 2.22]]), posto = (t) => { const z = 3.5 * (1 - Math.exp(-manca(t) * morbido((t - VOLA + 0.25) / 1))), y = 0.8 * z / 3.05 + 0.13 * Math.sin(Math.PI * clamp(z / 3.05, 0, 1)), k = morbido((t - VOLA + 0.1) / 1.6), gx = lerp(cx(t), SFX, k), alto = lerp(SFY - cy(t), 300 * (0.805 - y) / (3.5 - z), k), s = lerp(zoom(t), 1.42, k); return { C: [0, y, z], G: [gx, SFY - alto, s] }; };
   const scintille = (() => { const r = mulberry32(8); return Array.from({ length: 70 }, () => ({ x: 180 + 1560 * r(), y: r(), v: 40 + 90 * r(), a: 12 + 26 * r(), f: 0.25 + 0.4 * r(), p: TAU * r(), d: 0.9 + 1.5 * r(), g: 1.3 + 1.7 * r() })); })();
   return {
-    nome: 'atene', da: SALE - 0.1, a: FINE, peso: (t) => 1 - liscio(FINE - 1.45, FINE - 0.05, t), carica: motore,
+    nome: 'atene', da: SALE - 0.1, a: FINE, peso: (t) => 1 - liscio(FINE - 0.95, FINE - 0.03, t), carica: motore,
     tela(K, t) {
       if (t > VOLA - 0.24) { const n = t < VOLA + 0.3 ? 3 : 6, S = Array.from({ length: n }, (_, j) => posto(t + ((j + 0.5) / n - 0.5) * 0.5 / 30)), notte = morbido((t - VOLA - 0.95) / 1.9); while (S.length < 6) S.push(S[0]);
         return dipingi('volo', { uC: { di: 3, v: S.map((s) => s.C) }, uG: { di: 3, v: S.map((s) => s.G) }, uPose: { i: n }, uAmb: [velo(t), lerp(1, 0.7, morbido((t - VOLA) / 1.3))], uSolo: [liscio(VOLA, VOLA + 0.9, t), 0.55 * notte], uSera: [lerp(0.42, 0.14, notte), lerp(0.38, 0.2, notte), lerp(0.38, 0.42, notte)], uVicino: 1, ...luci(lampade(t)) }, { uT0: 'insieme', uFondo: 'fondo', uMasc: 'maschere', uCielo: 'cielo' }); }

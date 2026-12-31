@@ -78,7 +78,7 @@ export default ({ m }) => {
   const T0 = OROL - 0.35, T1 = PASSA - 0.55, tacca = (i, t) => 1 - liscio(0, 0.5, t - T0 - i / 60 * (T1 - T0));
   const N = {}; let stelle, gal, grani, faville;
   return {
-    nome: 'eoni', da: DA, a: A, N, peso: (t) => liscio(DA, ROGER + 0.1, t) * (1 - liscio(ERA - 0.75, ERA + 0.38, t)),
+    nome: 'eoni', da: DA, a: A, N, peso: (t) => liscio(ROGER - 0.8, ROGER + 0.12, t) * (1 - liscio(ERA - 0.75, ERA + 0.38, t)),
     crea(K, s) {
       const r = mulberry32(VIVO); N.cielo = new Telo(s, CIELO, { uBuco: new THREE.Vector3(), uLuce: new THREE.Vector2(), uZoom: 1 }, 5); N.trama = new Telo(s, TRAMA, { uC: new THREE.Vector3(), uTrama: 0, uSale: 0, uCaldo: 0, uApre: -1, uLuce: 1 }, 6);
       N.chiaro = new Telo(s, CHIARO, { uC: new THREE.Vector4(), uTinta: new THREE.Vector3() }, 6);

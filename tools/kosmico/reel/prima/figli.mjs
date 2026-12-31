@@ -24,7 +24,7 @@ export default ({ m }) => {
   const spX = P1([[TORNA, 0], [TORNA + 0.4, 0.01], [TORNA + 1.5, 0.16], [TORNA + 3.2, 0.02], [SCENDE, 0], [LEGNO1, 0.39], [FUORI, 0.39], [FUORI + 2.6, 0.285], [FERMO + 9, 0.285]]);
   const camA = (t) => { const D = dA(t), a = liscio(TORNA + 0.2, TORNA + 2.9, t), k = clamp((D - 0.044) / (2.2 - 0.044), 0, 1), g0 = mescola(PUNTA, RAMO, lerp(k, 1, a * a * a)), g1 = mescola(g0, TRONCO, cala(t)), G = mescola(g1, INTERO, sale(t)); G[1] += lungo(t); return camera({ y: giroA(t), p: alzoA(t), D, z: zA(t), G, dove: [spX(t), 0] }); }, FINE = camA(FERMO + 5);
   // quante pose: quanti pixel si sposta in un trentesimo chi sta a mezzo quadro dal centro
-  const quante = (ln, forza = 700) => (t) => clamp(Math.ceil(Math.abs(ln(t + 0.017) - ln(t - 0.017)) * forza / 4), 1, 9), q2 = quante(lnG), qA = quante(lnA, 800);
+  const quante = (ln) => (t) => clamp(Math.ceil(Math.abs(ln(t + 0.017) - ln(t - 0.017)) * 260), 1, 17), q2 = quante(lnG), qA = quante(lnA);
   // la luce che si spegne, dall'alto in basso: a che altezza è arrivata; e la notte vera che si accende dietro
   const SPEGNE = SENZA - 0.15, quota = P1([[SPEGNE - 0.4, 3.75], [SPEGNE, 3.5], [SPEGNE + 1.4, 1.7], [SPEGNE + 2.7, -0.35], [SPEGNE + 3.2, -0.9], [SPEGNE + 9, -0.9]]), notte = (t) => dolce((t - SPEGNE - 0.35) / 2.6);
   // la linfa: sale piano dal basso, e quando arriva in cima la chioma si accende
