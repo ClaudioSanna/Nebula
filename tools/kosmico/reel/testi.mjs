@@ -83,8 +83,8 @@ export class Testi {
     const gr = q.grandi.map((g) => [g, dolce((t - g.t0) / 0.35) * (1 - dolce((t - g.t1 + 0.35) / 0.35)) * via]).filter(([, a]) => a > 0), iv = q.invito ? dolce((t - q.invito[0]) / 0.5) * (1 - dolce((t - q.invito[1] + 0.45) / 0.45)) : 0, su0 = Math.max(at, 0.7 * iv, ...gr.map(([, a]) => a)); if (su0 > 0) this._velo(0, 1000, 0.62 * su0, false);
     const b = this.B.find((z) => t >= z.t0 && t < z.t1), cv = this.B.reduce((m, z) => Math.max(m, dolce((t - z.t0 + 0.25) / 0.3) * (1 - dolce((t - z.t1) / 0.4))), 0) * via; if (cv > 0) this._velo(1120, 1920, 0.6 * cv, true);
     // marchio e rubrica: piccoli, sempre presenti. Nelle scene di giorno (`velo` nel copione) il cielo in alto si scurisce un poco, se no sulle nuvole non si leggono
-    if (r.velo) this._velo(0, 640, r.velo * via * (1 - su0), false);
-    const y0 = 292, vr = via * (r.rubricaFine ? 1 - dolce((t - r.rubricaFine) / 0.45) : 1); x.globalAlpha = 0.95 * vr; this._ombra(r.velo ? 24 : 14); x.drawImage(this.logo.o, 72, y0 - 38, 50, 50); this._f(650, 33, 0.3); x.fillStyle = ORO; x.textAlign = 'left'; x.fillText(r.rubrica, 138, y0); if (r.nota) { const l = x.measureText(r.rubrica).width; this._f(500, 29, 0); x.fillStyle = BIANCO; x.globalAlpha = 0.72 * vr; x.fillText('· ' + r.nota, 138 + l + 14, y0 - 1); }
+    const ve = typeof r.velo === 'function' ? r.velo(t) : r.velo || 0; if (ve > 0) this._velo(0, 640, ve * via * (1 - su0), false);
+    const y0 = 292, vr = via * (r.rubricaFine ? 1 - dolce((t - r.rubricaFine) / 0.45) : 1); x.globalAlpha = 0.95 * vr; this._ombra(ve > 0 ? 24 : 14); x.drawImage(this.logo.o, 72, y0 - 38, 50, 50); this._f(650, 33, 0.3); x.fillStyle = ORO; x.textAlign = 'left'; x.fillText(r.rubrica, 138, y0); if (r.nota) { const l = x.measureText(r.rubrica).width; this._f(500, 29, 0); x.fillStyle = BIANCO; x.globalAlpha = 0.72 * vr; x.fillText('· ' + r.nota, 138 + l + 14, y0 - 1); }
     // il titolo
     if (at > 0) {
       let px = r.corpo || 126; for (;;) { this._f(700, px, -px * 0.024); if (px < 50 || Math.max(...T.map((z) => lunga(x, z, px))) <= 930) break; px -= 2; }

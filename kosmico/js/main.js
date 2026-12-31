@@ -171,7 +171,7 @@ export class Kosmico {
     const alink = this.altare.dalLink(location.hash);    // un link all'altare com'era
     if (alink) this.share._clearHash();
     let seen = false; try { seen = !!localStorage.getItem(STORE_SEEN); } catch (e) { /* niente */ }
-    if (link || tlink || nlink || alink) this.restoreState();
+    if (link || tlink || nlink || alink) { this.restoreState(); this.daLink = link ? link.id : true; }      // la guida del primo ingresso aspetta (hub.js): chi arriva da un link vuole vedere quello che c'è
     else if (!q.has('nointro')) {
       if ((q.has('intro') || !seen) && livello() < 2) await this.intro.start();      // se la scheda grafica si è appena fermata due volte, niente apertura (scudo.js)
       else this.restoreState();
@@ -183,10 +183,11 @@ export class Kosmico {
     this.ready = true;
     this.progress(1);
     this.emit('ready');
+    if (this.daLink) setTimeout(() => { this.daLink = null; }, link ? 60000 : 5000);
     if (tlink) setTimeout(() => this.editor.offer(tlink), 900);
     if (nlink) setTimeout(() => this.inizio.apri(nlink), 500);
     if (alink) setTimeout(() => this.altare.apri(alink), 500);
-    if (link) setTimeout(() => { if (!this.share.apply(link, { first: true })) this.panels.toast({ it: 'Non trovo il luogo di questo link.', en: 'I cannot find the place of this link.' }); }, 700);
+    if (link) setTimeout(() => { if (this.share.apply(link, { first: true })) return; this.daLink = null; this.panels.toast({ it: 'Non trovo il luogo di questo link.', en: 'I cannot find the place of this link.' }); }, 700);
     requestAnimationFrame(this.frame);
     setTimeout(() => { const m = document.getElementById('msg'); if (m) m.classList.add('done'); }, 350);
   }

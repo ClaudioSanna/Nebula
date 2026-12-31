@@ -54,7 +54,7 @@ node tools/kosmico/reel/piano.mjs <reel>                                # testo,
 node tools/kosmico/reel/voci.mjs <parole>                               # le frasi di Rigel già registrate, con chiave e durata
 ```
 
-- `reel.mjs`: i copioni (scena, camera, voce, titolo); `giri.mjs`: quelli dei video che ricominciano da soli, cioè tutti i nuovi. `piano.mjs`: ordine di uscita e testi. `testi.mjs`: scritte e sottotitoli. `regia.mjs`: camera, tempi, suono.
+- `reel.mjs`: i copioni (scena, camera, voce, titolo); `giri.mjs` e `bianchi.mjs`: quelli dei video che ricominciano da soli, cioè tutti i nuovi (in `bianchi.mjs` i buchi neri e i buchi bianchi). `piano.mjs`: ordine di uscita e testi. `testi.mjs`: scritte e sottotitoli. `regia.mjs`: camera, tempi, suono.
 - Un reel nuovo: si cerca una frase già registrata (`voci.mjs`), si scrive il copione, si guardano i provini, si gira, si passa il video finito sotto `guarda.mjs` e se ne guarda il foglio.
 - `guarda.mjs` segnala i salti fra un fotogramma e l'altro. Quelli voluti (il lampo della supernova in «disastro») si dichiarano nel copione con `lampi`, in secondi. Un salto non voluto quasi sempre è un difetto dell'app: si corregge lì, poi si rigira solo quel pezzo.
 - I provini vanno a scatti (tre passi al secondo): dove qualcosa si trasforma (pietre, epoche, esplosioni) si guardano con `--passi 20 --a <secondi, separati da virgole>`, che dura alcuni minuti ma mostra i tempi veri.
@@ -73,7 +73,7 @@ node tools/kosmico/reel/voci.mjs <parole>                               # le fra
 
 Chiesto il 28 dicembre 2026, dopo aver visto [«Chi ha piegato la Via Lattea?»](https://www.youtube.com/shorts/2c0mr1aVmJI) del canale Principium: finisce dove comincia, e sembra un video solo che continua. In più si vuole che anche la voce riporti all'inizio. **Vale per ogni video breve nuovo, dal 12 gennaio 2027, sui tre canali. Non vale per i film.** Quelli già usciti o in coda fino al 10 gennaio restano come sono.
 
-I copioni stanno in `giri.mjs`, con `giro: true`. Non c'è la scheda finale con il marchio.
+I copioni stanno in `giri.mjs` e in `bianchi.mjs`, con `giro: true`. Non c'è la scheda finale con il marchio.
 
 - **La voce** comincia a metà di una frase e finisce con le prime parole della stessa frase. In `piega` si parte da «il disco non è più piatto: da un lato si alza…» e si arriva a «Ai confini della galassia». Si taglia dentro una pausa della registrazione: `taglia: [da, a]`, in secondi. La frase con cui si parte deve reggersi da sola per chi il video lo vede una volta: il titolo dice di che cosa si parla.
 - **Le immagini**: la camera di `K.piano` si chiude da sola. Ciò che gira fa giri interi: nella Galassia di `piega` i bracci ne fanno uno, le stelle più interne due, tre o quattro. Dalla versione 39 la piega la fa l'app stessa (`kosmico/js/piega.js`): `pieghevole` in `giri.mjs` le dice solo quanto ingrandirla e di quanto girarla, e non riscrive più gli shader.
@@ -94,6 +94,24 @@ Quelle già trovate, con la pausa misurata (prima del taglio, dopo il taglio):
 - **Capovolti** (l'universo specchio): «Per chi vivesse laggiù, / saremmo noi quelli capovolti» (`2en5uom68f1`, a 1,41 s).
 
 La nota di Betelgeuse (`vdzpidlnb3`) e l'accordo di TRAPPIST-1 (`9dbkqcu8ft`) sarebbero belle, ma lì Rigel non prende fiato: per tagliarle andrebbero registrate di nuovo.
+
+### I video sui buchi bianchi
+
+Dal tema «Buchi bianchi» di Kosmico 43. Stanno in `bianchi.mjs`; la voce è registrata apposta, e i testi sono in `voce/testi.json`.
+
+| Video | Titolo | Quando | A che punto è |
+|---|---|---|---|
+| `madre` | E se fossimo nati dentro un buco nero? | giovedì 14 gennaio 2027 | girato, in bozza su Buffer |
+| `ventotto` | Che cosa vedresti cadendo in un buco nero | martedì 19 gennaio | girato, in bozza su Buffer |
+| `contrario` | Che cos'è un buco bianco | giovedì 28 gennaio | girato, in bozza su Buffer |
+| `dante` | Come si esce dall'Inferno (e da un buco nero) | da decidere | voce pronta, la scena no |
+| `lavandino` | Il buco bianco che hai nel lavandino | da decidere | voce pronta, manca la ripresa dell'acqua |
+
+- **`ventotto` e `contrario` escono solo quando Kosmico 43 è pubblicato**: dicono che il film è nell'app, e su Facebook il link lo apre (`#nascita=bianco`).
+- Ogni teoria che ha un film nell'app si dichiara in `piano.mjs` con `teoria`: il piede del testo porta lì e al documentario. Dopo il 24 gennaio 2027 non dice più «dal 24 gennaio» ma «è su YouTube» (`DOVE.uscito`).
+- Mai due di seguito sullo stesso tema.
+- Due cose da non dire: che l'universo nuovo è un'idea di Rovelli (la sua è un'altra: uscire nel nostro stesso universo, molto più tardi), e che un buco bianco respinge. Attira come un buco nero, ma dentro non si può entrare.
+- In `ventotto` il conto alla rovescia cambia cifra a ogni secondo, e `guarda.mjs` lo segnala come un salto: non lo è.
 
 ## Una strada sola
 
@@ -143,10 +161,10 @@ In cima al profilo la parola «Kosmico» si compone in tre post, **Ko · smi · 
 
 ## I giri automatici
 
-Un’attività programmata di claude.ai sveglia la chat di Kosmico **il 4 e il 18 di ogni mese**, alle 9:54. Con tre video a settimana due volte bastano: i dieci posti in coda coprono più di tre settimane. Dal 28 dicembre 2026 al 10 gennaio 2027 però ne esce uno al giorno, e le scorte finiscono lì: il 4 gennaio si mettono in coda le ultime quattro bozze e si girano i video per dopo.
+Un’attività programmata di claude.ai sveglia la chat di Kosmico **il 4 e il 18 di ogni mese**, alle 9:54. Con tre video a settimana due volte bastano: i dieci posti in coda coprono più di tre settimane. Dal 28 dicembre 2026 al 10 gennaio 2027 però ne esce uno al giorno, e le scorte finiscono lì: il 4 gennaio si mettono in coda le sei bozze che restano (polvere, galassia, disastro, andromeda, piega, madre). `ventotto` e `contrario` si mettono in coda il 18, se Kosmico 43 è pubblicato.
 
 - **Il 4**: che cosa è uscito e com’è andato, errori da rimediare, bozze in coda.
-- **Il 18**: le stesse cose, poi i video del mese dopo, tutti insieme: costa meno che farne pochi alla volta, e si decide con i numeri in mano. Il primo giro di video si anticipa al 4 gennaio 2027.
+- **Il 18**: le stesse cose, poi i video del mese dopo, tutti insieme: costa meno che farne pochi alla volta, e si decide con i numeri in mano. Il primo giro di video si è anticipato al 31 dicembre 2026, con i tre sui buchi neri e i buchi bianchi.
 
 Nel giro dei video: leggere le statistiche (visualizzazioni, secondi guardati in media, salvataggi, condivisioni, seguaci nuovi), capire che cosa ha funzionato (rubrica, prima frase, durata), cambiare **una cosa alla volta**, girare, guardare i fogli, caricare in coda o come bozze con la data.
 
@@ -181,3 +199,5 @@ Le chiavi sono quelle di `kosmico/voce/it/`; fra parentesi i secondi. Per legger
 | 28 dicembre 2026 | il conto dei primi due giorni | 3.877 | 14 | 0 | Instagram, nove post: 59 mi piace, 3.246 persone, 12 ore guardate in tutto, nessun commento. Facebook (dati della sera del 27): 702 volte sullo schermo, 555 persone, 5 reazioni, un clic. YouTube alle 11:30: 10 iscritti, circa 3.280 visualizzazioni (trailer e Betelgeuse 1.100 l'uno, Andromeda 607, Nurra 147, pianeti 144, galassia 91, Polare 88; il film 6). Gli iscritti a Instagram e a Facebook da qui non si vedono |
 | 28 dicembre 2026 | altare | | | | Prima tappa della strada sola, uscita sui tre canali: YouTube Shorts alle 19:12 (`7m_BNG0VzRE`), Facebook alle 19:32, Instagram alle 19:36. YouTube alle 20:00: 11 iscritti; i video sommati fanno 4.033 visualizzazioni (Betelgeuse 1.176, trailer 1.137, Andromeda 653, Nurra 354, pianeti 329, galassia 217, Polare 160; il film 7), il contatore del canale, più lento, ne dice 3.456. Dalle 11:30 gli Short hanno preso circa 750 visualizzazioni, il film una: gli Short girano, ma quasi nessuno passa al film. Su Instagram i numeri del trailer nuovo sono ancora quelli del mattino (1.267): Buffer li rinfresca una volta al giorno |
 | 29 dicembre 2026 | croce | | | | Uscito su Facebook alle 19:32 e su Instagram alle 19:36. Su YouTube no: Buffer l'ha rifiutato, perché da quella sera il piano gratuito non pubblica più da solo su YouTube (il limite al giorno è sceso a zero). Video, copertina e testi consegnati la sera stessa per caricarlo a mano. Gli otto Short ancora in programma su YouTube sono passati in bozza su Buffer: si programmano da YouTube Studio, con la pagina «Da caricare su YouTube» |
+| 30 dicembre 2026 | polare | 115 | 1 | 0 | Facebook alle 19:32, Instagram alle 19:35; su YouTube c'era già. Instagram la mattina dopo: 105 persone, 4,38 secondi guardati in media su 18, un mi piace. Facebook il pomeriggio dopo: 268 volte sullo schermo, 238 persone, una condivisione |
+| 31 dicembre 2026 | albe | | | | Facebook alle 17:08, Instagram alle 17:17, YouTube alle 18:09, caricato a mano (`WZXZXwzRfDc`): titolo e testo sono quelli del piano. Quella sera su YouTube: Monte d'Accoddi 1.224 visualizzazioni in tre giorni, Croce del Sud 615 in due |

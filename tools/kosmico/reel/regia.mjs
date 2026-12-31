@@ -5,6 +5,7 @@ import { REEL } from './reel.mjs';
 import { LUNGHI, Largo, srt, srtAltra, posto } from './lunghi.mjs';
 import { TRAILER, isola } from './trailer.mjs';
 import { GIRI } from './giri.mjs';
+import { BIANCHI } from './bianchi.mjs';
 import { ORIGINI } from './origini.mjs';
 import { COPERTINE } from './copertine.mjs';
 import { scie } from './scie.mjs';
@@ -14,7 +15,7 @@ export const FPS = 30, FIRMA = 3.1; const SR = 48000, PRE = 5, GIORNO = Date.UTC
 const app = window.__app, k = window.__k, vero = performance.now.bind(performance), oggi = Date.now.bind(Date); let finto = null; performance.now = () => (finto === null ? vero() : finto); Date.now = () => (finto === null ? oggi() : GIORNO + finto);
 const attesa = (ms = 0) => new Promise((y) => setTimeout(y, ms)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const manda = async (dove, corpo) => { const r = await fetch('/__reel/' + dove, { method: 'POST', body: corpo }); if (!r.ok) throw new Error(dove + ' ' + r.status); return r.text(); };
-export const trova = (id) => { const r = [...LUNGHI, ...ORIGINI].find((q) => q.id === id && location.search.includes('largo')) || [...REEL, ...GIRI, ...TRAILER, ...ORIGINI.filter((q) => !q.largo)].find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
+export const trova = (id) => { const r = [...LUNGHI, ...ORIGINI].find((q) => q.id === id && location.search.includes('largo')) || [...REEL, ...GIRI, ...BIANCHI, ...TRAILER, ...ORIGINI.filter((q) => !q.largo)].find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
 
 const scritte = (r, q) => new (r.testi || (r.largo ? Largo : Testi))(r, q);      // un reel può portarsi le sue: vedi trailer.mjs
 
@@ -95,9 +96,9 @@ function sopra(K, x, t) {
 }
 
 // provini: n fotogrammi piccoli con le scritte sopra, tutti in un foglio
-export async function provini(id, { n = 12, passi = 3, tempiFissi = null, pulito = false } = {}) {
-  const r = trova(id), q = await tempi(r), T = scritte(r, q), [w, h] = r.largo ? [960, 540] : [360, 640]; await T.pronto; await allestisci(r, w, h); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
-  const S = tempiFissi || Array.from({ length: n }, (_, i) => (i === 0 ? 0.1 : (q.D - 0.4) * i / (n - 1))), col = Math.min(r.largo ? 3 : 4, S.length), rig = Math.ceil(S.length / col), [pw, ph] = r.largo ? [640, 360] : [360, 640], foglio = document.createElement('canvas'); foglio.width = col * pw; foglio.height = rig * ph; const x = foglio.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, foglio.width, foglio.height);
+export async function provini(id, { n = 12, passi = 3, tempiFissi = null, pulito = false, lato = 0 } = {}) {
+  const r = trova(id), q = await tempi(r), T = scritte(r, q), [w, h] = lato ? [lato, lato * H / W] : r.largo ? [960, 540] : [360, 640]; await T.pronto; await allestisci(r, w, h); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
+  const S = tempiFissi || Array.from({ length: n }, (_, i) => (i === 0 ? 0.1 : (q.D - 0.4) * i / (n - 1))), col = Math.min(r.largo ? 3 : 4, S.length), rig = Math.ceil(S.length / col), [pw, ph] = lato ? [w, h] : r.largo ? [640, 360] : [360, 640], foglio = document.createElement('canvas'); foglio.width = col * pw; foglio.height = rig * ph; const x = foglio.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, foglio.width, foglio.height);
   finto = BASE; const base = finto; let i = 0; for (let t = 0, dt = 1 / passi; i < S.length; ) { const s = S[i]; if (K.scena.senzaRincorsa && t < s) { t = s; K.ultimo = s; } const ora = Math.min(t, s); finto = base + ora * 1000; const tela = scatto(K, ora, Math.max(1e-4, ora - (K.ultimo ?? 0))); K.ultimo = ora; if (ora >= s - 1e-6) { const X = (i % col) * pw, Y = (i / col | 0) * ph; x.filter = r.grado || 'none'; x.drawImage(tela, X, Y, pw, ph); x.filter = 'none'; if (K.scena.sopra) { x.save(); x.beginPath(); x.rect(X, Y, pw, ph); x.clip(); x.translate(X, Y); x.scale(pw / W, ph / H); sopra(K, x, s); x.restore(); } if (!pulito) { T.disegna(s, K); x.drawImage(T.tela, X, Y, pw, ph); } x.font = '600 15px sans-serif'; x.fillStyle = '#7fd'; x.fillText(s.toFixed(1) + 's', X + 8, Y + 20); i++; if (t < s) continue; } t += dt; await attesa(0); }
   finto = null; const b = await new Promise((y) => foglio.toBlob(y, 'image/jpeg', 0.88)); await manda('foto?nome=provini-' + id + '.jpg', b); return { D: +q.D.toFixed(2), battute: q.battute.map((z) => `${z.t0.toFixed(1)}–${z.t1.toFixed(1)} ${z.righe.map((R) => R.map((p) => p.p).join(' ')).join(' / ')}`) };
 }
@@ -122,7 +123,7 @@ export async function gira(id, { p = 0, pezzi = 1, da = 0, a = 0, bozza = 1, sve
 async function verticale(r, { titolo, a = null, bozza = 1 }) {
   const C = COPERTINE[r.id]; if (!C) throw new Error('nessuna copertina per ' + r.id); if (C.righe.join(' ') !== titolo) throw new Error(`il titolo pubblicato è «${titolo}», qui c’è scritto «${C.righe.join(' ')}»`);
   const q = await tempi(r), T = new Testi(r, q), S = a || [C.t], k = 2 / bozza; await T.pronto; await document.fonts.load('800 200px Manrope', 'Àèìòù «»’?'); await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
-  const n = app.nav, al = app.altare, z = C.zoom || 1, giu = C.giu || 0, lato = C.lato || 0, passo = K.scena.passo, segui = K.segui.bind(K); K.fascia = C.fascia; K.corpo = C.corpo;
+  const n = app.nav, al = app.altare, z = C.zoom || 1, giu = C.giu || 0, lato = C.lato || 0, passo = K.scena.passo, segui = K.segui.bind(K); K.fascia = C.fascia; K.corpo = C.corpo; K.posa = C;
   if (K.s) { const s0 = K.s; K.s = (t) => s0(t).map((v, i) => v + 2 * [lato, -giu][i]); } if (K.v && typeof K.v === 'function') { const v0 = K.v; K.v = (t) => { const [w, h] = v0(t); return [w / z, h + giu]; }; }      // i film e il cielo hanno una camera loro
   if (al && al.attivo) { al._misura = () => {}; al.fine = al.cen = [2 * lato, -2 * giu]; al.quanto = al.tanK = al.tanK / z; al._vc = [0, 0, 0]; }
   K.scena.passo = (Q, t, dt) => { if (passo) passo(Q, t, dt); }; K.segui = (t) => { segui(t); n.shift = [-lato, -giu]; n.shiftT = [-lato, -giu]; n.fovScale = 2 * Math.atan(Math.tan(n.fovBase / 2) / z) / n.fovBase; };

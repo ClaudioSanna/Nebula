@@ -171,7 +171,7 @@ Le immagini dei capitoli nuovi non sono disegnate apposta: sono **il film «Come
 
 | Capitolo | Nome in fabbrica | Durata | Stato |
 | --- | --- | --- | --- |
-| Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026; i secondi 184-210 e 225-229 si rigirano con le particelle di Kosmico 42 corrette (prima alcune comparivano e sparivano di colpo) |
+| Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026, corretto e consegnato il 31: i secondi 184-210 e 225-229 rigirati con le particelle di Kosmico 42 (prima alcune comparivano e sparivano di colpo). Aspetta il parere di chi ha creato Kosmico: poi si gira il terzo |
 
 **Che cosa si è dovuto cambiare rispetto al film dell'app**, perché a trenta fotogrammi al secondo e a tutto schermo certe cose non reggono:
 

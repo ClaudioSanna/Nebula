@@ -228,6 +228,7 @@ export function scegliBuco(app) {
         const e = app.catalog.get(q.id), d = BUCHI[q.id].disco; if (!e) continue;
         box.append(el('button', { class: 'bh-card', style: `--hue:${q.hue}`, onclick: () => { p.close(); app.ui.goEntity(e); } }, el('span', { class: 'bh-ico' + (d ? '' : ' nudo'), 'aria-hidden': 'true' }), el('span', { class: 'bh-tx' }, el('b', {}, tr(q.t)), el('span', {}, tr(q.b))), el('span', { class: 'bh-va', html: ICONS.right || '' })));
       }
+      if (app.inizio) box.append(el('button', { class: 'bh-card', style: '--hue:340', onclick: () => { p.close(); app.inizio.apri('bianco', true); } }, el('span', { class: 'bh-ico bianco', 'aria-hidden': 'true' }), el('span', { class: 'bh-tx' }, el('b', {}, tr(S('E se ci cadi dentro?', 'What if you fall in?'))), el('span', {}, tr(S('Ventotto secondi dall’orizzonte al centro di Sagittarius A*, contati davvero. E poi, forse, un altro cielo.', 'Twenty-eight seconds from the horizon to the centre of Sagittarius A*, counted in real time. And then, perhaps, another sky.')))), el('span', { class: 'bh-va', html: ICONS.right || '' })));
       box.append(el('p', { class: 'set-note' }, tr(S('È un modello: buchi neri che non ruotano, con i colori scelti in base alla temperatura. La luce vera di questi dischi è fatta soprattutto di onde radio e raggi X, che l’occhio non vede.', 'It is a model: black holes that do not spin, with colours chosen by temperature. The real light of these discs is mostly radio waves and X-rays, which the eye cannot see.'))));
     },
   });
