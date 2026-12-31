@@ -7,6 +7,7 @@ import { linea, Largo, BORDO, quanto, luce } from './lunghi.mjs';
 import { curva } from './regia.mjs';
 import { Testi, W, H, lunga, scrivi } from './testi.mjs';
 import { diverso } from './diverso.mjs';
+import { prima } from './prima.mjs';
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', NERO = '#03040a', DEG = Math.PI / 180, AU = 1.495978707e8;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 // si cammina a passo uguale e ci si ferma piano: fino a `c` la velocità è costante, poi cala fino a zero senza scatti
@@ -147,8 +148,8 @@ const nascita = ({ film, per = {}, metti = {}, vista = {}, fermo = [], strati = 
 // `uscita` (solo nel trailer): { sopra, testo, dopo } = sotto al titolo, dopo `dopo` secondi, che cos'è e da quando si vede; e in alto il marchio. Così l'ultima immagine è una locandina.
 class Racconto extends Largo {
   constructor(r, q) {
-    const f = momento(q.quando); super({ ...r, conta: (r.conta || []).map((z) => ({ ...z, da: f(z.da), a: f(z.a) })) }, q); this.parole = (r.parole || []).map((p) => ({ ...p, da: f(p.da), a: f(p.a), poi: p.sotto.map(([s, z]) => [s, z === undefined ? null : f(z)]) }));
-    const [a, b] = r.quandoTitolo; this.col = Object.create(this, { r: { value: { ...r, quandoTitolo: [q.fineVoce + a, q.D - b] } } }); this.pronto = Promise.all([this.pronto, document.fonts.load(`700 100px Manrope`, 'κόσμος')]);
+    const f = momento(q.quando); super({ ...r, conta: (r.conta || []).map((z) => ({ ...z, da: f(z.da), a: f(z.a) })) }, q); this.parole = (r.parole || []).map((p) => ({ ...p, da: f(p.da), a: f(p.a), dentro: p.dentro && [p.dentro[0], f(p.dentro[1])], poi: p.sotto.map(([s, z]) => [s, z === undefined ? null : f(z)]) }));
+    const [a, b] = r.quandoTitolo; this.col = Object.create(this, { r: { value: { ...r, quandoTitolo: [q.fineVoce + a, q.D - b] } } }); this.pronto = Promise.all([this.pronto, document.fonts.load(`700 100px Manrope`, 'κόσμος'), ...this.parole.filter((p) => p.font).map((p) => document.fonts.load(`600 100px ${p.font}`, p.greco))]);
   }
   disegna(t, K) {
     const { x, r, q } = this, V = K && K.app.view; x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.textAlign = 'left';
@@ -164,11 +165,13 @@ class Racconto extends Largo {
     this._f(600, 32, 7); this._ombra(14, 0.85); x.globalAlpha = 0.86 * b; x.fillStyle = BIANCO; x.fillText(u.sopra.toUpperCase(), X + 4, y + 200); this._f(700, 58, -0.6); x.globalAlpha = b; x.fillStyle = ORO; x.fillText(u.testo, X + 2, y + 270);
     x.shadowBlur = 0; x.drawImage(this.logo, X, 84, 76, 76); this._f(700, 50, -1); this._ombra(14, 0.85); x.fillStyle = BIANCO; x.fillText('Kosmico', X + 96, 140);
   }
-  // una parola antica, grande, e sotto come si legge e che cosa vuol dire: il significato arriva quando Rigel lo dice
+  // una parola antica, grande, e sotto come si legge e che cosa vuol dire: il significato arriva quando Rigel lo dice.
+  // `font`: un altro carattere (il chi di Manrope sembra una ics, e gli spiriti del greco antico non ce li ha). `dentro`: [quante lettere, da quando] = la parola che sta dentro la parola: quelle lettere restano accese e le altre si velano
   _parole(t) {
     const { x } = this; for (const p of this.parole) {
-      const a = dolce((t - p.da) / 0.8) * (1 - dolce((t - p.a) / 0.9)); if (a <= 0) continue; const [X, Y] = p.dove || [150, 420], px = p.corpo || 170; this._f(700, px, -px * 0.01); const l = x.measureText(p.greco).width;
-      this._macchia(X + l / 2, Y - px * 0.1, l * 0.95, px * 1.7, 0.62 * a); this._f(700, px, -px * 0.01); this._ombra(24, 0.75); x.globalAlpha = a; x.fillStyle = ORO; x.fillText(p.greco, X, Y);
+      const a = dolce((t - p.da) / 0.8) * (1 - dolce((t - p.a) / 0.9)); if (a <= 0) continue; const [X, Y] = p.dove || [150, 420], px = p.corpo || 170, f = () => { this._f(700, px, -px * 0.01); if (p.font) x.font = `600 ${px}px ${p.font}`; }; f(); const l = x.measureText(p.greco).width;
+      this._macchia(X + l / 2, Y - px * 0.1, l * 0.95, px * 1.7, 0.62 * a); f(); this._ombra(24, 0.75); x.globalAlpha = a; x.fillStyle = ORO;
+      if (p.dentro) { const [n, z] = p.dentro, w = p.greco.slice(0, n), d = x.measureText(w).width; x.fillText(w, X, Y); x.globalAlpha = a * (1 - 0.66 * dolce((t - z) / 0.7)); x.fillText(p.greco.slice(n), X + d, Y); } else x.fillText(p.greco, X, Y);
       this._f(500, 50, 0); this._ombra(14, 0.85); let cx = X + 6; for (const [s, z] of p.poi) { x.globalAlpha = a * (z === null ? 0.92 : dolce((t - z) / 0.7)); x.fillStyle = z === null ? BIANCO : ORO; x.fillText(s, cx, Y + 84); cx += x.measureText(s).width; }
     }
   }
@@ -214,14 +217,14 @@ RaccontoAlto.prototype._macchia = Largo.prototype._macchia;
 
 // Le scritte di un capitolo del racconto. Il titolo sta all'inizio (`quandoTitolo`: [da, a], momenti). In basso a sinistra, un posto solo per due cose che non si vedono mai insieme:
 // il contatore del film (`eta`: [[da, a], …] = quando si vede), cioè l'età dell'universo e i gradi di quel punto del film, calcolati come nell'app con i dati di Planck; dentro l'inflazione conta invece i raddoppi dello spazio;
-// e i cartelli (`cartelli`: [{ da, a, sopra, testo, sotto }]): un nome e un anno, o un numero. In più le parole grandi di `Racconto`.
+// e i cartelli (`cartelli`: [{ da, a, sopra, testo, sotto }]; `alto`: in cima invece che in fondo): un nome e un anno, o un numero. In più le parole grandi di `Racconto`.
 class Capitolo extends Racconto {
   constructor(r, q) {
     super(r, q); const f = momento(q.quando); this.col = Object.create(this, { r: { value: { ...r, quandoTitolo: r.quandoTitolo.map(f) } } }); this.eta = (r.eta || []).map((z) => z.map(f)); this.cartelli = (r.cartelli || []).map((c) => ({ ...c, da: f(c.da), a: f(c.a) }));
     this.pronto = Promise.all([this.pronto, document.fonts.load('700 80px Manrope', '10⁻⁴³ 0123456789')]);
   }
   disegna(t, K) {
-    const { x, r, q } = this; x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; this._eta(t, K); for (const c of this.cartelli) this._blocco(dolce((t - c.da) / 0.7) * (1 - dolce((t - c.a) / 0.6)), c.sopra, c.testo, c.sotto, c.px || 66); this._parole(t); this._titolo.call(this.col, t);
+    const { x, r, q } = this; x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; this._eta(t, K); for (const c of this.cartelli) this._blocco(dolce((t - c.da) / 0.7) * (1 - dolce((t - c.a) / 0.6)), c.sopra, c.testo, c.sotto, c.px || 66, 0, c.alto ? 226 : H - 170); this._parole(t); this._titolo.call(this.col, t);
     const b = r.buioFine ? dolce((t - (q.D - r.buioFine - 0.15)) / r.buioFine) : 0; if (b > 0) { x.globalAlpha = b; x.shadowBlur = 0; x.fillStyle = NERO; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
   }
   _eta(t, K) {
@@ -229,8 +232,8 @@ class Capitolo extends Racconto {
     if (n.raddoppi !== null) this._blocco(a, 'Lo spazio è raddoppiato', n.raddoppi === 1 ? '1 volta' : `${n.raddoppi} volte`, `quando l’universo aveva ${n.eta}`, 80, 760); else this._blocco(a, 'Età dell’universo', n.eta, n.gradi, 80, 760);
   }
   // tre righe: che cos'è, il numero o il nome, e sotto una cosa in più, in oro. `l`: quanto è larga l'ombra dietro (se no si misura il testo; il contatore cambia a ogni fotogramma, e l'ombra deve stare ferma)
-  _blocco(a, sopra, testo, sotto, px, l) {
-    if (a <= 0) return; const { x } = this, X = 96, Y = H - 170; this._f(700, px, -px * 0.018); if (!l) l = Math.max(480, x.measureText(testo).width); this._macchia(X + l * 0.4, Y + 10, l * 0.85 + 340, 400, 0.72 * a); this._ombra(14, 0.85);
+  _blocco(a, sopra, testo, sotto, px, l, Y = H - 170) {
+    if (a <= 0) return; const { x } = this, X = 96; this._f(700, px, -px * 0.018); if (!l) l = Math.max(480, x.measureText(testo).width); this._macchia(X + l * 0.4, Y + 10, l * 0.85 + 340, 400, 0.72 * a); this._ombra(14, 0.85);
     if (sopra) { x.globalAlpha = a * 0.88; this._f(500, 38, 0); x.fillStyle = BIANCO; x.fillText(sopra, X, Y - px - 8); } x.globalAlpha = a; this._f(700, px, -px * 0.018); x.fillStyle = BIANCO; x.fillText(testo, X - 3, Y);
     if (sotto) { x.globalAlpha = a * 0.95; this._f(500, 40, 0); x.fillStyle = ORO; x.fillText(sotto, X, Y + 62); }
   }
@@ -352,4 +355,31 @@ const altro = () => ({ id: 'origini-3', largo: true, testi: Capitolo, colonna: '
   ],
   parole: [{ da: ['Nulla è', -0.1], a: ['>piccolo uno»', 0.5], greco: 'nulla', sotto: [['dal latino ne, «non», e ullus, '], ['«un piccolo uno»', 'un piccolo']], dove: [150, 520], corpo: 190 }],
   scena: diverso() });
-export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro()];
+// 4 · «C'era un prima?». Sei registrazioni, tagliate dentro le pause: ogni idea ha bisogno del tempo che ci mette l'immagine a cambiare. Le scene sono in prima.mjs e nella cartella prima/.
+const pezzi = (k, ...T) => T.map(([da, a, dopo = 0]) => ({ k, taglia: [da, a], dopo }));
+const cera = () => { const voci = [...pezzi('1dl6px05zbv', [0, 4.55, 0.6], [4.55, 6.81, 1.1]),
+    ...pezzi('207n1cwu7mu', [0, 2.75, 0.5], [2.75, 9.4, 0.9], [9.4, 26.6, 1.6], [26.6, 34.8, 0.9], [34.8, 40.37, 1.4]),
+    ...pezzi('2177ho1ps2o', [0, 7.25, 0.8], [7.25, 17.85, 1.0], [17.85, 27.5, 1.8], [27.5, 43.35, 1.8]),
+    ...pezzi('dspf61ylzg', [0, 6.25, 0.7], [6.25, 15.0, 1.1], [15.0, 21.95, 0.9], [21.95, 28.85, 0.7], [28.85, 32.7, 0.9], [32.7, 40.45, 1.2], [40.45, 48.63, 1.8]),
+    ...pezzi('e9vojnzh2y', [0, 4.85, 0.6], [4.85, 15.95, 0.9], [15.95, 21.9, 1.3], [21.9, 30.1, 0.9], [30.1, 37.35, 1.6], [37.35, 42.91, 1.5]),
+    ...pezzi('136478h20k0', [0, 2.1, 0.8], [2.1, 8.75, 0.7], [8.75, 13.45, 0.7], [13.45, 17.5, 1.0], [17.5, 29.0, 1.4], [29.0, 33.71])]; voci[0].a = 6.8; return { id: 'origini-4', largo: true, testi: Capitolo, colonna: 'origini-4', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 1, chiusa: 3.4, buioFine: 1.8,
+  titolo: 'C’era|un prima?', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112, voci,
+  cartelli: [
+    { da: ['>rimbalzato,', 0.2], a: ['Zenone', -1.5], sopra: 'Martin Bojowald 2001 · Ashtekar, Pawłowski e Singh 2006', testo: 'Il grande rimbalzo' },
+    { da: ['Zenone', 0.6], a: ['e Achille', -0.4], alto: true, sopra: 'Zenone di Elea, V secolo a.C.', testo: 'La dicotomia', sotto: 'in greco, «taglio in due»' },
+    { da: ['>si allontanano,', 0.1], a: ['>ricominciano.', -0.3], sopra: 'Khoury, Ovrut, Steinhardt e Turok, 2001–2002', testo: 'Due mondi che si urtano', sotto: 'l’universo ecpirotico' },
+    { da: ['>pirotecnico,', 0.3], a: ['ed era la parola', 1.0], sopra: 'Raffaello, 1509–1511', testo: 'La Scuola di Atene' },
+    { da: ['>sui buchi neri,', -0.4], a: ['>per un’altra strada.', 0.3], sopra: 'Roger Penrose, 2006', testo: 'Eone dopo eone', sotto: 'la cosmologia ciclica conforme' },
+    { da: ['Gabriele Veneziano,', -0.2], a: ['>dalle corde.', 0.9], sopra: 'Gabriele Veneziano, 1991', testo: 'Prima, le corde', sotto: 'con Maurizio Gasperini, il «pre-Big Bang», 1993' },
+    { da: ['Pensare il mondo', 0.8], a: ['molto antica.', 0.1], testo: 'Le figure di Chladni', sotto: 'sabbia su una lastra che suona, 1787' },
+    { da: ['Universi che nascono', -0.5], a: ['>come figli.', 0.4], sopra: 'Raj Pathria 1972 · Lee Smolin 1992 · Nikodem Popławski 2010', testo: 'Nato in un buco nero' },
+  ],
+  // sotto ogni parola c'è una cosa che la voce non dice: in Omero aión è la vita (Iliade XVI, 453); i liutai chiamano minugia le corde di budello; in spagnolo il legno è rimasto madera
+  parole: [
+    { da: ['ecpirosi,', -0.1], a: ['pirotecnico,', -0.3], greco: 'ἐκπύρωσις', font: 'Inter', sotto: [['ekpýrosis, '], ['da pyr, «fuoco»', 'È il fuoco']], dove: [150, 450], corpo: 150 },
+    { da: ['eoni,', -0.1], a: ['>ed eterno.', 0.1], greco: 'αἰών', font: 'Inter', sotto: [['aión, '], ['che in Omero era la vita', 'il tempo lunghissimo,']], dove: [150, 450], corpo: 190 },
+    { da: ['Corda, in greco,', 0.2], a: ['si facevano le lire.', 0.3], greco: 'χορδή', font: 'Inter', sotto: [['chordé: '], ['i liutai dicono ancora «minugia»', 'budello']], dove: [150, 450], corpo: 180 },
+    { da: ['materia,', -0.1], a: ['>madre.', 0.1], greco: 'materia', dentro: [5, 'mater,'], sotto: [['in spagnolo '], ['madera è ancora il legno', 'legno vivo']], dove: [150, 450], corpo: 170 },
+  ],
+  scena: prima() }; };
+export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro(), cera()];
