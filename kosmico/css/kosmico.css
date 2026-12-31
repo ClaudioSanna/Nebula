@@ -542,7 +542,7 @@ body.studio-on #labels { display: none; } body.studio-on #app { background: #000
 
 /* ---- Cielo da qui ---- */
 #skyglow { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; }
-#skyglow[hidden] { display: none; }
+#skyglow[hidden], body.studio-on #skyglow { display: none; }
 #kfade { position: fixed; inset: 0; z-index: 90; background: #000; opacity: 0; pointer-events: none; transition: opacity .19s ease; }
 #kfade.on { opacity: 1; }
 .sky-stat { margin: 6px 0 2px; font-size: 1rem; font-weight: 600; letter-spacing: var(--ls); }

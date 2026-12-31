@@ -269,7 +269,7 @@ export class Intro {
   async start() {
     const app = this.app;
     if (!this._loaded) await this.load();
-    if (app.studio) app.studio.lascia();
+    if (app.studio) app.studio.lascia(); if (app.sky && app.sky.active) app.sky.exit(true);
     if (app.ready) app.panels.push('apertura', () => this.finish('skip'), true);          // rivista dall'elenco: Indietro la salta (la prima volta è la prima schermata, e Indietro esce)
     this._resize();
     this.colors = this._colors();

@@ -128,13 +128,13 @@ Titolo proposto: «Come è nato l'universo, e come potrebbe finire». Circa 18 m
 
 ### Il racconto unico (richiesta del 29 dicembre, dopo il sì alla scaletta)
 
-Un racconto solo, alla Carl Sagan, al posto dei pezzi cuciti: stessa strada della scaletta, un filo che parte da Monte d'Accoddi e ci ritorna, testo nuovo e **voce nuova di Rigel**. La registrazione costa e ogni volta aspetta il sì: meno di 5 centesimi per l'apertura, meno di mezzo dollaro per tutto. L'apertura:
+Un racconto solo, alla Carl Sagan, al posto dei pezzi cuciti: stessa strada della scaletta, un filo che parte da Monte d'Accoddi e ci ritorna, testo nuovo e **voce nuova di Rigel**. La registrazione costa e ogni volta aspetta il sì. L'apertura:
 
 > Quasi cinquemila anni fa, nella campagna della Nurra, qualcuno salì la rampa di un grande altare di pietra per stare un poco più vicino al cielo. Non sappiamo che cosa gli chiedesse. Forse quello che ci chiediamo anche noi, in una notte limpida, quando le stelle sembrano non finire mai: da dove viene tutto questo?
 >
 > I Greci chiamarono kósmos tutto ciò che esiste, e la parola vuol dire ordine. Avevano visto che le stelle ritornano, che le stagioni si ripetono, che il mondo, un poco alla volta, si lascia capire. Da allora abbiamo imparato a leggere la sua luce. La luce ci mette del tempo ad arrivare: più guardiamo lontano, più guardiamo indietro. Proviamo allora a guardare il più lontano possibile.
 
-**La voce dell'apertura è registrata** (sì del 30 dicembre): due riprese in un lotto solo, 3.055 gettoni, 1,4 centesimi di dollaro. Si tiene la prima (59 secondi): le parole tornano tutte (chi trascrive scrive «cosmos» per «kósmos», che ha lo stesso suono) e contro le schede la voce è la stessa, fra 0,79 e 0,89 (il minimo è 0,73). Sono cinque file in `tools/kosmico/reel/voce/`, con i testi in `testi.json`: è voce fatta solo per i video, nell'app non entra, e la fabbrica la serve da lì. Come tutte le frasi registrate, non si ritocca. Il resto del racconto è stato registrato lo stesso giorno: com'è andata sta in `docs/kosmico-documentario.md`.
+**La voce dell'apertura è registrata** (sì del 30 dicembre): due riprese in un lotto solo, 3.055 gettoni. Si tiene la prima (59 secondi): le parole tornano tutte (chi trascrive scrive «cosmos» per «kósmos», che ha lo stesso suono) e contro le schede la voce è la stessa, fra 0,79 e 0,89 (il minimo è 0,73). Sono cinque file in `tools/kosmico/reel/voce/`, con i testi in `testi.json`: è voce fatta solo per i video, nell'app non entra, e la fabbrica la serve da lì. Come tutte le frasi registrate, non si ritocca. Il resto del racconto è stato registrato lo stesso giorno: com'è andata sta in `docs/kosmico-documentario.md`.
 
 ### Il trailer (30 dicembre: «il minuto di prova lo userò come trailer»)
 

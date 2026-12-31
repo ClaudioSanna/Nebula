@@ -208,7 +208,7 @@ export class Tours {
     const app = this.app;
     if (T.intro) { if (this.tour) this.stop(); app.intro.start(); return; }
     if (this.tour) this.stop(true);
-    if (app.studio) app.studio.lascia();
+    if (app.studio) app.studio.lascia(); if (app.sky && app.sky.active) app.sky.exit(true);
     if (app.ui && app.ui.closeSheet) app.ui.closeSheet();
     this.tour = T; this.i = 0; this.auto = true;
     if (app.supernova) app.supernova.lascia(); this._saved = { layers: { ...app.layers }, jd: app.jd, speed: app.speed, playing: app.playing, tru: !!(app.ui && app.ui.s.scaleTrue), tav: !!app.nav.tavola };

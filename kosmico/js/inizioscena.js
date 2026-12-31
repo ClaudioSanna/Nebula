@@ -143,10 +143,10 @@ void main(){
     float m = floor(id / 4.0), q = id - m * 4.0, g = floor(m / 16.0), i = m - g * 16.0;       // m: il nucleone; q: 0-2 i suoi quark, 3 il nucleone intero; g: il gruppo di sedici; i: il posto nel gruppo
     vec3 he = giro(vola(g + 900.0) - uC); float b2 = i < 4.0 ? lega(uL.z, h1(g + 0.3)) : 0.0, a = uF.y * 1.6 + g;
     vec3 tet = i < 0.5 ? vec3(1, 1, 1) : i < 1.5 ? vec3(1, -1, -1) : i < 2.5 ? vec3(-1, 1, -1) : vec3(-1, -1, 1); tet.xy = mat2(cos(a), -sin(a), sin(a), cos(a)) * tet.xy;
-    vec3 N = giro(he + posto(m + 300.0) * (1.0 - b2) + tet * 0.0125 * entro(he) * b2); float b1 = lega(uL.y, h1(m + 0.7)); bool neu = i == 2.0 || i == 3.0;        // due neutroni ogni quattordici protoni
+    vec3 N0 = giro(he + posto(m + 300.0) * (1.0 - b2)), N = giro(N0 + tet * 0.0125 * entro(N0) * b2); float b1 = lega(uL.y, h1(m + 0.7)); bool neu = i == 2.0 || i == 3.0;        // due neutroni ogni quattordici protoni
     if (q > 2.5){ p = N; w = 0.021; k = b1; c = neu ? vec3(0.34, 0.5, 0.85) : vec3(1.0, 0.42, 0.3); tipo = 1.0; }
-    else { float f = q * TAU / 3.0 + uF.y * 3.5 + m; vec3 u = normalize(h3(m + 5.0) - 0.5), t = normalize(cross(u, vec3(0.3, 1.0, 0.2))), e = cross(u, t); float en = mix(1.0, entro(N), b1);
-      p = giro(N + posto(id + 2000.0) * (1.0 - b1) + (t * cos(f) + e * sin(f)) * 0.0092 * en * b1); w = 0.0068 * en; vec3 B = uR * N; k = mix(1.0, orlo(B, min(uMax, uPx * 0.042 / max(-B.z, 0.004))), b1);        // al bordo un quark legato si spegne con la sua bolla, che è più grande e lo fa prima: se no resterebbe da solo
+    else { float f = q * TAU / 3.0 + uF.y * 3.5 + m; vec3 u = normalize(h3(m + 5.0) - 0.5), t = normalize(cross(u, vec3(0.3, 1.0, 0.2))), e = cross(u, t); vec3 Q = giro(N + posto(id + 2000.0) * (1.0 - b1)); float en = mix(1.0, entro(Q), b1);        // Q: dov'è la particella mentre si lega. Quanto stringersi e quando spegnersi si misura lì, non nel centro del gruppo: quello può passare da un lato all'altro del cubo mentre lei è in vista
+      p = giro(Q + (t * cos(f) + e * sin(f)) * 0.0092 * en * b1); w = 0.0068 * en; vec3 B = uR * Q; k = mix(1.0, orlo(B, min(uMax, uPx * 0.042 / max(-B.z, 0.004))), b1);        // al bordo un quark legato si spegne con la sua bolla, che è più grande e lo fa prima: se no resterebbe da solo
       c = q < 0.5 ? vec3(1.0, 0.16, 0.12) : q < 1.5 ? vec3(0.12, 1.0, 0.28) : vec3(0.16, 0.36, 1.0); tipo = 0.0; }
     if (uL.y < 0.0) k = 0.0;
   }
