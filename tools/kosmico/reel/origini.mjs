@@ -6,6 +6,7 @@
 import { linea, Largo, BORDO, quanto, luce } from './lunghi.mjs';
 import { curva } from './regia.mjs';
 import { Testi, W, H, lunga, scrivi } from './testi.mjs';
+import { diverso } from './diverso.mjs';
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', NERO = '#03040a', DEG = Math.PI / 180, AU = 1.495978707e8;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 // si cammina a passo uguale e ci si ferma piano: fino a `c` la velocità è costante, poi cala fino a zero senza scatti
@@ -336,4 +337,19 @@ const regge = () => ({ id: 'origini-2', largo: true, testi: Capitolo, colonna: '
     buio: [1.4, 6.4],
     foto: { file: '/tools/kosmico/reel/foto/holmdel.jpg', da: ['La prova è arrivata', 0.9], a: ['Era la prima luce,', -0.6], entra: 1.8, esce: 1.8, taglio: [[0, 250, 2793], [1050, 240, 1743]], grado: 'brightness(0.92) contrast(1.06)' },      // dall'antenna intera, piano, fino alla bocca della tromba. Non verso i due uomini sulla piattaforma: la foto è del 1962, e non è detto che siano loro
   }) });
-export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge()];
+// 3 · «Un inizio, ma diverso». Le immagini non vengono dal film dell'app: sono sculture fatte apposta (diverso.mjs). Le tre registrazioni si tagliano dentro le pause, che si allungano dove l'immagine ha bisogno di tempo:
+// la luce che passa sopra il Polo Sud, l'universo che nasce dal nulla, il giro attorno allo specchio.
+const altro = () => ({ id: 'origini-3', largo: true, testi: Capitolo, colonna: 'origini-3', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 1, chiusa: 3.4, buioFine: 1.8,
+  titolo: 'Un inizio,|ma diverso', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112,
+  voci: [{ k: 'nba8sya0rd', taglia: [0, 19.8], a: 6.8, dopo: 0.5 }, { k: 'nba8sya0rd', taglia: [19.8, 26.6], dopo: 0.9 }, { k: 'nba8sya0rd', taglia: [26.6, 33.81] },
+    { k: 'wh4v7huq2n', taglia: [0, 3.57], prima: 2.8, dopo: 1.4 }, { k: 'wh4v7huq2n', taglia: [3.57, 10.09], dopo: 0.5 }, { k: 'wh4v7huq2n', taglia: [10.09, 18.71] },
+    { k: '11dfoohoky4', taglia: [0, 4.3], prima: 2.6, dopo: 0.5 }, { k: '11dfoohoky4', taglia: [4.3, 6.97], dopo: 0.5 }, { k: '11dfoohoky4', taglia: [6.97, 15.6], dopo: 1.3 }, { k: '11dfoohoky4', taglia: [15.6, 19.57], dopo: 2.2 }, { k: '11dfoohoky4', taglia: [19.57, 30.67], dopo: 0.9 }, { k: '11dfoohoky4', taglia: [30.67, 39.95] }],
+  cartelli: [
+    { da: ['Stephen', -0.1], a: ['>da tempo', 0.3], sopra: 'Stephen Hawking e James Hartle, 1983', testo: 'L’universo senza bordo' },
+    { da: ['le leggi', 0.6], a: ['quelle nessuno', 0.4], sopra: 'L’equazione di Wheeler e DeWitt', testo: 'Dentro, il tempo non c’è' },
+    { da: ['di Lewis Carroll,', 0.5], a: ['che funziona', 0.2], sopra: 'Lewis Carroll, 1871', testo: 'Attraverso lo specchio', sotto: 'incisioni di John Tenniel', px: 56 },
+    { da: ['previsione precisa', 0.1], a: ['>darle torto.', 1.2], sopra: 'La previsione', testo: 'Il neutrino più leggero non pesa nulla', sotto: 'Latham Boyle, Kieran Finn e Neil Turok, 2018', px: 60 },
+  ],
+  parole: [{ da: ['Nulla è', -0.1], a: ['>piccolo uno»', 0.5], greco: 'nulla', sotto: [['dal latino ne + ullus: '], ['neanche un piccolo uno', '«neanche']], dove: [150, 520], corpo: 190 }],
+  scena: diverso() });
+export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro()];

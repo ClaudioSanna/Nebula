@@ -138,6 +138,47 @@ export const COLONNE = {
       [262.0, 'la3', 6], [263.0, 'mi4', 5], [264.2, 'la4', 4, 'c'],
     ],
   },
+  // «Un inizio, ma diverso», il terzo capitolo. Due metà che si guardano: finché si parla di Hawking le armonie restano aperte (il tempo si ferma: La sospeso); nello specchio tutto è scritto due volte, in avanti e all'indietro.
+  // «Specchio»: dal Re4 due note alla volta, una quinta sopra e una quinta sotto, un'ottava sopra e una sotto. Nel mezzo giro la melodia sale in avanti, e di là scende con le stesse note alla rovescia. Il carillon di Alice, quando la memoria torna indietro, si suona dal fondo
+  'origini-3': {
+    accordi: [
+      [0.4, 9.6, 're2 la2 re3 mi3 la3', 0.6, 2.8],                // la campana del Big Bang: quinte aperte
+      [10.5, 13.8, 'si2 fad3 la3 re4', 0.62, 1.6],                // la punta: un primo istante
+      [14.0, 18.3, 'sol2 re3 si3 fad4', 0.62, 1.6],               // …che si arrotonda: Sol, largo
+      [18.6, 26.4, 'la2 mi3 la3 re4 mi4', 0.66, 2.0],             // il tempo smette di comportarsi da tempo: La sospeso, non va da nessuna parte
+      [27.3, 34.2, 're2 la2 fad3 la3 re4', 0.62, 1.7],            // la Terra: Re, a casa
+      [35.0, 41.9, 'sol2 re3 si3 re4 la4', 0.64, 1.6, 3.0],       // più a sud del Polo Sud
+      [46.0, 49.4, 're2 la2 re3 fad3 la3', 0.7, 2.2, 3.4],        // nato dal nulla: cresce con lui
+      [50.0, 56.4, 'si2 fad3 la3 re4', 0.6, 1.6],                 // nulla, una parola latina
+      [57.0, 62.3, 'sib2 fa3 re4 la4', 0.72, 2.0],                // il nulla che non è proprio nulla: Si bemolle, un altro paese
+      [62.6, 66.0, 'la2 mi3 la3 re4', 0.66, 1.4, 3.0],            // nessuno lo sa dire: sospeso
+      [67.4, 72.6, 'sol2 re3 la3 re4', 0.62, 2.0],                // lo zero che diventa una cornice
+      [73.0, 76.0, 'sol2 re3 la3 mi4', 0.66, 1.4],                // uno specchio: quinte sopra e quinte sotto
+      [76.4, 84.2, 'sol2 re3 si3 fad4 la4', 0.68, 1.8],           // il gemello
+      [84.6, 91.6, 'si2 fad3 re4 la4', 0.74, 2.4, 4],             // la vertigine: si gira attorno
+      [92.4, 98.6, 're3 la3 re4 fad4', 0.6, 1.6],                 // il libro di Alice
+      [98.9, 103.6, 'la2 mi3 la3 re4', 0.62, 1.4, 3.0],           // la memoria della Regina: La sospeso, così il carillon può passarci sopra in un verso e nell'altro
+      [104.4, 110.2, 're2 la2 fad3 la3 mi4', 0.66, 2.0],          // la Terra e i neutrini: Re, con una nona che brilla
+      [110.7, 113.6, 'sol2 re3 si3 la4', 0.64, 1.6, 4.6],         // potranno darle torto: non si chiude
+    ],
+    note: [
+      [0.7, 're3', 8], [1.8, 'la3', 7], [3.0, 'mi4', 6], [4.4, 'la4', 5, 'c'], [5.6, 're4', 5],
+      [13.2, 're5', 5, 'c'], [13.7, 'si4', 5, 'c'],
+      [26.2, 'mi4', 5], [26.8, 're4', 6], [33.7, 'fad4', 6], [34.3, 'la4', 5, 'c'],
+      [42.3, 're5', 6], [42.65, 'la4', 6], [42.98, 'fad4', 6], [43.28, 're4', 6], [43.55, 'la3', 6], [43.8, 'fad3', 6], [44.05, 're3', 7],      // la Terra che scola via: si scende
+      [46.15, 're3', 9], [48.2, 'la3', 7], [48.75, 're4', 7], [49.3, 'fad4', 6],
+      [56.2, 'la4', 5, 'c'], [56.55, 're4', 5, 'c'], [56.9, 'la3', 5],      // solo note che stanno in tutti e due gli accordi: il Fa diesis, rimasto in aria, urterebbe il Fa del nulla
+      [65.5, 're4', 6], [66.3, 'la4', 6, 'c'], [67.1, 're5', 6, 'c'],
+      [72.4, 're4', 5],
+      [74.75, 're4', 8], [75.2, 'la4', 7], [75.2, 'sol3', 7], [75.65, 're5', 7, 'c'], [75.65, 're3', 7],      // specchio: la stessa distanza sopra e sotto
+      [84.5, 're4', 7], [84.95, 'fad4', 7], [85.4, 'la4', 7], [85.85, 're5', 7, 'c'], [86.75, 'fad5', 6, 'c'], [87.65, 're5', 7, 'c'], [88.1, 'la4', 7], [88.55, 'fad4', 7], [89.0, 're4', 7],      // la melodia che al giro di boa torna indietro
+      [89.9, 'la3', 6], [90.8, 're4', 6], [91.7, 'mi4', 5, 'c'],
+      [92.6, 're5', 5, 'c'], [94.25, 'la4', 5, 'c'], [95.4, 're5', 5, 'c'], [95.65, 'mi5', 5, 'c'], [95.9, 'fad5', 5, 'c'], [98.45, 'mi5', 5, 'c'], [98.7, 'la4', 5, 'c'],
+      [102.9, 'la4', 5, 'c'], [103.15, 'mi5', 5, 'c'], [103.4, 'fad5', 5, 'c'], [103.65, 'mi5', 5, 'c'], [103.9, 're5', 5, 'c'], [104.2, 're4', 7],      // il carillon, dal fondo
+      [106.9, 'la4', 4, 'c'], [107.6, 'mi5', 4, 'c'], [110.1, 're5', 4, 'c'], [110.5, 'si4', 4, 'c'],
+      [113.8, 'la3', 6], [114.7, 'mi4', 5], [115.8, 'la4', 4, 'c'],
+    ],
+  },
 };
 
 // una voce dell'accordo: un'onda morbida (sette parziali) con due compagne appena scostate, una per lato. Poche: due onde uguali e scordate, sommate, pulsano — ed era il ronzio
