@@ -32,7 +32,7 @@ void main(){
   float imp = uImp * pow(0.5 + 0.5 * cos(TAU * (tau * 1.6 - uT * 0.14 + floor(aS * 7.0) / 7.0)), 30.0) * smoothstep(uDa, uDa + 0.06, tau) * smoothstep(uOra + uLargo, uOra - uLargo, tau);
   float pelle = 1.0 + (uPelle - 1.0) * (step(c.a, 0.062) + 0.35 * step(0.2, c.a));      // il mare e la terraferma: puntini più larghi e meno accesi, che si fondono in una pelle; le righe restano sottili
   float px = uPx * uGrana * (0.6 + 0.8 * c.a) * pelle / max(z, 0.05), s = clamp(px, 1.9, 30.0);      // mai più piccolo di due pixel (e allora meno acceso): sotto, muovendosi scintilla
-  vC = mix(c.rgb, uTinge.rgb, uTinge.a) * (0.07 + 1.93 * c.a) * step(0.004, c.a) / (pelle * pelle) * uLuce * luce * (visto + fronte + imp) * min(1.0, px * px / (s * s)) * smoothstep(uVicino.x, uVicino.y, z);
+  vC = mix(c.rgb, uTinge.rgb, uTinge.a) * (0.07 + 1.93 * c.a) * smoothstep(0.0, 0.012, c.a) / (pelle * pelle) * uLuce * luce * (visto + fronte + imp) * min(1.0, px * px / (s * s)) * smoothstep(uVicino.x, uVicino.y, z);
   gl_PointSize = s; if (z < 0.05 || vC.r + vC.g + vC.b < 0.0015) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const PUNTO = /* glsl */ `precision highp float; in vec3 vC; layout(location = 0) out vec4 o; void main(){ vec2 c = gl_PointCoord * 2.0 - 1.0; float r = dot(c, c); if (r > 1.0) discard; o = vec4(vC * (1.0 - r) * (1.0 - r) * 1.6, 1.0); }`;
@@ -68,6 +68,8 @@ const vuota = (n) => ({ p: new Float32Array(4 * n), c: new Uint8Array(4 * n), n:
 const scrivi = (F, i, p, tau, c, k, N) => { F.p[4 * i] = p[0]; F.p[4 * i + 1] = p[1]; F.p[4 * i + 2] = p[2]; F.p[4 * i + 3] = tau; F.c[4 * i] = byte(c[0]); F.c[4 * i + 1] = byte(c[1]); F.c[4 * i + 2] = byte(c[2]); F.c[4 * i + 3] = byte(k); if (N) { F.n[3 * i] = segno(N[0]); F.n[3 * i + 1] = segno(N[1]); F.n[3 * i + 2] = segno(N[2]); } };
 // una nuvola con le stesse posizioni di un'altra ma con altri colori, o spostata: fa(i, p, c) cambia i due vettori
 export const ritocca = (F, fa) => { const Q = { p: F.p.slice(), c: F.c.slice(), n: F.n && F.n.slice() }, n = F.p.length / 4; for (let i = 0; i < n; i++) fa(i, Q.p.subarray(4 * i, 4 * i + 4), Q.c.subarray(4 * i, 4 * i + 4), Q.n && Q.n.subarray(3 * i, 3 * i + 3)); return Q; };
+// la stessa forma, con i punti presi in un altro ordine: il punto i va dove stava ordine[i]
+export const riordina = (F, ordine) => { const n = ordine.length, Q = vuota(n); for (let i = 0; i < n; i++) { const j = ordine[i]; Q.p.set(F.p.subarray(4 * j, 4 * j + 4), 4 * i); Q.c.set(F.c.subarray(4 * j, 4 * j + 4), 4 * i); if (F.n) Q.n.set(F.n.subarray(3 * j, 3 * j + 3), 3 * i); } return Q; };
 
 // I punti di una superficie che gira attorno a un asse, scelti una volta sola: gli stessi punti (stesso istante, stesso angolo) si posano poi su più forme, e quando una forma diventa l'altra ognuno sa dove andare.
 // `R`: quanto è larga a ogni istante; `h`: a che altezza sta (servono solo a spargere i punti in modo uniforme). `anelli`: gli istanti disegnati con una riga; `mer`: quanti meridiani; `gal`: da quale istante ci sono galassie, dentro.
@@ -107,10 +109,10 @@ export async function terra(n, { r, c, giro = 0 }) {
   return F;
 }
 
-// un segno scritto (una cifra, una formula) fatto di punti: si disegna su una tela e si semina dove c'è inchiostro. `alto`: quanto è alta una lettera maiuscola; `C`: colore. Restituisce anche dove comincia e finisce ogni pezzo
+// un segno scritto (una cifra, una formula) fatto di punti: si disegna su una tela e si semina dove c'è inchiostro. `carattere`: uno per tutti, o uno per pezzo (in una formula le lettere sono in corsivo e le cifre dritte); `alto`: quanto è alta una lettera maiuscola; `C`: colore. Restituisce anche dove comincia e finisce ogni pezzo
 export function glifi(n, { pezzi, carattere, alto, x: X0 = 0, y: Y0 = 0, C = [1, 0.93, 0.8], k = 0.34, seme = 3, spessore = 0.012 }) {
-  const px = 420, t = document.createElement('canvas'), x = t.getContext('2d', { willReadFrequently: true }), f = () => { x.font = carattere.replace('PX', px + 'px'); x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; }; f(); const larghi = pezzi.map((p) => x.measureText(p).width), tot = larghi.reduce((a, b) => a + b, 0), m = x.measureText('H'), alt = m.actualBoundingBoxAscent; t.width = Math.ceil(tot) + 80; t.height = px * 2; f();
-  const z = alto / alt, base = px * 1.35, F = vuota(n), r = mulberry32(seme), lati = []; let cx = 40; const dove = pezzi.map((p, i) => { x.clearRect(0, 0, t.width, t.height); x.fillText(p, cx, base); const d = x.getImageData(0, 0, t.width, t.height).data, Q = []; for (let j = 3, l = d.length; j < l; j += 4) if (d[j] > 127) Q.push((j - 3) / 4); lati.push([(cx - t.width / 2) * z + X0, (cx + larghi[i] - t.width / 2) * z + X0]); cx += larghi[i]; return Q; });
+  const px = 420, t = document.createElement('canvas'), x = t.getContext('2d', { willReadFrequently: true }), f = (i = 0) => { x.font = (Array.isArray(carattere) ? carattere[i] : carattere).replace('PX', px + 'px'); x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; }; const larghi = pezzi.map((p, i) => { f(i); return x.measureText(p).width; }); f(); const tot = larghi.reduce((a, b) => a + b, 0), m = x.measureText('H'), alt = m.actualBoundingBoxAscent; t.width = Math.ceil(tot) + 80; t.height = px * 2;
+  const z = alto / alt, base = px * 1.35, F = vuota(n), r = mulberry32(seme), lati = []; let cx = 40; const dove = pezzi.map((p, i) => { f(i); x.clearRect(0, 0, t.width, t.height); x.fillText(p, cx, base); const d = x.getImageData(0, 0, t.width, t.height).data, Q = []; for (let j = 3, l = d.length; j < l; j += 4) if (d[j] > 127) Q.push((j - 3) / 4); lati.push([(cx - t.width / 2) * z + X0, (cx + larghi[i] - t.width / 2) * z + X0]); cx += larghi[i]; return Q; });
   const S = dove.reduce((a, q) => a + q.length, 0); let i = 0; const inizio = []; dove.forEach((Q, j) => { inizio.push(i); const u = j === dove.length - 1 ? n - i : Math.round(n * Q.length / S); for (let s = 0; s < u; s++, i++) { const q = Q.length ? Q[Math.floor((s + r()) / u * Q.length) % Q.length] : 0, gx = q % t.width + r() - 0.5, gy = Math.floor(q / t.width) + r() - 0.5; scrivi(F, i, [(gx - t.width / 2) * z + X0, (base - gy) * z + Y0, spessore * gauss(r)], 0, C, Q.length ? k * (0.6 + 0.8 * r()) : 0, null); } });
   inizio.push(n); return Object.assign(F, { lati, inizio });
 }
@@ -126,26 +128,28 @@ export function polvere(n, { largo = [1, 1, 1], centro = [0, 0, 0], palla = 0, v
 // ------------------------------------------------------------------------------------------- le scie: linee dritte percorse da una luce, che attraversano tutto senza fermarsi (i neutrini)
 // Una scia è un nastro sottile, sempre rivolto a chi guarda, con un punto di luce in testa. (Fatta di punti in fila, quando passava vicino alla camera si vedeva la fila.)
 const V_SCIA = /* glsl */ `precision highp float; precision highp int;
-in vec4 aDa, aA; in vec3 aC; in vec2 aS; out vec3 vC; out float vL; uniform mat3 uR; uniform vec2 uP, uDove, uMisura; uniform vec3 uG; uniform float uPx, uD, uT, uLuce, uCoda, uGrana, uTesta;
+in vec4 aDa, aA; in vec3 aC; in vec2 aS; out vec3 vC; out float vL; uniform mat3 uR; uniform vec2 uP, uDove, uMisura; uniform vec3 uG; uniform vec4 uCorpo; uniform float uPx, uD, uT, uLuce, uCoda, uGrana, uTesta;
+// un corpo pieno (centro e raggio): dentro la scia si vede a un terzo, dietro quasi niente
+float velo(vec3 p){ if (uCorpo.w <= 0.0) return 1.0; vec3 o = vec3(0.0, 0.0, uD), d = uR * (p - uG) - o, c = uR * (uCorpo.xyz - uG) - o; float L = length(d), h = dot(c, d / L), q = uCorpo.w * uCorpo.w - (dot(c, c) - h * h); if (q <= 0.0) return 1.0; float s = sqrt(q), e = 0.05 * uCorpo.w, m = smoothstep(0.0, 4.0 * e * e, q); return mix(1.0, mix(1.0, mix(0.3, 0.06, smoothstep(h + s - e, h + s + e, L)), smoothstep(h - s - e, h - s + e, L)), m); }
 vec4 dove(vec3 p){ vec3 v = uR * (p - uG); float z = uD - v.z; return vec4(v.xy * uP + uDove * z, (z - 0.02) * 0.999, z); }
 void main(){
   float s = fract(uT * aA.w + aDa.w) * (1.0 + uCoda) - aS.x * uCoda, c = clamp(s, 0.0, 1.0), q = 1.0 - aS.x; vec3 d = aA.xyz - aDa.xyz; vec4 a = dove(aDa.xyz + d * c), b = dove(aDa.xyz + d * (c + 0.001)); float z = a.w;
   float px = uPx * uGrana * (1.0 - 0.6 * aS.x) / max(z, 0.05) * mix(1.0, 2.6, uTesta), g = clamp(px, 1.5, 26.0); vL = aS.y;
-  vC = aC * uLuce * mix(0.62 * q * q, 1.7, uTesta) * step(0.0, s) * step(s, 1.0) * smoothstep(0.0, 0.08, s) * smoothstep(1.0, 0.92, s) * min(1.0, mix(px / g, px * px / (g * g), uTesta)) * smoothstep(0.25, 0.8, z);
+  vC = aC * uLuce * velo(aDa.xyz + d * c) * mix(0.62 * q * q, 1.7, uTesta) * step(0.0, s) * step(s, 1.0) * smoothstep(0.0, 0.08, s) * smoothstep(1.0, 0.92, s) * min(1.0, mix(px / g, px * px / (g * g), uTesta)) * smoothstep(0.25, 0.8, z);
   vec2 v = (b.xy / max(b.w, 0.02) - a.xy / max(a.w, 0.02)) * uMisura; v = length(v) > 1e-6 ? normalize(v) : vec2(1.0, 0.0); gl_Position = a; gl_Position.xy += vec2(-v.y, v.x) * aS.y * (1.0 - uTesta) * g / uMisura * a.w;
   gl_PointSize = g; if (uTesta > 0.5 && (z < 0.05 || vC.r + vC.g + vC.b < 0.0015)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`, NASTRO = /* glsl */ `precision highp float; in vec3 vC; in float vL; layout(location = 0) out vec4 o; void main(){ float k = 1.0 - vL * vL; o = vec4(vC * k * k * 1.6, 1.0); }`;
 export class Scie {
   // linee: [{ da, a, ritardo (0…1), passo (attraversamenti al secondo), c: colore }]; ognuna è un nastro di `m` pezzi
   constructor(scena, linee, m = 60, ordine = 9) {
-    const f = (v) => ({ value: v }), V2 = () => f(new THREE.Vector2()), comuni = { uR: f(new THREE.Matrix3()), uP: V2(), uDove: V2(), uMisura: V2(), uG: f(new THREE.Vector3()), uPx: f(1), uD: f(1), uT: f(0), uLuce: f(0), uCoda: f(0.3), uGrana: f(0.004) }; this.u = comuni;
+    const f = (v) => ({ value: v }), V2 = () => f(new THREE.Vector2()), comuni = { uR: f(new THREE.Matrix3()), uP: V2(), uDove: V2(), uMisura: V2(), uG: f(new THREE.Vector3()), uPx: f(1), uD: f(1), uT: f(0), uLuce: f(0), uCoda: f(0.3), uGrana: f(0.004), uCorpo: f(new THREE.Vector4()) }; this.u = comuni;
     const fai = (testa) => { const L = testa ? [[0, 0]] : Array.from({ length: 2 * (m + 1) }, (_, i) => [(i >> 1) / m, i % 2 ? 1 : -1]), n = linee.length * L.length, g = new THREE.BufferGeometry(), at = (k, c) => { const a = new THREE.BufferAttribute(new Float32Array(n * c), c); g.setAttribute(k, a); return a.array; }, D = at('aDa', 4), A = at('aA', 4), C = at('aC', 3), S = at('aS', 2), I = [];
       linee.forEach((l, j) => L.forEach((z, i) => { const q = j * L.length + i; D.set([...l.da, l.ritardo], 4 * q); A.set([...l.a, l.passo], 4 * q); C.set(l.c, 3 * q); S.set(z, 2 * q); if (!testa && i < 2 * m) I.push(...(i % 2 ? [q, q + 2, q + 1] : [q, q + 1, q + 2])); })); if (!testa) g.setIndex(I); g.setAttribute('position', g.getAttribute('aDa')); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
       const o = new (testa ? THREE.Points : THREE.Mesh)(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: V_SCIA, fragmentShader: testa ? PUNTO : NASTRO, uniforms: { ...comuni, uTesta: f(testa ? 1 : 0) }, ...SOMMA, side: THREE.DoubleSide, toneMapped: false })); o.frustumCulled = false; o.renderOrder = ordine; o.matrixAutoUpdate = false; o.visible = false; scena.B.add(o); return o; };
     this.o = [fai(false), fai(true)];
   }
   via() { for (const o of this.o) o.visible = false; }
-  metti(R, cam, t, { luce = 1, coda = 0.3, grana = 0.004 } = {}) { const u = this.u, h = R.cssH * R.pix; for (const o of this.o) o.visible = luce > 0.002; u.uR.value.set(...cam.R); u.uP.value.set(cam.z * R.cssH / R.cssW, cam.z); u.uDove.value.set(...cam.dove); u.uMisura.value.set(R.cssW * R.pix, h); u.uG.value.set(...cam.G); u.uD.value = cam.D; u.uPx.value = cam.z * h / 2; u.uT.value = t; u.uLuce.value = luce; u.uCoda.value = coda; u.uGrana.value = grana; }
+  metti(R, cam, t, { luce = 1, coda = 0.3, grana = 0.004, corpo = [0, 0, 0, 0] } = {}) { const u = this.u, h = R.cssH * R.pix; for (const o of this.o) o.visible = luce > 0.002; u.uR.value.set(...cam.R); u.uP.value.set(cam.z * R.cssH / R.cssW, cam.z); u.uDove.value.set(...cam.dove); u.uMisura.value.set(R.cssW * R.pix, h); u.uG.value.set(...cam.G); u.uD.value = cam.D; u.uPx.value = cam.z * h / 2; u.uT.value = t; u.uLuce.value = luce; u.uCoda.value = coda; u.uCorpo.value.set(...corpo); u.uGrana.value = grana; }
 }
 
 // una curva liscia fra pochi punti, uguale a quella delle sculture dell'app: serve per il profilo delle forme

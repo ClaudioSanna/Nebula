@@ -346,10 +346,10 @@ const altro = () => ({ id: 'origini-3', largo: true, testi: Capitolo, colonna: '
     { k: '11dfoohoky4', taglia: [0, 4.3], prima: 2.6, dopo: 0.5 }, { k: '11dfoohoky4', taglia: [4.3, 6.97], dopo: 0.5 }, { k: '11dfoohoky4', taglia: [6.97, 15.6], dopo: 1.3 }, { k: '11dfoohoky4', taglia: [15.6, 19.57], dopo: 2.2 }, { k: '11dfoohoky4', taglia: [19.57, 30.67], dopo: 0.9 }, { k: '11dfoohoky4', taglia: [30.67, 39.95] }],
   cartelli: [
     { da: ['Stephen', -0.1], a: ['>da tempo', 0.3], sopra: 'Stephen Hawking e James Hartle, 1983', testo: 'L’universo senza bordo' },
-    { da: ['le leggi', 0.6], a: ['quelle nessuno', 0.4], sopra: 'L’equazione di Wheeler e DeWitt', testo: 'Dentro, il tempo non c’è' },
-    { da: ['di Lewis Carroll,', 0.5], a: ['che funziona', 0.2], sopra: 'Lewis Carroll, 1871', testo: 'Attraverso lo specchio', sotto: 'incisioni di John Tenniel', px: 56 },
-    { da: ['previsione precisa', 0.1], a: ['>darle torto.', 1.2], sopra: 'La previsione', testo: 'Il neutrino più leggero non pesa nulla', sotto: 'Latham Boyle, Kieran Finn e Neil Turok, 2018', px: 60 },
+    { da: ['le leggi', 0.1], a: ['>lo sa dire.', -0.5], sopra: 'John Wheeler e Bryce DeWitt, 1967', testo: 'Una formula senza il tempo' },
+    { da: ['di Lewis Carroll,', 0.5], a: ['che funziona', 0.2], sopra: 'Lewis Carroll, 1871', testo: 'Attraverso lo specchio', sotto: 'disegni di John Tenniel', px: 56 },
+    { da: ['previsione precisa', 0.1], a: ['>darle torto.', 1.2], sopra: 'La previsione: dei tre neutrini conosciuti,', testo: 'il più leggero non pesa nulla', sotto: 'Latham Boyle, Kieran Finn e Neil Turok, 2018', px: 60 },
   ],
-  parole: [{ da: ['Nulla è', -0.1], a: ['>piccolo uno»', 0.5], greco: 'nulla', sotto: [['dal latino ne + ullus: '], ['neanche un piccolo uno', '«neanche']], dove: [150, 520], corpo: 190 }],
+  parole: [{ da: ['Nulla è', -0.1], a: ['>piccolo uno»', 0.5], greco: 'nulla', sotto: [['dal latino ne, «non», e ullus, '], ['«un piccolo uno»', 'un piccolo']], dove: [150, 520], corpo: 190 }],
   scena: diverso() });
 export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro()];
