@@ -1,9 +1,10 @@
-// «Come è nato l'universo»: un racconto unico, in orizzontale, per il canale YouTube. Un capitolo per copione; qui l'apertura, che fa anche da trailer (`origini-trailer`)
-// e, in verticale, da trailer per Instagram, Facebook e gli Short (`origini-verticale`: stessa voce e stessa musica, inquadrature e scritte rifatte per lo schermo alto).
-// La voce è registrata apposta e non sta nell'app: tools/kosmico/reel/voce/ (i file e i testi). Note, scaletta e testo: docs/kosmico-youtube.md
+// «Come è nato l'universo»: un racconto unico, in orizzontale, per il canale YouTube. Un capitolo per copione: l'apertura, che fa anche da trailer (`origini-trailer`),
+// e, in verticale, da trailer per Instagram, Facebook e gli Short (`origini-verticale`: stessa voce e stessa musica, inquadrature e scritte rifatte per lo schermo alto); e «Il racconto che regge» (`origini-2`), con il film del Big Bang dell'app.
+// La voce è registrata apposta e non sta nell'app: tools/kosmico/reel/voce/ (i file e i testi). Testo del racconto, voce e riprese: docs/kosmico-documentario.md; il trailer: docs/kosmico-youtube.md
 // Un capitolo può mettere in fila più riprese con una dissolvenza incrociata: quelle a Monte d'Accoddi (ognuna dice dov'è la camera, dove guarda e che ora è, secondo per secondo)
 // e poi il volo nello spazio, che è lo stesso del film (`linea` in lunghi.mjs).
 import { linea, Largo, BORDO, quanto, luce } from './lunghi.mjs';
+import { curva } from './regia.mjs';
 import { Testi, W, H, lunga, scrivi } from './testi.mjs';
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', NERO = '#03040a', DEG = Math.PI / 180, AU = 1.495978707e8;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
@@ -53,6 +54,89 @@ const racconto = ({ epoca = 'grande', riprese, parte, sf = 2, spazio, buio = 2.4
       const o = basso ? basso.forza * (1 - dolce((t - f(basso.fino)) / 1.6)) : 0; if (o > 0) { const y0 = H * 0.54, g = c.createLinearGradient(0, y0, 0, H * 0.75); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgba(3,4,10,${(o * dolce(i / 8)).toFixed(4)})`); c.save(); c.fillStyle = g; c.fillRect(0, y0, W, H - y0); c.restore(); }
       const b = 1 - dolce(t / buio); if (b <= 0) return; c.save(); c.globalAlpha = b; c.fillStyle = NERO; c.fillRect(0, 0, W, H); c.restore();
     },
+  };
+};
+
+// ------------------------------------------------------------------------------------------- il film del Big Bang, guidato dalla voce
+// Le immagini sono quelle di «Come è nato l'universo» dentro l'app (kosmico/js/inizio*.js): la nebbia, la prima luce, la rete delle galassie, le particelle, l'inflazione.
+// Nell'app il film ha tredici capitoli, dall'istante zero a oggi. Qui si dice a che punto del film si è in ogni momento, e la voce lo manda avanti e indietro.
+// `film`: [momento, posizione, stacco]. La posizione è «capitolo + quanta parte»: 0 Prima di tutto · 1 L'inflazione · 2 L'energia diventa materia · 3 Il brodo di quark · 4 Protoni e neutroni · 5 I primi nuclei
+// · 6 La nebbia che suona · 7 La prima luce · 8 L'età oscura · 9 Le prime stelle · 10 Le galassie · 11 Il Sole · 12 Oggi (13 è adesso). Fra un momento e l'altro si scorre, come con la manopola di una moviola;
+// con `stacco` (secondi) si salta da un punto all'altro in dissolvenza (0: di colpo, da usare dove un lampo o una fotografia coprono il salto).
+// `per`: valori del film moltiplicati ({ onde: [[momento, quanto], …] }); `metti`: valori messi al posto di quelli del film. `bianco`: [[momento, forza], …] = i lampi, un velo chiaro steso sul fotogramma finito (`lampo` e `vampa`, più sotto); quello dell'app è spento: nel film dura un attimo, e scorrendo in fretta sarebbe un solo fotogramma bianco.
+// `vista`: dove si guarda (fy giro, fp alzo, fz zoom). `buio`: [da, a] = quando si esce dal nero dell'inizio. `foto`: { file, da, a, entra, esce, taglio: [[x, y, largo] all'inizio, [x, y, largo] alla fine] } = una fotografia sopra le immagini, che si avvicina piano.
+// Ogni fotogramma dipende solo dal suo secondo: la strada della camera e il moto delle particelle, che nell'app si sommano passo dopo passo, qui si calcolano prima. Così i pezzi girati in parallelo combaciano.
+const FPS = 30, gira3 = (y, p) => { const a = Math.cos(y), b = Math.sin(y), c = Math.cos(p), d = Math.sin(p); return [a, 0, b, -b * d, c, a * d, -b * c, -d, a * c]; };      // come in inizio.js: destra, su, indietro
+const pista = (P) => { const S = [...P].sort((a, b) => a[0] - b[0]), g = curva(S), t0 = S[0][0], t1 = S[S.length - 1][0]; return (t) => g(clamp(t, t0, t1))[0]; };      // liscia fra i punti, ferma prima e dopo
+const nascita = ({ film, per = {}, metti = {}, vista = {}, fermo = [], strati = 1, foto = null, buio = [0, 2.2], bianco = [] }) => (K0) => {
+  const f = momento(K0.quando), piste = (O) => Object.fromEntries(Object.entries(O).map(([k, P]) => [k, pista(P.map(([m, v]) => [f(m), v]))]));
+  const Z = []; for (const [m, p, st] of film) { const t = f(m); if (st !== undefined || !Z.length) Z.push({ t, st: st || 0, P: [] }); Z[Z.length - 1].P.push([t, p]); } for (const z of Z) z.p = pista(z.P);
+  const PER = piste(per), METTI = piste({ lampo: [[0, 0]], ogg: [[0, 0]], ...metti }), VISTA = piste({ fy: [[0, 0.4], [K0.D, 0.4 + 0.012 * K0.D]], fp: [[0, 0.06]], fz: [[0, 1]], lente: [[0, 0]], ...vista }), VELO = pista([[0, 0], ...bianco].map(([m, v]) => [f(m), v])), F0 = foto ? f(foto.da) : 0, F1 = foto ? f(foto.a) : 0;
+  let da, m, tela, x, tela2, y, img, via, fase, giro, N;
+  const tinge = (s) => s.neb >= 0.01 || s.cmb * s.cmbr > 0.01, dirada = (a, b, w) => Math.exp(lerp(Math.log(a + 0.004), Math.log(b + 0.004), w)) - 0.004;      // come nell'app: la nebbia che se ne va tiene il suo colore, e si dirada a rapporti uguali
+  const legami = (a, b) => (b.part < 0.01 ? [a, { ...b, legq: a.legq, legn: a.legn }] : a.part < 0.01 ? [{ ...a, legq: b.legq, legn: b.legn }, b] : [a, b]);      // e le particelle appaiono e svaniscono come sono, già legate o ancora sciolte: a metà dissolvenza non si montano
+  const alFilm = (p) => { const i = clamp(Math.floor(p), 0, m.cap.length - 1), c = m.cap[i], q = m.stato(c.t0 + clamp(p - i, 0, 0.9995) * c.d); return { s: q.s, eta: q.eta, i, u: clamp(p - i, 0, 1) }; };
+  const pezzo = (t) => { let j = 0; while (j < Z.length - 1 && t >= Z[j + 1].t - Z[j + 1].st / 2) j++; return j; }, avanti = (t) => { const j = pezzo(t); return Z[j].p(t + 0.06) >= Z[j].p(t - 0.06); };
+  const grezzo = (t) => {
+    const j = pezzo(t); let q = alFilm(Z[j].p(t));
+    if (j && Z[j].st > 0 && t < Z[j].t + Z[j].st / 2) {      // attorno a uno stacco: un po' del pezzo che finisce, un po' di quello che comincia
+      const w = dolce((t - Z[j].t) / Z[j].st + 0.5), A = alFilm(Z[j - 1].p(t)), s = { ...q.s }, [a, b] = legami(A.s, q.s); for (const n in s) if (n !== 'T') s[n] = (n === 'neb' ? dirada : lerp)(a[n], b[n], w);
+      s.T = tinge(A.s) && tinge(q.s) ? Math.exp(lerp(Math.log(A.s.T), Math.log(q.s.T), w)) : tinge(A.s) ? A.s.T : q.s.T; q = { s, eta: Math.exp(lerp(Math.log(A.eta), Math.log(q.eta), w)), i: w < 0.5 ? A.i : q.i, u: w < 0.5 ? A.u : q.u };
+    }
+    return q;
+  };
+  // Quando il film scorre in fretta (tre capitoli al secondo, nei riavvolgimenti) i passaggi fra un capitolo e l'altro, che nell'app durano quasi due secondi, durerebbero un fotogramma: sarebbero scatti.
+  // Perciò ogni valore è la media di sei decimi di secondo, un campione per fotogramma (con sette campioni soltanto, a ogni stacco la media saliva a gradini di tre fotogrammi).
+  // Dove il film va piano non cambia niente; dove corre, le immagini si sciolgono una nell'altra.
+  const MEDIA = Array.from({ length: 19 }, (_, i) => [(i - 9) / FPS, 1 + Math.cos(Math.PI * (i - 9) / 10)]);
+  const stato = (t) => {
+    const q = grezzo(t), s = {}; let tot = 0, neb = 0, T = 0, wT = 0, wP = 0, lq = 0, ln = 0; for (const n in q.s) s[n] = 0;
+    for (const [d, w] of MEDIA) { const a = grezzo(t + d).s; tot += w; for (const n in s) if (n !== 'T' && n !== 'neb') s[n] += w * a[n]; neb += w * Math.log(a.neb + 0.004); if (tinge(a)) { T += w * Math.log(a.T); wT += w; } wP += w * a.part; lq += w * a.part * a.legq; ln += w * a.part * a.legn; }
+    for (const n in s) s[n] /= tot; s.neb = Math.max(0, Math.exp(neb / tot) - 0.004); s.T = wT ? Math.exp(T / wT) : q.s.T; if (wP > 1e-3) { s.legq = lq / wP; s.legn = ln / wP; }      // quanto sono legate lo dicono i fotogrammi in cui si vedono
+    for (const k in PER) s[k] *= PER[k](t); for (const k in METTI) s[k] = METTI[k](t); return { s, eta: q.eta, i: q.i, u: q.u };
+  };
+  // `lente`: di quante volte si è raddoppiato l'ingrandimento (uno zoom vero: l'immagine cresce dal centro, e resta la stessa). `fermo`: i tratti in cui la camera smette di girare, perché a forte ingrandimento anche un giro lento farebbe scappare tutto di lato.
+  // `strati`: dopo tre raddoppi in una trama non resta più niente da vedere; perciò ogni due raddoppi e mezzo ne affiora un'altra, fine, che prende il suo posto (fino a `strati` trame). Ogni trama resta rigida: cresce soltanto.
+  // Ingrandita, una trama mostra la grana con cui l'app la disegna (un retino fisso sullo schermo, che di solito si perde nei dettagli): la si scioglie con una sfocatura leggera, che cresce con l'ingrandimento
+  const I3 = (z) => { z = clamp(z, 0, 1); return z * z * z * (1 - z / 2); }, FERMO = fermo.map(([a, b]) => [f(a), f(b)]), persi = (t) => FERMO.reduce((n, [A, B]) => n + 2 * I3((t - A) / 2 + 1) + clamp(t, A, B) - A + 2 * (clamp((t - B) / 2, 0, 1) - I3((t - B) / 2)), 0);
+  const guarda = (t) => ({ fy: VISTA.fy(t) - 0.012 * persi(t), fp: VISTA.fp(t), fz: VISTA.fz(t), L: VISTA.lente(t) }), PASSO = 2.5, SFUMA = 1.5, tab = (A, t, n = 1, k = 0) => { const z = clamp(t * FPS, 0, N - 1.001), i = Math.floor(z); return lerp(A[n * i + k], A[n * (i + 1) + k], z - i); };
+  const strada = () => {
+    N = Math.ceil(K0.D * FPS) + 2; via = new Float64Array(3 * N); fase = new Float64Array(N); giro = new Float64Array(N); let c = [0.31, 0.44, 0.52], fa = 0, gi = 0;
+    for (let i = 0; i < N; i++) { via.set(c, 3 * i); fase[i] = fa; giro[i] = gi; const t = i / FPS, s = stato(t).s, v = guarda(t), R = gira3(v.fy, v.fp), k = s.vel / FPS / Math.max(s.S, 0.25); c = [c[0] - R[6] * k, c[1] - R[7] * k, c[2] - R[8] * k]; fa += 0.05 * s.pvel / FPS; gi += Math.min(2, s.pvel) / FPS; }
+  };
+  return {
+    senzaRincorsa: true,      // verificato con due fogli di provini girati in ordine opposto: gli stessi secondi danno gli stessi fotogrammi
+    prepara: async (K) => {
+      const a = K.app, ini = a.inizio; await ini._moduli(); da = ini.da; m = da.montaggio(da.teoria('bigbang').film); strada(); if (K.soloTesti) return;      // nel montaggio servono solo i numeri del contatore: il film non si apre nemmeno
+      tela = Object.assign(document.createElement('canvas'), { width: W, height: H }); x = tela.getContext('2d', { alpha: false }); tela2 = Object.assign(document.createElement('canvas'), { width: W, height: H }); y = tela2.getContext('2d', { alpha: false }); if (foto) { img = new Image(); img.src = foto.file; await img.decode(); }
+      a.paused = false; await ini.apri('bigbang', false); for (let i = 0; i < 300 && !(ini.attivo && ini.s); i++) await new Promise((y) => setTimeout(y, 100)); if (!ini.attivo) throw new Error('il film del Big Bang non si apre');
+      await ini.pronto; if (ini.povera) throw new Error('la rete delle galassie o la mappa della prima luce non si sono caricate'); a.paused = true; ini.ripresa = true; a.rigel.stop(); ini.root.style.display = 'none'; document.getElementById('app').style.visibility = 'hidden';
+    },
+    disegna: (K, t, dt) => {
+      const a = K.app, q = stato(t), e = q.eta; K.nascita = { eta: da.scriviEta(e), gradi: e >= 1e-32 ? da.scriviT(da.storia(e).T) : '', raddoppi: q.i === 1 && avanti(t) && q.u >= 1 / 170 ? Math.round(85 * q.u) : null, p: q.i + q.u }; if (K.soloTesti) return a.R.canvas;
+      const R = a.R, s = a.inizio.s, c = [0, 1, 2].map((k) => tab(via, t, 3, k)), st = { ...q.s, vel: 0 };
+      const posa = (v, L, piu) => {
+        const py = 2 ** L / Math.tan(0.475 * v.fz), px = py * R.cssH / R.cssW; s.via = c; s.cam = c.map((z) => ((z % 1) + 1) % 1); s.fase = tab(fase, t) - dt * 0.05 * st.pvel; s.giro = tab(giro, t) - dt * Math.min(2, st.pvel); s.u.uT.value = (((t - dt) % 3600) + 3600) % 3600; s.scultura.luce = 0;
+        s.passo(piu ? { ...st, zoom: st.zoom + piu } : st, { R: gira3(v.fy, v.fp), Ro: gira3(v.fy * 1.2 + t * 0.06, -0.52 - v.fp * 0.6), P: [px, py], h: R.cssH * R.pix, dt, q: 2, max: R.maxPointHW, alto: 0.12, calmo: false, gl: R.gl }); R.render(0);
+      };
+      const ripresa = (tt) => {      // una posa: la trama che si vede e, se sta affiorando, quella dopo
+        const v = guarda(tt), i = clamp(Math.floor(v.L / PASSO), 0, strati - 1), L0 = v.L - PASSO * i, w = i + 1 < strati ? dolce((L0 - PASSO) / SFUMA + 1) : 0, z = W / R.canvas.width * clamp(0.7 * 2 ** L0 - 0.7, 0, 3.5);
+        posa(v, L0, 4 * i); if (w <= 0 && z < 0.3) return R.canvas;
+        y.globalAlpha = 1; y.filter = z < 0.3 ? 'none' : `blur(${z.toFixed(2)}px)`; y.drawImage(R.canvas, 0, 0, W, H); y.filter = 'none'; if (w > 0) { posa(v, L0 - PASSO, 4 * (i + 1)); y.globalAlpha = w; y.drawImage(R.canvas, 0, 0, W, H); y.globalAlpha = 1; } return tela2;
+      };
+      // quando la lente corre, il fotogramma è la media di più pose prese lungo il suo trentesimo di secondo: la scia che lascerebbe una cinepresa. Senza, le linee sottili ai bordi salterebbero di decine di pixel da un fotogramma all'altro
+      const pose = clamp(Math.ceil(Math.abs(VISTA.lente(t + 0.5 / FPS) - VISTA.lente(t - 0.5 / FPS)) * 110), 1, 12); let base; x.filter = 'none';
+      if (pose > 1) { for (let j = 0; j < pose; j++) { const b = ripresa(t + ((j + 0.5) / pose - 0.5) / FPS); x.globalAlpha = 1 / (j + 1); x.drawImage(b, 0, 0, W, H); } x.globalAlpha = 1; base = tela; } else base = ripresa(t);
+      // la luce dei lampi: un velo chiaro steso sul fotogramma finito. Il lampo dell'app qui non serve: l'app mette un alone attorno alle luci forti, con una soglia netta, e quando un lampo che riempie lo schermo scende sotto la soglia
+      // l'alone sparisce dappertutto nello stesso fotogramma (la luce cala di un decimo di colpo, e ai bordi, dove l'alone è più debole, resta una cornice grigia). Un velo sfuma e basta; e dove è pieno nasconde gli stacchi
+      const velo = VELO(t); if (velo > 0.003) { if (base !== tela) { x.globalAlpha = 1; x.drawImage(base, 0, 0, W, H); base = tela; } const v1 = Math.min(1, velo), fr = Math.pow(1 - v1, 1.5); x.globalAlpha = v1; x.fillStyle = `rgb(255,${Math.round(250 - 88 * fr)},${Math.round(240 - 155 * fr)})`; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
+      // (il velo è bianco caldo quando è pieno e si fa più ambrato via via che cala, come una brace che si raffredda: a mezza forza, su un cielo buio, un velo bianco sarebbe un grigio piatto)
+      const w = foto ? dolce((t - F0) / foto.entra) * (1 - dolce((t - F1) / foto.esce)) : 0; if (w <= 0) return base;
+      const u = clamp((t - F0) / (F1 + foto.esce - F0), 0, 1), [X, Y, L] = foto.taglio[0].map((z, i) => lerp(z, foto.taglio[1][i], u)), g = x.createRadialGradient(W / 2, H / 2, H * 0.36, W / 2, H / 2, H * 1.04);
+      x.globalAlpha = 1; if (base !== tela) x.drawImage(base, 0, 0, W, H); x.globalAlpha = w; x.filter = foto.grado || 'none'; x.drawImage(img, X, Y, L, L * H / W, 0, 0, W, H); x.filter = 'none';
+      g.addColorStop(0, 'rgba(3,4,10,0)'); g.addColorStop(1, 'rgba(3,4,10,0.74)'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1; return tela;
+    },
+    sopra: (K, c, t) => { if (K.copertina) return; const b = 1 - dolce((t - buio[0]) / (buio[1] - buio[0])); if (b <= 0) return; c.save(); c.globalAlpha = b; c.fillStyle = NERO; c.fillRect(0, 0, W, H); c.restore(); },      // si esce dal buio
   };
 };
 
@@ -127,6 +211,30 @@ class RaccontoAlto extends Testi {
 }
 RaccontoAlto.prototype._macchia = Largo.prototype._macchia;
 
+// Le scritte di un capitolo del racconto. Il titolo sta all'inizio (`quandoTitolo`: [da, a], momenti). In basso a sinistra, un posto solo per due cose che non si vedono mai insieme:
+// il contatore del film (`eta`: [[da, a], …] = quando si vede), cioè l'età dell'universo e i gradi di quel punto del film, calcolati come nell'app con i dati di Planck; dentro l'inflazione conta invece i raddoppi dello spazio;
+// e i cartelli (`cartelli`: [{ da, a, sopra, testo, sotto }]): un nome e un anno, o un numero. In più le parole grandi di `Racconto`.
+class Capitolo extends Racconto {
+  constructor(r, q) {
+    super(r, q); const f = momento(q.quando); this.col = Object.create(this, { r: { value: { ...r, quandoTitolo: r.quandoTitolo.map(f) } } }); this.eta = (r.eta || []).map((z) => z.map(f)); this.cartelli = (r.cartelli || []).map((c) => ({ ...c, da: f(c.da), a: f(c.a) }));
+    this.pronto = Promise.all([this.pronto, document.fonts.load('700 80px Manrope', '10⁻⁴³ 0123456789')]);
+  }
+  disegna(t, K) {
+    const { x, r, q } = this; x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; this._eta(t, K); for (const c of this.cartelli) this._blocco(dolce((t - c.da) / 0.7) * (1 - dolce((t - c.a) / 0.6)), c.sopra, c.testo, c.sotto, c.px || 66); this._parole(t); this._titolo.call(this.col, t);
+    const b = r.buioFine ? dolce((t - (q.D - r.buioFine - 0.15)) / r.buioFine) : 0; if (b > 0) { x.globalAlpha = b; x.shadowBlur = 0; x.fillStyle = NERO; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
+  }
+  _eta(t, K) {
+    const n = K && K.nascita; if (!n) return; let a = 0; for (const [da, fino] of this.eta) a = Math.max(a, dolce((t - da) / 0.6) * (1 - dolce((t - fino) / 0.5)));
+    if (n.raddoppi !== null) this._blocco(a, 'Lo spazio è raddoppiato', n.raddoppi === 1 ? '1 volta' : `${n.raddoppi} volte`, `quando l’universo aveva ${n.eta}`, 80, 760); else this._blocco(a, 'Età dell’universo', n.eta, n.gradi, 80, 760);
+  }
+  // tre righe: che cos'è, il numero o il nome, e sotto una cosa in più, in oro. `l`: quanto è larga l'ombra dietro (se no si misura il testo; il contatore cambia a ogni fotogramma, e l'ombra deve stare ferma)
+  _blocco(a, sopra, testo, sotto, px, l) {
+    if (a <= 0) return; const { x } = this, X = 96, Y = H - 170; this._f(700, px, -px * 0.018); if (!l) l = Math.max(480, x.measureText(testo).width); this._macchia(X + l * 0.4, Y + 10, l * 0.85 + 340, 400, 0.72 * a); this._ombra(14, 0.85);
+    if (sopra) { x.globalAlpha = a * 0.88; this._f(500, 38, 0); x.fillStyle = BIANCO; x.fillText(sopra, X, Y - px - 8); } x.globalAlpha = a; this._f(700, px, -px * 0.018); x.fillStyle = BIANCO; x.fillText(testo, X - 3, Y);
+    if (sotto) { x.globalAlpha = a * 0.95; this._f(500, 40, 0); x.fillStyle = ORO; x.fillText(sotto, X, Y + 62); }
+  }
+}
+
 // ------------------------------------------------------------------------------------------- i capitoli
 // 1 · L'apertura. Si sale la rampa del grande altare mentre il Sole va giù; poi la Via Lattea sopra le pietre; poi la notte che gira attorno al polo di allora (Thuban), ed è lì che Rigel dice «kósmos».
 // Da «Da allora» si lascia la Terra, e si arriva alla prima luce: il punto più lontano che si possa guardare. Lì compare il titolo.
@@ -169,4 +277,63 @@ const apertura = (trailer, alto = false) => {
         orbite: [[0, 0], [[T.luna, 1.6], 0], [[T.luna, 2.6], 1], [[T.luna, 4.3], 1], [[T.luna, 5.3], 0], [[T.fine, fin], 0]],
         andata: [['earth'], ['sun', 0.25 * AU, 1.6 * AU], ['milkyway', 1.5e17, 1.8e18], ['laniakea', 1e21, 5.5e21], ['universe', 8e21, 5e22]] } }) };
 };
-export const ORIGINI = [apertura(false), apertura(true), apertura(true, true)];
+
+// 2 · Il racconto che regge. Si parte dalla mappa vera della prima luce (WMAP), e poi è il film del Big Bang dell'app, che la voce manda avanti e indietro:
+// la nebbia e la luce che ci resta prigioniera, le onde di suono, le galassie che si allontanano, il film riavvolto da Lemaître fino al lampo, il nome dato da Hoyle,
+// l'antenna di Holmdel (fotografia NASA del 1962: foto/LEGGIMI.md), l'elio dei primi venti minuti, l'inflazione, e in fondo l'istante di cui non si sa niente.
+// Quasi tutti i tempi sono parole di Rigel; la musica (colonna.mjs) è scritta in secondi e segue le stesse frasi.
+// La luce dei due lampi, per il velo (`bianco`): 0 niente, 1 tutto bianco; sopra 1 resta bianco (è il tratto in cui sotto si può cambiare scena). Salita in mezzo secondo, discesa lunga.
+const lampo = (m, piu) => [[-0.8, 0], [-0.5, 0.55], [-0.3, 0.88], [-0.15, 1], [0, 1.15], [0.35, 1.15], [0.6, 1], [0.9, 0.8], [1.3, 0.56], [1.8, 0.36], [2.4, 0.2], [3, 0.09], [3.6, 0]].map(([d, v]) => [[m, piu + d], v]);      // la discesa rallenta: su una scena buia un velo a metà è un grigio piatto, e conviene passarci in fretta
+const vampa = (m, piu) => [[-0.35, 0], [-0.05, 0.5], [0.15, 0.85], [0.3, 1], [0.42, 1.15], [0.95, 1.15], [1.2, 1], [1.6, 0.84], [2.2, 0.6], [2.8, 0.3], [3.4, 0]].map(([d, v]) => [[m, piu + d], v]);
+const regge = () => ({ id: 'origini-2', largo: true, testi: Capitolo, colonna: 'origini-2', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 1, chiusa: 3.4, buioFine: 1.8,
+  titolo: 'Il racconto|che regge', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112,
+  voci: [['1iavgf7l7yh', { a: 6.8 }], ['1rnw66ed297', { prima: 0.9 }], ['20ady63vubl', { prima: 3.1 }], ['j70j42225j', { prima: 2.5 }], ['3b57fbx0iy', { prima: 1.3 }], ['ejulna872e', { prima: 2.1 }], ['15i0atfdh6a', { prima: 2.1 }], ['dzzkn2cveh', { prima: 2.7 }], ['36dfcy334y', { prima: 1.9 }], ['7elp5ilff5', { prima: 2.1 }]].map(([k, o]) => ({ k, ...o })),
+  parole: [{ da: 'big bang', a: ['>è rimasto.', 1.2], greco: 'Big Bang', sotto: [['il grande botto', 'il grande botto.']], dove: [150, 470] }],
+  // il contatore si vede quando il film scorre; dove si guarda la mappa com'è oggi, o una fotografia, tace
+  eta: [[['perché prima', 0.2], ['Le macchie', 1.2]], [['Che le cose', -1], ['Georges Lemaître', -0.4]], [['provò a riavvolgere', 0], ['>immaginò un inizio.', -0.6]], [['Per una ventina', -0.6], ['>di fila.', -0.45]], [['Questa storia regge', 0.3], ['>non vuol dire niente.', 0.4]]],
+  cartelli: [
+    { da: ['È partita', -0.2], a: ['Più in là', -0.2], sopra: 'La mappa vera della prima luce', testo: '13,8 miliardi di anni fa', sotto: 'misurata dal satellite WMAP della NASA' },
+    { da: ['Georges Lemaître', 0.1], a: ['provò a riavvolgere', -0.5], testo: 'Georges Lemaître', sotto: '1931 · l’ipotesi dell’atomo primitivo' },
+    { da: ['Fred Hoyle', 0], a: ['big bang', -0.5], testo: 'Fred Hoyle', sotto: '1949, alla radio della BBC' },
+    { da: ['Arno Penzias', -0.3], a: ['Pensarono a un guasto', 2.4], testo: 'Arno Penzias e Robert Wilson', sotto: 'la loro antenna, a Holmdel nel New Jersey · foto NASA, 1962' },
+    { da: ['a meno di tre gradi', 0], a: ['>zero assoluto.', 2.3], sopra: 'La prima luce, oggi', testo: '2,7 gradi', sotto: 'sopra lo zero assoluto' },
+  ],
+  scena: nascita({
+    film: [[0, 8.25], ['Più in là', 8.25], ['perché prima', 8.02], ['>era una nebbia.', 7],      // la mappa di oggi; poi prende il colore della brace, e la nebbia torna
+      ['Era tutto più vicino', 7], ['>non andava lontano.', 6.5], ['È rimasta prigioniera', 6.5], ['>trecentottantamila anni.', 7.23], ['>tremila gradi,', 7.23], ['>dappertutto insieme.', 8],      // più indietro è più caldo; poi avanti fino a 7,23, dove il contatore dice «380.000 anni» e «3.000 gradi» come la voce; e la nebbia si dirada
+      [['In quella nebbia', -1.9], 8], [['In quella nebbia', -0.2], 6.3], ['>canna d’organo.', 6.95], ['Le macchie', 7.3], ['nella prima luce', 8], ['>hanno lasciato.', 8.25],      // di nuovo dentro, con le onde; e la mappa con le sue macchie
+      [['Che le cose', -1.2], 8.25], ['Per prima cosa', 12], ['>che lievita.', 13], [['provò a riavvolgere', -0.5], 13], [['provò a riavvolgere', 0.1], 12.5], [['provò a riavvolgere', 0.7], 10.4], [['provò a riavvolgere', 1.3], 9.5], [['provò a riavvolgere', 1.9], 8.7], [['provò a riavvolgere', 2.5], 7.9], [['provò a riavvolgere', 3.1], 7], [['>immaginò un inizio.', 0.2], 6.4],
+      // avanti fino a oggi, lo spazio che cresce; e Lemaître riavvolge. Un aspetto ogni sei decimi di secondo (le galassie, le prime stelle, il buio, la prima luce, la nebbia) e non a capitoli uguali: i capitoli dal 13 al 10 si somigliano, quelli dal 9 al 3 no,
+      // e a passo uniforme sei immagini diverse passavano in un secondo. Dalla nebbia calda si entra nel lampo
+      [['>immaginò un inizio.', 0.2], 12.35, 0], ['>i soli.', 12.9], ['Fred Hoyle', 13], [['Non c’era stato', -0.4], 13],      // sotto il lampo si salta: i fuochi d'artificio sono finiti, e restano i soli
+      [['Non c’era stato', 0.5], 2.45, 1.8], [['>è rimasto.', 0.6], 2.6], ['Due radioastronomi', 2.7],      // nessun botto in un punto: tutto lo spazio, caldo dappertutto
+      ['Sentivano un fruscio', 8, 0], ['stirata dal viaggio', 8], ['>microonde,', 8.25], [['Un’altra prova', -0.7], 8.25],      // sotto la fotografia si salta alla prima luce: color brace, poi come la vede un'antenna
+      [['Un’altra prova', 0.4], 5, 2.2], ['Per una ventina', 5], ['>è diventato elio.', 5.975], ['>dovunque guardiamo.', 5.9995],      // i primi venti minuti: protoni e neutroni si legano
+      ['La versione di oggi', 5.9995], ['In una frazione', 3.35], [['In una frazione', 2.2], 3.22],      // indietro fino al brodo di quark (più indietro, da 3 a 2,2, c'è la nebbia fitta e chiara del primo istante: la si vedrà dopo, in avanti)
+      [['In una frazione', 1.1], 1.6, 2], ['lo spazio sarebbe', 1], [['>di fila.', -0.9], 1.955], ['>di fila.', 1.985], [['>di fila.', 0.65], 1.995],      // di lì si sfuma, in due secondi, nella trama dell'inflazione (passandoci dentro col film, la nebbia fitta sparirebbe in cinque fotogrammi); poi l'inflazione in avanti, fino al bianco
+      [['>di fila.', 0.65], 2.2, 0], ['Spiega perché', 2.27], ['>in ogni direzione,', 2.36], ['>non c’è.', 2.42],      // sotto il bianco si salta nella nebbia calda già fatta: nel film nasce in mezzo secondo, e uscendo dal bianco si vedrebbe uno schermo vuoto
+      [['>non c’è.', 0.3], 2.42], [['>non c’è.', 1.4], 3], [['>non c’è.', 2.5], 3.9], [['>non c’è.', 3.6], 5], [['>non c’è.', 4.6], 6.1], [['>non c’è.', 5.5], 7], [['>non c’è.', 6.4], 7.9], [['>non c’è.', 7.2], 8.7], [['>non c’è.', 8], 9.5], [['>non c’è.', 8.8], 10.4], [['>non c’è.', 9.8], 12.2],      // tutta la storia in avanti: un aspetto ogni otto, nove decimi di secondo
+      ['l’energia oscura,', 12.25], ['>che cosa siano.', 13], ['E c’è un punto', 12.3], [['E c’è un punto', 0.7], 10.4], [['E c’è un punto', 1.4], 9.5], [['E c’è un punto', 2.1], 8.7], [['E c’è un punto', 2.8], 7.9], [['E c’è un punto', 3.5], 7], [['Lì le nostre', -0.2], 6.45], [['Lì le nostre', 1.5], 6.4],      // e un'ultima volta indietro, fino alla nebbia
+      [['Lì le nostre', 0.55], 0.5, 1.8], [['Lì le nostre', 1.5], 0.45], ['>si contraddicono.', 0.3], ['>non vuol dire niente.', 0.05], ['>a immaginarlo.', 0]],      // dalla nebbia si sfuma in «Prima di tutto», dove la storia si ferma
+    per: { onde: [[0, 0], [['In quella nebbia', -1.9], 0], [['In quella nebbia', 0.2], 1]], ion: [[0, 0.4]],      // le bolle delle prime stelle: qui il loro capitolo passa in un secondo e mezzo, e a piena luce sarebbe una vampata rosa
+      trem: [[0, 0], [['Lì le nostre', -0.35], 0], [['Lì le nostre', 1.45], 1]],      // la trama trema soltanto alla fine, in «Prima di tutto»
+      gal: [[0, 1], [['la materia oscura', 0.1], 1], [['la materia oscura', 1.6], 0.25], [['l’energia oscura,', 1.1], 0.25], [['>che cosa siano.', -0.3], 1]] },      // la materia oscura: restano i fili, le galassie si abbassano
+    metti: {
+      // quanta trama dell'inflazione si vede lo si decide qui, non il film: affiora in due secondi sul brodo di quark, resta piena per tutto lo zoom (nel film, all'inizio del capitolo, sarebbe ancora a metà), se ne va sotto il bianco della vampa, e torna alla fine
+      inf: [[0, 0], [['In una frazione', 0.1], 0], [['In una frazione', 2.1], 1], [['>di fila.', 0.35], 1], [['>di fila.', 0.75], 0], [['Lì le nostre', -0.35], 0], [['Lì le nostre', 1.45], 0.45], ['>a immaginarlo.', 0.45]],
+      // la trama dell'inflazione qui sta ferma. Nel film dell'app cambia scala di un'ottava al secondo, e ogni fotogramma è un'altra immagine: a trenta fotogrammi al secondo è neve da televisore.
+      // Il raddoppio dello spazio lo fa la lente (più sotto, in `vista`): uno zoom vero, dentro tre trame una dopo l'altra
+      zoom: [[0, 0.7], ['>che cosa siano.', 0.7], [['Lì le nostre', -0.35], 0.33], ['>si contraddicono.', 0.21], ['>non vuol dire niente.', 0.04], ['>a immaginarlo.', 0]],
+      dop: [[0, 0], ['tanto più in fretta', 0], ['>sono lontane.', 0.5], ['Georges Lemaître', 0.5], [['Georges Lemaître', 2.2], 0], ['provò a riavvolgere', 0], [['provò a riavvolgere', 0.8], -0.8], [['>immaginò un inizio.', 0], -0.8], [['>immaginò un inizio.', 0.5], 0],
+        ['l’energia oscura,', 0], ['>che cosa siano.', 0.6], [['>che cosa siano.', 0.9], -0.8], [['Lì le nostre', -0.6], -0.8], ['Lì le nostre', 0]],
+      vecchie: [[0, 0], ['noi, in piedi', 0], [['>i soli.', 1], 0.85], ['Molti non', 0.85], ['Fred Hoyle', 0]],
+      buio: [[0, 0], ['>non lo sa nessuno,', 0], ['>a immaginarlo.', 0.5]] },
+    // l'inflazione: la lente raddoppia l'ingrandimento sette volte in quattro secondi, dentro tre trame una dopo l'altra; alla fine le pieghe sono così stirate che lo schermo è liscio (è quello che l'inflazione fa allo spazio). Poi la vampa, e sotto il bianco la lente torna a posto
+    vista: { fz: [[0, 1.1], ['Più in là', 0.96], ['>era una nebbia.', 1]], lente: [[0, 0], [['lo spazio sarebbe', -0.5], 0], [['lo spazio sarebbe', 0.9], 0.7], [['lo spazio sarebbe', 2.2], 3], [['>di fila.', -0.1], 7], [['>di fila.', 0.3], 9.6], [['>di fila.', 0.52], 10], [['>di fila.', 0.6], 0]] },
+    strati: 3,
+    bianco: [...lampo('>immaginò un inizio.', 0.2), ...vampa('>di fila.', 0)],      // il lampo di Lemaître (sotto, lo stacco ai soli) e la vampa che chiude l'inflazione (sotto: la lente torna a posto, la trama se ne va, si salta nella nebbia)
+    fermo: [[['lo spazio sarebbe', -0.5], ['>di fila.', 0.6]]],
+    buio: [1.4, 6.4],
+    foto: { file: '/tools/kosmico/reel/foto/holmdel.jpg', da: ['La prova è arrivata', 0.9], a: ['Era la prima luce,', -0.6], entra: 1.8, esce: 1.8, taglio: [[0, 250, 2793], [1050, 240, 1743]], grado: 'brightness(0.92) contrast(1.06)' },      // dall'antenna intera, piano, fino alla bocca della tromba. Non verso i due uomini sulla piattaforma: la foto è del 1962, e non è detto che siano loro
+  }) });
+export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge()];

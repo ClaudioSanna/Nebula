@@ -286,7 +286,7 @@ export class UI {
     const on = box.querySelector('.on'); box.scrollLeft = on ? on.offsetLeft + on.offsetWidth - largo + Math.max(largo * 0.12 + 4, best < nodes.length - 1 ? 60 : 0) : box.scrollWidth;      // fuori dalla sfumatura a destra
   }
   _goCrumb(n) {
-    const app = this.app;
+    const app = this.app; if (app.sky && app.sky.active) { app.sky.exit(true); n = this._lineage(app.nav.target).find((x) => x.id === n.id) || n; }        // da terra si esce prima dal cielo; le distanze scritte lì erano quelle della scala vera
     let o = null;
     if (n.id === 'lg') o = this.cat.ensure('localgroup') || this.cat.ensure('m31');
     else o = this.cat.ensure(n.goto) || app.find(n.goto);
@@ -553,7 +553,7 @@ export class UI {
     const st = this.app.intro && this.app.intro.tocca(x, y); if (st) { this.select(st); this.go(st); return; }
     if ((this.app.intro && this.app.intro.swallow()) || (this.app.calm && this.app.calm.swallow())) return;
     const hit = this._pick(x, y), T = this.app.tours;
-    if (hit) { this.pick(hit); if (this.sel && T && T.active && this.sel === T._ent) T.torna(); else if (this.sel) this.go(this.sel); }        // in viaggio, due tocchi sul corpo della tappa rimettono l'inquadratura; su un altro si parte per lui, e il viaggio aspetta
+    if (hit) { this.pick(hit); if (this.sel && T && T.active && this.sel === T._ent) T.torna(); else if (this.sel && !(this.app.sky && this.app.sky.active)) this.go(this.sel); }        // nel cielo di un luogo due tocchi scelgono e basta: per partire c'è la ricerca. In viaggio, due tocchi sul corpo della tappa rimettono l'inquadratura; su un altro si parte per lui, e il viaggio aspetta
   }
   // trova l'elemento sotto il dito: prima i corpi (dentro il disco), poi quelli vicini, poi qualunque stella del catalogo
   _pick(x, y) {
@@ -637,7 +637,7 @@ export class UI {
 
   // viaggio: la camera raggiunge l'oggetto
   go(obj) {
-    const app = this.app;
+    const app = this.app; if (app.sky && app.sky.active) app.sky.exit(true);        // dal cielo di un luogo non si vola: prima se ne esce (e solo dopo si calcola a che distanza fermarsi)
     app.fly(obj, { dist: this.cat.viewDistFor(obj) });
     if (this.sheetState === 'full') this._setSheet('half');
   }

@@ -52,6 +52,7 @@ export function montaggio(film) {
   const stato = (x) => {
     x = clamp(x, 0, durata - 1e-4); let i = cap.findIndex((k) => x < k.t0 + k.d); if (i < 0) i = cap.length - 1; const k = cap[i], u = (x - k.t0) / k.d, s = capitolo(k.c, u, k.d);
     if (i && x - k.t0 < 1.7) { const p = cap[i - 1], w = smoothstep(0, 1.7, x - k.t0), a = capitolo(p.c, 1 + (x - k.t0) / p.d, p.d); if (tinge(a)) s.T = tinge(s) ? Math.exp(lerp(Math.log(a.T), Math.log(s.T), w)) : a.T;      // la nebbia che se ne va tiene il suo colore
+      if (s.part < 0.01) { s.legq = a.legq; s.legn = a.legn; } else if (a.part < 0.01) { a.legq = s.legq; a.legn = s.legn; }      // e le particelle appaiono e svaniscono come sono: un protone che se ne va non si smonta
       s.lampo = Math.max(s.lampo, a.lampo); for (const n in s) if (n !== 'lampo' && n !== 'T') s[n] = (n === 'neb' ? dirada : lerp)(a[n], s[n], w); }      // un lampo alla fine di un capitolo si spegne nel seguente
     const og = k.c.og || (i && cap[i - 1].c.og && x - k.t0 < 1.7 ? cap[i - 1].c.og.slice(-1) : null);
     return { i, u, s, eta: etaDi(k.c, u), tau: k.c.tau ? lerp(k.c.tau[0], k.c.tau[1], u) : 1, og: og ? og[Math.min(og.length - 1, Math.floor(u * og.length))] : null };

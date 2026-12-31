@@ -128,24 +128,30 @@ void main(){
 // ----------------------------------------------------------------------------------------------- le particelle: quark, protoni, neutroni, nuclei
 const V_PART = /* glsl */ `${VISTA}
 in float aId; uniform vec4 uL; uniform vec2 uF; uniform vec3 uC; uniform float uMax; out vec3 vC, vT;       // uL: luce, quark legati, nuclei fatti, annichilazioni;  uF: strada fatta, giro
-vec3 vola(float n){ vec3 v = h3(n + 7.3) * 2.0 - 1.0; return h3(n) + normalize(v + 1e-3) * (0.35 + 0.65 * h1(n * 3.1)) * uF.x; }
+// Chi finirà insieme viaggia insieme: i quark di un protone, e i protoni e i neutroni di un nucleo, vanno per la strada del loro gruppo, ognuno a un suo posto e con un suo dondolio.
+// Con una strada per ciascuno, la distanza fra due che si legheranno passava ogni tanto per mezza cella: lì il conto cambia lato, e una quindicina di volte al secondo un quark spariva da una parte e compariva dall'altra in un fotogramma.
+vec3 vola(float n){ vec3 v = normalize(h3(n + 7.3) * 2.0 - 1.0 + 1e-3) * (0.35 + 0.65 * h1(n * 3.1)); return h3(n) + floor(v * 64.0 + 0.5) / 64.0 * uF.x; }        // passi di un sessantaquattresimo: quando la strada torna a zero (64) tutti hanno fatto un numero intero di celle
+vec3 posto(float n){ return (h3(n) - 0.5) * 0.84 + 0.06 * sin(uF.y * (0.2 + 0.1 * floor(h3(n + 3.7) * 5.0)) + h3(n + 9.1) * TAU); }        // sempre entro mezza cella (0,42 + 0,06)
+float entro(vec3 c){ return min(1.0, uMax * max(-(uR * c).z, 0.004) / (uPx * 0.042)); }        // da vicino un protone smette di crescere (uMax): si stringe con lui anche quello che contiene, se no i quark uscirebbero dalla bolla
 float lega(float x, float h){ return smoothstep(0.0, 1.0, clamp(x * 1.7 - h * 0.7, 0.0, 1.0)); }
+float orlo(vec3 v, float s){ vec4 g = clip(v); vec2 n = abs(g.xy / max(g.w, 1e-4)), b = s * uP.y / uPx * 0.5 * vec2(uP.x / uP.y, 1.0); return smoothstep(1.0 + b.x * 0.1, 1.0 - b.x, n.x) * smoothstep(1.0 + b.y * 0.1, 1.0 - b.y, n.y); }        // un punto si spegne prima di uscire dallo schermo: appena ne esce il centro la scheda lo butta via intero
 void main(){
   float id = float(gl_VertexID); vec3 p, c; float w, k = 1.0, tipo;
   if (id >= ${NP}.0){           // una particella e la sua antiparticella si incontrano: resta un lampo
     float n = id - ${NP}.0, per = 0.7 + 1.1 * h1(n + 0.5), f = uT / per + h1(n), g = fract(f); p = giro(h3(n * 1.7 + floor(f) * 13.1) - uC); w = 0.012 + 0.075 * g; k = uL.w * exp(-g * 5.5) * 3.2; c = mix(vec3(0.75, 0.6, 1.0), vec3(1.0, 0.92, 0.75), h1(n * 2.3)); tipo = 2.0;
   } else {
     float m = floor(id / 4.0), q = id - m * 4.0, g = floor(m / 16.0), i = m - g * 16.0;       // m: il nucleone; q: 0-2 i suoi quark, 3 il nucleone intero; g: il gruppo di sedici; i: il posto nel gruppo
-    vec3 he = giro(vola(g + 900.0) - uC), nl = giro(vola(m + 300.0) - uC); float b2 = i < 4.0 ? lega(uL.z, h1(g + 0.3)) : 0.0, a = uF.y * 1.6 + g;
+    vec3 he = giro(vola(g + 900.0) - uC); float b2 = i < 4.0 ? lega(uL.z, h1(g + 0.3)) : 0.0, a = uF.y * 1.6 + g;
     vec3 tet = i < 0.5 ? vec3(1, 1, 1) : i < 1.5 ? vec3(1, -1, -1) : i < 2.5 ? vec3(-1, 1, -1) : vec3(-1, -1, 1); tet.xy = mat2(cos(a), -sin(a), sin(a), cos(a)) * tet.xy;
-    vec3 N = he + giro(nl - he) * (1.0 - b2) + tet * 0.0125 * b2; float b1 = lega(uL.y, h1(m + 0.7)); bool neu = i == 2.0 || i == 3.0;        // due neutroni ogni quattordici protoni
+    vec3 N0 = giro(he + posto(m + 300.0) * (1.0 - b2)), N = giro(N0 + tet * 0.0125 * entro(N0) * b2); float b1 = lega(uL.y, h1(m + 0.7)); bool neu = i == 2.0 || i == 3.0;        // due neutroni ogni quattordici protoni
     if (q > 2.5){ p = N; w = 0.021; k = b1; c = neu ? vec3(0.34, 0.5, 0.85) : vec3(1.0, 0.42, 0.3); tipo = 1.0; }
-    else { float f = q * TAU / 3.0 + uF.y * 3.5 + m; vec3 u = normalize(h3(m + 5.0) - 0.5), t = normalize(cross(u, vec3(0.3, 1.0, 0.2))), e = cross(u, t); vec3 Q = giro(vola(id + 2000.0) - uC);
-      p = N + giro(Q - N) * (1.0 - b1) + (t * cos(f) + e * sin(f)) * 0.0092 * b1; w = 0.0068; c = q < 0.5 ? vec3(1.0, 0.16, 0.12) : q < 1.5 ? vec3(0.12, 1.0, 0.28) : vec3(0.16, 0.36, 1.0); tipo = 0.0; }
+    else { float f = q * TAU / 3.0 + uF.y * 3.5 + m; vec3 u = normalize(h3(m + 5.0) - 0.5), t = normalize(cross(u, vec3(0.3, 1.0, 0.2))), e = cross(u, t); vec3 Q = giro(N + posto(id + 2000.0) * (1.0 - b1)); float en = mix(1.0, entro(Q), b1);        // Q: dov'è la particella mentre si lega. Quanto stringersi e quando spegnersi si misura lì, non nel centro del gruppo: quello può passare da un lato all'altro del cubo mentre lei è in vista
+      p = giro(Q + (t * cos(f) + e * sin(f)) * 0.0092 * en * b1); w = 0.0068 * en; vec3 B = uR * Q; k = mix(1.0, orlo(B, min(uMax, uPx * 0.042 / max(-B.z, 0.004))), b1);        // al bordo un quark legato si spegne con la sua bolla, che è più grande e lo fa prima: se no resterebbe da solo
+      c = q < 0.5 ? vec3(1.0, 0.16, 0.12) : q < 1.5 ? vec3(0.12, 1.0, 0.28) : vec3(0.16, 0.36, 1.0); tipo = 0.0; }
     if (uL.y < 0.0) k = 0.0;
   }
-  vec3 v = uR * p; float z = -v.z, r = length(p); gl_Position = clip(v); float px = uPx * w * 2.0 / max(z, 0.004), s = clamp(px, 1.6, uMax); vec2 n = abs(gl_Position.xy / max(gl_Position.w, 1e-4)), b = s * uP.y / uPx * 0.5 * vec2(uP.x / uP.y, 1.0);
-  k *= uL.x * smoothstep(0.5, 0.36, r) * smoothstep(0.03, 0.085, z) * smoothstep(1.0 + b.x * 0.1, 1.0 - b.x, n.x) * smoothstep(1.0 + b.y * 0.1, 1.0 - b.y, n.y) * min(1.0, px * px / (s * s));
+  vec3 v = uR * p; float z = -v.z, r = length(p); gl_Position = clip(v); float px = uPx * w * 2.0 / max(z, 0.004), s = clamp(px, 1.6, uMax);
+  k *= uL.x * smoothstep(0.5, 0.36, r) * smoothstep(0.03, 0.085, z) * orlo(v, s) * min(1.0, px * px / (s * s));
   vC = c * k * 0.62; vT = vec3(tipo, s, k); gl_PointSize = s; if (k < 0.003) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const F_PART = /* glsl */ `precision highp float; in vec3 vC, vT; layout(location = 0) out vec4 o;
@@ -323,12 +329,15 @@ export class Scena {
     const f = this.uf, [c, e] = tinte(s.T), lu = 1 - s.buio; f.uCaldo.value.set(...c); f.uFreddo.value.set(...e); f.uCam.value.set(this.via[0] * 4, this.via[1] * 4, this.via[2] * 4);
     f.uNeb.value.set(s.neb * 4.5 * lu, 1.35, s.muro, 0.07); f.uOnda.value.set(s.onde, s.rs, 0, 0); f.uGonfia.value.set(s.inf * lu, s.zoom, s.trem, 0); f.uCmb.value.set(s.cmb * lu, s.cmbr, 0, 0); f.uLampo.value = s.lampo * 3 * lu * (v.calmo ? 0.2 : 1); f.uN.value = v.q > 0 ? 20 : 14;
     f.uFondo.value.set(0.012 * s.fondo * lu, 0.018 * s.fondo * lu, 0.055 * s.fondo * lu);
+    // i fili di gas fra le galassie: si regolano qui, prima di disegnare il fondale. Regolati dopo, arrivavano un fotogramma in ritardo su tutto il resto
+    const lf = this.conFili ? s.rete * lu : 0; f.uFu.value.x = lf > 0.003 ? lf : 0;
+    if (lf > 0.003) { const a = clamp(s.a, 0.004, 1), D = crescita, S = Math.max(0.62, s.S), w = [0, 0, 0, 0]; let base = 0, j = 0, sp = 0; if (a < AF[0]) { w[0] = D(a) / D(AF[0]); base = 0.1875 * (1 - w[0]); } else { while (j < 2 && a > AF[j + 1]) j++; w[j + 1] = clamp((D(a) - D(AF[j])) / (D(AF[j + 1]) - D(AF[j])), 0, 1); w[j] = 1 - w[j + 1]; } w.forEach((x, i) => { sp += x * [0.112, 0.26, 0.3, 0.33][i]; }); f.uFq.value.set(...w); f.uFs.value.set(0.1875 + 0.1 * sp, 1.25 * sp, 10 * Math.pow(S, -1.3)); f.uFu.value.set(lf * Math.pow(S, -0.4), S, s.dop, base); f.uFc.value.set(...this.cam); f.uFn.value = v.q > 1 ? 44 : v.q > 0 ? 36 : 26; }
     if (v.gl) {
       const alto = Math.round(clamp(v.h * 0.5, 440, 1000)), largo = Math.round(alto * v.P[1] / v.P[0]); if (!this.mezza || this.mezza.width !== largo || this.mezza.height !== alto) { this.mezza?.dispose(); this.mezza = new THREE.WebGLRenderTarget(largo, alto, { type: THREE.HalfFloatType, depthBuffer: false }); this.um.uM.value = this.mezza.texture; }
       const p = v.gl.getRenderTarget(); v.gl.setRenderTarget(this.mezza); v.gl.render(this.F, this.occhio); v.gl.setRenderTarget(p);
     }
     // particelle
-    this.fase += dt * 0.05 * s.pvel; this.giro += dt * Math.min(2, s.pvel); this.part.visible = s.part * lu > 0.003 || s.anti > 0.003; this.up.uL.value.set(s.part * lu, s.legq, s.legn, s.anti / Math.max(s.part, 0.01)); if (s.part < 0.01) this.up.uL.value.set(0.01, -1, 0, s.anti * 100 * lu);      // -1: soltanto i lampi, senza particelle this.up.uF.value.set(this.fase % 512, this.giro % 1024); this.up.uC.value.set(...this.cam);
+    this.fase += dt * 0.05 * s.pvel; this.giro += dt * Math.min(2, s.pvel); this.part.visible = s.part * lu > 0.003 || s.anti > 0.003; this.up.uL.value.set(s.part * lu, s.legq, s.legn, s.anti / Math.max(s.part, 0.01)); if (s.part < 0.01) this.up.uL.value.set(0.01, -1, 0, s.anti * 100 * lu); this.up.uF.value.set(this.fase % 64, this.giro % (320 * Math.PI)); this.up.uC.value.set(...this.cam);      // -1: soltanto i lampi, senza particelle. 64 celle e 320π: a quel punto ogni particella ha fatto un numero intero di celle e di giri, e tornando a zero non si vede niente
     // rete e galassie
     if (this.reteT) {
       const va = s.rete * lu > 0.003, vg = s.gal * lu > 0.003, vi = s.ion * lu > 0.003; this.reteT.visible = va; this.reteG.visible = vg; this.reteI.visible = vi;
@@ -339,8 +348,6 @@ export class Scena {
         this.gt.instanceCount = this.gg.instanceCount = copie; this.gt.setDrawRange(0, Math.ceil(this.d.nt * lim));
       }
     }
-    const lf = this.conFili ? s.rete * lu : 0; f.uFu.value.x = lf > 0.003 ? lf : 0;
-    if (lf > 0.003) { const a = clamp(s.a, 0.004, 1), D = crescita, S = Math.max(0.62, s.S), w = [0, 0, 0, 0]; let base = 0, j = 0, sp = 0; if (a < AF[0]) { w[0] = D(a) / D(AF[0]); base = 0.1875 * (1 - w[0]); } else { while (j < 2 && a > AF[j + 1]) j++; w[j + 1] = clamp((D(a) - D(AF[j])) / (D(AF[j + 1]) - D(AF[j])), 0, 1); w[j] = 1 - w[j + 1]; } w.forEach((x, i) => { sp += x * [0.112, 0.26, 0.3, 0.33][i]; }); f.uFq.value.set(...w); f.uFs.value.set(0.1875 + 0.1 * sp, 1.25 * sp, 10 * Math.pow(S, -1.3)); f.uFu.value.set(lf * Math.pow(S, -0.4), S, s.dop, base); f.uFc.value.set(...this.cam); f.uFn.value = v.q > 1 ? 44 : v.q > 0 ? 36 : 26; }
     // la scultura e l'oggetto
     const sc = this.scultura, F = this.scu; F.morf = Math.min(1, F.morf + dt / 1.7); F.u.uMorf.value = F.morf; F.o.visible = !F.vuota && sc.luce > 0.003; F.u.uOra.value = sc.ora; F.u.uFut.value = sc.futuro; F.u.uLuce.value = sc.luce; F.u.uPosto.value.set(...sc.posto); if (sc.R) F.u.uR.value.set(...sc.R);
     F.o.geometry.setDrawRange(0, sc.quanti || F.n);

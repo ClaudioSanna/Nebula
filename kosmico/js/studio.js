@@ -173,6 +173,7 @@ export class Studio {
   }
   _startMove(m, dur) {
     const app = this.app, nav = app.nav; nav.flight = null; nav.yawV = nav.pitchV = 0;
+    if (['flyto', 'scheda', 'helix'].includes(m.kind) && app.sky && app.sky.active) app.sky.exit(true);        // questi vanno nello spazio: prima si esce dal cielo del luogo
     if (m.kind === 'flyto' || m.kind === 'scheda') app.fly(m.sel, { duration: dur * 0.92, dist: app.ui.cat.viewDistFor(m.sel) });
     if (m.kind === 'helix') {
       const mw = app.find('milkyway'); nav.jumpTo(mw, app.ui.cat.viewDistFor(mw), nav.yaw, 0.9);

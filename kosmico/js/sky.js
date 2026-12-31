@@ -102,7 +102,7 @@ export class Sky {
     app.mixTarget = this.saved.mix; if (!resta) { app.mix = app.mixTarget; app.world.update(app.jd, app.mix); }      // la scala torna subito quella di prima: se no il pianeta, crescendo, arrivava addosso alla camera
     app.layers.constellations = this.saved.cons; app.layers.orbits = this.saved.orbits; app.layers.belts = this.saved.belts; app.layers.smallOrbits = this.saved.smallOrbits;
     if (app.constellations) app.constellations.highlight(null);
-    app.R.setBackdrop(0, 0, 0); this.day = 0; this.eclissi = 0; this.sunAlt = -90; this.glow.hidden = true; this._gs = '';
+    app.R.setBackdrop(0, 0, 0); this.day = 0; this.eclissi = 0; this.sunAlt = -90; this.glow.hidden = true; this.glow.style.background = this._gs = '';        // se no la foschia di oggi pomeriggio restava sul cielo di stasera
     document.getElementById('hud').classList.remove('sky'); this.bar.hidden = true; if (!resta) app.panels.pop('cielo');
     if (!quiet) { nav.jumpTo(o, app.ui ? app.ui.cat.viewDistFor(o) : undefined, 0.6, 0.4); if (app.ui) app.ui.updateFabs(); }
   }
@@ -170,11 +170,11 @@ export class Sky {
 
   // ----------------------------------------------------------------------------------- ogni fotogramma
   _tick(view, dt) {
-    const o = this.obj; if (!o) return;
-    if (o.id === 'earth') this._atmosphere(view);
+    if (!this.obj) return;
     this._clock = (this._clock || 0) + dt;
     if (this._clock > 0.2) { this._clock = 0; this._stat(); }
   }
+  // il cielo visto dalla Terra: lo chiama main.js a ogni passo, prima del disegno
   _atmosphere(view) {
     const app = this.app, o = this.obj, sun = app.world.sun, f = this.frame; if (!sun || !f) return;
     const d = vnorm(vsub(sun.tpos, o.tpos)), sa = altAz(f, d), sd = sa.alt / DEG;
