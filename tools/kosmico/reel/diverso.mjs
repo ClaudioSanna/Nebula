@@ -118,8 +118,8 @@ export const diverso = () => (K0) => {
       }
       if (quale === 2 || quale === 3) {
         // l'universo piccolo cresce dal polo in su, con la luce di «adesso» in cima
-        const ora = lerp(-0.03, 1.04, morbido((t - NATO) / 2.7)), giri = camera({ ...cam, y: 0.5 + 0.12 * (t - NATO), p: -0.14 }), va = PASSI.reduce((k, [q]) => (t >= q ? k + 1 : k), 0);
-        if (t < PASSI[0][0] + 0.6 && t > NATO - 0.3) { N.campana.forme(F.tonda, F.tonda); N.campana.metti(R, giri, t, { luce: 0.62 * (1 - liscio(PASSI[0][0], PASSI[0][0] + 0.6, t)), grana: 0.0046, dietro: 0.42, ora: ora > 1.02 ? 2 : ora, fut: 0, fronti: [ora, -9, -9, -9], fronte: 2 * (1 - liscio(0.98, 1.03, ora)), onda: 0.018, fine: 1, imp: 0.4, da: T0 }); }
+        const ora = lerp(-0.1, 1.08, morbido((t - NATO + 0.2) / 2.7)), giri = camera({ ...cam, y: 0.5 + 0.12 * (t - NATO), p: -0.14 }), va = PASSI.reduce((k, [q]) => (t >= q ? k + 1 : k), 0);
+        if (t < PASSI[0][0] + 0.6 && t > NATO - 0.3) { N.campana.forme(F.tonda, F.tonda); N.campana.metti(R, giri, t, { luce: 0.62 * (1 - liscio(PASSI[0][0], PASSI[0][0] + 0.6, t)), grana: 0.0046, dietro: 0.42, ora: ora > 1.07 ? 2 : ora, fut: 0, largo: 0.06, fronti: [ora, -9, -9, -9], fronte: 1.1 * (1 - liscio(0.9, 1.06, ora)), onda: 0.055, fine: 1, imp: 0.4, da: T0 }); }
         if (va > 0 && t < SOLO + 0.9) {
           const [q, dura] = PASSI[va - 1], u = clamp((t - q) / dura, 0, 1), taglio = quale === 3 ? Math.abs(Math.cos(C3.y(t))) : 0, filo = quale === 3 ? 1 - 0.32 * Math.exp(-((Math.sin(C3.y(t)) / 0.04) ** 2)) : 1; N.segni.forme(va === 5 ? F.aperto : F.segni[va - 1], F.segni[va]);      // taglio: lo specchio visto di lato è una riga, e i suoi punti si sommano
           const L = [0, 0.2, 0.95, 0.95, 0.95, 1 / (1.05 + 3.2 * dolce(u) + 2.4 * dolce(u) ** 4)][va] * lerp(1, 0.4, taglio) * filo;
@@ -128,8 +128,8 @@ export const diverso = () => (K0) => {
       }
       if (quale === 3 && t < LIBRO + 1.3) {
         // i due universi. Visti dalla bocca (a metà del giro) i punti si ammucchiano uno dietro l'altro: si abbassa la luce, se no il centro diventa una macchia bianca
-        const nasce = morbido((t - ALTRA - 0.6) / 4.6), gem = morbido((t - SPECCHIO) / 2.6), fine = 1 - liscio(INDIETRO + 0.5, LIBRO + 1, t), f = fronti(t), luce = 0.56 * fine * lerp(0.4, 1, liscio(0.05, 0.75, Math.abs(Math.cos(C3.y(t))))), comune = { grana: 0.0044, dietro: 0.5, fut: 0, largo: 0.012, fronte: 0.85 * fine, onda: 0.052, fine: 1 };
-        N.nostro.metti(R, cam, t, { ...comune, luce, ora: nasce > 0.995 ? 2 : lerp(-0.16, 1.05, nasce), fronti: nasce < 1 ? [lerp(-0.16, 1.05, nasce), ...f.slice(0, 3)] : f }); N.gemello.metti(R, cam, t, { ...comune, luce: luce * liscio(SPECCHIO - 0.05, SPECCHIO + 0.2, t), ora: gem > 0.995 ? 2 : lerp(-0.16, 1.05, gem), fronti: gem < 1 ? [lerp(-0.16, 1.05, gem), ...f.slice(0, 3)] : f });
+        const nasce = morbido((t - ALTRA - 0.6) / 4.6), gem = morbido((t - SPECCHIO) / 2.6), fine = 1 - liscio(INDIETRO + 0.5, LIBRO + 1, t), f = fronti(t), luce = 0.56 * fine * lerp(0.4, 1, liscio(0.05, 0.75, Math.abs(Math.cos(C3.y(t))))), comune = { grana: 0.0044, dietro: 0.5, fut: 0, largo: 0.06, fronte: 0.85 * fine, onda: 0.052, fine: 1 };
+        N.nostro.metti(R, cam, t, { ...comune, luce, ora: nasce > 0.995 ? 2 : lerp(-0.16, 1.08, nasce), fronti: nasce < 1 ? [lerp(-0.16, 1.08, nasce), ...f.slice(0, 3)] : f }); N.gemello.metti(R, cam, t, { ...comune, luce: luce * liscio(SPECCHIO - 0.05, SPECCHIO + 0.2, t), ora: gem > 0.995 ? 2 : lerp(-0.16, 1.08, gem), fronti: gem < 1 ? [lerp(-0.16, 1.08, gem), ...f.slice(0, 3)] : f });
       }
       if (t >= SOLO + 0.9 && t < QUESTA + 1.4) { N.segni.forme(F.segni[5], F.cerchio); const u = clamp((t - SOLO - 0.9) / (QUESTA - SOLO - 0.8), 0, 1); N.segni.metti(R, davanti(t), t, { morf: u, alea: 0, luce: lerp(0.15, 0.15 * CERCHIO / 0.6, dolce(u)) * (1 - liscio(QUESTA + 0.1, QUESTA + 1.4, t)), grana: 0.005 }); }
       if (quale === 5) { const e = liscio(QUESTA - 0.5, QUESTA + 1.2, t); N.terra.metti(R, cam, t, { luce: 0.85 * e, grana: 0.0036, pelle: 2.1, dietro: 0, orlo: 0.75, giorno: 0.8, sole: [0.62, 0.42, 0.66] }); N.scie.metti(R, cam, t, { luce: 1.25 * liscio(QUESTA + 0.6, QUESTA + 3, t), coda: 0.3, grana: 0.005, corpo: [0, YC, 0, R0] }); }
