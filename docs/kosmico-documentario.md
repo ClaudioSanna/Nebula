@@ -172,7 +172,8 @@ Le immagini del secondo capitolo non sono disegnate apposta: sono **il film «Co
 | Capitolo | Nome in fabbrica | Durata | Stato |
 | --- | --- | --- | --- |
 | Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026, corretto e consegnato il 31: i secondi 184-210 e 225-229 rigirati con le particelle di Kosmico 42 (prima alcune comparivano e sparivano di colpo). **Approvato il 31 dicembre 2026** («Sì, mi piace») |
-| Un inizio, ma diverso | `origini-3` | 1:58 | girato il 31 dicembre 2026. Aspetta il parere di chi ha creato Kosmico: poi si gira il quarto |
+| Un inizio, ma diverso | `origini-3` | 1:58 | girato il 31 dicembre 2026. **La sera stessa è arrivato il sì a girare il quarto** |
+| C'era un prima? | `origini-4` | 4:18 | in lavorazione dalla notte di Capodanno: tutte le scene costruite, copia piccola in prova |
 
 **Che cosa si è dovuto cambiare rispetto al film dell'app**, perché a trenta fotogrammi al secondo e a tutto schermo certe cose non reggono:
 
@@ -225,3 +226,30 @@ La scaletta diceva «i film di *Senza bordo* e dell'*Universo specchio*». Prova
 **La musica** (`colonna.mjs`, `origini-3`): quinte vuote per la campana; un La sospeso dove il tempo smette di comportarsi da tempo; Re, la casa, per la Terra; note che scendono mentre la Terra scola via; un Si bemolle, un altro paese, per «il nulla che non è proprio nulla»; intervalli uguali sopra e sotto la stessa nota alla parola «specchio». Durante il mezzo giro la melodia è un palindromo: sale, e a metà del giro torna indietro con le stesse note. Il carillon di Alice, alle parole «solo all'indietro», risuona dalla fine. L'ultimo accordo non si chiude: le misure «potranno darle torto».
 
 **Le misure** (`origini-3`): nessun lampo di un fotogramma e nessuno stacco su 3.529 fotogrammi; i picchi di luce sono scesi da 36 a 9, e il più alto è voluto (il polo che si accende mentre la Terra scola via, al secondo 43); le undici giunte fra i pezzi non si vedono; la voce sta a −16,1 LUFS, il film intero a −14,8, la punta più alta a −1,7 dB. Sono misure fatte sul computer che gira i video (Chromium senza scheda grafica): il suono si misura soltanto, non lo si può ascoltare da lì.
+
+### Il quarto capitolo, «C'era un prima?»
+
+Cinque idee di oggi e quattro parole antiche in quattro minuti. Il rischio era un elenco: per questo due fili le tengono insieme.
+
+- **Il cerchio.** Ogni idea passa dentro un anello, e l'anello di una diventa quello della successiva: il collo della clessidra nel rimbalzo, la stella piegata in cerchio dal buco nero, l'anello di sola luce di Penrose, la riga di Eraclito che si chiude su sé stessa, la corda che vibra, il piatto che suona, il disco del buco nero in cui forse siamo.
+- **La stanza.** Le idee di oggi sono sculture di luce; quelle antiche stanno tutte in una stanza vera, la «Scuola di Atene» di Raffaello, che resta al buio e si accende soltanto su chi parla. È lo stesso dipinto a portarci dal fuoco degli Stoici a Eraclito e a Pitagora.
+
+Ogni scena sta in un suo file nella cartella `tools/kosmico/reel/prima/`, e `prima.mjs` le mette in fila. `--parti eoni,corde` gira soltanto quelle, per provarle in fretta.
+
+**Che cosa è vero e che cosa è un disegno.**
+
+- **Il rimbalzo.** Lo spazio fatto di grani viene dalla gravità quantistica a loop (Bojowald, 2001; Ashtekar, Pawłowski e Singh, 2006). La maglia che ferma la caduta è un'immagine nostra: nessuno sa che aspetto abbiano i grani, e il video non la attribuisce a nessuno.
+- **Zenone.** I suoi argomenti sono due: la strada divisa a metà («dicotomia», in greco «taglio in due») e Achille con la tartaruga. Il cartello dice «dicotomia» solo finché si divide la strada, e se ne va prima che arrivi Achille.
+- **Le membrane.** Quanto distano è una distanza in una dimensione che non vediamo, e i colori sono scelti. È del modello, invece, che si tocchino a chiazze, con piccoli ritardi da un punto all'altro: sono quei ritardi a lasciare i semi delle galassie.
+- **Ecpirosi.** Il fuoco è un piccolo calcolo dell'aria calda che sale, non un effetto già pronto. L'affresco brucia e poi torna: la differenza fra prima e dopo è di 0,8 punti su 255. Gli Stoici dicevano proprio questo, che sarebbe tornato tutto identico (lo racconta Nemesio di Emesa).
+- **Penrose.** Il buco nero non ha il disco luminoso, perché attorno non c'è più niente da mangiare; le stelle dietro sono piegate dal calcolo della lente, e una, che gli sta proprio alle spalle, diventa un anello intero. Le stelle si spengono nell'ordine giusto, le azzurre per prime e le nane rosse per ultime. Quando evapora si stringe piano e poi di corsa, come la radice cubica del tempo che resta. La trama dentro l'anello è geometria iperbolica, quella dei «Limiti del cerchio» di Escher: gli angoli restano giusti e le misure si perdono, un infinito che sta dentro un cerchio.
+- **Aión** in Omero è la vita di un uomo (*Iliade* XVI, 453); solo più tardi diventa il tempo lunghissimo.
+- **Eraclito.** La riga è il frammento 103 nella raccolta di Diels e Kranz: ξυνὸν γὰρ ἀρχὴ καὶ πέρας ἐπὶ κύκλου περιφερείας, «comune è il principio e la fine nel giro del cerchio». Che l'uomo appoggiato al marmo sia lui lo dice la tradizione; il video non spiega altro.
+- **La corda di Pitagora.** Le tre vibrazioni stanno fra loro come le tre note: 1, 2 e 3/2. Si sentono solo quelle, perché lì la musica tace.
+- **Le figure di Chladni** sono calcolate per un piatto rotondo, a tre, sei e dieci diametri, con dentro un poco di un modo a cerchi, come succede nei piatti veri.
+- **Il buco nero in cui forse siamo** è disegnato seguendo i raggi di luce uno per uno (le geodetiche di Schwarzschild), disco e stelle comprese.
+- **L'albero.** Il nostro universo è uno dei rami, non il tronco. Alle parole «senza prove» la luce si spegne, e resta un albero vero, di notte, su una collina.
+
+**Le parole greche** sono scritte in Inter, perché il carattere di Kosmico (Manrope) non ha gli spiriti e la sua χ sembra una x. La riga di Eraclito è in EB Garamond. Da dove vengono le fotografie dell'affresco: `tools/kosmico/reel/foto/LEGGIMI.md`.
+
+**La musica** (`colonna.mjs`, `origini-4`): le idee di oggi stanno in Re maggiore e lì attorno, le parole antiche e l'affresco in Re minore. A ogni metà di Zenone l'arpa sale di un'ottava. L'affresco che torna identico ha lo stesso accordo e le stesse quattro note di quando è comparso. Durante Pitagora c'è solo la corda: Re, il Re un'ottava sopra, La, e poi tutte e tre insieme.
