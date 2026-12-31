@@ -113,7 +113,7 @@ export const diverso = () => (K0) => {
       s.via = [1.24, 1.76, 2.08]; s.cam = [0.31, 0.44, 0.52]; s.u.uT.value = t; s.scultura.luce = 0; s.passo({ ...a.inizio.sc.VUOTO, fondo: 0.45 * stacco, vel: 0, inf: 0.3 * inf, trem: inf, zoom: 0.2 }, { R: sfondo.R, Ro: sfondo.R, P: [sfondo.z * R.cssH / R.cssW, sfondo.z], h: R.cssH * R.pix, dt: 1e-4, q: 2, max: R.maxPointHW, alto: 0, calmo: false, gl: R.gl });
       if (quale === 1) {
         const g = GLOBO(t), ora = ORA(t), su = liscio(1.05, 1.0, ora); if (g > 0) N.campana.forme(F.tonda, F.globo); else N.campana.forme(F.punta, F.tonda);
-        N.campana.metti(R, cam, t, { morf: g > 0 ? g : MORF(t), alea: g > 0 ? 0.35 : 0.25, luce: 0.62 * TRONCO(t), grana: 0.0046, dietro: 0.42, ora: su > 0 ? ora : 2, fut: lerp(1, 0.1, su), fronti: [ora, -9, -9, -9], fronte: 1.5 * su * liscio(T0 - 0.001, T0 + 0.05, ora), onda: 0.03, imp: 0.55 * (1 - liscio(m('smetta') - 1, m('smetta'), t)), da: T0 });
+        N.campana.metti(R, cam, t, { morf: g > 0 ? g : MORF(t), alea: g > 0 ? 0.35 : 0.25, luce: 0.62 * TRONCO(t), grana: 0.0046, dietro: 0.42, ora: su > 0 ? ora : 2, fut: lerp(1, 0.1, su), fronti: [ora, -9, -9, -9], fronte: 1.5 * su * liscio(T0 - 0.001, T0 + 0.05, ora), onda: 0.045, imp: 0.55 * (1 - liscio(m('smetta') - 1, m('smetta'), t)), da: T0 });
         N.terra.metti(R, cam, t, { luce: 0.85 * TERRA(t) * (1 - 0.45 * SCOLA(t)), grana: 0.0036, pelle: 2.1, dietro: 0, orlo: 0.75, scola: [YC, R0, SCOLA(t), 2.2] });
       }
       if (quale === 2 || quale === 3) {
@@ -121,9 +121,9 @@ export const diverso = () => (K0) => {
         const ora = lerp(-0.03, 1.04, morbido((t - NATO) / 2.7)), giri = camera({ ...cam, y: 0.5 + 0.12 * (t - NATO), p: -0.14 }), va = PASSI.reduce((k, [q]) => (t >= q ? k + 1 : k), 0);
         if (t < PASSI[0][0] + 0.6 && t > NATO - 0.3) { N.campana.forme(F.tonda, F.tonda); N.campana.metti(R, giri, t, { luce: 0.62 * (1 - liscio(PASSI[0][0], PASSI[0][0] + 0.6, t)), grana: 0.0046, dietro: 0.42, ora: ora > 1.02 ? 2 : ora, fut: 0, fronti: [ora, -9, -9, -9], fronte: 2 * (1 - liscio(0.98, 1.03, ora)), onda: 0.018, fine: 1, imp: 0.4, da: T0 }); }
         if (va > 0 && t < SOLO + 0.9) {
-          const [q, dura] = PASSI[va - 1], u = clamp((t - q) / dura, 0, 1), taglio = quale === 3 ? Math.abs(Math.cos(C3.y(t))) : 0; N.segni.forme(va === 5 ? F.aperto : F.segni[va - 1], F.segni[va]);      // taglio: lo specchio visto di lato è una riga, e i suoi punti si sommano
-          const L = [0, 0.2, 0.95, 0.95, 0.95, 1 / (1.05 + 3.2 * dolce(u) + 2.4 * dolce(u) ** 4)][va] * lerp(1, 0.4, taglio);
-          N.segni.metti(R, va === 1 ? camera({ ...cam, y: giri.y * (1 - morbido(u)), p: giri.p * (1 - morbido(u)) }) : cam2(t), t, { morf: u, alea: va === 5 ? 0 : 0.7, arco: [0, 0.5, 0.35, 0.3, 0, 0][va], luce: va === 1 ? lerp(0.62, L, u) * liscio(0, 0.25, u) : va === 2 ? lerp(0.2, L, dolce(u * 1.5)) : L, grana: va === 3 || va === 4 ? 0.0044 : 0.005, trema: va === 2 ? 0.012 * liscio(0.2, 0.9, u) : va === 3 ? 0.012 * (1 - liscio(0.1, 0.8, u)) + 0.0012 : va === 4 ? 0.0012 : 0 });
+          const [q, dura] = PASSI[va - 1], u = clamp((t - q) / dura, 0, 1), taglio = quale === 3 ? Math.abs(Math.cos(C3.y(t))) : 0, filo = quale === 3 ? 1 - 0.32 * Math.exp(-((Math.sin(C3.y(t)) / 0.04) ** 2)) : 1; N.segni.forme(va === 5 ? F.aperto : F.segni[va - 1], F.segni[va]);      // taglio: lo specchio visto di lato è una riga, e i suoi punti si sommano
+          const L = [0, 0.2, 0.95, 0.95, 0.95, 1 / (1.05 + 3.2 * dolce(u) + 2.4 * dolce(u) ** 4)][va] * lerp(1, 0.4, taglio) * filo;
+          N.segni.metti(R, va === 1 ? camera({ ...cam, y: giri.y * (1 - morbido(u)), p: giri.p * (1 - morbido(u)) }) : cam2(t), t, { morf: u, alea: va === 5 ? 0 : 0.7, arco: [0, 0.5, 0.35, 0.3, 0, 0][va], luce: va === 1 ? lerp(0.62, L, u) * liscio(0, 0.25, u) : va === 2 ? lerp(0.2, L, dolce(u * 1.5)) : L, grana: va === 3 || va === 4 ? 0.0044 : va === 5 ? lerp(0.0044, 0.005, dolce(u)) : 0.005, trema: va === 2 ? 0.012 * liscio(0.2, 0.9, u) : va === 3 ? 0.012 * (1 - liscio(0.1, 0.8, u)) + 0.0012 : va === 4 ? 0.0012 : 0 });
         }
       }
       if (quale === 3 && t < LIBRO + 1.3) {
