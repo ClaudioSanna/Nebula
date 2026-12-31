@@ -50,6 +50,8 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
     // dal cielo di un luogo allo spazio
     scala(false);
     for (const id of ['earth', 'mars', 'titan']) { const o = metti(id); app.sky.enter(o); for (let i = 0; i < 120; i++) app.step(S); app.sky.exit(); app.step(S); via(o); for (let i = 0; i < 180; i++) passo(); di(`uscita dal cielo di ${id}`, vic > 2.5, `mai a meno di ${vic.toFixed(1)} raggi`); }
+    // «Cielo da qui» aperto a mezzogiorno, e la data che salta a mezzanotte e torna: il colore del cielo è giusto già nel primo fotogramma disegnato (si decideva dopo il disegno, e di giorno il primo era notte)
+    { const T = metti('earth'), jd = Date.UTC(2026, 5, 21, 11, 30) / 864e5 + 2440587.5, prima = app.jd, primi = [], d = app.draw; app.draw = () => primi.push(+(app.sky.day || 0).toFixed(2)); app.jd = jd; app.sky.enter(T); app.step(S); app.jd = jd + 0.5; app.step(S); app.jd = jd; app.step(S); app.draw = d; app.sky.exit(); app.jd = prima; app.step(S); via(); di('cielo da qui di giorno, di notte e di giorno', primi.join() === '1,0,1', `luce del giorno nel primo fotogramma: ${primi.join(', ')}`); }
     // tutti i viaggi guidati, tappa per tappa
     const { TOURS } = await import('./js/tours.js'), T = app.tours;
     for (const t of TOURS) { if (!t.steps || t.intro) continue; metti('earth', 25000); let top = 0, dove = '', male = ''; T.start(t.id); for (let i = 0; i < t.steps.length; i++) { if (i) T._go(i); via(nav.target); const f = nav.flight; vola(); if (mx > top) { top = mx; dove = t.steps[i].to; } if (f && Math.abs(nav.dist / f.d1 - 1) > 1e-6) male = t.steps[i].to; } T.stop(true); mx = top; di(`viaggio «${t.id}», ${t.steps.length} tappe`, !male, male ? 'non arriva a ' + male : 'verso ' + dove); }

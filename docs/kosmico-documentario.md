@@ -131,7 +131,7 @@ Poche, e tutte con una fonte che si può controllare. Sono le stesse delle sched
 
 1. Il sì a parte per registrare, sul preventivo scritto in testa: **dato il 30 dicembre**.
 2. La voce: ogni capitolo si registra in una richiesta sola, perché la voce resti la stessa dall'inizio alla fine, e due volte; poi si taglia in un file per paragrafo. Di ogni capitolo si tiene la ripresa migliore, tutta intera quando si può: un paragrafo si prende dall'altra solo se una parola è sbagliata e il timbro combacia. Controllo delle parole (riascolto) e del timbro contro l'apertura (`stessa-voce.py`, minimo 0,73). **Fatto il 30 dicembre**: vedi «La voce registrata», qui sotto.
-3. Le riprese. Diciannove minuti sono molte ore di macchina (non di spesa): si gira un capitolo alla volta, e ogni capitolo si può guardare prima di passare al successivo.
+3. Le riprese. Diciassette o diciotto minuti sono molte ore di macchina (non di spesa): si gira un capitolo alla volta, e ogni capitolo si può guardare prima di passare al successivo.
 
 ## La voce registrata (30 dicembre 2026)
 
@@ -171,7 +171,7 @@ Le immagini dei capitoli nuovi non sono disegnate apposta: sono **il film «Come
 
 | Capitolo | Nome in fabbrica | Durata | Stato |
 | --- | --- | --- | --- |
-| Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026, da far vedere |
+| Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026; i secondi 184-210 e 225-229 si rigirano con le particelle di Kosmico 42 corrette (prima alcune comparivano e sparivano di colpo) |
 
 **Che cosa si è dovuto cambiare rispetto al film dell'app**, perché a trenta fotogrammi al secondo e a tutto schermo certe cose non reggono:
 
@@ -188,4 +188,4 @@ Le immagini dei capitoli nuovi non sono disegnate apposta: sono **il film «Come
 
 **Come si controlla.** Lo sfarfallio non si giudica a occhio su un foglio di provini: `python3 tools/kosmico/reel/salti.py <video>` misura fotogramma per fotogramma quanto cambia l'immagine e segnala i lampi di un fotogramma solo, gli stacchi e i punti dove tutto cambia più in fretta. Il capitolo si gira prima in piccolo (`gira origini-2 --largo --muto --bozza 3`), si misura, si guardano i fotogrammi nei punti segnalati, e solo dopo si gira in grande. Per i lampi si guarda anche la luce media di ogni fotogramma (`ffmpeg … signalstats`): deve scendere senza gradini. È così che sono venuti fuori i due difetti dell'app corretti in Kosmico 42 (le particelle ferme, i fili di gas in ritardo di un fotogramma).
 
-**La musica** del capitolo (`colonna.mjs`, `origini-2`) segue le frasi: La maggiore per la prima luce, e di nuovo quando l'antenna la sente; gli armonici del Re uno dopo l'altro per la nebbia che suona; **otto secondi di silenzio** mentre i due radioastronomi ascoltano il fruscio; le ottave del Re che si impilano mentre lo spazio raddoppia; un accordo che non si chiude su «una prova diretta ancora non c'è»; e le quinte vuote alla fine, dove la storia si ferma.
+**La musica** del capitolo (`colonna.mjs`, `origini-2`) segue le frasi: La maggiore per la prima luce, e di nuovo quando l'antenna la sente; gli armonici del Re uno dopo l'altro per la nebbia che suona; **quasi otto secondi senza un accordo nuovo**, gli ultimi quattro di silenzio vero, mentre i due radioastronomi ascoltano il fruscio; le ottave del Re che si impilano mentre lo spazio raddoppia; un accordo che non si chiude su «una prova diretta ancora non c'è»; e le quinte vuote alla fine, dove la storia si ferma.

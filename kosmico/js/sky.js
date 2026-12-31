@@ -170,11 +170,11 @@ export class Sky {
 
   // ----------------------------------------------------------------------------------- ogni fotogramma
   _tick(view, dt) {
-    const o = this.obj; if (!o) return;
-    if (o.id === 'earth') this._atmosphere(view);
+    if (!this.obj) return;
     this._clock = (this._clock || 0) + dt;
     if (this._clock > 0.2) { this._clock = 0; this._stat(); }
   }
+  // il cielo visto dalla Terra: lo chiama main.js a ogni passo, prima del disegno
   _atmosphere(view) {
     const app = this.app, o = this.obj, sun = app.world.sun, f = this.frame; if (!sun || !f) return;
     const d = vnorm(vsub(sun.tpos, o.tpos)), sa = altAz(f, d), sd = sa.alt / DEG;

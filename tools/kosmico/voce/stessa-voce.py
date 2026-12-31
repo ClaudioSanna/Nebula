@@ -5,7 +5,7 @@ Le misure di altezza, bassi e chiarezza non bastano: due registrazioni possono a
 le schede fra loro stanno in media a 0,83 e 0,79 (due riconoscitori), mai sotto 0,76 e 0,72 su frasi di cinque secondi o più; una frase breve vale meno, per tutti.
 
 Uso:  python3 tools/kosmico/voce/stessa-voce.py cartella-dei-modelli file.mp3 [file2.mp3 …] [--tutti]
-      --tutti scrive ogni passaggio fra un file e il successivo, non solo il peggiore (serve quando si mettono in fila riprese diverse: capitoli, paragrafi presi da un'altra ripresa)
+      --tutti scrive ogni passaggio fra un file e il successivo, non solo il peggiore; i primi due e gli ultimi due, che possono avere meno di 18 secondi da una parte, si leggono e basta, senza verdetto (serve quando si mettono in fila riprese diverse: capitoli, paragrafi presi da un'altra ripresa)
 Serve ffmpeg, numpy e sherpa-onnx (pip). I due modelli, 55 MB in tutto, si scaricano una volta da
 https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/ : wespeaker_en_voxceleb_CAM++.onnx e 3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx"""
 import sys, os, json, random, subprocess
@@ -43,8 +43,10 @@ if __name__ == '__main__':
         y, k = [], i if v > 0 else i - 1
         while 0 <= k < N and sum(map(len, y)) < 288000: y.append(X[k]); k += v
         return impronta(R, np.concatenate(y[::v]))
-    for i in range(3, N - 2): q.append((float(np.mean(somiglianza(lato(i, -1), lato(i, 1)))), os.path.basename(FILE[i])))
-    if '--tutti' in sys.argv:
-        for v, n in q: print('  %.2f prima di %s' % (v, n))
+    tutti = '--tutti' in sys.argv
+    for i in range(1, N) if tutti else range(3, N - 2):
+        v, n, orlo = float(np.mean(somiglianza(lato(i, -1), lato(i, 1)))), os.path.basename(FILE[i]), not 3 <= i < N - 2
+        if tutti: print('  %.2f prima di %s%s' % (v, n, '  (vicino a un capo: senza verdetto)' if orlo else ''))
+        if not orlo: q.append((v, n))
     if q: m = min(q); male += m[0] < 0.88; print('continuità: media %.2f, il passaggio peggiore %.2f prima di %s' % (np.mean([v for v, _ in q]), *m), '' if m[0] >= 0.88 else '← QUI SEMBRANO DUE VOCI')
     print('fuori soglia:', male); sys.exit(1 if male else 0)

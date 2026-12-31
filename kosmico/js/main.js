@@ -265,6 +265,7 @@ export class Kosmico {
     if (!intro) { const st = this.bodies.stazione; if (st && st.volte > 1) this._misuraVera(st, dt); }
     const view = this.R.makeView(this.nav.cam, this.jd);
     this.view = view;
+    if (this.sky && this.sky.onEarth) this.sky._atmosphere(view);             // il colore del cielo si decide prima di disegnare: deciso dopo, valeva dal fotogramma seguente, e aprendo «Cielo da qui» di giorno il primo era notte
     // finché la mappa dell'apertura copre tutto lo schermo, il cielo 3D sotto non si disegna
     if (intro && this.intro.alt.su) this.intro.alt.disegna();                 // Monte d'Accoddi com'era, sotto la mappa
     else if (!(intro && this.intro.mapAlpha > 0.995)) this.draw(view);
