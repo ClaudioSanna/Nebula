@@ -19,10 +19,11 @@ float morbido(vec2 p){ vec2 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6
 float rete(vec2 p){ p += 0.35 * vec2(morbido(p * 0.8 + 3.0), morbido(p * 0.8 + 17.0)); float s = 0.0, a = 0.56, b = 1.0; for (int i = 0; i < 4; i++){ float n = 1.0 - min(1.0, abs(morbido(p)) * 2.6); n *= n; s += a * b * n; b = 0.35 + 0.65 * n; p = mat2(1.62, 1.21, -1.21, 1.62) * p + 5.7; a *= 0.55; } return s; }
 float nube(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a * rumore(p); p = G2 * p + 7.3; a *= 0.52; } return s * 1.07; }
 // quanto è caldo un punto: si accende con un piccolo ritardo tutto suo, e le chiazze più accese restano calde più a lungo
-float calore(vec2 p, out float chiazza){ chiazza = smoothstep(0.08, 0.95, rete(p * 0.95 + 11.0)); float x = uTocco - 0.35 * smoothstep(0.25, 0.75, nube(p * 0.42)); return smoothstep(0.0, 0.62, x) * exp(-max(x - 0.4, 0.0) / mix(0.55, 1.7, chiazza)) * mix(0.40, 1.08, chiazza); }
+float calore(vec2 p, out float chiazza){ chiazza = smoothstep(0.02, 0.92, rete(p * 1.3 + 11.0)); float x = uTocco - 0.35 * smoothstep(0.25, 0.75, nube(p * 0.42)); return smoothstep(0.0, 0.62, x) * exp(-max(x - 0.4, 0.0) / mix(0.55, 1.7, chiazza)) * mix(0.46, 1.12, chiazza); }
 vec3 corpo(float t){ vec3 c = mix(vec3(0.0), vec3(0.16, 0.014, 0.006), smoothstep(0.0, 0.14, t)); c = mix(c, vec3(0.52, 0.085, 0.018), smoothstep(0.12, 0.34, t)); c = mix(c, vec3(0.86, 0.33, 0.06), smoothstep(0.3, 0.6, t)); return mix(c, vec3(0.98, 0.70, 0.32), smoothstep(0.58, 1.0, t)); }`;
 const V_FOGLIO = COMUNE + /* glsl */ ` in vec2 aXZ; out vec2 vP; out float vZ; void main(){ vP = aXZ; gl_Position = dove(aXZ, vZ); }`;
-const F_FOGLIO = /* glsl */ `precision highp float; in vec2 vP; in float vZ; layout(location = 0) out vec4 o; uniform float uT, uFase, uStira, uFili, uPelle, uCalore, uGiro; uniform vec2 uBordo, uVicino, uMisura; uniform vec3 uC0, uC1; uniform vec4 uOmbra;
+const F_FOGLIO = /* glsl */ `precision highp float; in vec2 vP; in float vZ; layout(location = 0) out vec4 o; // uTaglio: dove il foglio si vede quasi di taglio (il crinale di un'onda) sfuma, invece di finire con un orlo netto
+uniform float uT, uFase, uStira, uFili, uPelle, uCalore, uGiro, uTaglio; uniform vec2 uBordo, uVicino, uMisura; uniform vec3 uC0, uC1; uniform vec4 uOmbra;
 ${CALORE}
 // una famiglia di fili: q = in quale maglia si è, w = quanto è grosso il filo (in maglie), s = quante maglie copre un pixel. Dove le maglie sono più fitte dei pixel i fili diventano un velo uguale: niente marezzo
 float fili(float q, float w, float s){ float g = sqrt(w * w + 0.5 * s * s), d = abs(fract(q + 0.5) - 0.5) / g; return mix(w / g * exp(-d * d), w * 1.772, smoothstep(0.2, 0.42, g)); }
@@ -30,17 +31,17 @@ void main(){
   vec2 q = vP * mat2(cos(uGiro), sin(uGiro), -sin(uGiro), cos(uGiro)) / uStira; q += 0.035 * vec2(sin(q.y * 2.1), sin(q.x * 1.7 + 2.0));
   vec2 s = vec2(length(vec2(dFdx(q.x), dFdy(q.x))), length(vec2(dFdx(q.y), dFdy(q.y)))) , g1 = q / 0.36, s1 = s / 0.36, g2 = q / 0.06, s2 = s / 0.06;
   float grossi = fili(g1.x, 0.010, s1.x) + fili(g1.y, 0.010, s1.y), sottili = fili(g2.x, 0.05, s2.x) + fili(g2.y, 0.05, s2.y);
-  float bordo = (1.0 - smoothstep(uBordo.x, uBordo.y, vZ)) * smoothstep(uVicino.x, uVicino.y, vZ), trama = nube(q * 0.8 + 3.0), ch, c = calore(vP, ch) * uCalore;
+  float bordo = (1.0 - smoothstep(uBordo.x, uBordo.y, vZ)) * smoothstep(uVicino.x, uVicino.y, vZ) * (1.0 - uTaglio * smoothstep(0.07, 0.34, max(s.x, s.y) * uStira * uMisura.y / 1080.0)), trama = nube(q * 0.8 + 3.0), ch, c = calore(vP, ch) * uCalore;
   float luce = smoothstep(-0.55, 0.85, seta(vP, uT * 0.42 + uFase)); luce *= luce; vec3 base = mix(uC0, uC1, smoothstep(0.35, 0.72, trama)), k = base * ((0.45 * grossi + 0.40 * sottili) * uFili * (0.32 + 1.0 * luce) + uPelle * (0.25 + 1.5 * luce) * (0.5 + trama));
-  k *= 1.0 - 0.7 * smoothstep(0.05, 0.4, c); k += corpo(c) * (0.40 + 0.34 * grossi + 0.42 * sottili) * smoothstep(0.0, 0.05, c);
-  vec2 S = gl_FragCoord.xy / uMisura; k *= 1.0 - uOmbra.w * (1.0 - smoothstep(0.0, 1.0, length((S - uOmbra.xy) / vec2(uOmbra.z, uOmbra.z * 0.8))));
+  k *= 1.0 - 0.7 * smoothstep(0.05, 0.4, c); k += corpo(c) * (0.46 + 0.34 * grossi + 0.42 * sottili) * smoothstep(0.0, 0.05, c);
+  vec2 S = gl_FragCoord.xy / uMisura; k *= 1.0 - uOmbra.w * (1.0 - smoothstep(0.3, 1.0, length((S - uOmbra.xy) / vec2(uOmbra.z, uOmbra.z * 0.62))));
   o = vec4(k * bordo, 1.0);
 }`;
 const V_GAL = COMUNE + /* glsl */ ` in vec2 aQ; in vec4 aG; in vec4 aH; uniform float uStira; uniform vec2 uVicino; uniform vec2 uBordo; out vec2 vU; out float vL; out float vTinta;
 void main(){ float c = cos(aG.w), s = sin(aG.w); vec2 p = aG.xy * uStira + mat2(c, s, -s, c) * aQ * aG.z; float z; gl_Position = dove(p, z); vU = (vec2(mod(aH.x, 4.0), floor(aH.x / 4.0)) + 0.5 + 0.49 * aQ * vec2(aH.w, 1.0)) / vec2(4.0, 2.0); vL = aH.y * smoothstep(uVicino.x, uVicino.y, z) * (1.0 - smoothstep(uBordo.x, uBordo.y, z)); vTinta = aH.z; if (vL < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
 const F_GAL = /* glsl */ `precision highp float; in vec2 vU; in float vL, vTinta; layout(location = 0) out vec4 o; uniform sampler2D uTex; uniform vec2 uMisura; uniform vec4 uOmbra; uniform vec3 uOro, uBlu;
 void main(){ vec3 a = texture(uTex, vU).rgb; a *= a; vec3 k = uOro * a.r * 0.62 + mix(uBlu, uOro, vTinta) * a.g * 1.05 + mix(uBlu, vec3(1.0, 0.8, 0.78), 0.6) * a.b * 0.32; vec2 S = gl_FragCoord.xy / uMisura;
-  k *= 1.0 - uOmbra.w * (1.0 - smoothstep(0.0, 1.0, length((S - uOmbra.xy) / vec2(uOmbra.z, uOmbra.z * 0.8)))); o = vec4(k * vL, 1.0); }`;
+  k *= 1.0 - uOmbra.w * (1.0 - smoothstep(0.3, 1.0, length((S - uOmbra.xy) / vec2(uOmbra.z, uOmbra.z * 0.62)))); o = vec4(k * vL, 1.0); }`;
 
 // otto galassie a spirale viste dall'alto, ognuna fatta di centinaia di migliaia di stelle sparse lungo i bracci: rosso = il cuore vecchio e dorato, verde = i bracci azzurri, blu = i nodi dove nascono le stelle
 function galassie() {
@@ -61,7 +62,7 @@ const AMPIO = 17;
 class Foglio {
   constructor(s, seme, ordine) {
     const n = 190, g = new THREE.BufferGeometry(), P = new Float32Array(2 * (n + 1) ** 2), I = new Uint32Array(6 * n * n); for (let j = 0, o = 0; j <= n; j++) for (let i = 0; i <= n; i++) { P[o++] = AMPIO * (2 * i / n - 1); P[o++] = AMPIO * (2 * j / n - 1); } for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.set([a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1], o); o += 6; }
-    g.setAttribute('aXZ', new THREE.BufferAttribute(P, 2)); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * (n + 1) ** 2), 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); this.monta(s, g, V_FOGLIO, F_FOGLIO, { ...cam0, uFili: 1, uPelle: 0, uCalore: 1, uTocco: -1, uSeme: seme, uGiro: 0, uC0: [1, 1, 1], uC1: [1, 1, 1] }, ordine);
+    g.setAttribute('aXZ', new THREE.BufferAttribute(P, 2)); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * (n + 1) ** 2), 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); this.monta(s, g, V_FOGLIO, F_FOGLIO, { ...cam0, uFili: 1, uPelle: 0, uCalore: 1, uTocco: -1, uSeme: seme, uGiro: 0, uTaglio: 0, uC0: [1, 1, 1], uC1: [1, 1, 1] }, ordine);
   }
   monta(s, g, v, f, U, ordine) { g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9); this.u = valori(U); this.o = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: this.u, ...SOMMA })); this.o.frustumCulled = false; this.o.renderOrder = ordine; this.o.matrixAutoUpdate = false; this.o.visible = false; s.B.add(this.o); }
   via() { this.o.visible = false; }
@@ -85,7 +86,7 @@ export default ({ m }) => {
   const occhi = pista([[FORSE, 0], [RIC - 0.8, 0], [T2 - 0.6, 1], [FINE, 1]]), stira = pista([[FORSE, 0.96], [OGNI, 1.0], [T1, 1.02], [URTO + 1.0, 1.08], [POI, 1.3], [SVU + 0.6, 2.2], [LUNGO + 0.8, 2.9], [RIC, 3.15], [FINE, 3.2]]), onde = pista([[FORSE + 0.3, 0.004], [FORSE + 1.2, 0.06], [MEM, 0.13], [T1 - 0.5, 0.12], [T1, 0.07], [POI, 0.08], [SVU + 1, 0.13], [RIC - 0.4, 0.11], [T2 - 0.2, 0.02], [T2 + 0.1, 0.008], [FINE, 0.006]]);
   const cam = (t) => camera({ y: giro(t), p: -alzo(t) * DG, D: dist(t), z: 2.2, dove: [0, dY(t)], G: [0, 0.5 * alto(t) * occhi(t), 0] }), N = {};
   // quattro lumi restano per ultimi, e si spengono uno per volta: [x, z, raggio, …] scelti perché stiano larghi nel quadro, lontani dal cartello
-  const LUMI = [[-0.62, -0.7, 0.36, 0.4, 0, 0.1, 1, 0], [0.62, 0.1, 0.42, 2.1, 1, 0.05, 1, 0], [0.42, -1.05, 0.33, 4.2, 4, 0.1, -1, 0], [-0.1, -0.12, 0.3, 1.1, 3, 0.5, 1, 0]], SPENTI = [LUNGO + 1.0, LUNGO + 1.55, LUNGO + 2.1, LUNGO + 2.65];
+  const LUMI = [[-0.62, -0.7, 0.36, 0.4, 0, 0.1, 1, 0], [0.62, 0.1, 0.42, 2.1, 1, 0.05, 1, 0], [0.42, -1.05, 0.33, 4.2, 4, 0.1, -1, 0], [-0.1, -0.12, 0.3, 1.1, 3, 0.5, 1, 0]], SPENTI = [LUNGO + 0.5, LUNGO + 0.92, LUNGO + 1.34, LUNGO + 1.76];
   return {
     nome: 'membrane', da: FORSE - 0.06, a: FINE, N, cam, peso: (t) => liscio(FORSE - 0.05, FORSE + 0.35, t) * (1 - liscio(CHI - 0.4, CHI + 0.2, t)),
     crea(K, s) {
@@ -95,18 +96,18 @@ export default ({ m }) => {
     posa(K, t) {
       const R = K.app.R, c = cam(t), DA = ZEN - 0.2, apre = liscio(FORSE + 0.25, FORSE + 0.8, t); fondale(K, t, camera({ y: 2.45 + 0.05 * (giro(t) - 0.42), p: 0 }), {}); N.polvere.metti(R, camera({ y: 1.225 + 0.004 * (t - DA), p: -0.3 * alzo(t) * DG, D: 3.556, z: 3.2 }), t, { luce: 0.5, grana: 0.006, vicino: [0.9, 2.2] });
       const riga = 1 - liscio(FORSE + 0.4, FORSE + 1.0, t); if (riga > 0) { N.riga.scrivi((P, C) => { for (let i = 0; i < 60; i++) { P.set([X(lerp(-40, 1960, i / 59)), Y(620), 0, 1], 4 * i); C.set([1, 0.84, 0.56, 1], 4 * i); } }); N.riga.metti(R, PIANO, t, { alto: OVUNQUE, luce: 0.62 * riga, grosso: 3.6, minimo: 1.8 }); }
-      const arde = liscio(T2 - 0.75, T2 + 0.15, t); if (arde > 0) { for (const [k, gr, lu, co] of [['brace', 24, 0.2, [0.9, 0.2, 0.035]], ['riga', 5, 0.62, [1, 0.5, 0.13]]]) { N[k].scrivi((P, C) => { const M = P.length / 4; for (let i = 0; i < M; i++) { const u = i / (M - 1), x = lerp(-40, 1960, u), vivo = M < 3 ? 1 : 0.7 + 0.3 * Math.sin(x / 71 + 0.8 * t) * Math.sin(x / 173 - 0.5 * t + 1); P.set([X(x), Y(760), 0, 1], 4 * i); C.set([...co, vivo], 4 * i); } }); N[k].metti(R, PIANO, t, { alto: OVUNQUE, luce: lu * arde, grosso: gr, minimo: 1.8 }); } }
+      const arde = liscio(T2 - 0.5, T2 + 0.2, t); if (arde > 0) { for (const [k, gr, lu, co] of [['brace', 24, 0.2, [0.9, 0.2, 0.035]], ['riga', 5, 0.62, [1, 0.5, 0.13]]]) { N[k].scrivi((P, C) => { const M = P.length / 4; for (let i = 0; i < M; i++) { const u = i / (M - 1), x = lerp(-40, 1960, u), vivo = M < 3 ? 1 : 0.7 + 0.3 * Math.sin(x / 71 + 0.8 * t) * Math.sin(x / 173 - 0.5 * t + 1); P.set([X(x), Y(760), 0, 1], 4 * i); C.set([...co, vivo], 4 * i); } }); N[k].metti(R, PIANO, t, { alto: OVUNQUE, luce: lu * arde, grosso: gr, minimo: 1.8 }); } }
       // il nostro foglio nasce color oro, come la riga, e si fa azzurro mentre si apre
-      const freddo = t < T1 - 0.5 ? liscio(FORSE + 0.9, MEM + 0.2, t) : 1 - fra(t, T1, T1 + 0.5, URTO + 1.2, POI + 1.2), vuoto = liscio(POI + 0.9, LUNGO + 0.9, t), torna = liscio(RIC - 1.2, T2 - 0.4, t), taglio = 1 / (1 + 1.2 * liscio(5, 0.4, alzo(t))), insieme = 1 - 0.93 * fra(t, T1 - 0.1, T1 + 0.5, POI - 0.2, POI + 1.2), a1 = stira(t), h = alto(t), w = onde(t), ombra = [0.26, 0.16, 0.5, 0.93 * fra(t, POI + 0.1, SVU - 0.1, RIC - 0.1, RIC + 0.5)];
-      const col = (A, B) => A.map((v, i) => lerp(v, B[i], freddo)), tocco = t < (T1 + T2) / 2 ? t - T1 + 0.12 : t - T2 + 0.5, comune = { uStira: a1, uBordo: [6.4, 13.5], uVicino: [0.9, 2.6], uOmbra: ombra }, fl = lerp(lerp(1, 0.1, vuoto), 0.55, torna);
-      N.sotto.metti(R, c, t, { ...comune, uAlto: 0, uOnda: w, uFase: 0, uTocco: tocco, uGiro: 0.1, uFili: 1.0 * apre * fl * taglio, uPelle: 0.06 * apre * fl * freddo * taglio, uC0: col([1, 0.84, 0.56], [0.34, 0.56, 1]), uC1: col([1, 0.84, 0.56], [0.5, 0.68, 1]), uCalore: 0.85 });
-      const due = liscio(ACC - 0.5, ACC + 1.5, t); if (due > 0) N.sopra.metti(R, c, t, { ...comune, uAlto: h, uOnda: w, uFase: 2.4, uTocco: tocco, uGiro: 0.62, uFili: 0.9 * due * fl * taglio * insieme, uPelle: 0.075 * due * fl * taglio * insieme, uC0: [0.52, 0.26, 1], uC1: [0.16, 0.86, 0.78], uCalore: 0.5 });
+      const chiude = 1 - liscio(T2 - 0.12, T2 + 0.28, t), freddo = t < T1 - 0.5 ? liscio(FORSE + 0.9, MEM + 0.2, t) : 1 - fra(t, T1, T1 + 0.5, URTO + 0.5, POI + 0.3), vuoto = liscio(POI + 0.9, LUNGO + 0.9, t), torna = liscio(RIC - 1.2, T2 - 0.4, t), taglio = 1 / (1 + 1.2 * liscio(5, 0.4, alzo(t))), insieme = 1 - 0.98 * fra(t, T1 + 0.05, T1 + 0.65, POI - 0.2, POI + 1.2), a1 = stira(t), h = alto(t), w = onde(t), ombra = [0.27, 0.15, 0.6, 0.94 * fra(t, POI + 0.1, SVU - 0.1, RIC - 0.1, RIC + 0.5)];
+      const col = (A, B) => A.map((v, i) => lerp(v, B[i], freddo)), dolceTaglio = liscio(1.5, 6.5, alzo(t)), tocco = t < (T1 + T2) / 2 ? t - T1 + 0.12 : t - T2 + 0.5, comune = { uStira: a1, uBordo: [6.4, 13.5], uVicino: [0.9, 2.6], uOmbra: ombra }, fl = lerp(lerp(1, 0.055, vuoto), 0.55, torna) * chiude * (1 - 0.5 * fra(t, T1 + 0.1, T1 + 0.65, POI + 0.2, POI + 1.4));
+      N.sotto.metti(R, c, t, { ...comune, uAlto: 0, uOnda: w, uFase: 0, uTocco: tocco, uTaglio: dolceTaglio, uGiro: 0.1, uFili: 1.0 * apre * fl * taglio, uPelle: 0.06 * apre * fl * freddo * taglio, uC0: col([1, 0.84, 0.56], [0.34, 0.56, 1]), uC1: col([1, 0.84, 0.56], [0.5, 0.68, 1]), uCalore: 0.85 * chiude });
+      const due = liscio(ACC - 0.5, ACC + 1.5, t); if (due > 0) N.sopra.metti(R, c, t, { ...comune, uAlto: h, uOnda: w, uFase: 2.4, uTocco: tocco, uTaglio: dolceTaglio, uGiro: 0.62, uFili: 0.9 * due * fl * taglio * insieme, uPelle: 0.075 * due * fl * taglio * insieme, uC0: [0.52, 0.26, 1], uC1: [0.16, 0.86, 0.78], uCalore: 0.5 * chiude });
       const scalda = (z, i) => 1 - liscio(0, 0.5, t - T1 - 0.25 * z[7]), nasce = (z) => liscio(0, 0.9, t - URTO - 0.75 - 1.1 * z[7]), muore = (z, i) => (i < 4 ? 1 - liscio(SPENTI[i], SPENTI[i] + 0.55, t) : 1 - liscio(0, 0.9, t - POI - 0.5 - 1.15 * z[7] ** 0.8));
       const p1 = liscio(FORSE + 0.95, MEM - 0.2, t); if (p1 > 0 && t < T1 + 1) N.prime.luci((z, i) => 0.95 * p1 * scalda(z) * liscio(0, 0.6, t - FORSE - 0.9 - 0.7 * z[7])).metti(R, c, t, { ...comune, uAlto: 0.004, uOnda: w, uFase: 0 });
       if (due > 0 && t < T1 + 1) N.altre.luci((z) => 0.42 * due * scalda(z)).metti(R, c, t, { ...comune, uAlto: h, uOnda: w, uFase: 2.4, uOro: [0.36, 0.95, 0.78], uBlu: [0.6, 0.34, 1] });
       if (t > URTO && t < SPENTI[3] + 0.7) N.nuove.luci((z, i) => (i < 4 ? 1.0 : 0.95) * nasce(z) * muore(z, i)).metti(R, c, t, { ...comune, uAlto: 0.004, uOnda: w, uFase: 0 });
     },
     // gli ultimi lumi hanno un alone, perché si vedano anche sul telefono
-    sopra(c, t) { const q = cam(t), a1 = stira(t); LUMI.forEach(([x, z], i) => { const a = liscio(LUNGO - 0.6, LUNGO + 0.5, t) * (1 - liscio(SPENTI[i], SPENTI[i] + 0.55, t)); if (a > 0) { const p = proietta(q, [x * a1, 0, z * a1], W, H); lume(c, 0.5 * a, p.x, p.y, 62, '255,190,110'); } }); },
+    sopra(c, t) { const q = cam(t), a1 = stira(t), tt = t * 0.42, onda = (x, z) => onde(t) * (0.5 * Math.sin(x * 0.72 + 0.31 * z + tt) + 0.34 * Math.sin(z * 1.05 - 0.42 * x - 0.83 * tt + 1.7) + 0.16 * Math.sin(x * 1.9 + z * 1.3 + 1.31 * tt + 4)); LUMI.forEach(([x, z], i) => { const a = liscio(LUNGO - 0.7, LUNGO + 0.2, t) * (1 - liscio(SPENTI[i], SPENTI[i] + 0.55, t)); if (a > 0) { const p = proietta(q, [x * a1, onda(x * a1, z * a1), z * a1], W, H); lume(c, 0.62 * a, p.x, p.y, 78, '255,186,104'); } }); },
   };
 };
