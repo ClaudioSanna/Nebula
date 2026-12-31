@@ -167,11 +167,12 @@ Si è scelto così: prima le parole e le stecche, poi la ripresa che somiglia di
 
 ## Le riprese (dal 30 dicembre 2026)
 
-Le immagini dei capitoli nuovi non sono disegnate apposta: sono **il film «Come è nato l'universo» dell'app**, guidato dalle parole di Rigel. Il capitolo dice «qui la voce pronuncia *tremila gradi*: il film deve stare a 380.000 anni», e la fabbrica (`tools/kosmico/reel/origini.mjs`, la scena `nascita`) porta il film in quel punto in quel momento, avanti e indietro, anche di corsa. Ogni fotogramma dipende soltanto dal suo secondo: i pezzi girati in parallelo combaciano, e un tratto si può rigirare da solo.
+Le immagini del secondo capitolo non sono disegnate apposta: sono **il film «Come è nato l'universo» dell'app**, guidato dalle parole di Rigel. (Il terzo ha una storia a parte, più sotto.) Il capitolo dice «qui la voce pronuncia *tremila gradi*: il film deve stare a 380.000 anni», e la fabbrica (`tools/kosmico/reel/origini.mjs`, la scena `nascita`) porta il film in quel punto in quel momento, avanti e indietro, anche di corsa. Ogni fotogramma dipende soltanto dal suo secondo: i pezzi girati in parallelo combaciano, e un tratto si può rigirare da solo.
 
 | Capitolo | Nome in fabbrica | Durata | Stato |
 | --- | --- | --- | --- |
-| Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026, corretto e consegnato il 31: i secondi 184-210 e 225-229 rigirati con le particelle di Kosmico 42 (prima alcune comparivano e sparivano di colpo). Aspetta il parere di chi ha creato Kosmico: poi si gira il terzo |
+| Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026, corretto e consegnato il 31: i secondi 184-210 e 225-229 rigirati con le particelle di Kosmico 42 (prima alcune comparivano e sparivano di colpo). **Approvato il 31 dicembre 2026** («Sì, mi piace») |
+| Un inizio, ma diverso | `origini-3` | 1:58 | girato il 31 dicembre 2026. Aspetta il parere di chi ha creato Kosmico: poi si gira il quarto |
 
 **Che cosa si è dovuto cambiare rispetto al film dell'app**, perché a trenta fotogrammi al secondo e a tutto schermo certe cose non reggono:
 
@@ -188,4 +189,39 @@ Le immagini dei capitoli nuovi non sono disegnate apposta: sono **il film «Come
 
 **Come si controlla.** Lo sfarfallio non si giudica a occhio su un foglio di provini: `python3 tools/kosmico/reel/salti.py <video>` misura fotogramma per fotogramma quanto cambia l'immagine e segnala i lampi di un fotogramma solo, gli stacchi e i punti dove tutto cambia più in fretta. Il capitolo si gira prima in piccolo (`gira origini-2 --largo --muto --bozza 3`), si misura, si guardano i fotogrammi nei punti segnalati, e solo dopo si gira in grande. Per i lampi si guarda anche la luce media di ogni fotogramma (`ffmpeg … signalstats`): deve scendere senza gradini. È così che sono venuti fuori i due difetti dell'app corretti in Kosmico 42 (le particelle ferme, i fili di gas in ritardo di un fotogramma).
 
-**La musica** del capitolo (`colonna.mjs`, `origini-2`) segue le frasi: La maggiore per la prima luce, e di nuovo quando l'antenna la sente; gli armonici del Re uno dopo l'altro per la nebbia che suona; **quasi otto secondi senza un accordo nuovo**, gli ultimi quattro di silenzio vero, mentre i due radioastronomi ascoltano il fruscio; le ottave del Re che si impilano mentre lo spazio raddoppia; un accordo che non si chiude su «una prova diretta ancora non c'è»; e le quinte vuote alla fine, dove la storia si ferma.
+**La musica** del secondo capitolo (`colonna.mjs`, `origini-2`) segue le frasi: La maggiore per la prima luce, e di nuovo quando l'antenna la sente; gli armonici del Re uno dopo l'altro per la nebbia che suona; **quasi otto secondi senza un accordo nuovo**, gli ultimi quattro di silenzio vero, mentre i due radioastronomi ascoltano il fruscio; le ottave del Re che si impilano mentre lo spazio raddoppia; un accordo che non si chiude su «una prova diretta ancora non c'è»; e le quinte vuote alla fine, dove la storia si ferma.
+
+### Il terzo capitolo, «Un inizio, ma diverso»
+
+La scaletta diceva «i film di *Senza bordo* e dell'*Universo specchio*». Provati, non reggevano due minuti di racconto: sono pensati per il telefono, da guardare toccando. Le immagini sono perciò **sculture di luce fatte apposta** (`sculture.mjs` le costruisce e le disegna, `diverso.mjs` è la scena), ma stanno dentro il motore dell'app, con la sua luce e i suoi colori: la campana del Big Bang ha le stesse epoche e le stesse tinte che ha nell'app.
+
+**Un filo solo lega tutto**, senza stacchi. La campana del Big Bang ha in fondo una punta, l'istante zero; la punta si arrotonda; quel fondo tondo è la Terra vista dal Polo Sud; la Terra scola via nel polo, e resta il buio. Dal buio nasce un universo piccolo, che diventa un «1», che si sbriciola («neanche un piccolo uno»). La polvere si raduna nella formula di Wheeler e DeWitt; della formula resta lo zero; lo zero è la cornice di uno specchio. Da lì escono i due universi; ci si gira attorno, e si torna davanti allo specchio, che è quello di Alice. Di là c'è di nuovo la Terra, attraversata dai neutrini.
+
+**Che cosa è vero e che cosa è un disegno.**
+
+- La forma a campana arrotondata è quella con cui si disegna di solito la proposta di Hartle e Hawking (*Physical Review D* 28, 2960, 1983): in basso il tempo si comporta come una direzione dello spazio. Le due frecce dicono questo: quella del tempo scende, e sul fondo tondo diventa «spazio».
+- «Una formula senza il tempo»: nell'equazione di Wheeler e DeWitt, ĤΨ = 0 (DeWitt, *Physical Review* 160, 1113, 1967), la variabile tempo non compare. È un problema aperto, non una prova che il tempo non esista: perciò la scritta parla della formula e di nient'altro. (La prima versione diceva «Dentro, il tempo non c'è», e si poteva intendere «dentro il nulla».)
+- «Dei tre neutrini conosciuti, il più leggero non pesa nulla» è la previsione dell'universo specchio (Boyle, Finn e Turok, *Physical Review Letters* 121, 251301, 2018): il più leggero dei tre ha massa esattamente zero. I tre vanno nominati, se no sembra che non pesi nessuno, e non è così.
+- «nulla» viene dal latino *nullus*, *ne* + *ullus*; *ullus* è un diminutivo di *unus*, «uno».
+- I continenti visti dal Polo Sud sono quelli veri: la mappa è quella della Terra dell'app.
+- I neutrini sono linee immaginate. Non si vedono, e quasi nessuno si ferma: per questo attraversano la Terra senza cambiare strada.
+
+**Le tavole** sono le prime illustrazioni del libro di Carroll (1871): Alice che entra nello specchio vista di qua e di là, e la Regina Bianca. Le ha **disegnate** John Tenniel e le hanno **incise** nel legno i fratelli Dalziel. La provenienza è in `tools/kosmico/reel/foto/LEGGIMI.md`. Alle parole «solo all'indietro» le tavole tornano sui loro passi e si esce dallo specchio da dove si era entrati. Nei crediti del documentario: «disegni di John Tenniel, incisi dai fratelli Dalziel, 1871».
+
+**Che cosa si è dovuto correggere**, e serve per i capitoli che restano:
+
+- **Le onde di luce** che salgono lungo la campana accendevano tutti insieme i punti di un bordo, per due fotogrammi: un lampeggio ogni secondo e un quarto. Ora le onde sono larghe e si spengono prima di arrivare al bordo.
+- **Gli anelli** della campana sono fatti di migliaia di punti che stanno allo stesso istante. Quando la luce ci passava sopra si accendevano in un fotogramma solo, e tutto il quadro faceva uno scatto. Ora ogni anello sale in sette o otto fotogrammi (`largo` 0,06, `onda` 0,055).
+- **L'alone** dell'app ha una soglia netta: comincia di colpo a 0,9. Una riga sottile che ci sta vicino, muovendosi, lo accende e lo spegne più volte al secondo. Nei video la soglia ora è morbida (`threshold` 0,6 e `smoothWidth` 0,6, messi dalla scena): l'app non cambia.
+- **Una forma che diventa un'altra** deve avere i punti accoppiati: quelli dello zero vanno sulla cornice dalla stessa parte in cui già si trovano (`riordina` in `sculture.mjs`). Presi a caso, lo zero si sfaldava in una nuvola e la cornice la facevano le altre lettere.
+- **Lo scintillio.** Migliaia di puntini di un pixel, muovendosi, si accendono e si spengono. In piccolo non si vede: si misura a grandezza piena su un secondo o due (`salti.py <video> --scintilla x,y,larghezza,altezza`). Il mare della Terra stava a 5,7; fatto di punti più larghi e più tenui, che si fondono in una pelle, sta a 1,7. Nessun punto è più piccolo di 1,9 pixel.
+- **Il mezzo giro** attorno allo specchio è veloce. Ogni fotogramma è la media di più pose (fino a sette), come in una ripresa vera, dove l'otturatore resta aperto: senza, le galassie andrebbero a scatti.
+- **Le scie dei neutrini** fatte di punti, vicino alla camera, diventavano file di palline: ora ogni scia è un nastro.
+- **Le scritte dentro la scena** sono di 42–46 pixel su 1080: a 34 sul telefono non si leggevano. Nel mezzo giro lo sguardo si allontana, perché le parole restino dentro il quadro.
+- `salti.py` adesso segnala anche i **picchi di luce** di due o tre fotogrammi, che ai primi due controlli sfuggivano: sulla prima bozza ne trovava diciannove fra il secondo 80 e il 92.
+
+**Due riletture indipendenti** (una sui fatti e le scritte, una sulle immagini), fatte sul capitolo già girato, hanno trovato sedici cose; accolte tutte, e il capitolo è stato rigirato. Conviene farle anche per i prossimi, ma **sulla bozza piccola**, prima della ripresa grande.
+
+**La musica** (`colonna.mjs`, `origini-3`): quinte vuote per la campana; un La sospeso dove il tempo smette di comportarsi da tempo; Re, la casa, per la Terra; note che scendono mentre la Terra scola via; un Si bemolle, un altro paese, per «il nulla che non è proprio nulla»; intervalli uguali sopra e sotto la stessa nota alla parola «specchio». Durante il mezzo giro la melodia è un palindromo: sale, e a metà del giro torna indietro con le stesse note. Il carillon di Alice, alle parole «solo all'indietro», risuona dalla fine. L'ultimo accordo non si chiude: le misure «potranno darle torto».
+
+**Le misure** (`origini-3`): nessun lampo di un fotogramma e nessuno stacco su 3.529 fotogrammi; i picchi di luce sono scesi da 36 a 9, e il più alto è voluto (il polo che si accende mentre la Terra scola via, al secondo 43); le undici giunte fra i pezzi non si vedono; la voce sta a −16,1 LUFS, il film intero a −14,8, la punta più alta a −1,7 dB. Sono misure fatte sul computer che gira i video (Chromium senza scheda grafica): il suono si misura soltanto, non lo si può ascoltare da lì.
