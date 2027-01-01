@@ -28,7 +28,9 @@ const CONTORNO = (() => {
 })();
 const lungo = (() => { const d = [0]; for (let i = 1; i < CONTORNO.length; i++) d.push(d[i - 1] + Math.hypot(CONTORNO[i][0] - CONTORNO[i - 1][0], CONTORNO[i][1] - CONTORNO[i - 1][1])); return d; })();
 
-const ORLO = CIOCCHE.map(([P]) => px(curva(gira(P), 10))), DOPO = [64.9, 65.0, 63.7, 63.6, 63.9, 63.8];      // le ciocche sulla fronte si accendono quando la riga è arrivata lì, quelle sulla nuca prima
+// ogni ciocca d'oro comincia dove esce dal contorno: la radice, che sta dentro i capelli, non si disegna
+const interno = (x, y) => { const P = [...CONTORNO, [CONTORNO[CONTORNO.length - 1][0] + 40, 1400], [-400, 1400]]; let s = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) s = !s; return s; };
+const ORLO = CIOCCHE.map(([P]) => { const c = px(curva(gira(P), 10)), k = c.findIndex(([x, y]) => !interno(x, y)); return k > 1 ? c.slice(k - 1) : c; }), DOPO = [64.9, 65.0, 63.7, 63.6, 63.9, 63.8];      // le ciocche sulla fronte si accendono quando la riga è arrivata lì, quelle sulla nuca prima
 
 // la sagoma piena, bianca su niente: la sua trasparenza è la maschera di tutto quello che sta dentro
 function maschera() {
