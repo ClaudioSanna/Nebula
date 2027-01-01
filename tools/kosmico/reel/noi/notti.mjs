@@ -37,9 +37,9 @@ export function cielo(K, t, dt) { epoca(9); s.epoca(2027); spegni(K); return pos
 const RAMPA = { p: [46, 2, 16], a: -Math.PI / 2, b: 12.5 * DEG, fov: 40, allora: 20.5, oggi: 1.3 }, PARTE = 25, PASSO = 0.644, CAMBIA = [30.6, 36.4];
 const dove = (t) => 30 - PASSO * (t - PARTE), passo = (z) => (((30 - z) / 1.3) % 1 + 1) % 1, cresce = (t) => TAU * clamp((t - CAMBIA[0]) / (CAMBIA[1] - CAMBIA[0]), 0, 1) ** 1.15, alto = (id, z) => { const q = clamp((z + 2) * 4, 0, 167.99), i = q | 0; return lerp(alti[id][i], alti[id][i + 1], q - i) - 0.3; };      // l'app misura le altezze con un margine: i piedi vanno un poco più giù, dietro il bordo della rampa
 // le stelle si spengono per lasciare il posto alla prima luce, e tornano quando Rigel dice «è rimasta la stessa»: nel frattempo sono passati quasi cinquemila anni
-const SOLE2 = 304.3, accese = (t) => 1 - dolce((t - 31) / 3.4) + dolce((t - 39.3) / 2.6), brace = (t) => 0.14 * dolce((t - 31.8) / 2.6) * (1 - dolce((t - 39.1) / 2.6));
+const SOLE2 = 304.3, accese = (t) => 1 - dolce((t - 31) / 3.4) + dolce((t - 39.3) / 2.6), prima = (t) => dolce((t - 31.8) / 2.6) * (1 - dolce((t - 39.1) / 2.6));
 export function rampa(K, t, dt) {
-  const tau = cresce(t), z = dove(t), P = [1.5, lerp(alto('grande', z), alto('oggi', z), dolce((tau - 0.4) / 3.6)), z], ieri = t < 34.9, q = accese(t); epoca(tau); s.epoca(ieri ? -2800 : 2027); luna.o.visible = false; mappa.quanto(brace(t));
+  const tau = cresce(t), z = dove(t), P = [1.5, lerp(alto('grande', z), alto('oggi', z), dolce((tau - 0.4) / 3.6)), z], ieri = t < 34.9, q = accese(t); epoca(tau); s.epoca(ieri ? -2800 : 2027); luna.o.visible = false; mappa.quanto(prima(t));
   fiammella(K, gente.cammina(P, RAMPA.p, passo(z), 1), dolce((t - 26) / 1.2));
   return posa(K, 'rampa', t, dt, { ...RAMPA, ora: (ieri ? RAMPA.allora : RAMPA.oggi) + GIRA * (t - (ieri ? 30 : 55)), st: SOLE2, esposta: 1.9, grandi: 1.45, forti: q, via: 0.14 * q, scuro: 0.75 });
 }

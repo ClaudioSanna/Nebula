@@ -319,7 +319,7 @@ Si torna a Monte d'Accoddi, sotto lo stesso cielo che chiude il capitolo prima. 
 - **I quindici riquadri** sono fotogrammi dei capitoli già girati; quello che si muove è il film dell'app.
 - **Il cerchietto vuoto** davanti alla riga è l'inizio, che nessuno ha misurato. La distanza è scelta perché si veda: in scala sarebbe molto più piccola di un punto.
 - **L'altare** è quello dell'app: prima com'era verso il 2800 avanti Cristo, poi com'è oggi. Anche il cielo è calcolato per le due epoche, e per questo le stelle di prima non sono nello stesso posto di quelle di dopo. Chi sale, e la sua fiammella, li abbiamo immaginati noi.
-- **La prima luce** sul cielo è la mappa vera del satellite WMAP, messa dove sta davvero quella notte. A occhio non si vede, e le differenze sono ingrandite moltissimo.
-- **Il profilo** non è di nessuno. Le stelle che ha dentro rispettano i conti veri: su cento atomi del corpo 62 sono di idrogeno, 24 di ossigeno, 12 di carbonio. Quella rossa è il ferro, che in proporzione è molto meno di una stella su mille.
+- **La prima luce** sul cielo è la mappa vera del satellite WMAP, messa dove sta davvero quella notte, con gli stessi colori che aveva nel secondo capitolo: chi guarda la deve riconoscere. A occhio non si vede, e le differenze sono ingrandite moltissimo.
+- **Il profilo** non è di nessuno. Le stelle che ha dentro rispettano i conti veri: su cento atomi del corpo 62 sono di idrogeno (bianche), 24 di ossigeno (azzurre), 12 di carbonio (dorate). Quella rossa è il ferro, che in proporzione è molto meno di una stella su mille.
 - **L'ultima sera** è quella del 24 gennaio 2027, vista da novanta metri dall'altare: la Luna (illuminata al 92 per cento) e Marte sono dove saranno, controllati con i calcoli del JPL della NASA, e la Luna è grande giusta rispetto all'altare. Il tempo corre quarantacinque volte più in fretta del vero.
 
