@@ -435,6 +435,48 @@ export const COLONNE = {
       [154.8, 're3', 8], [156.4, 'la3', 7], [158.0, 'fad4', 6], [159.6, 're4', 6], [161.2, 're3', 8], [162.8, 'la3', 7], [164.4, 'fad4', 6],      // un giro intero, poi un altro: il Re dovrebbe suonare a 166,0
     ],
   },
+  // «Si torna a noi»: suona la nota che mancava alla fine del capitolo prima, e un pezzo alla volta torna la melodia dell'apertura, che alla fine si sente tutta, da sola, sotto la Luna
+  'origini-7': {
+    bordoni: [[24.4, 33.4, 're2', 0.045, 2.8, 2.4], [24.8, 33.4, 're3', 0.012, 3.0, 2.4], [39.0, 41.9, 're2', 0.045, 1.6, 2.2], [39.2, 41.9, 're3', 0.012, 1.6, 2.2], [69.9, 74.2, 're2', 0.04, 2.6, 2.0], [80.6, 109.4, 're2', 0.045, 3.2, 2.2], [81.4, 109.4, 're3', 0.011, 3.4, 2.2]],      // le launeddas: sotto l'altare, e sotto la sera
+    accordi: [
+      [2.0, 5.0, 're2 la2 re3 la3', 0.62, 1.8, 2.2],               // il titolo
+      [6.4, 11.4, 'la2 mi3 la3 re4', 0.58, 1.8, 1.8],             // quindici idee, e di sicuro ne manca qualcuna: sospeso
+      [12.6, 16.6, 'sol2 re3 si3 fad4', 0.56, 1.5, 1.6],          // una sola ha retto: l'accordo di kósmos, l'ordine
+      [17.3, 23.0, 'la2 mi3 la3', 0.54, 1.4, 2.0],                // indietro, fino a un passo dall'inizio
+      [24.5, 29.9, 're2 la2 re3 la3', 0.5, 2.2, 2.4],             // la rampa: Re e La, senza terza. È l'accordo con cui comincia il racconto
+      [30.6, 33.6, 'si2 fad3 la3 re4', 0.54, 1.6, 1.8],           // chi oggi misura
+      [34.1, 38.3, 'la2 mi3 dod4 la4 mi5', 0.68, 1.6, 1.8],       // la prima luce, com'era nell'apertura
+      [39.1, 41.6, 're2 la2 re3 la3', 0.5, 1.2, 2.2],             // la domanda è rimasta la stessa, e anche l'accordo
+      [42.6, 48.4, 'sol2 re3 si3 fad4', 0.56, 1.8, 2.0],          // ne facciamo parte
+      [49.2, 52.8, 'la2 mi3 la3 re4 mi4', 0.6, 1.6, 2.0],         // la nebbia
+      [54.3, 57.2, 'fad2 dod3 la3 mi4', 0.6, 1.4, 1.6],           // dentro le stelle
+      [57.9, 60.5, 'si2 fad3 la3 re4', 0.56, 1.4, 1.8],
+      [61.5, 65.2, 'sol2 re3 si3 fad4 la4', 0.58, 1.6, 1.8],      // Carl Sagan
+      [65.8, 68.4, 'la2 mi3 la3 re4 mi4', 0.6, 1.4, 2.0],
+      [69.9, 74.1, 'si2 fad3 la3 re4', 0.54, 2.0, 2.0],           // la notte, e la domanda: stanotte
+      [75.0, 79.8, 'la2 mi3 la3 re4 mi4', 0.6, 1.6, 2.0],         // la stiamo ancora leggendo: non si chiude
+      [81.0, 85.8, 're2 la2 re3 la3', 0.6, 2.0, 2.4],             // e poi la melodia, intera
+      [86.3, 91.6, 'si2 fad3 la3 re4', 0.6, 1.8, 1.4],
+      [92.6, 100.4, 'sol2 re3 si3 fad4 la4', 0.62, 1.8, 2.4],
+      [101.2, 104.6, 'la2 mi3 la3 re4 mi4', 0.64, 1.4, 1.4],
+      [105.5, 109.4, 're2 la2 re3 la3 fad4 mi5', 0.74, 1.4, 2.4],      // a casa
+    ],
+    note: [
+      [1.5, 're4', 12], [3.4, 're3', 7],      // eccola
+      [7.42, 're3', 5], [7.50, 'mi3', 5], [7.58, 'fad3', 5], [8.16, 'la3', 5], [8.24, 'si3', 5], [8.32, 're4', 4], [8.40, 'mi4', 4], [8.48, 'fad4', 4], [8.66, 'la4', 4], [8.73, 'si4', 4], [8.80, 're5', 4, 'c'], [8.88, 'mi5', 4, 'c'], [8.96, 'fad5', 4, 'c'], [9.05, 'la5', 4, 'c'], [9.15, 'si5', 4, 'c'],      // quindici note, una per riquadro. La sedicesima sarebbe il Re
+      [12.7, 'si3', 6], [14.9, 'la3', 6], [15.5, 're4', 6], [16.1, 'fad4', 6], [16.75, 'la4', 5, 'c'],      // la riga
+      [18.5, 'la4', 5], [18.95, 'fad4', 5], [19.4, 're4', 6], [19.75, 'si3', 6], [19.95, 'la3', 6], [20.05, 'fad3', 6], [20.15, 'mi3', 9], [20.86, 'mi3', 7], [21.34, 'mi3', 5],      // torna indietro, e si ferma un tono sopra il Re: «a un passo» anche per la musica
+      [25.2, 're3', 9], [26.4, 'la3', 8], [30.9, 'si3', 6], [32.3, 'fad4', 5], [34.3, 'la3', 7], [35.0, 'mi4', 6], [35.8, 'dod5', 6],
+      [39.5, 're3', 8], [40.7, 'la3', 7],
+      [43.0, 'sol3', 7], [46.4, 'si3', 6], [47.6, 'fad4', 6], [48.8, 'la4', 5, 'c'], [50.0, 're5', 5, 'c'],      // le stelle, una per volta, come nell'apertura
+      [54.9, 'fad3', 6], [55.8, 'dod4', 5], [56.7, 'mi4', 5], [58.1, 'si2', 9, 'm', 4], [59.3, 'fad4', 5, 'c'],      // il ferro è una corda grave, una volta sola
+      [62.2, 'sol3', 7], [63.3, 're4', 6], [64.4, 'si4', 5], [65.6, 'fad4', 5], [66.6, 'la4', 5, 'c'],
+      [70.2, 're4', 6], [71.5, 'si3', 6], [72.8, 'fad4', 5], [75.3, 'la3', 7], [76.6, 'mi4', 6], [78.2, 'la4', 5, 'c'],
+      [81.2, 're3', 9], [82.4, 'la3', 8], [84.4, 're4', 8], [86.5, 'si3', 8], [87.9, 'fad4', 7], [89.5, 'la4', 6, 'c'], [91.2, 're5', 6, 'c'],
+      [93.1, 'sol3', 8], [94.3, 're4', 7], [95.5, 'si4', 7], [97.1, 'fad4', 7], [98.7, 'la4', 6, 'c'], [100.0, 're5', 6, 'c'],
+      [101.4, 'la3', 8], [102.4, 'mi4', 7], [103.6, 'la4', 6], [105.5, 're3', 10], [105.9, 'la4', 6], [106.6, 're4', 8], [107.4, 'fad4', 8], [108.3, 'la4', 7], [109.6, 're5', 6, 'c'],
+    ],
+  },
 };
 
 // «si allarga da sempre e resta sempre uguale»: una scala che sale e non arriva mai (Shepard). Ogni passo suona in più ottave insieme: quelle in alto si spengono, quelle in basso nascono, e dopo cinque passi è tutto com'era

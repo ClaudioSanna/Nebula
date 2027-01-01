@@ -10,6 +10,7 @@ import { diverso } from './diverso.mjs';
 import { prima } from './prima.mjs';
 import { sempre } from './sempre.mjs';
 import { finali } from './finali.mjs';
+import { noi } from './noi.mjs';
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', NERO = '#03040a', DEG = Math.PI / 180, AU = 1.495978707e8;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 // si cammina a passo uguale e ci si ferma piano: fino a `c` la velocità è costante, poi cala fino a zero senza scatti
@@ -438,4 +439,31 @@ const comeFinira = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k,
   ],
   fermi: [{ da: 140.9, a: 144.0, dopo: 'bile' }],
   scena: finali() }; };
-export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro(), cera(), daSempre(), comeFinira()];
+
+// Le scritte dell'ultimo capitolo: la sera vera, con l'orologio che corre (`orologio`: [minuti dopo le 20, secondo del video, quanti minuti passano in un secondo]), i crediti a gruppi (`crediti`: una riga bianca e, sotto, da dove viene) e il marchio, tutto nella colonna di sinistra, sopra le pietre. In basso resta libero per i riquadri finali di YouTube.
+class Coda extends Fermo {
+  disegna(t, K) {
+    super.disegna(t, K); const { x, r } = this, X = 96, e = (da, a, su = 0.8, giu = 0.6) => dolce((t - da) / su) * (1 - dolce((t - a) / giu)), riga = (a, peso, px, colore, testo, y) => { if (a <= 0.003) return; this._ombra(12, 0.8); x.globalAlpha = a; this._f(peso, px, 0); x.fillStyle = colore; x.fillText(testo, X, y); };
+    { const c = r.orologio, a = e(c.da, c.a), m = Math.floor(c.minuto(t)); riga(a, 600, 46, ORO, c.sopra, 190); riga(0.92 * a, 500, 40, BIANCO, `ore 20:${String(m).padStart(2, '0')}`, 246); }
+    for (const g of r.crediti) { const a = e(g.da, g.a); let y = 138; for (const [su, giu] of g.righe) { for (const z of su.split('|')) { riga(0.95 * a, 600, 34, BIANCO, z, y); y += 44; } if (giu) for (const z of giu.split('|')) { riga(0.9 * a, 500, 30, ORO, z, y - 2); y += 40; } y += 24; } }
+    { const a = dolce((t - r.marchio) / 1.2), b = dolce((t - r.marchio - 0.9) / 1.0); if (a > 0) { x.globalAlpha = a; x.shadowBlur = 0; x.drawImage(this.logo, X - 6, 128, 120, 120); this._f(700, 104, -2.2); this._ombra(14, 0.7); x.fillStyle = BIANCO; x.fillText('Kosmico', X + 138, 224); riga(0.92 * a, 500, 44, BIANCO, 'Illùminati d’immenso', 318); riga(b, 650, 44, ORO, 'kosmico.app', 386); } }
+    x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
+  }
+}
+// 7 · «Si torna a noi». Dalle quindici idee si torna sulla rampa di Monte d'Accoddi, poi a chi guarda, e alla fine alla sera vera in cui il documentario esce. Le scene sono in noi.mjs e nella cartella noi/
+const siTorna = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-7', largo: true, testi: Coda, colonna: 'origini-7', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 32.2, chiusa: 0.4,
+  titolo: 'Si torna|a noi', quandoTitolo: [1.5, 5.3], doveTitolo: [120, 250], corpo: 112,
+  voci: [...P('1gjlhytxcot', [0, 5.0, 7.0], [5.0, 9.3, 12.5], [9.3, 15.8, 17.2], [15.8, 21.25, 24.9], [21.25, 28.15, 30.45]), ...P('1izer1lckya', [0, 2.6, 39.4], [2.6, 13.1, 42.5], [13.1, 18.6, 54.5], [18.6, 24.48, 61.4]), ...P('18m3uhwg3ch', [0, 4.1, 70.5], [4.1, 7.75, 75.6])],
+  note: [
+    { da: 46.7, a: 53.2, testo: 'idrogeno', sotto: 'sei atomi su dieci', dove: [760, 330] },
+    { da: 55.3, a: 60.9, testo: 'ossigeno, carbonio, un po’ di ferro', sotto: 'quasi tutti gli altri', dove: [760, 330] },
+  ],
+  orologio: { da: 76.6, a: 89.6, sopra: 'Monte d’Accoddi, 24 gennaio 2027', minuto: (t) => 37 + (t - 73) / 2 },
+  crediti: [
+    { da: 90.8, a: 95.2, righe: [['La voce di Rigel è fatta|con l’intelligenza artificiale.'], ['Le immagini le ha calcolate|Kosmico, una per una,|tranne queste.']] },
+    { da: 95.8, a: 100.4, righe: [['Raffaello, «La Scuola di Atene»', 'foto di Wilfredor e di|Richard Mortel (CC BY 2.0)'], ['John Tenniel, 1871', 'incisioni dei fratelli Dalziel'], ['L’antenna di Holmdel|e la prima luce', 'NASA, WMAP Science Team']] },
+    { da: 101.0, a: 105.2, righe: [['Le stelle', 'catalogo HYG (CC BY-SA 4.0)'], ['Le galassie', 'DESI (CC BY 4.0) e|OpenNGC (CC BY-SA 4.0)'], ['Grazie a Ercole Contu|e a Santo Tinè', 'hanno riportato alla luce|Monte d’Accoddi']] },
+  ],
+  marchio: 105.6,
+  scena: noi }; };
+export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro(), cera(), daSempre(), comeFinira(), siTorna()];
