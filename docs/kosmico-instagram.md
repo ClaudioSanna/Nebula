@@ -110,6 +110,14 @@ Quelle già trovate, con la pausa misurata (prima del taglio, dopo il taglio):
 
 La nota di Betelgeuse (`vdzpidlnb3`) e l'accordo di TRAPPIST-1 (`9dbkqcu8ft`) sarebbero belle, ma lì Rigel non prende fiato: per tagliarle andrebbero registrate di nuovo.
 
+### Il video breve della sera del documentario
+
+`atomi` (in `atomi.mjs`), «Una parte di te è più vecchia delle stelle»: 32,6 secondi, in giro. Esce domenica 24 gennaio 2027 alle 19:30 su Instagram, Facebook e come Short, mentre su YouTube esce il documentario. È fatto con quattro frasi dell'ultimo capitolo, già registrate.
+
+- Si va sempre avanti verso un punto solo. Dentro una persona di profilo, controluce sulla Via Lattea, si accendono i suoi atomi. Poi il buio di dentro diventa un vetro, e dietro c'è la sera di quel giorno sopra Monte d'Accoddi. In cima all'altare c'è una persona piccola: ci si avvicina alla sua schiena, e dentro c'è di nuovo il primo cielo.
+- **Il cielo della seconda metà è quello vero delle nove di sera del 24 gennaio**, calcolato con le stesse formule dell'app: la Luna quasi piena, Marte alla sua sinistra, Giove più in alto. In tutta Italia è così, con pochi gradi di differenza: «a est, dopo le nove» si può dire a chiunque.
+- I nomi sulle stelle (idrogeno, ossigeno, carbonio, ferro) dicono di che atomo è ogni colore. L'idrogeno è circa sei atomi su dieci del corpo, e i suoi nuclei sono dei primi istanti; quasi tutti gli altri li hanno fatti le stelle.
+
 ### I video sui buchi bianchi
 
 Dal tema «Buchi bianchi» di Kosmico 43. Stanno in `bianchi.mjs`; la voce è registrata apposta, e i testi sono in `voce/testi.json`.

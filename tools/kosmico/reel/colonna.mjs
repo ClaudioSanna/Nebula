@@ -436,6 +436,30 @@ export const COLONNE = {
     ],
   },
   // «Si torna a noi»: suona la nota che mancava alla fine del capitolo prima, e un pezzo alla volta torna la melodia dell'apertura, che alla fine si sente tutta, da sola, sotto la Luna
+  // «Una parte di te è più vecchia delle stelle», il video breve del 24 gennaio (atomi.mjs): gli accordi e la melodia dell'ultimo capitolo, in giro. Il La sospeso della fine porta al Sol dell'inizio
+  atomi: {
+    bordoni: [[20.6, 26.4, 're2', 0.042, 1.6, 2.2], [20.9, 26.4, 're3', 0.011, 1.8, 2.2]],      // le launeddas, sotto la sera vera
+    accordi: [
+      [0.1, 3.0, 'sol2 re3 si3 fad4', 0.56, 1.4, 1.8],           // l'idrogeno
+      [3.5, 6.7, 'la2 mi3 la3 re4 mi4', 0.6, 1.4, 1.5],          // la nebbia
+      [7.7, 10.1, 'fad2 dod3 la3 mi4', 0.6, 1.3, 1.3],           // e tutto il resto
+      [10.9, 13.0, 'si2 fad3 la3 re4', 0.56, 1.3, 1.6],          // dentro le stelle
+      [13.6, 17.0, 'sol2 re3 si3 fad4 la4', 0.58, 1.5, 1.7],     // Carl Sagan
+      [17.5, 20.0, 'la2 mi3 la3 re4 mi4', 0.6, 1.3, 1.8],
+      [20.7, 25.6, 're2 la2 re3 la3', 0.56, 1.7, 2.0],           // stanotte: Re e La, l'accordo dell'altare
+      [26.2, 28.8, 'si2 fad3 la3 re4', 0.56, 1.4, 1.7],          // è la stessa storia
+      [29.3, 31.9, 'la2 mi3 la3 re4 mi4', 0.62, 1.4, 1.8],       // la stiamo ancora leggendo: non si chiude
+    ],
+    note: [
+      [0.4, 'si3', 7], [1.3, 'fad4', 6], [2.2, 'la4', 5, 'c'], [3.0, 're5', 5, 'c'],      // le prime, una per volta
+      [3.8, 'la3', 7], [4.7, 'mi4', 6], [6.0, 'la4', 5, 'c'],
+      [8.0, 'fad3', 6], [8.9, 'dod4', 6], [9.9, 'mi4', 5], [11.1, 'fad4', 5, 'c'], [12.1, 'si2', 9, 'm', 4],      // il ferro è una corda grave, una volta sola
+      [14.2, 'sol3', 7], [15.3, 're4', 6], [16.4, 'si4', 5], [17.7, 'mi4', 6], [18.8, 'la4', 5, 'c'],
+      [20.8, 're3', 9], [21.9, 'la3', 8], [23.0, 're4', 7], [24.4, 'la4', 5, 'c'],      // la melodia, con Marte
+      [26.5, 'si3', 8], [27.6, 'fad4', 6], [28.5, 're5', 5, 'c'],
+      [29.5, 'la3', 7], [30.3, 'mi4', 6], [31.0, 'la4', 5, 'c'], [31.8, 'mi5', 4, 'c'],
+    ],
+  },
   'origini-7': {
     bordoni: [[24.4, 33.4, 're2', 0.045, 2.8, 2.4], [24.8, 33.4, 're3', 0.012, 3.0, 2.4], [39.0, 41.9, 're2', 0.045, 1.6, 2.2], [39.2, 41.9, 're3', 0.012, 1.6, 2.2], [69.9, 74.2, 're2', 0.04, 2.6, 2.0], [80.6, 109.4, 're2', 0.045, 3.2, 2.2], [81.4, 109.4, 're3', 0.011, 3.4, 2.2]],      // le launeddas: sotto l'altare, e sotto la sera
     accordi: [

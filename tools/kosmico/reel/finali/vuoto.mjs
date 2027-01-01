@@ -17,7 +17,7 @@ export default () => ({
   nome: 'vuoto', da: 134.2, a: 153.4, alone: 0.12,
   corsa: (t) => (t > NASCE && t < 153.3 ? 9 : 0.4),
   disegna(M, t) {
-    M.fondo(1, undefined, [0.5, 0.3, 0.8]); const L = [], parola = dolce((t - 140.4) / 0.8) * (1 - dolce((t - 143.9) / 0.9));
+    const c = dolce((t - 134.2) / 1.6); M.fondo(1, undefined, [lerp(0.2, 0.5, c), lerp(0.1, 0.3, c), lerp(0.75, 0.8, c)]); const L = [], parola = dolce((t - 140.4) / 0.8) * (1 - dolce((t - 143.9) / 0.9));
     for (const m of MATITE) {
       const q = dolce((t - 134.3 - 0.045 * m.d) / 1.5) * liscio(30.5, 17, m.z) * liscio(4.4, 5.3, m.z); if (q < 0.003) continue; const e = t - quando(m), k = cade(e), a = Math.PI / 2 * (1 - k) + 0.022 * (1 - k) * Math.sin(0.8 * t + m.f), lungo = ALTE * Math.cos(a), su = ALTE * Math.sin(a), A = vedi(m.x, 0, m.z), B = vedi(m.x + lungo * Math.cos(m.storta), su, m.z - lungo * Math.sin(m.storta)), sp = clamp(52 / m.z, 1.5, 13), col = clamp(e / 1.1, 0, 1), C = PRIMA.map((v, i) => lerp(v, DOPO[i], col)), lu = q * m.g * (1 - 0.88 * parola * (parola > 0 ? dietro(A[0], (A[1] + B[1]) / 2) : 0));
       L.push({ P: [[A[0], A[1], sp, lu * lerp(0.28, 0.62, k)], [B[0], B[1], sp, lu]], colore: C, alone: 0.13, largo: 2.2 * sp });

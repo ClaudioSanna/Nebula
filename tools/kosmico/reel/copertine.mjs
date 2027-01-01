@@ -8,6 +8,7 @@ export const COPERTINE = {
   madre: { t: 22.2, giu: 0.1, zoom: 1.12, righe: ['E se fossimo', 'nati dentro', 'un buco nero?'] },
   ventotto: { t: 0.6, giu: 0.1, righe: ['Che cosa', 'vedresti cadendo', 'in un buco nero'] },
   contrario: { t: 0.02, giu: 0.1, zoom: 1.15, righe: ['Che cos’è', 'un buco bianco'] },
+  atomi: { t: 12.6, giu: 0.1, righe: ['Una parte di te', 'è più vecchia', 'delle stelle'] },
   dante: { t: 0.05, giu: 0.1, righe: ['Come si esce', 'dall’Inferno', '(e da un buco nero)'] },
   galassia: { t: 12.6, giu: 0.12, righe: ['Che cosa', 'c’entra il latte', 'con la Via Lattea'] },
   pianeta: { t: 11.8, giu: 0.14, lato: -0.025, righe: ['Perché', 'i pianeti', 'si chiamano', 'così'], fascia: [960, 1760], corpo: 1.4 },
