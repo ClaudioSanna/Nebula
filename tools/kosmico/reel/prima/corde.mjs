@@ -50,7 +50,7 @@ export default ({ m }) => {
   const posto = (t) => { const a = imb(t) * Math.PI / 180, b = alza(t) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cx = lato(t), cy = centro(t), fo = lerp(30000, 2600, liscio(VIA + 0.9, VIA + 2.2, t)); return (x, y, h, o) => { const x1 = x * ca + h * sa, z1 = -x * sa + h * ca, y2 = y * cb + z1 * sb, z2 = z1 * cb - y * sb, k = fo / (fo - z2); o[0] = cx + x1 * k; o[1] = cy - y2 * k; o[2] = z2; return o; }; };
 
   return [{
-    nome: 'corde', da: DA, a: FINE + 0.1, N, pose: (t) => ((t > LIRA + 0.35 && t < LIRA + 1.3) ? 11 : (t > APRE - 0.25 && t < APRE + 1.05) ? 7 : 1),      // dove le righe corrono (l'anello che ci passa attorno, le sei corde che vanno al loro posto)
+    nome: 'corde', da: DA, a: FINE + 0.1, N, pose: (t) => ((t > LIRA + 0.35 && t < LIRA + 1.65) ? 11 : (t > APRE - 0.25 && t < APRE + 1.05) ? 7 : 1),      // dove le righe corrono (l'anello che ci passa attorno, le sei corde che vanno al loro posto)
     peso: (t) => liscio(DA, DA + 1.2, t) * (1 - liscio(FINE - 1.1, FINE, t)),
     crea(K, s) {
       const r = mulberry32(64); N.fondo = new Nuvola(s, 2600, 6); N.fondo.forme(polvere(2600, { palla: 7, vuoto: 1.7, k: 0.32 })); N.corde = new Fili(s, ECO + ALTRE.length * ECO2 + 1, MC, { chiusi: false, ordine: 8 }); N.mini = new Fili(s, MINI, MM, { chiusi: true, ordine: 7 }); N.polvere = new Fili(s, NP + GAL * PG + EROE, 3, { ordine: 8 }); N.fibre = new Fili(s, NF, MF, { ordine: 9 });
@@ -82,12 +82,12 @@ export default ({ m }) => {
       const km = fra(t, DA + 1.2, SE - 0.2, LONTANO + 0.2, PT - 0.2); if (km > 0) { N.mini.scrivi((P, C) => mini.forEach((c, i) => { const f = c.f + c.w * (t - DA); for (let u = 0; u < MM; u++) { sulla(c, TAU * u / (MM - 1), f, c.R, c.a, c.b, t - DA, q3); pro(c.dove[0] + q3[0], c.dove[1] + q3[1], c.dove[2] + q3[2], buf); metti3(P, C, i * MM + u, buf[0], buf[1], 2, c.c, c.k * lerp(1, 0.15, liscio(1200, 1080, buf[0]) * liscio(740, 800, buf[1]) * (1 - liscio(SE - 0.2, SE + 0.8, t)))); } })); N.mini.metti(R, PIANO, t, { alto: OVUNQUE, luce: 0.5 * km, grosso: 1, minimo: 1.9 }); }
     },
     corre(R, t) {
-      const s = strada(t), v = vel(t), den = fitta(t), fr = fronte(t), entra = liscio(PUNTO - 0.5, PUNTO + 0.5, t), porta = t < APRE + 1.2 ? 265 * stretta(t) * Z(t) * FUOCO / 1060 * 0.93 : 1e5, coda = Math.min(0.085, 0.034 + 0.05 * liscio(400, 2400, v)) * v, calmo = liscio(LENTA - 0.2, LENTA + 1.6, t), FP = N.fibre.P, conFili = t > FILA - 0.2; let n = 0;
+      const s = strada(t), v = vel(t), den = fitta(t), fr = fronte(t), entra = liscio(PUNTO - 0.5, PUNTO + 0.5, t), porta = t < APRE + 1.2 ? 265 * stretta(t) * Z(t) * FUOCO / 1060 * 0.93 : 1e5, coda = Math.min(0.085, 0.034 + 0.05 * liscio(400, 2400, v)) * v, calmo = liscio(LENTA - 0.2, LENTA + 1.6, t), FP = N.fibre.P, conFili = t > FILA - 0.2, lesto = liscio(900, 2200, v), via0 = lerp(230, 560, lesto), via1 = lerp(620, 1150, lesto), intere = 1 - fra(t, SVOLTA - 1.1, SVOLTA - 0.3, SVOLTA + 0.4, LENTA + 0.3); let n = 0;      // intere: le galassie si sciolgono nella polvere prima della svolta, e quelle di dopo nascono mentre si rallenta. Nessuna attraversa il Big Bang. via0, via1: quando si corre spariscono da più lontano, se no da vicino diventano macchie a strisce
       if (conFili) this.torce(R, t);
       const parola = liscio(FILA, FILA + 1.1, t), resto = lerp(1, 0.5, liscio(FILA + 0.2, FILA + 1.6, t)) * (1 - 0.7 * liscio(FILA + 2.5, RIT, t)) * (1 - liscio(LIRA - 0.2, LIRA + 0.8, t));
       N.polvere.scrivi((P, C) => {
         for (let i = 0; i < G.length; i++) {
-          const p = G[i], vis = p.gz === undefined ? liscio(p.h - 0.09, p.h + 0.09, den) : 1; const zc = p.gz === undefined ? p.z : p.gz; let d = p.eroe ? zc - s : ((zc - s) % LUNGO + LUNGO) % LUNGO; if (d > LUNGO) continue; const orlo = liscio(LUNGO, LUNGO * 0.78, d) * liscio(p.gz === undefined ? 90 : 230, p.gz === undefined ? 330 : 620, d); d += p.z - zc;
+          const p = G[i], vis = p.gz === undefined ? liscio(p.h - 0.09, p.h + 0.09, den) : intere; const zc = p.gz === undefined ? p.z : p.gz; let d = p.eroe ? zc - s : ((zc - s) % LUNGO + LUNGO) % LUNGO; if (d > LUNGO) continue; const orlo = liscio(LUNGO, LUNGO * 0.78, d) * liscio(p.gz === undefined ? 90 : p.eroe ? 230 : via0, p.gz === undefined ? 330 : p.eroe ? 620 : via1, d); d += p.z - zc;
           let k = p.k * vis * orlo * entra; const g = conFili && (i < 12000 || p.eroe) ? morbido((t - FILA - 1.2 * p.rit) / 1.7) : 0; if (k < 0.004 && g <= 0) continue; if (d < 60) d = 60;
           let hx = W / 2 + p.x * F2 / d, hy = H / 2 - p.y * F2 / d, tx = W / 2 + p.x * F2 / (d + coda), ty = H / 2 - p.y * F2 / (d + coda), gr = clamp(p.g * 760 / d, 1.5, 9);
           k *= (1 - 0.3 * liscio(-0.17, 0.17, d / LUNGO - fr)) * liscio(porta * 1.04, porta * 0.8, Math.hypot(hx - W / 2, hy - H / 2)) * clamp(p.g * 760 / d / 1.5, 0.3, 1);
@@ -104,7 +104,7 @@ export default ({ m }) => {
       const tor = morbido((t - RIT + 2.7) / 3.3), serra = liscio(RIT - 0.4, RIT + 0.7, t), rs = lerp(74, 60, serra), Rc = lerp(170, 1.12 * rs, liscio(RIT - 2.9, RIT - 0.5, t)), gir = 0.22 * (t - FILA) + 1.6 * tor, sci = morbido((t - LIRA) / 0.85), Lr = morbido((t - LIRA - 0.12) / 1.32), cres = 1.15 * morbido((t - FILA + 0.1) / 2.5), luce = 1, c0 = [0, 0, 0], cn = [0, 0, 0], cz = [0, 0, 0], av = [0, 0, 0];
       N.fibre.scrivi((P, C) => {
         for (let i = 0; i < NF; i++) {
-          const f = fibre[i], w = morbido((t - FILA - 0.7 - 1.3 * f.rit) / 2.2), wl = Lr, lx = 900 + 24 * f.corda;
+          const f = fibre[i], w = morbido((t - FILA - 0.7 - 1.3 * f.rit) / 2.2), wl = Lr, lx = 920 + 16 * f.corda;
           for (let u = 0; u < MF; u++) {
             const s = u / (MF - 1), px = s * LL, ang = TAU * (px - LL / 2) / TRECCIA * tor + gir; let cop = 0;
             for (let j = 0; j < CAPI; j++) { const q = ang + j * TAU / 3; cn[j] = Rc * Math.cos(q); cz[j] = Rc * Math.sin(q); }
@@ -113,8 +113,8 @@ export default ({ m }) => {
             // la luce viene di lato, da sinistra in alto; dall'altra parte resta un filo d'orlo
             const fac = liscio(-0.12, 0.3, nz), dif = Math.max(0, 0.8 * nn + 0.6 * nz), spec = Math.max(0, 0.52 * nn + 0.855 * nz) ** 26, orlo = Math.max(0, -nn) ** 3 * 0.16, solco = 1 - 0.55 * liscio(0.25, 1.0, 1 - Math.abs(nz)) * liscio(0.9, 0.3, Math.abs(pn) / (2 * rs)), lum = fac * (1 - cop) * (0.045 + 0.42 * dif ** 1.6 + 0.4 * spec + orlo) * solco;
             const sag = 34 * Math.sin(Math.PI * s), lib = f.lat + f.a1 * Math.sin(f.k1 * s + f.f1 + 0.35 * (t - FILA)) + f.a2 * Math.sin(f.k2 * s + f.f2 - 0.5 * (t - FILA)), nl = lerp(lerp(lib, pn, w), (2.5 - f.corda) * 44 + 5 * nn * (1 - wl), sci) + sag * (1 - sci); let x = A0[0] + E[0] * px + NR[0] * nl, y = A0[1] + E[1] * px + NR[1] * nl; const o = i * MF + u;
-            x = lerp(x, lx, wl); y = lerp(y, 240 + 400 * s, wl); const ap = liscio(cres, cres - 0.16, Math.abs(s - f.s0)), tin = clamp(lum * 1.15, 0, 1), vis = lerp(0.2 * (0.5 + f.w * 0.5), lum * (f.sp ? 0.55 : 1), w * liscio(RIT - 3.2, RIT - 1.2, t)), capi = lerp(1, liscio(0, 0.05, s) * liscio(1, 0.95, s), liscio(0, 0.12, wl));
-            c0[0] = 1; c0[1] = lerp(lerp(0.36, 0.7, tin), 0.8, wl); c0[2] = lerp(lerp(0.07, 0.31, tin), 0.5, wl); metti3(P, C, o, x, y, lerp(lerp(2.2, 3.6, w), 3.4, wl), c0, lerp(vis, f.sp ? 0 : lerp(0.075, 0.034, wl), Math.max(liscio(0.2, 0.95, sci), liscio(0.1, 0.95, wl))) * ap * capi);
+            x = lerp(x, lx, wl); y = lerp(y, 325 + 230 * s, wl); const ap = liscio(cres, cres - 0.16, Math.abs(s - f.s0)), tin = clamp(lum * 1.15, 0, 1), vis = lerp(0.2 * (0.5 + f.w * 0.5), lum * (f.sp ? 0.55 : 1), w * liscio(RIT - 3.2, RIT - 1.2, t)), capi = lerp(1, liscio(0, 0.1, s) * liscio(1, 0.9, s), liscio(0, 0.12, wl));
+            c0[0] = 1; c0[1] = lerp(lerp(0.36, 0.7, tin), 0.8, wl); c0[2] = lerp(lerp(0.07, 0.31, tin), 0.5, wl); metti3(P, C, o, x, y, lerp(lerp(2.2, 3.6, w), 3.4, wl), c0, lerp(vis, f.sp ? 0 : lerp(0.027, 0.016, wl), Math.max(liscio(0.2, 0.95, sci), liscio(0.1, 0.95, wl))) * ap * capi);
           }
         }
       }); N.fibre.metti(R, PIANO, t, { alto: OVUNQUE, luce, grosso: 1, minimo: 1.9 });

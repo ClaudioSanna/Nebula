@@ -5,7 +5,8 @@ import { NERO, dolce, pista } from './tela.mjs';
 export const SCENE = ['rimbalzo', 'zenone', 'membrane', 'incendio', 'atene', 'eoni', 'corde', 'figli'];
 export const prima = () => (K0) => {
   const m = (z) => { const [s, piu = 0] = Array.isArray(z) ? z : [z]; return (typeof s === 'string' && s[0] === '>' ? K0.quando(s.slice(1), 1) : K0.quando(s)) + piu; }, via = (P) => pista(P.map(([z, v]) => [m(z), v])), aiuti = { m, via, D: K0.D };
-  const nuova = () => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }); return [c, c.getContext('2d', { alpha: false })]; }; let parti = [], tela, x, media, y;
+  const nuova = () => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }); return [c, c.getContext('2d', { alpha: false, colorType: 'float16' })]; };      // a 16 bit: sommando due scene a 8 bit il nero di tutto il quadro salirebbe di un livello, all'inizio e alla fine di ogni passaggio
+  let parti = [], tela, x, media, y;
   const vive = (t) => parti.filter((p) => t >= p.da && t <= p.a && (!p.peso || p.peso(t) > 0.002));
   return {
     senzaRincorsa: true,

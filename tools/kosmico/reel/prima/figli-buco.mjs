@@ -28,14 +28,14 @@ float caso(vec2 i){ vec3 p = fract(vec3(i.xyx) * vec3(0.1031, 0.1030, 0.0973)); 
 float trama(vec2 p, float giro){ vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); float a = mod(i.y, giro), b = mod(i.y + 1.0, giro); return mix(mix(caso(vec2(i.x, a)), caso(vec2(i.x + 1.0, a)), f.x), mix(caso(vec2(i.x, b)), caso(vec2(i.x + 1.0, b)), f.x), f.y); }
 void main(){
   vec2 q = (vN - uDove) * vec2(uAsp, 1.0) / uZ; q = vec2(q.x * uTorce.x + q.y * uTorce.y, -q.x * uTorce.y + q.y * uTorce.x); float l = max(length(q), 1e-6), a = atan(l), si = uAlza.x, ci = uAlza.y; vec2 e = q / l;
-  float s = a < uAc ? -pow(max(0.0, 1.0 - a / uAc), 1.0 / 3.0) : pow((a - uAc) / (uAm - uAc), 1.0 / 3.0), f0 = atan(-si, e.y * ci) + 3.14159265; vec3 c = vec3(0.0);
+  float s = a < uAc ? -pow(max(0.0, 1.0 - a / uAc), 1.0 / 3.0) : pow((a - uAc) / (uAm - uAc), 1.0 / 3.0), f0 = atan(-si, e.y * ci) + 3.14159265; vec3 c = vec3(0.0); float copre = 0.0;
   for (int k = 0; k < 2; k++){      // il raggio attraversa il piano del disco una volta ogni mezzo giro: davanti (o dietro, sopra l'ombra), e poi ancora una volta: è l'anello sottile. I giri dopo sono righe più fini di un pixel, e scintillerebbero
     float f = f0 + 3.14159265 * float(k), u = texture(uTab, vec2(0.5 + 0.5 * s, (f / 9.42477796 * 319.0 + 0.5) / 320.0)).r; if (u < 0.5 / uR.y || u > 1.2 / uR.x) continue; float r = 1.0 / u;
     vec3 p = vec3(sin(f) * e, cos(f)); float x = p.x, y = -si * p.y + ci * p.z, te = atan(y, x), om = 2.1 * pow(uR.x / r, 1.5), g = (te + om * uT) / TAU, lr = log(r / uR.x);
     float bordo = smoothstep(uR.x, uR.x * 1.09, r) * (1.0 - smoothstep(uR.y * mix(0.93, 0.62, uSciolto), uR.y, r)); if (bordo <= 0.0) continue;
     float t1 = trama(vec2(lr * 9.0, g * 4.0), 4.0), t2 = trama(vec2(lr * 34.0 + 7.0, g * 17.0), 17.0), t3 = trama(vec2(lr * 95.0 + 3.0, g * 70.0), 70.0), gr = mix(1.0, (0.3 + 0.95 * t1) * (0.45 + 1.1 * t2) * mix(1.0, 0.35 + 1.3 * t3, uGrana), k == 0 ? 0.92 : 0.45);
     float v = sqrt(uM / max(r - 2.0 * uM, 0.5)), b = v * ci * -cos(te), dop = sqrt(max(0.05, 1.0 - v * v)) / max(0.2, 1.0 - b); dop = pow(dop, 1.55);      // la parte che viene verso di noi è più accesa
-    float forza = mix(0.5 + 0.5 * uR.x / r, 1.35 * pow(uR.x / r, 1.15), uSciolto); c += mix(uFuori, uDentro, clamp(pow(uR.x / r, 0.9) * 1.15 * mix(1.0, dop, 0.35) - 0.12, 0.0, 1.0)) * forza * gr * dop * bordo * (k == 0 ? 1.0 : 0.6 * uSciolto);
+    float forza = mix(0.5 + 0.5 * uR.x / r, 1.35 * pow(uR.x / r, 1.15), uSciolto); c += mix(uFuori, uDentro, clamp(pow(uR.x / r, 0.9) * 1.15 * mix(1.0, dop, 0.35) - 0.12, 0.0, 1.0)) * forza * gr * dop * bordo * (k == 0 ? 1.0 : 0.6 * uSciolto) * (1.0 - 0.85 * copre); copre = max(copre, bordo);      // il disco è denso: dove passa davanti, l'anello dietro non si vede
   }
   o = vec4(c * uLuce, 1.0);
 }`;

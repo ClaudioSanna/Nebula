@@ -27,12 +27,12 @@ void main(){ vec2 d = vP - uBuco.xy; float th = max(length(d), 1.0); vec2 p = uB
   vec3 col = (vec3(0.30, 0.40, 0.72) * f * (0.35 + 0.9 * n) * uLuce.x + vec3(0.62, 0.44, 0.34) * c * (0.3 + n) * uLuce.y) * (1.0 - 0.72 * buio);
   o = vec4(col * smoothstep(0.47 * uBuco.z, 0.56 * uBuco.z, th), 1.0); }`;
 // la trama: il piano di Poincaré diviso in esagoni tutti uguali, quattro per vertice. Verso il bordo sembrano rimpicciolire, ma è solo il disegno. Ogni punto si ripiega nel primo esagono, ribaltandolo negli archi che fanno da specchio
-const TRAMA = /* glsl */ `uniform vec3 uC; uniform float uTrama, uSale, uCaldo, uApre, uLuce;
+const TRAMA = /* glsl */ `uniform vec3 uC; uniform float uTrama, uSale, uCaldo, uApre, uLuce; uniform vec2 uVa;
 const float P6 = 6.0, Q4 = 4.0, PI = 3.14159265;
 vec3 calore(float r){ vec3 c = mix(vec3(1.0, 0.90, 0.70), vec3(1.0, 0.66, 0.26), smoothstep(0.0, 0.26, r)); c = mix(c, vec3(0.95, 0.30, 0.09), smoothstep(0.22, 0.52, r)); c = mix(c, vec3(0.62, 0.13, 0.22), smoothstep(0.48, 0.72, r)); c = mix(c, vec3(0.34, 0.17, 0.62), smoothstep(0.66, 0.88, r)); return mix(c, vec3(0.24, 0.26, 0.86), smoothstep(0.86, 1.0, r)); }
 void main(){
   vec2 w = (vP - uC.xy) / uC.z; float r2 = dot(w, w), r = sqrt(r2); if (r2 > 0.9999) { o = vec4(0.0, 0.0, 0.0, 1.0); return; }
-  float sp = sin(PI / P6), cq = cos(PI / Q4), den = sqrt(cq * cq - sp * sp), cc = cq / den, ro = sp / den, sc = 1.0, pari = 0.0, passi = 0.0; vec2 z = w;
+  float sp = sin(PI / P6), cq = cos(PI / Q4), den = sqrt(cq * cq - sp * sp), cc = cq / den, ro = sp / den, pari = 0.0, passi = 0.0; vec2 cw = vec2(1.0 + uVa.x * w.x + uVa.y * w.y, uVa.x * w.y - uVa.y * w.x), z = vec2(dot(w + uVa, cw), (w.y + uVa.y) * cw.x - (w.x + uVa.x) * cw.y) / dot(cw, cw); float sc = (1.0 - dot(uVa, uVa)) / dot(cw, cw);      // ci si sposta dentro il disco: (w + a) / (1 + āw). È un passo nella geometria di quel mondo, e gli esagoni non finiscono mai
   for (int i = 0; i < 26; i++){ float a = atan(z.y, z.x), k = floor(a / (2.0 * PI / P6) + 0.5) * 2.0 * PI / P6, cs = cos(k), sn = sin(k); z = vec2(cs * z.x + sn * z.y, cs * z.y - sn * z.x); if (z.y < 0.0) { z.y = -z.y; pari += 1.0; } vec2 e = z - vec2(cc, 0.0); float d2 = dot(e, e); if (d2 >= ro * ro) break; float f = ro * ro / d2; z = vec2(cc, 0.0) + e * f; sc *= f; pari += 1.0; passi += 1.0; }
   float px = uC.z / sc, lato = abs(length(z - vec2(cc, 0.0)) - ro) * px, asse = abs(z.y) * px, diag = abs(z.y * cos(PI / P6) - z.x * sin(PI / P6)) * px, piccolo = (1.0 - r2) * uC.z * 0.66;      // distanze dalle righe, in pixel; quanto è grande qui un esagono
   float g = 5.2 * (1.0 - r2) * sqrt(uC.z / 345.0), g1 = max(g, 1.5), l = max(0.0, 1.0 - lato * lato / (g1 * g1)); l = l * l * min(1.0, g / g1); float h1 = max(0.6 * g, 1.4), f1 = max(0.0, 1.0 - asse * asse / (h1 * h1)), f2 = max(0.0, 1.0 - diag * diag / (h1 * h1)), fini = (f1 * f1 + f2 * f2) * min(1.0, 0.6 * g / h1);
@@ -72,7 +72,9 @@ export default ({ m }) => {
   const E0 = EVAP - 0.45, E1 = EVAP + 1.45, raggioB = (t) => OMBRA * Math.cbrt(1 - clamp((t - E0) / (E1 - E0), 0, 1)), BRACE = tinte([0, 0.62, 0.1, 0.035], [0.25, 0.85, 0.2, 0.06], [0.5, 1, 0.46, 0.16], [0.78, 1, 0.78, 0.46], [1, 1, 0.93, 0.8]);
   const N0 = E1 - 0.12, N1 = LUCE - 0.65, nasce = (t) => { const u = clamp((t - N0) / (N1 - N0), 0, 1); return R0 * lerp(1 - (1 - u) ** 3, morbido(u), 0.35); }, sposta = (t) => morbido((t - N0) / (N1 - N0));
   const centro = (t) => { const a = sposta(t), b = morbido((t - CHIAMA + 0.5) / (EONE + 1.0 - CHIAMA)); return [lerp(lerp(HX, CX, a), 1310, b), lerp(lerp(HY, CY, a), 500, b)]; };
-  const raggio = (k, t) => { if (t < P0) return k ? 0 : nasce(t); const d = dist(k, t), v = d > 60 ? R0 * LONTANO / d : 9e3, f = FERMI[k]; if (!f) return v; const q = ordina(t), r = Math.exp(lerp(Math.log(v), Math.log(f), q)); return lerp(r, 265, raccolta(t)); };
+  // «immenso», e l'anello arriva quasi ai bordi; «minuscolo», e sta in un palmo; appena nato, e ricomincia a crescere. Dentro la trama è sempre la stessa: senza metri non c'è modo di dire quale dei due è quello grande
+  const respiro = pista([[COSI - 0.4, 1], [COSI + 2.5, 1.32], [MINU + 0.4, 0.42], [P0 - 0.03, 1], [P0 + 20, 1]]), passi = (t) => Math.tanh(0.881374 * morbido((t - COSI + 0.2) / (NATO - COSI + 0.1)));      // un passo intero da un esagono a quello accanto: alla fine la trama è di nuovo quella del principio
+  const raggio = (k, t) => { if (t < P0) return k ? 0 : nasce(t) * respiro(t); const d = dist(k, t), v = d > 60 ? R0 * LONTANO / d : 9e3, f = FERMI[k]; if (!f) return v; const q = ordina(t), r = Math.exp(lerp(Math.log(v), Math.log(f), q)); return lerp(r, 265, raccolta(t)); };
   const iride = (t) => lerp(-0.02, 1.72, morbido((t - UNERA + 0.4) / 2.5)), aperto = (r, t) => 1 - liscio(iride(t) - 0.5, iride(t) - 0.14, r / Math.max(1, raggio(0, t)));      // la trama si apre dal centro, come una pupilla: di là si vede solo dove è già aperta
   const passa = (r, k) => lerp(1, 0.2, liscio(330, 1000, r) * (k < 2 ? 1 : 0));      // un anello che ci viene addosso si fa più scuro: se no, quando esce dal quadro, tutto lo schermo si accende per un attimo
   const T0 = OROL - 0.35, T1 = PASSA - 0.55, tacca = (i, t) => 1 - liscio(0, 0.5, t - T0 - i / 60 * (T1 - T0));
@@ -80,7 +82,7 @@ export default ({ m }) => {
   return {
     nome: 'eoni', da: DA, a: A, N, peso: (t) => liscio(ROGER - 0.8, ROGER + 0.12, t) * (1 - liscio(ERA - 0.75, ERA + 0.38, t)),
     crea(K, s) {
-      const r = mulberry32(VIVO); N.cielo = new Telo(s, CIELO, { uBuco: new THREE.Vector3(), uLuce: new THREE.Vector2(), uZoom: 1 }, 5); N.trama = new Telo(s, TRAMA, { uC: new THREE.Vector3(), uTrama: 0, uSale: 0, uCaldo: 0, uApre: -1, uLuce: 1 }, 6);
+      const r = mulberry32(VIVO); N.cielo = new Telo(s, CIELO, { uBuco: new THREE.Vector3(), uLuce: new THREE.Vector2(), uZoom: 1 }, 5); N.trama = new Telo(s, TRAMA, { uC: new THREE.Vector3(), uVa: new THREE.Vector2(), uTrama: 0, uSale: 0, uCaldo: 0, uApre: -1, uLuce: 1 }, 6);
       N.chiaro = new Telo(s, CHIARO, { uC: new THREE.Vector4(), uTinta: new THREE.Vector3() }, 6);
       const V = (T, n) => Array.from({ length: n }, () => new T()); N.eoni = new Telo(s, EONI, { uC: new THREE.Vector2(), uE: V(THREE.Vector4, NA), uA: V(THREE.Vector3, NA), uB: V(THREE.Vector3, NA), uVena: 0, uVelo: 0, uApre: new THREE.Vector2() }, 6);
       // le stelle: metà sparse, metà raccolte lungo una fascia che passa dietro al buco nero. La prima è quella che gli finirà proprio dietro
@@ -90,11 +92,11 @@ export default ({ m }) => {
       N.stelle = new Viva(s, stelle.length, 8); N.astri = new Viva(s, 900, 9); N.archi = new Fili(s, 1500, 25, { ordine: 8 });
       N.anelli = new Fili(s, NA, 241, { chiusi: true, ordine: 9 }); N.tacche = new Fili(s, 60, 2, { ordine: 9 });
       faville = Array.from({ length: 90 }, () => { const a = TAU * r(), d = 470 + 620 * r(); return [Math.cos(a) * d * 1.12, Math.sin(a) * d * 0.78, 0.1 + 0.3 * r() * r(), r(), TIPI[r() < 0.5 ? 1 : 3][1]]; }); N.faville = new Viva(s, 90, 8);
-      // le galassie dei due eoni che si attraversano: piccole spirali, ognuna girata a modo suo, e una polvere di altre lontane. Al principio di un eone non ce ne sono ancora
-      gal = []; for (let e = 0; e < 2; e++) { const [ca, fr] = TINTE[e]; for (let g = 0; g < 74; g++) {
-        let x = 0, y = 0; do { x = (r() - 0.5) * 2 * 1500; y = (r() - 0.5) * 2 * 900; } while (Math.hypot(x, y) < 190); const z = -PASSO * (e + 0.3 + 0.74 * r()), gr = 34 + 58 * r() * r() + 18 * r(), n = Math.round(120 + 3.2 * gr), i1 = TAU * r(), i2 = Math.acos(0.25 + 0.75 * r()), i3 = TAU * r(), braccia = r() < 0.7 ? 2 : 3, fredda = r() < 0.62, avv = 3 + 2.5 * r(), c1 = Math.cos(i1), s1 = Math.sin(i1), c2 = Math.cos(i2), s2 = Math.sin(i2);
+      // le galassie dei due eoni che si attraversano: piccole spirali, ognuna girata a modo suo, e una polvere di altre lontane. Al principio di un eone non ce ne sono ancora, e verso la fine non ce ne sono più: resta la luce
+      gal = []; for (let e = 0; e < 2; e++) { const [ca, fr] = TINTE[e]; for (let g = 0; g < 60; g++) {
+        let x = 0, y = 0; do { x = (r() - 0.5) * 2 * 1500; y = (r() - 0.5) * 2 * 900; } while (Math.hypot(x, y) < 190); const z = -PASSO * (e + 0.3 + 0.36 * r()), gr = 34 + 58 * r() * r() + 18 * r(), n = Math.round(120 + 3.2 * gr), i1 = TAU * r(), i2 = Math.acos(0.25 + 0.75 * r()), i3 = TAU * r(), braccia = r() < 0.7 ? 2 : 3, fredda = r() < 0.62, avv = 3 + 2.5 * r(), c1 = Math.cos(i1), s1 = Math.sin(i1), c2 = Math.cos(i2), s2 = Math.sin(i2);
         for (let i = 0; i < n; i++) { const nucleo = i < n * 0.24, q = nucleo ? 0.16 * Math.abs(gauss(r)) : 0.12 + 0.88 * Math.sqrt(r()), a = nucleo ? TAU * r() : i3 + TAU * Math.floor(r() * braccia) / braccia + avv * q + 0.32 * gauss(r), px = q * Math.cos(a) * gr, py = q * Math.sin(a) * gr, pz = 0.04 * gauss(r) * gr, u = py * c2 - pz * s2, w = py * s2 + pz * c2, b = nucleo ? ca : fredda ? fr : ca; const lu = nucleo ? 0.3 : 0.17 * (1.15 - q); gal.push([x + px * c1 - u * s1, y + px * s1 + u * c1, z + w, e, b.map((v) => 255 * lerp(v, 1, nucleo ? 0.45 : 0.3)), lu * (0.6 + 0.8 * r())]); } }
-        for (let i = 0; i < 2600; i++) { const h = r(); gal.push([(r() - 0.5) * 3600, (r() - 0.5) * 2100, -PASSO * (e + 0.22 + 0.82 * r()), e, (h < 0.5 ? fr : ca).map((v) => 255 * lerp(v, 1, 0.4)), 0.05 + 0.26 * r() ** 4]); } }
+        for (let i = 0; i < 2600; i++) { const h = r(); gal.push([(r() - 0.5) * 3600, (r() - 0.5) * 2100, -PASSO * (e + 0.22 + 0.5 * r()), e, (h < 0.5 ? fr : ca).map((v) => 255 * lerp(v, 1, 0.4)), 0.05 + 0.26 * r() ** 4]); } }
       N.galassie = new Viva(s, gal.length, 8);
       grani = Array.from({ length: 9000 }, () => { const k = 2 + Math.floor(9 * r() ** 0.62), u = r() ** 0.75; return [k, u, TAU * r(), 0.04 + 0.34 * r() ** 6, r()]; }).map((g) => [Math.min(g[0], 10), ...g.slice(1)]); N.grani = new Viva(s, grani.length, 8);
     },
@@ -128,7 +130,7 @@ export default ({ m }) => {
         const fa = fra(t, N0 + 0.7, N1, PASSA - 1.6, PASSA + 0.6); if (fa > 0) { N.faville.scrivi((p, c) => faville.forEach(([x, y, f, h, col], i) => { const g = 1 + 0.012 * (t - N0), a = f * (1 - liscio(PASSA - 2.4 + 2 * h, PASSA - 1.6 + 2 * h, t)); p[4 * i] = x * g; p[4 * i + 1] = y * g; p[4 * i + 2] = 0; for (let j = 0; j < 3; j++) c[4 * i + j] = 255 * col[j]; c[4 * i + 3] = 255 * a; })); N.faville.metti(R, PIANO, t, { alto: OVUNQUE, luce: 1.3 * fa, grana: 3.4 }); }
       }
       // la trama dentro l'anello: prima fredda, poi dal centro sale il colore dell'inizio
-      const tr = liscio(COSI - 0.45, COSI + 0.6, t), apre = iride(t), via = 1 - liscio(1.2, 1.34, apre); if (tr > 0 && via > 0) { const q = raggi[0]; N.trama.metti(cx - q, cy - q, cx + q, cy + q, { uC: [cx, cy, q], uTrama: tr, uSale: lerp(1.0, -0.1, morbido((t - COSI + 0.45) / 2.9)), uCaldo: lerp(-0.02, 1.5, morbido((t - MINU + 0.35) / (NATO - MINU + 0.75))), uApre: apre, uLuce: 0.95 }); }
+      const tr = liscio(COSI - 0.45, COSI + 0.6, t), apre = iride(t), via = 1 - liscio(1.2, 1.34, apre); if (tr > 0 && via > 0) { const q = raggi[0]; N.trama.metti(cx - q, cy - q, cx + q, cy + q, { uC: [cx, cy, q], uVa: [passi(t), 0], uTrama: tr, uSale: lerp(1.0, -0.1, morbido((t - COSI + 0.45) / 2.9)), uCaldo: lerp(-0.02, 1.5, morbido((t - MINU + 0.35) / (NATO - MINU + 0.75))), uApre: apre, uLuce: 0.95 }); }
       // gli eoni e le loro galassie
       if (volo && t > UNERA - 0.4) {
         const E = N.eoni.u.uE.value, forza = (k) => (k === 0 ? 0.4 * liscio(UNERA - 0.2, UNERA + 0.6, t) : 0.6 * liscio(UNERA - 0.2, UNERA + 0.6, t)) * (1 - (k === 10 ? liscio(0, 0.2, rac) : liscio(0.05, 0.8, rac))), onda = fra(t, EONE + 0.9, EONE + 1.8, ETERNO - 0.6, ETERNO + 0.2), v = CORSA * (liscio(P0, P1, t) - liscio(F0, F1, t)) / 30;

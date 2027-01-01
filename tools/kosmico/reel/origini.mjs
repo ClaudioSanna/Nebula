@@ -366,20 +366,20 @@ const cera = () => { const voci = [...pezzi('1dl6px05zbv', [0, 4.55, 0.6], [4.55
     ...pezzi('136478h20k0', [0, 2.1, 0.8], [2.1, 8.75, 0.7], [8.75, 13.45, 0.7], [13.45, 17.5, 1.0], [17.5, 29.0, 1.4], [29.0, 33.71])]; voci[0].a = 6.8; return { id: 'origini-4', largo: true, testi: Capitolo, colonna: 'origini-4', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1, risalti: [[42.7, 44.5, 6], [90.2, 91.6, 7], [107.95, 109.3, 7], [163.85, 165.2, 6], [197.95, 199.5, 9], [201.3, 208.2, 10], [234.75, 236.0, 6], [247.25, 249.0, 6]] }, coda: 1, chiusa: 3.4, buioFine: 1.8,      // risalti: dove Rigel tace e qualcosa nasce; e la corda di Pitagora, che qui è il soggetto
   titolo: 'C’era|un prima?', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112, voci,
   cartelli: [
-    { da: ['>rimbalzato,', 0.2], a: ['Zenone', -1.5], sopra: 'Martin Bojowald 2001 · Ashtekar, Pawłowski e Singh 2006', testo: 'Il grande rimbalzo' },
+    { da: ['>rimbalzato,', 0.2], a: ['Zenone', -1.15], sopra: 'Martin Bojowald, 2001', testo: 'Il grande rimbalzo' },
     { da: ['Zenone', 0.6], a: ['e Achille', -0.4], alto: true, sopra: 'Zenone di Elea, V secolo a.C.', testo: 'La dicotomia', sotto: 'in greco, «taglio in due»' },
-    { da: ['>si allontanano,', 0.1], a: ['>ricominciano.', -0.3], sopra: 'Khoury, Ovrut, Steinhardt e Turok, 2001–2002', testo: 'Due mondi che si urtano', sotto: 'l’universo ecpirotico' },
+    { da: ['>si allontanano,', 0.1], a: ['>ricominciano.', -0.3], sopra: 'Khoury, Ovrut, Steinhardt e Turok, 2001–2002', testo: 'Due mondi che si urtano' },
     { da: ['>pirotecnico,', 0.3], a: ['ed era la parola', 1.0], sopra: 'Raffaello, 1509–1511', testo: 'La Scuola di Atene' },
-    { da: ['>sui buchi neri,', -0.4], a: ['>per un’altra strada.', 0.3], sopra: 'Roger Penrose, 2006', testo: 'Eone dopo eone', sotto: 'la cosmologia ciclica conforme' },
-    { da: ['Gabriele Veneziano,', -0.2], a: ['>dalle corde.', 0.9], sopra: 'Gabriele Veneziano, 1991', testo: 'Prima, le corde', sotto: 'con Maurizio Gasperini, il «pre-Big Bang», 1993' },
+    { da: ['>sui buchi neri,', -0.4], a: ['>per un’altra strada.', 1.3], sopra: 'Roger Penrose, 2006', testo: 'Eone dopo eone', sotto: 'la cosmologia ciclica conforme' },
+    { da: ['Gabriele Veneziano,', -0.2], a: ['>dalle corde.', 0.9], sopra: 'Veneziano 1991 · con Maurizio Gasperini 1993', testo: 'Prima, le corde' },
     { da: ['Pensare il mondo', 0.8], a: ['molto antica.', 0.1], testo: 'Le figure di Chladni', sotto: 'sabbia su una lastra che suona, 1787' },
-    { da: ['Universi che nascono', -0.5], a: ['>come figli.', 0.4], sopra: 'Raj Pathria 1972 · Lee Smolin 1992 · Nikodem Popławski 2010', testo: 'Nato in un buco nero' },
+    { da: ['Universi che nascono', -0.2], a: ['>come figli.', 0.4], sopra: 'Lee Smolin 1992 · Nikodem Popławski 2010', testo: 'Nato in un buco nero' },
   ],
   // sotto ogni parola c'è una cosa che la voce non dice: in Omero aión è la vita (Iliade XVI, 453); i liutai chiamano minugia le corde di budello; in spagnolo il legno è rimasto madera
   parole: [
-    { da: ['ecpirosi,', -0.1], a: ['pirotecnico,', -0.7], greco: 'ἐκπύρωσις', font: 'Inter', sotto: [['ekpýrosis'], [': da pyr, «fuoco»', 'È il fuoco']], dove: [150, 450], corpo: 150 },
-    { da: ['eoni,', -0.1], a: ['>ed eterno.', 0.1], greco: 'αἰών', font: 'Inter', sotto: [['aión'], [': la vita, e poi tutto il tempo', 'il tempo lunghissimo,']], dove: [150, 450], corpo: 190 },
-    { da: ['Corda, in greco,', 0.2], a: ['si facevano le lire.', 0.5], greco: 'χορδή', font: 'Inter', sotto: [['chordé'], [': i liutai lo chiamano ancora «minugia»', 'budello']], dove: [150, 450], corpo: 180 },
+    { da: ['ecpirosi,', -0.1], a: ['pirotecnico,', -0.7], greco: 'ἐκπύρωσις', font: 'Inter', sotto: [['ekpýrosis'], ['  ·  da pyr, «fuoco»', ['incendio.', 0.1]]], dove: [150, 450], corpo: 150 },
+    { da: ['eoni,', -0.1], a: ['>ed eterno.', 0.1], greco: 'αἰών', font: 'Inter', sotto: [['aión'], ['  ·  in Omero era la vita', 'il tempo lunghissimo,']], dove: [150, 450], corpo: 190 },
+    { da: ['Corda, in greco,', 0.2], a: ['si facevano le lire.', -0.1], greco: 'χορδή', font: 'Inter', sotto: [['chordé'], ['  ·  per i liutai è «minugia»', 'budello']], dove: [150, 450], corpo: 180 },
     { da: ['materia,', -0.1], a: ['>madre.', 1.0], greco: 'materia', dentro: [5, ['mater,', -0.1]], viaSotto: ['mater,', -0.35], sotto: [['in spagnolo il legno è ancora ', 'il legno vivo', true], ['madera', ['il legno vivo', 0.45]]], dove: [150, 450], corpo: 170 },
   ],
   scena: prima() }; };
