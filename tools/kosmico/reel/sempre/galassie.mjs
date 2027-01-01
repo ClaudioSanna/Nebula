@@ -47,8 +47,8 @@ void main() {
   // ammassi: punti azzurri lungo i rami; nubi rosa, più rade e più grandi
   float dove = largo * forza * A * A * dentro + an * 0.55; giovani += dove * semi(p * 19.0, uSeme, 0.17, 0.5) * 3.4 + dove * semi(p * 37.0, uSeme + 2.0, 0.19, 0.35) * 1.9;
   float nubi = rosa * dove * semi(p * 14.0, uSeme + 5.0, 0.17, 0.55) * 4.6;
-  // la polvere: sul bordo interno dei rami, a filamenti, e qualche sperone che li attraversa
-  float pf = 0.5 + 0.5 * cos(fi + 1.15), filo = pow(pf, 4.0) * (0.3 + 1.9 * smoothstep(0.38, 0.68, N2)) + 1.1 * smoothstep(0.52, 0.7, N4) * smoothstep(0.35, 0.65, N1), po = polv * (exp(-r / (rd * 1.9)) * fine * mix(0.35, 1.0, dentro) * (0.1 + 2.6 * filo * max(forza, 0.35)) + (barra > 0.0 ? 0.9 * exp(-pow((p.y - 0.045 * sign(p.x)) / 0.018, 2.0)) * smoothstep(barra, barra * 0.5, abs(p.x)) * smoothstep(0.03, 0.1, abs(p.x)) : 0.0));
+  // la polvere: sul bordo interno dei rami, a filamenti, e qualche sperone che li attraversa. Dentro la barra quasi niente, tranne le sue due righe: a chiazze sembrava la faccia della Luna
+  float pf = 0.5 + 0.5 * cos(fi + 1.15), filo = pow(pf, 4.0) * (0.3 + 1.9 * smoothstep(0.38, 0.68, N2)) + 1.1 * smoothstep(0.52, 0.7, N4) * smoothstep(0.35, 0.65, N1), po = polv * (exp(-r / (rd * 1.9)) * fine * mix(barra > 0.0 ? 0.04 : 0.35, 1.0, dentro) * (0.1 + 2.6 * filo * max(forza, 0.35)) + (barra > 0.0 ? 0.9 * exp(-pow((p.y - 0.045 * sign(p.x)) / 0.018, 2.0)) * smoothstep(barra, barra * 0.5, abs(p.x)) * smoothstep(0.03, 0.1, abs(p.x)) : 0.0));
   if (uD.y > 0.0) po += polv * 1.5 * exp(-pow((r - uD.x) / uD.y, 2.0)) * (0.55 + 0.7 * N4);
   esce = vec4(max(giovani, 0.0), max(vecchie, 0.0), max(po, 0.0), max(nubi, 0.0)) * smoothstep(${ORLO.toFixed(2)}, 1.12, r);
   if (uE.x > 0.5) esce = vec4(0.0);      // le ellittiche sono solo nucleo

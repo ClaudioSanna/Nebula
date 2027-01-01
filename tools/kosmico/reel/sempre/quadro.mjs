@@ -22,9 +22,9 @@ const gira = (g, t) => g.giro - g.va * giri(t);
 
 // ------------------------------------------------------------------------------------------- Hoyle: un flusso che non finisce. Undici galassie escono, undici nascono, e in fondo ognuna sta dov'era la prima volta.
 // Il quadro riparte quando la voce dice il suo nome (61,3), prima piano, poi più in fretta: fra le galassie si apre il vuoto, e lì nascono quelle nuove, una per ogni nota della scala che sale sempre (colonna.mjs).
-// Chi nasce, quando e dove è stato cercato a parte, in modo che nessuna ne tocchi un'altra: `SCARTO` è di quanto il punto di nascita si sposta dalla strada dritta (in pixel), `VA` quanto ognuna corre più o meno delle altre
+// Chi nasce, quando e dove è stato cercato a parte, in modo che nessuna ne tocchi un'altra e che il quadro non si svuoti mai (se ne vedono sempre almeno nove e mezzo su dodici): la voce dice «resta sempre uguale», e si deve vedere. `SCARTO` è di quanto il punto di nascita si sposta dalla strada dritta (in pixel), `VA` quanto ognuna corre più o meno delle altre
 const HA = 61.3, HB = 79, HN = 2000, HL = Math.log(2.95), VA = [0, 0.02, 0.16, -0.04, -0.02, 0.1, 0.01, 0.02, -0.1, 0.03, -0.16, -0.23];
-const NASCE = [0, 72.85, 73.395, 73.94, 72.305, 71.215, 76.12, 76.665, 74.485, 71.76, 75.03, 75.575], SCARTO = [[0, 0], [-2, 1], [-31, -125], [0, 0], [-80, -159], [-23, -63], [3, 1], [0, 0], [0, 0], [3, 1], [0, 0], [0, 0]];
+const NASCE = [0, 72.035, 71.435, 74.435, 69.635, 70.835, 69.035, 73.835, 73.235, 70.235, 72.635, 75.035], SCARTO = [[0, 0], [-46, -183], [48, -131], [-25, -158], [-113, -171], [-46, -18], [-45, -113], [-38, -106], [-24, 66], [-134, 66], [-85, 110], [-13, 29]];
 const HF = [0]; for (let i = 1; i <= HN; i++) { const t = HA + (HB - HA) * (i - 0.5) / HN; HF.push(HF[i - 1] + (0.22 + 0.78 * dolce((t - 68.4) / 5)) * dolce((t - HA) / 1.6) * dolce((HB - t) / 2.9)); }
 const corso = (t) => { const u = clamp((t - HA) / (HB - HA), 0, 1) * HN, i = Math.min(HN - 1, u | 0); return lerp(HF[i], HF[i + 1], u - i) / HF[HN]; };
 function hoyle(t) {

@@ -14,13 +14,21 @@ void main() {      // le ottave: la più larga sfuma mentre ne nasce una più fi
   float l = dot(s, vec3(0.3, 0.3, 0.4)); s *= smoothstep(-0.02, 0.16, l); if (uG.z > 0.5) { l = dot(s, vec3(0.3, 0.3, 0.4)); s = mix(vec3(0.5, 0.17, 0.035), vec3(1.3, 0.82, 0.36), smoothstep(0.08, 0.42, l)) * (0.07 + 2.1 * l); }      // uG.z: la stessa trama, ma calda e calma
   esce = vec4(s * uG.x, 1.0);
 }`;
+// Lo spazio che si gonfia. Tre immagini ferme della trama, una dentro l'altra, che si ingrandiscono tutte insieme: quando una è diventata sei volte più grande se ne va, e dal fondo ne arriva una nuova. Così si vede crescere, e non ribollire:
+// se la trama cambiasse mentre cresce, l'occhio perderebbe il filo. Le tre si danno il cambio un terzo di giro l'una dall'altra, e la somma dei pesi (e dei contrasti) resta sempre la stessa: non c'è un respiro
+const CORRE = TESTA_F + `in vec2 px; uniform sampler2D uA, uB, uD; uniform vec3 uZ, uW; uniform vec2 uC; uniform vec4 uG;
+vec3 prendi(sampler2D s, float z) { vec2 p = (px - uC) / z + uC; return texture(s, vec2(p.x / 1920.0, 1.0 - p.y / 1080.0)).rgb; }
+void main() { vec3 s = prendi(uA, uZ.x) * uW.x + prendi(uB, uZ.y) * uW.y + prendi(uD, uZ.z) * uW.z; float l = dot(s, vec3(0.3, 0.3, 0.4)); s *= uG.y * smoothstep(uG.z, uG.w, l); esce = vec4(s * uG.x, uG.x); }`;
+const VOLTE = 6, VA = piano([[119.5, 0.105], [121.7, 0.62], [126.4, 0.62], [133.8, 0.105]]), STRADA = [0]; for (let i = 1; i <= 3200; i++) STRADA.push(STRADA[i - 1] + 0.01 * VA(114 + (i - 0.5) * 0.01));      // `VA`: di quanto si allarga in un secondo (un logaritmo: 0,62 vuol dire quasi il doppio). Corre su «crescita furiosa», e quando nascono le altre bolle va piano come loro
+const strada = (t) => { const u = clamp((t - 114) * 100, 0, 3199.999), i = u | 0; return lerp(STRADA[i], STRADA[i + 1], u - i) / Math.log(VOLTE); };
+const FORZA = [0.8, -0.01, 0.1]; let turno = 0;
 let seme = 11; const ca = () => ((seme = (seme * 16807) % 2147483647) / 2147483647);
 // ------------------------------------------------------------------------------------------- le bolle: dove stanno quando sono al massimo (secondo 140,6), quanto sono grandi, quando nascono
 const FINO = 140.6, CRESCITA = 0.105, largo = (t) => Math.exp(CRESCITA * (Math.min(t, 142) - FINO)), NOSTRA = piano([[127.45, 0], [130.9, 168], [140.6, 186]]);
 const BOLLE = (() => {
-  const L = [{ x: 690, y: 330, r: 128, nasce: 134.3, dentro: 6 }], ok = (b) => b.x > -b.r * 0.2 && b.x < 1920 + b.r * 0.2 && b.y > 40 && b.y < 1060 && Math.hypot(b.x - CASA[0], b.y - CASA[1]) > b.r + 186 + 34 && L.every((z) => Math.hypot(z.x - b.x, z.y - b.y) > z.r + b.r + 30);
-  for (const r of [118, 108, 100, 94, 88, 82, 76, 70, 66, 62, 58, 54, 50, 46, 43, 40, 38, 36, 34, 32]) for (let k = 0; k < 400; k++) { const b = { x: 1920 * ca(), y: 1080 * ca(), r }; if (ok(b)) { L.push(b); break; } }
-  const D = [3, 6, 4, 1, 7, 8, 5, 2, 9, 3, 6, 1, 4, 7, 8, 2]; L.slice(1).forEach((b, i) => { b.nasce = 136.35 + 3.1 * (i / (L.length - 2)) ** 0.9; b.dentro = D[i % D.length]; }); return L;
+  const L = [{ x: 690, y: 330, r: 128, nasce: 134.3, dentro: 3 }], ok = (b) => b.x > -b.r * 0.2 && b.x < 1920 + b.r * 0.2 && b.y > 40 && b.y < 1060 && Math.hypot(b.x - CASA[0], b.y - CASA[1]) > b.r + 186 + 34 && L.every((z) => Math.hypot(z.x - b.x, z.y - b.y) > z.r + b.r + 30);
+  for (const r of [118, 108, 100, 94, 88, 82, 76, 70, 66, 62, 58, 54, 50, 46, 43, 40, 38, 36, 34]) for (let k = 0; k < 400; k++) { const b = { x: 1920 * ca(), y: 1080 * ca(), r }; if (ok(b)) { L.push(b); break; } }
+  const D = [6, 3, 4, 1, 7, 8, 5, 2, 9, 3, 6, 1, 4, 7, 8, 2]; L.slice(1).forEach((b, i) => { b.nasce = 136.35 + 3.1 * (i / (L.length - 2)) ** 0.9; b.dentro = D[i % D.length]; }); return L;
 })();
 // ------------------------------------------------------------------------------------------- le stanze: la fila n è n volte più lontana, e ne ha n + 1. In fondo c'è l'orizzonte, e non ci si arriva mai
 const CIMA = 150, FONDO = 1078, LARGA = 200, PASSO = 236, LONTANO = 0.19, FILE = 56;
@@ -34,14 +42,18 @@ const distingui = () => { const A = (n, i) => (n < 1 || n >= FILE || i < 0 || i 
 const SPINTA = 154.3, ENTRA = (t) => 1 - (1 - 0.05 * morbido((t - SPINTA) / 7.85)) * (1 - morbido((t - 157.9) / 4.25)), ESCE = (t) => morbido((t - 162.35) / 3.8), ZM = 1920 / LARGA, F = [(CASA[0] * ZM - 960) / (ZM - 1), (CIMA * ZM - 540) / (ZM - 1)];      // ci si avvicina alla stanza in cima: uno zoom attorno a un punto solo, fino a quando il suo filo è il bordo dello schermo
 const nebbia = (z) => Math.exp(-(z - 1) / 6) * (1 - liscio(640, 945, FONDO - (FONDO - CIMA) / z)) ** 1.6;      // verso il basso le file si infittiscono: se non si spegnessero, in fondo ci sarebbe un bordo. Un palazzo senza fondo non ce l'ha
 export default () => {
-  let grana, piccola;
+  let grana, pozzo;
+  const gonfia = (M, t, quanto) => {      // le tre immagini si dipingono una volta sola, quando servono
+    const Z = [], W = [], T = [], f = strada(t); for (let i = 0; i < 3; i++) { const c = f + i / 3 + 0.18, n = Math.floor(c), u = c - n, id = 3 * n + i; Z.push(VOLTE ** u); W.push(2 / 3 * Math.sin(Math.PI * u) ** 2); let p = pozzo.find((q) => q.id === id); if (!p) { p = pozzo.reduce((a, b) => (b.usata < a.usata ? b : a)); p.id = id; M.altrove(p.f, () => M.riquadro('trama', { uGrana: grana, uG: [1, 3.3 + 5 * id, 0, 0], uC: CASA }, [0, 0, 1920, 1080])); } p.usata = ++turno; T.push(p.f); }
+    M.riquadro('corre', { uA: T[0], uB: T[1], uD: T[2], uZ: Z, uW: W, uC: CASA, uG: [quanto, ...FORZA] }, [0, 0, 1920, 1080]);
+  };
   // i nove universi che non sono il nostro: uno rado, uno fitto, uno di un altro colore, uno di sola luce, uno con qualche stella sparsa e nient'altro, uno con una galassia sola, uno dove tutto è lontanissimo, uno di gas azzurro, uno dove le galassie si sono scontrate tutte
   const dipingi = (M) => (i) => {
     const q = { x: 960, y: 540, w: 1920, h: 1080, angolo: 0 }, G = (n, rm, rM, oltre, t, lontane = 1.25) => { const L = []; for (let k = 0; k < 4000 && L.length < n; k++) { const r = rm + (rM - rm) * ca() ** 1.6, g = { x: 1920 * ca(), y: 1080 * ca(), r, tipo: Math.floor(ca() * 12), rollio: 360 * ca(), incl: 15 + 62 * ca(), giro: 6.28 * ca(), oro: 0, tinta: t }; if (L.every((z) => Math.hypot(z.x - g.x, z.y - g.y) > (z.r + r) * lontane * 0.8)) L.push(g); } M.galassie(L, q, oltre); };
     if (i === 1) M.galassie([{ x: 800, y: 400, r: 150, tipo: 1, rollio: 25, incl: 40, giro: 1, tinta: [0.95, 1, 1.1] }, { x: 1140, y: 700, r: 110, tipo: 4, rollio: 0, incl: 20, giro: 0, tinta: [1, 1, 1] }], q, 1.15); if (i === 2) G(64, 60, 130, 1.0, [1.05, 1, 0.95], 1.0);
     if (i === 3) { M.lume(960, 500, 1300, { colore: [0.05, 0.012, 0.075], quanto: 1, cuore: 0, alone: 0.3, velo: 0.9 }); G(13, 110, 190, 1.2, [1.0, 0.5, 1.5], 1.15); } if (i === 4) M.riquadro('trama', { uGrana: grana, uG: [0.62, 2.3, 1, 0], uC: [700, 420] }, [0, 0, 1920, 1080]);
     if (i === 5) { M.lume(1180, 1000, 1500, { colore: [0.03, 0.045, 0.1], quanto: 1, cuore: 0, alone: 0.2, velo: 0.9 }); for (let k = 0; k < 130; k++) { const g = ca() ** 5; M.lume(1920 * ca(), 1080 * ca(), 34 + 60 * g, { colore: [[1, 0.86, 0.68], [0.78, 0.88, 1], [1, 0.7, 0.45]][Math.floor(3 * ca())], quanto: 0.5 + 1.1 * g, cuore: 1, alone: 0.22, velo: 0.02 }); } }
-    if (i === 6) M.galassie([{ x: 940, y: 560, r: 500, tipo: 5, rollio: -14, incl: 38, giro: 0.6, tinta: [0.85, 1, 1.2] }], q, 1.1); if (i === 7) G(230, 15, 40, 1.5, [1, 1, 1], 1.5);
+    if (i === 6) M.galassie([{ x: 950, y: 550, r: 370, tipo: 5, rollio: -14, incl: 38, giro: 0.6, tinta: [0.85, 1, 1.2] }], q, 1.1); if (i === 7) G(230, 15, 40, 1.5, [1, 1, 1], 1.5);
     if (i === 8) { for (const [x, y, r, k] of [[620, 420, 820, 0.9], [1290, 660, 900, 0.8], [1010, 300, 560, 0.7], [380, 800, 520, 0.6], [1600, 330, 480, 0.7]]) M.lume(x, y, r, { colore: [0.02, 0.085, 0.15], quanto: k, cuore: 0, alone: 0.3, velo: 0.9, schiaccia: 0.72 }); G(5, 60, 110, 1.0, [0.8, 1.05, 1.2], 1.6); }
     if (i === 9) { M.lume(960, 540, 900, { colore: [0.16, 0.07, 0.02], quanto: 0.8, cuore: 0, alone: 0.5, velo: 0.5 }); M.galassie([{ x: 870, y: 500, r: 250, tipo: 3, rollio: 30, incl: 48, giro: 2.2, tinta: [1.15, 0.95, 0.75] }, { x: 1110, y: 610, r: 210, tipo: 9, rollio: -42, incl: 30, giro: 0.4, tinta: [1.1, 0.95, 0.85] }], q, 1.1); }
   };
@@ -56,10 +68,10 @@ export default () => {
   };
   return {
     nome: 'bolle', da: 116.5, a: 1e4, alone: 0.1, nostra,
-    async carica(M) { const { grana: g } = await import('/kosmico/js/inizioscena.js'), i = g(); let r; while (!(r = i.next()).done); grana = M.volume(r.value.image.data, 64); piccola = M.tessera(960, 540); M.programma('trama', null, TRAMA); M.universi(10, 1024, dipingi(M)); },
-    corsa(t) { const d = 1 / 30, a = nostra(t - d / 2), b = nostra(t + d / 2), P = (q) => [[q.x - q.w / 2, q.y - q.h / 2], [q.x + q.w / 2, q.y + q.h / 2]], [p, q] = [P(a), P(b)]; let m = Math.max(Math.hypot(p[0][0] - q[0][0], p[0][1] - q[0][1]), Math.hypot(p[1][0] - q[1][0], p[1][1] - q[1][1])); if (t > 134 && t < 144.6) for (const s of STANZE) if (s.bolla) { const A = stanza(t - d / 2, s), B = stanza(t + d / 2, s); if (A && B) m = Math.max(m, Math.hypot(A.x - B.x, A.y - B.y) + 0.5 * Math.hypot(A.w - B.w, A.h - B.h)); } if (t > SPINTA && t < 162.15) m = Math.max(m, Math.abs(ENTRA(t + d / 2) - ENTRA(t - d / 2)) * Math.log(ZM) * 1500); return m; },
+    async carica(M) { const { grana: g } = await import('/kosmico/js/inizioscena.js'), i = g(); let r; while (!(r = i.next()).done); grana = M.volume(r.value.image.data, 64); pozzo = [0, 1, 2, 3].map(() => ({ id: -1, usata: 0, f: M.tessera(1920, 1080) })); M.programma('trama', null, TRAMA); M.programma('corre', null, CORRE); M.universi(10, 1024, dipingi(M)); },
+    corsa(t) { const d = 1 / 30, a = nostra(t - d / 2), b = nostra(t + d / 2), P = (q) => [[q.x - q.w / 2, q.y - q.h / 2], [q.x + q.w / 2, q.y + q.h / 2]], [p, q] = [P(a), P(b)]; let m = Math.max(Math.hypot(p[0][0] - q[0][0], p[0][1] - q[0][1]), Math.hypot(p[1][0] - q[1][0], p[1][1] - q[1][1])); if (t > 134 && t < 144.6) for (const s of STANZE) if (s.bolla) { const A = stanza(t - d / 2, s), B = stanza(t + d / 2, s); if (A && B) m = Math.max(m, Math.hypot(A.x - B.x, A.y - B.y) + 0.5 * Math.hypot(A.w - B.w, A.h - B.h)); } if (t > 116 && t < 143.5) m = Math.max(m, VA(t) / 30 * 1369); if (t > SPINTA && t < 162.15) m = Math.max(m, Math.abs(ENTRA(t + d / 2) - ENTRA(t - d / 2)) * Math.log(ZM) * 1500); return m; },
     disegna(M, t) {
-      M.fondo(1); const tr = dolce((t - 116.55) / 2.3) * (1 - dolce((t - 140.5) / 2.9)); if (tr > 0.002) { M.altrove(piccola, () => M.riquadro('trama', { uGrana: grana, uG: [0.5, 3 + 0.15 * (t - 116), 0, 0], uC: CASA }, [0, 0, 1920, 1080])); M.tavola(piccola, [0, 1080, 1920, -1080], { quanto: tr }); }
+      M.fondo(1); const tr = dolce((t - 116.55) / 2.3) * (1 - dolce((t - 140.5) / 2.9)); if (tr > 0.002) gonfia(M, t, tr);
       const q = nostra(t), z = t > SPINTA ? ZM ** ENTRA(t) : 1;
       if (t > 134 && t < 162.3) { const L = []; for (const s of STANZE) { if (!s.n || (!s.bolla && t < 143.1)) continue; const c = stanza(t, s); if (!c || c.w < 1 || (c.filo < 0.004 && c.luce < 0.004 && s.z > 9)) continue; if (z > 1) { c.x = F[0] + (c.x - F[0]) * z; c.y = F[1] + (c.y - F[1]) * z; c.w *= z; c.h *= z; c.spesso = Math.min(3, c.spesso * z); if (c.y - c.h / 2 > 1090 || c.x + c.w / 2 < -10 || c.x - c.w / 2 > 1930) continue; } L.push(c); } L.reverse(); M.stanze(L); }
       if (q.w > 1) { const a = Math.min(1, q.w / 30); M.stanze([{ ...q, pieno: a }], { solo: 1 }); mondo(M, t, q, { luce: a * dolce((q.h - 40) / 120), k: (t < 140.75 ? 372 : q.h) / Q0.h }); M.stanze([{ ...q, filo: a, pieno: 0 }], { solo: 2 }); }
