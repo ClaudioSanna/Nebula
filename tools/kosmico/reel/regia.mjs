@@ -23,10 +23,12 @@ const scritte = (r, q) => new (r.testi || (r.largo ? Largo : Testi))(r, q);     
 
 // ------------------------------------------------------------------------------------------- i tempi
 const semplice = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const misurati = fetch('/tools/kosmico/reel/voce/tempi.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));      // a che secondo cade ogni parola, misurato sul suono: voce/tempi.py
 export async function tempi(r) {
   const V = await (await fetch('/__reel/voci.json')).json(), ctx = new OfflineAudioContext(1, 1, SR), voci = []; let t = r.inizio ?? (r.giro ? 0 : 0.5);
   for (const v of r.voci) {      // il carattere dell'app non ha la «a» lunga: nei sottotitoli diventa una a. I numeri lunghi prendono i punti: 450.000
-    const q = typeof v === 'string' ? { k: v } : v, testo = unisci(q.testo || V[q.k] || '').replace(/ā/g, 'a'); if (!testo) throw new Error('voce sconosciuta: ' + q.k); const f = await fetch(`/kosmico/voce/it/${q.k}.mp3`), a = await ctx.decodeAudioData(await f.arrayBuffer()), pcm = a.getChannelData(0), m = parole(V[q.k], pcm, a.sampleRate);
+    const q = typeof v === 'string' ? { k: v } : v, testo = unisci(q.testo || V[q.k] || '').replace(/ā/g, 'a'); if (!testo) throw new Error('voce sconosciuta: ' + q.k); const f = await fetch(`/kosmico/voce/it/${q.k}.mp3`), a = await ctx.decodeAudioData(await f.arrayBuffer()), pcm = a.getChannelData(0), m = parole(V[q.k], pcm, a.sampleRate), E = (await misurati)[q.k];
+    if (E && E.length === m.parole.length) m.parole.forEach((p, i) => { p.t0 = i ? E[i][0] : m.da; p.t1 = i < E.length - 1 ? E[i][1] : m.a; });      // se no resta la stima di parole(), che sbaglia dove Rigel prende fiato
     t = q.a ?? t + (q.prima || 0); const da = t - m.da, mostra = testo.replace(/(?<![\d.,])\d{5,}(?![\d.,]*\d)/g, (n) => n.replace(/\B(?=(\d{3})+$)/g, '.')).trim().split(/\s+/); if (mostra.length !== m.parole.length) throw new Error(`«${q.k}»: ${mostra.length} parole scritte, ${m.parole.length} dette`);
     if (q.taglia) {      // solo un pezzo della registrazione, da un secondo all'altro: i due tagli stanno dentro una pausa, che resta com'è
       const [x, y] = q.taglia, P = m.parole.map((p, i) => ({ p: mostra[i], t0: p.t0 - x + t, t1: p.t1 - x + t, m: (p.t0 + p.t1) / 2 })).filter((p) => p.m > x && p.m < y); voci.push({ k: q.k, pcm: pcm.slice(Math.round(x * SR), Math.round(y * SR)), da: t, t0: P[0].t0, t1: P[P.length - 1].t1, P, muta: q.muta }); t += y - x + (q.dopo ?? 0); continue;

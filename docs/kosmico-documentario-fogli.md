@@ -63,9 +63,9 @@ Durata circa 2:48. Voce: `2iyrfg4zhw`, `1jz0fxo9a4u`, `d86k5blf1l`, `22r877onrlr
 | 30,5–38 | prima le grandi, poi le piccole | quella galassia si raffredda tutta insieme: azzurra, bianca, oro, brace (cambio di colore lento, non puntini che si spengono) | – |
 | 39,5–46,0 | un tempo che non ha paragoni… non succede più niente | un 1 e cento zeri: un quadrato di dieci righe da dieci, color brace, e «anni». Fermo finché si legge, poi sfuma tutto insieme, come una brace | – |
 | 46,0–52,0 | morte termica | resta la punta della riga, un punto rosso nel blu quasi nero, con un suono grave appena udibile; si spegne su «termica» | – |
-| 53,2–60 | entropia… Clausius… tropé, la svolta | la parola «entropia» intera e ferma; al suono di «tropé» si accende d'oro solo «trop» | «τροπή · svolta» |
-| 60,4–66 | la stessa di tropico, dove il Sole si volta | le altre lettere si spengono, «trop» resta: «tropico». La riga sotto la parola si alza in un arco, il cammino del Sole sull'orizzonte di Monte d'Accoddi; altri archi salgono, sempre più vicini, l'ultimo si ferma e torna indietro | – |
-| 66,0–75,9 | Eliot… «non con un botto, ma con un lamento» | l'arco si distende ed è la riga di una radio: una cresta morbida, poi una coda che trema e si assottiglia | piccolo: «T. S. Eliot, 1925» |
+| 53,3–62,4 | entropia… Clausius… tropé, la svolta | la parola «entropia» intera e ferma; al suono di «tropé» si accende d'oro solo «trop» | «τροπή · svolta» |
+| 62,8–66,5 | la stessa di tropico, dove il Sole si volta | le altre lettere si spengono, «trop» resta: «tropico». La riga sotto la parola si alza in un arco, il cammino del Sole sull'orizzonte di Monte d'Accoddi; altri archi salgono, sempre più vicini, l'ultimo si ferma e torna indietro | – |
+| 66,5–75,9 | Eliot… «non con un botto, ma con un lamento» | l'arco si distende ed è la riga di una radio: una cresta morbida, poi una coda che trema e si assottiglia | piccolo: «T. S. Eliot, 1925» |
 | 76,9–81,1 | quel botto era proprio bang | la riga della radio, ferma; compare il verso vero e si accende d'oro «bang» | «Not with a bang but a whimper», da 75,9 a 83 |
 | 83,5–86,4 | meno probabili, e più bruschi | la riga, con «oggi»; il gelo resta in grigio | – |
 | 87,4–93,1 | crescesse col tempo… vincerebbe su tutto | la riga si impenna, diventa verticale | «Il grande strappo», poi *strappando* |

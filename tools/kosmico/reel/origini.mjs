@@ -383,8 +383,8 @@ const pezzi = (k, ...T) => T.map(([da, a, dopo = 0]) => ({ k, taglia: [da, a], d
 const cera = () => { const voci = [...pezzi('1dl6px05zbv', [0, 4.55, 0.6], [4.55, 6.81, 1.1]),
     ...pezzi('207n1cwu7mu', [0, 2.75, 0.5], [2.75, 9.4, 0.9], [9.4, 26.6, 1.6], [26.6, 34.8, 0.9], [34.8, 40.37, 1.4]),
     ...pezzi('2177ho1ps2o', [0, 7.25, 0.8], [7.25, 17.85, 1.0], [17.85, 27.5, 1.8], [27.5, 43.35, 1.8]),
-    ...pezzi('dspf61ylzg', [0, 6.25, 0.7], [6.25, 15.0, 1.1], [15.0, 21.95, 0.9], [21.95, 28.85, 0.7], [28.85, 32.7, 0.9], [32.7, 40.45, 1.2], [40.45, 48.63, 1.8]),
-    ...pezzi('e9vojnzh2y', [0, 4.85, 0.6], [4.85, 15.95, 0.9], [15.95, 21.9, 1.3], [21.9, 30.1, 0.9], [30.1, 37.35, 1.6], [37.35, 42.91, 1.5]),
+    ...pezzi('dspf61ylzg', [0, 6.25, 0.7], [6.25, 15.0, 1.1], [15.0, 21.95, 0.9], [21.95, 28.85, 0.7], [28.85, 32.7, 0.9], [32.7, 41.6, 1.2], [41.6, 48.63, 1.8]),
+    ...pezzi('e9vojnzh2y', [0, 4.85, 0.6], [4.85, 15.95, 0.9], [15.95, 24.1, 1.3], [24.1, 30.1, 0.9], [30.1, 37.35, 1.6], [37.35, 42.91, 1.5]),
     ...pezzi('136478h20k0', [0, 2.1, 0.8], [2.1, 8.75, 0.7], [8.75, 13.45, 0.7], [13.45, 17.5, 1.0], [17.5, 29.0, 1.4], [29.0, 33.71])]; voci[0].a = 6.8; return { id: 'origini-4', largo: true, testi: Capitolo, colonna: 'origini-4', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1, risalti: [[42.7, 44.5, 6], [90.2, 91.6, 7], [107.95, 109.3, 7], [163.85, 165.2, 6], [197.95, 199.5, 9], [201.3, 208.2, 10], [234.75, 236.0, 6], [247.25, 249.0, 6]] }, coda: 1, chiusa: 3.4, buioFine: 1.8,      // risalti: dove Rigel tace e qualcosa nasce; e la corda di Pitagora, che qui è il soggetto
   titolo: 'C’era|un prima?', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112, voci,
   cartelli: [
@@ -409,7 +409,7 @@ const cera = () => { const voci = [...pezzi('1dl6px05zbv', [0, 4.55, 0.6], [4.55
 const daSempre = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-5', largo: true, testi: Fermo, colonna: 'origini-5', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1, risalti: [[56.7, 60.3, 5]] }, coda: 1, chiusa: 5.32,      // dopo «adesso» resta una nota sola: sale un poco, perché si senta che c'è
  
   titolo: 'Da|sempre?', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112,
-  voci: [...P('fl5ifmzypj', [0, 2.73, 6.4]), ...P('thf1868w7e', [0, 17.95, 11.4], [17.95, 21.3, 30.35], [21.3, 31.9, 34.5], [31.9, 42.24, 46.1]), ...P('sqg503sprd', [0, 17.2, 61.3], [17.2, 29.8, 79.3], [29.8, 37.5, 93.1], [37.5, 48.21, 101.6]), ...P('11olu7jmerm', [0, 9.25, 116.7], [9.25, 19.0, 126.35], [19.0, 23.05, 136.3], [23.05, 32.5, 141.15], [32.5, 35.25, 151.0], [35.25, 46.68, 154.75])],
+  voci: [...P('fl5ifmzypj', [0, 2.73, 6.4]), ...P('thf1868w7e', [0, 17.95, 11.4], [17.95, 21.3, 30.35], [21.3, 31.9, 34.5], [31.9, 42.24, 46.1]), ...P('sqg503sprd', [0, 18.75, 61.3], [18.75, 21.0, 79.7], [21.0, 29.8, 83.1], [29.8, 37.5, 93.1], [37.5, 48.21, 101.6]), ...P('11olu7jmerm', [0, 9.95, 116.7], [9.95, 14.2, 126.55], [14.2, 19.0, 131.3], [19.0, 23.05, 136.3], [23.05, 32.5, 141.15], [32.5, 35.25, 151.0], [35.25, 46.68, 154.75])],
   cartelli: [
     { da: 12.0, a: 16.6, nudo: true, sopra: 'Albert Einstein, 1917', testo: 'L’universo|immobile' },
     { da: 43.5, a: 46.1, nudo: true, sopra: 'energia oscura', testo: 'quasi il 70%|di tutto' },
@@ -430,7 +430,7 @@ const daSempre = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, t
 // Le scritte che stanno sul disegno (oggi, le indicazioni della musica, entropia, il verso di Eliot) le mettono le scene; qui ci sono il titolo, «finis», i nomi dei quattro finali e «stabile».
 const comeFinira = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-6', largo: true, testi: Fermo, colonna: 'origini-6', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1, risalti: [[74.7, 78.2, 4]] }, coda: 1, chiusa: 4.09,      // su «un lamento» il basso scende di una quarta: lì la musica è ciò di cui si parla
   titolo: 'E come|finirà?', quandoTitolo: [0.7, 5.2], doveTitolo: [120, 250], corpo: 112,
-  voci: [...P('2iyrfg4zhw', [0, 6.46, 5.6]), ...P('1jz0fxo9a4u', [0, 3.65, 14.6], [3.65, 11.9, 18.65], [11.9, 19.0, 30.1], [19.0, 26.1, 39.4], [26.1, 29.45, 48.0], [29.45, 40.55, 52.85], [40.55, 50.9, 65.95], [50.9, 55.6, 76.5]), ...P('d86k5blf1l', [0, 3.15, 83.5], [3.15, 9.4, 87.15], [9.4, 17.25, 94.3], [17.25, 29.65, 105.05], [29.65, 34.5, 118.05], [34.5, 42.49, 123.7]), ...P('22r877onrlr', [0, 2.9, 134.6], [2.9, 6.85, 137.9], [6.85, 17.25, 142.35], [17.25, 26.3, 153.45])],
+  voci: [...P('2iyrfg4zhw', [0, 6.46, 5.6]), ...P('1jz0fxo9a4u', [0, 3.65, 14.6], [3.65, 11.9, 18.65], [11.9, 17.9, 30.1], [17.9, 26.1, 38.3], [26.1, 29.45, 48.0], [29.45, 42.2, 52.85], [42.2, 50.9, 67.6], [50.9, 55.6, 76.5]), ...P('d86k5blf1l', [0, 3.15, 83.5], [3.15, 9.4, 87.15], [9.4, 17.25, 94.3], [17.25, 29.65, 105.05], [29.65, 34.5, 118.05], [34.5, 42.49, 123.7]), ...P('22r877onrlr', [0, 2.9, 134.6], [2.9, 6.85, 137.9], [6.85, 17.25, 142.35], [17.25, 26.3, 153.45])],
   parole: [{ da: 11.7, a: 14.3, greco: 'finis', sotto: [['il confine', 12.6, true]], dove: [1180, 430], corpo: 150 }],
   cartelli: [
     { da: 14.7, a: 18.2, alto: true, nudo: true, testo: 'Il grande gelo' },

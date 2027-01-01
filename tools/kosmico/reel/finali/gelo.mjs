@@ -15,8 +15,8 @@ const LONTANE = (() => {
 })();
 // la riga del grafico che si stende e diventa orizzonte (w: 0 grafico, 1 orizzonte). Si allunga tutta nella stessa misura, se no dove la storia si attacca al futuro farebbe un gomito
 const PRIMO = TUTTE[0][0], LUNGA = TUTTE[TUTTE.length - 1][0] - PRIMO, stesa = (x) => -40 + 2000 * (x - PRIMO) / LUNGA, stendi = (w) => ([x, y]) => [lerp(x, stesa(x), w), lerp(y, ORIZZONTE, w)];
-// quanto ha perso la galassia sola: prima le stelle grandi e azzurre, poi le piccole (le parole di Rigel a 34,1 e a 36,2)
-const ETA = piano([[30.9, 0], [33.4, 0.22], [35.9, 0.47], [37.4, 0.72], [39.2, 1]]), ACCESA = piano([[18.9, 0], [20.9, 1], [37.2, 1], [39.3, 0]]);
+// quanto ha perso la galassia sola: prima le stelle grandi e azzurre, poi le piccole (le parole di Rigel a 34,1 e a 35,2)
+const ETA = piano([[30.9, 0], [33.4, 0.22], [35.1, 0.47], [36.7, 0.72], [38.9, 1]]), ACCESA = piano([[18.9, 0], [20.9, 1], [37.2, 1], [39.3, 0]]);
 // i cento zeri: dieci file da dieci, e l'uno che sta fuori, come una riga che comincia prima
 const CELLA = 57, LATO = 1500, ZERI = { x: 960, y: 426 };
 function tavola() {
