@@ -409,15 +409,15 @@ const daSempre = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, t
   voci: [...P('fl5ifmzypj', [0, 2.73, 6.4]), ...P('thf1868w7e', [0, 17.95, 11.4], [17.95, 21.3, 30.35], [21.3, 31.9, 34.5], [31.9, 42.24, 46.1]), ...P('sqg503sprd', [0, 17.2, 61.3], [17.2, 29.8, 79.3], [29.8, 37.5, 93.1], [37.5, 48.21, 101.6]), ...P('11olu7jmerm', [0, 9.25, 116.7], [9.25, 19.0, 126.35], [19.0, 23.05, 136.3], [23.05, 32.5, 141.15], [32.5, 35.25, 151.0], [35.25, 46.68, 154.75])],
   cartelli: [
     { da: 12.0, a: 16.6, nudo: true, sopra: 'Albert Einstein, 1917', testo: 'L’universo|immobile' },
-    { da: 43.7, a: 48.0, nudo: true, sopra: 'energia oscura', testo: 'quasi il 70%|di tutto' },
+    { da: 43.5, a: 46.1, nudo: true, sopra: 'energia oscura', testo: 'quasi il 70%|di tutto' },
     { da: 66.5, a: 71.4, nudo: true, sopra: 'Bondi, Gold e Hoyle, 1948', testo: 'Lo stato|stazionario' },
-    { da: 84.6, a: 89.0, sopra: 'un film del 1945', testo: 'Incubi notturni', sotto: 'qui la scena è ridisegnata' },
+    { da: 83.9, a: 87.3, sopra: 'un film del 1945', testo: 'Incubi notturni', sotto: 'qui la scena è immaginata' },
     { da: 120.2, a: 126.2, testo: 'L’inflazione|eterna', sotto: 'inflare, in latino: soffiare dentro' },
   ],
   // νῦν ἔστιν ὁμοῦ πᾶν: Parmenide, frammento 8, verso 5
   fermi: [
     { da: 27.6, a: 30.5, prima: 'co', dopo: 'nte' },
-    { da: 53.4, a: 60.4, sotto: [['νῦν ἔστιν ὁμοῦ πᾶν', false, true], ['adesso è, tutto insieme', true]] },
+    { da: 53.4, a: 60.4, sopra: 'Parmenide, V secolo a.C.', sotto: [['νῦν ἔστιν ὁμοῦ πᾶν', false, true], ['adesso è, tutto insieme', true]] },
     { da: 72.1, a: 78.0, prima: 're' },
     { da: 144.5, a: 150.6, dopo: 'nza', sopra: 'Leibniz, 1710', sotto: [['il posto dove si sta', true]] },
   ],

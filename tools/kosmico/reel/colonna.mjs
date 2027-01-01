@@ -352,8 +352,8 @@ export const COLONNE = {
       [83.8, 're4', 6], [84.5, 'fa4', 6], [85.2, 'sib4', 5, 'a', 1.3], [85.9, 'fa4', 5], [86.6, 'la4', 5], [87.3, 'fa4', 5], [88.2, 're4', 6], [88.9, 'fa4', 6], [89.6, 'sib4', 5], [90.3, 'fa4', 5, 'a', 1.2],      // dentro la finestra la melodia ricomincia, uguale
       [91.3, 're4', 7], [91.6, 'fad4', 7], [91.9, 'la4', 6], [92.3, 're5', 5, 'c'], [93.5, 'sol3', 7], [94.3, 're4', 6], [95.1, 'si4', 5, 'c'],
       [96.0, 'la4', 6], [96.3, 'fad4', 6], [96.65, 're4', 6], [97.05, 'si3', 7],      // cade
-      [101.2, 're5', 5, 'c'], [102.6, 'sol3', 7], [104.2, 're4', 6], [105.6, 'si4', 5, 'c'],
-      [107.75, 're5', 5, 'c'], [107.9, 'fad5', 5, 'c'], [108.05, 'la5', 5, 'c'],      // tre nuclei di elio: carbonio
+      [101.2, 're5', 5, 'c'], [102.6, 'sol3', 7], [104.0, 're4', 6], [104.6, 'sol4', 5, 'c'], [105.2, 'si4', 5, 'c'],      // tre nuclei di elio, uno per volta…
+      [107.75, 're5', 5, 'c'], [107.9, 'fad5', 5, 'c'], [108.05, 'la5', 5, 'c'],      // …che si stringono: carbonio
       [108.7, 'si4', 5, 'c'], [108.85, 're5', 5, 'c'], [109.0, 'fad5', 5, 'c'], [109.15, 'la5', 5, 'c'],      // quattro: ossigeno
       ...'re3 la3 si3 re4 mi4 fad4 la4 si4 re5 mi5 fad5 la5 si5 re6'.split(' ').map((n, i) => [110.0 + 0.13 * i, n, i < 8 ? 6 : 4, i < 8 ? undefined : 'c']),      // quattordici: ferro
       [112.9, 'si3', 6], [113.7, 'la4', 5, 'c'], [114.6, 'fad5', 4, 'c'],

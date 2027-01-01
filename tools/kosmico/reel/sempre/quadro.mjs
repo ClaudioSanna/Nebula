@@ -16,21 +16,22 @@ export const GAL = [
   { u: 0.03, v: 0.345, r: 78, tipo: 10, rollio: -25, incl: 48, giro: 0.2, va: 3.0 }, { u: -0.2, v: 0.345, r: 84, tipo: 11, rollio: 38, incl: 57, giro: 1.9, va: 3.2 },
 ];
 const D = GAL.map((g) => [(g.u - GAL[0].u) * Q0.w, (g.v - GAL[0].v) * Q0.h]), G0 = [Q0.x + GAL[0].u * Q0.w, Q0.y + GAL[0].v * Q0.h], C0 = [Q0.x - G0[0], Q0.y - G0[1]];
-// l'orologio delle rotazioni: si ferma con Parmenide (53,2), riparte con Hoyle. Dal secondo 126 va indietro a contare da 163: così gli ultimi secondi del capitolo sono, fotogramma per fotogramma, quelli dell'inizio
-const giri = (() => { const A = pista([[0, 0], [46, 46], [48, 48], [53.2, 50.3], [62.6, 50.3], [66.4, 52.3], [68, 53.9], [102, 87.9], [104, 89.9]]); return (t) => (t > 115 ? t - 163 : A(t)) * Math.PI / 180; })();
+// l'orologio delle rotazioni: si ferma con Parmenide (53,2), riparte con Hoyle (61,3). Dal secondo 126 va indietro a contare da 163: così gli ultimi secondi del capitolo sono, fotogramma per fotogramma, quelli dell'inizio
+const giri = (() => { const A = pista([[0, 0], [46, 46], [48, 48], [53.2, 50.3], [61.3, 50.3], [63.3, 51.3], [66, 54], [102, 90], [104, 92]]); return (t) => (t > 115 ? t - 163 : A(t)) * Math.PI / 180; })();
 const gira = (g, t) => g.giro - g.va * giri(t);
 
 // ------------------------------------------------------------------------------------------- Hoyle: un flusso che non finisce. Undici galassie escono, undici nascono, e in fondo ognuna sta dov'era la prima volta.
-// Chi nasce, quando e dove è stato cercato a parte, in modo che siano sempre dodici e che nessuna ne tocchi un'altra: `SCARTO` è di quanto il punto di nascita si sposta dalla strada dritta (in pixel), `VA` quanto ognuna corre più o meno delle altre
-const HA = 67.2, HB = 78.3, HN = 2000, HL = Math.log(2.95), VA = [0, 0.02, 0.16, -0.04, -0.02, 0.1, 0.01, 0.02, -0.1, 0.03, -0.16, -0.23];
-const NASCE = [0, 71.21, 71.38, 74.01, 70.34, 70.04, 71.78, 75.31, 72.23, 70.55, 72.68, 73.14], SCARTO = [[0, 0], [-97, -191], [46, -144], [0, 0], [-108, -180], [-33, -54], [17, -84], [0, 0], [-23, 53], [-4, 20], [-62, 92], [-12, 90]];
-const HF = [0]; for (let i = 1; i <= HN; i++) { const u = (i - 0.5) / HN; HF.push(HF[i - 1] + dolce(u / 0.2) * dolce((1 - u) / 0.26)); }
+// Il quadro riparte quando la voce dice il suo nome (61,3), prima piano, poi più in fretta: fra le galassie si apre il vuoto, e lì nascono quelle nuove, una per ogni nota della scala che sale sempre (colonna.mjs).
+// Chi nasce, quando e dove è stato cercato a parte, in modo che nessuna ne tocchi un'altra: `SCARTO` è di quanto il punto di nascita si sposta dalla strada dritta (in pixel), `VA` quanto ognuna corre più o meno delle altre
+const HA = 61.3, HB = 79, HN = 2000, HL = Math.log(2.95), VA = [0, 0.02, 0.16, -0.04, -0.02, 0.1, 0.01, 0.02, -0.1, 0.03, -0.16, -0.23];
+const NASCE = [0, 72.85, 73.395, 73.94, 72.305, 71.215, 76.12, 76.665, 74.485, 71.76, 75.03, 75.575], SCARTO = [[0, 0], [-2, 1], [-31, -125], [0, 0], [-80, -159], [-23, -63], [3, 1], [0, 0], [0, 0], [3, 1], [0, 0], [0, 0]];
+const HF = [0]; for (let i = 1; i <= HN; i++) { const t = HA + (HB - HA) * (i - 0.5) / HN; HF.push(HF[i - 1] + (0.22 + 0.78 * dolce((t - 68.4) / 5)) * dolce((t - HA) / 1.6) * dolce((HB - t) / 2.9)); }
 const corso = (t) => { const u = clamp((t - HA) / (HB - HA), 0, 1) * HN, i = Math.min(HN - 1, u | 0); return lerp(HF[i], HF[i + 1], u - i) / HF[HN]; };
 function hoyle(t) {
   const p = corso(t), L = [], semi = []; L.push({ i: 0, dx: 0, dy: 0, k: 1, luce: 1 });
   for (let i = 1; i < 12; i++) {
     const s = Math.exp(HL * p * (1 + VA[i])); if (p < 1) L.push({ i, dx: D[i][0] * s, dy: D[i][1] * s, k: 1, luce: 1 });
-    const e = t - NASCE[i]; if (e <= 0) continue; const z = Math.exp(HL * (p - 1)), b = corso(NASCE[i]), o = 1 - dolce((p - b) / (1 - b)), dx = D[i][0] * z + SCARTO[i][0] * o, dy = D[i][1] * z + SCARTO[i][1] * o; L.push({ i, dx, dy, k: 0.1 + 0.9 * dolce(e / 2.5), luce: dolce(e / 1.7) }); semi.push({ dx, dy, q: liscio(0, 0.45, e) * (1 - liscio(0.5, 2.5, e)) });
+    const e = t - NASCE[i]; if (e <= 0) continue; const z = Math.exp(HL * (p - 1)), b = corso(NASCE[i]), o = 1 - dolce((p - b) / (1 - b)), dx = D[i][0] * z + SCARTO[i][0] * o, dy = D[i][1] * z + SCARTO[i][1] * o; L.push({ i, dx, dy, k: 0.1 + 0.9 * dolce(e / 2.3), luce: dolce(e / 1.6) }); semi.push({ dx, dy, q: liscio(0, 0.45, e) * (1 - liscio(0.5, 2.5, e)) });
   }
   return { L, semi };
 }
@@ -49,7 +50,8 @@ export function stato(t) {
 }
 const posto = (s, p) => [s.q.x + p[0] * s.k, s.q.y + p[1] * s.k], rimbalzo = (t) => { const d = t - 26.86; return d < 0 ? 0 : 2.6 * Math.exp(-d / 0.16) * Math.sin(d * 19); }, trema = (t) => { const d = t - 37.03; return d < 0 || d > 2 ? 0 : 8 * Math.exp(-d / 0.3) * Math.sin(d * 2 * Math.PI * 6.2); };
 // le dodici galassie dentro un quadro qualunque, com'erano all'inizio: serve al cinema, alla bolla, alla stanza in cima
-export function mondo(M, t, q, { luce = 1, forte = 1 } = {}) { const k = q.h / Q0.h; if (luce > 0.002) M.galassie(GAL.map((g) => ({ ...g, x: q.x + g.u * Q0.w * k, y: q.y + g.v * Q0.h * k, r: g.r * k, giro: gira(g, t), luce })), q, forte); }
+// `k`: la misura delle galassie (di solito quella del quadro; nella bolla che cresce resta ferma, ed è il bordo che le scopre)
+export function mondo(M, t, q, { luce = 1, forte = 1, k = q.h / Q0.h } = {}) { if (luce > 0.002) M.galassie(GAL.map((g) => ({ ...g, x: q.x + g.u * Q0.w * k, y: q.y + g.v * Q0.h * k, r: g.r * k, giro: gira(g, t), luce })), q, forte); }
 function galassie(M, t, s) {
   const E = []; let semi = []; if (t > HA && t < HB + 0.05) { const h = hoyle(t); for (const { i, dx, dy, k, luce } of h.L) E.push({ ...GAL[i], x: s.g[0] + dx, y: s.g[1] + dy, r: GAL[i].r * k, giro: gira(GAL[i], t), luce }); semi = h.semi; }
   else GAL.forEach((g, i) => E.push({ ...g, x: s.g[0] + D[i][0] * s.e, y: s.g[1] + D[i][1] * s.e, giro: gira(g, t), luce: i ? s.altre(i) : 1 }));
@@ -65,7 +67,7 @@ export default () => ({
   // quanto corre il punto più veloce, in pixel al fotogramma: serve a decidere quante pose fare
   corsa(t) {
     const d = 1 / 30, A = stato(t - d / 2), B = stato(t + d / 2); let m = 0; const P = (s) => [[s.q.x - s.q.w / 2, 540], [s.q.x + s.q.w / 2, 540], [1240, s.q.y - s.q.h / 2], [1240, s.q.y + s.q.h / 2], ...(s.corda ? [posto(s, OCCHI[0]), posto(s, OCCHI[1])] : []), ...D.map(([a, b]) => [s.g[0] + a * s.e, s.g[1] + b * s.e])], a = P(A), b = P(B);
-    if (t < 45.2) a.forEach(([x, y], i) => { if (x > -30 && x < 1950 && y > -30 && y < 1110) m = Math.max(m, Math.hypot(b[i][0] - x, b[i][1] - y)); }); m = Math.max(m, Math.abs(trema(t + d / 2) - trema(t - d / 2))); if (t > HA && t < HB) m = Math.max(m, 2.4); return m;
+    if (t < 45.2) a.forEach(([x, y], i) => { if (x > -30 && x < 1950 && y > -30 && y < 1110) m = Math.max(m, Math.hypot(b[i][0] - x, b[i][1] - y)); }); m = Math.max(m, Math.abs(trema(t + d / 2) - trema(t - d / 2))); if (t > HA && t < HB) m = Math.max(m, 0.4 + 720 * HL * (corso(t + d / 2) - corso(t - d / 2))); return m;
   },
   disegna(M, t) {
     const s = stato(t), c = s.corda > 0 ? corda(t, s) : null; s.q.y += rimbalzo(t) * s.k; s.g = [s.g[0], s.g[1] + rimbalzo(t) * s.k]; M.fondo(); if (s.aperto > 0.003) M.stanze([{ ...M.TUTTO, pieno: s.aperto, filo: 0 }], { solo: 1 });

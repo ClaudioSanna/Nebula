@@ -67,16 +67,20 @@ float stanza(vec2 p) { vec2 d = abs(p - uTaglio.xy) - uTaglio.zw + uAngolo; retu
 void main() {
   float dentro = clamp(0.5 - stanza(px), 0.0, 1.0); if (dentro <= 0.0) discard; float ci = I.x, si = I.y, h = N.w, g = I.z, cg = cos(g), sg = sin(g);
   vec3 caldo = mix(vec3(1.0, 0.76, 0.46), vec3(1.0, 0.70, 0.27), Q.x), vecchie = mix(vec3(1.0, 0.80, 0.55), vec3(1.0, 0.64, 0.22), Q.x), giovani = mix(vec3(0.42, 0.63, 1.0), vec3(1.0, 0.74, 0.32), Q.x), rosa = mix(vec3(1.0, 0.24, 0.36), vec3(1.0, 0.55, 0.18), Q.x);
-  vec3 somma = vec3(0.0), vede = vec3(1.0), meta = vec3(1.0); const float Z[6] = float[6](0.12, 0.42, 0.85, 1.45, 2.2, 3.3), P[6] = float[6](0.26, 0.24, 0.2, 0.15, 0.09, 0.06), G[6] = float[6](0.8, 0.2, 0.0, 0.0, 0.0, 0.0), D[6] = float[6](0.34, 0.13, 0.03, 0.0, 0.0, 0.0);
-  vec2 gx = vec2(cg, -sg) * Q.y, gy = vec2(sg, cg) * Q.y / ci;      // quanto della carta copre un pixel: di taglio, in altezza, molto di più
+  const float Z[6] = float[6](0.12, 0.42, 0.85, 1.45, 2.2, 3.3), P[6] = float[6](0.26, 0.24, 0.2, 0.15, 0.09, 0.06), G[6] = float[6](0.8, 0.2, 0.0, 0.0, 0.0, 0.0), D[6] = float[6](0.34, 0.13, 0.03, 0.0, 0.0, 0.0);
   float corto = 1.0 / max(ci, 0.2);      // di taglio la luce e la polvere si sommano su un cammino più lungo
-  if (N.w < 0.15) for (int j = 0; j < 12; j++) {      // dal più vicino a noi al più lontano
-    int k = j < 6 ? 5 - j : j - 6; float z = (j < 6 ? -1.0 : 1.0) * Z[k] * h, s = (z + q.y * si) / ci; vec2 X = vec2(q.x, q.y * ci + s * si), R = vec2(X.x * cg + X.y * sg, -X.x * sg + X.y * cg); if (j == 6) meta = vede; if (dot(R, R) > 1.5) continue;
-    vec4 m = textureGrad(uCarte, vec3(R / ${(2 * ORLO).toFixed(2)} + 0.5, I.w), gx, gy); vec3 l = (giovani * m.r * 0.74 + rosa * m.a * 0.8) * G[k] + vecchie * m.g * 0.95 * P[k]; somma += vede * l * mix(1.0, corto, 0.45); vede *= exp(-vec3(0.62, 0.84, 1.1) * m.b * D[k] * 2.6 * Q.z * corto);
+  // un disco visto di taglio ha righe più strette di un pixel, e dove una riga attraversa le file dei pixel si vedeva un pettine: lì si guarda in quattro punti, su due pixel di altezza, e i due in mezzo contano tre volte tanto
+  bool taglio = ci < 0.42; int quanti = taglio ? 4 : 1; float uno = Q.y * ${(2 * ORLO / 0.8).toFixed(4)}; vec2 gx = vec2(cg, -sg) * Q.y, gy = vec2(sg, cg) * Q.y / ci * (taglio ? 0.63 : 1.0);      // quanto della carta copre un pixel: di taglio, in altezza, molto di più
+  vec3 tutta = vec3(0.0); for (int e = 0; e < quanti; e++) {
+    vec3 somma = vec3(0.0), vede = vec3(1.0), meta = vec3(1.0); vec2 v = vec2(q.x, q.y + (taglio ? (float(e) - 1.5) * 0.5 * uno : 0.0));
+    if (N.w < 0.15) for (int j = 0; j < 12; j++) {      // dal più vicino a noi al più lontano
+      int k = j < 6 ? 5 - j : j - 6; float z = (j < 6 ? -1.0 : 1.0) * Z[k] * h, s = (z + v.y * si) / ci; vec2 X = vec2(v.x, v.y * ci + s * si), R = vec2(X.x * cg + X.y * sg, -X.x * sg + X.y * cg); if (j == 6) meta = vede; if (dot(R, R) > 1.5) continue;
+      vec4 m = textureGrad(uCarte, vec3(R / ${(2 * ORLO).toFixed(2)} + 0.5, I.w), gx, gy); vec3 l = (giovani * m.r * 0.74 + rosa * m.a * 0.8) * G[k] + vecchie * m.g * 0.95 * P[k]; somma += vede * l * mix(1.0, corto, 0.45); vede *= exp(-vec3(0.62, 0.84, 1.1) * m.b * D[k] * 2.6 * Q.z * corto);
+    }
+    float a = sqrt(N.z * N.z * si * si + ci * ci), ro = length(vec2(v.x, v.y / mix(a, 1.0, 0.0))) / N.x, b = N.y * (1.15 * exp(-2.3 * pow(ro, 0.62)) * 2.6 + 0.9 * exp(-ro * ro * 2.2)), avanti = 0.5 + 0.5 * tanh(clamp(v.y * si / ci / (0.9 * N.x), -6.0, 6.0)); b *= smoothstep(1.5, 1.05, length(v));
+    somma += caldo * b * (avanti * mix(meta, vec3(1.0), 0.6) + (1.0 - avanti) * vede) * 0.62; tutta += somma * (taglio ? (e == 0 || e == 3 ? 0.125 : 0.375) : 1.0);
   }
-  float a = sqrt(N.z * N.z * si * si + ci * ci), ro = length(vec2(q.x, q.y / mix(a, 1.0, 0.0))) / N.x, b = N.y * (1.15 * exp(-2.3 * pow(ro, 0.62)) * 2.6 + 0.9 * exp(-ro * ro * 2.2)), avanti = 0.5 + 0.5 * tanh(clamp(q.y * si / ci / (0.9 * N.x), -6.0, 6.0)); b *= smoothstep(1.5, 1.05, length(q));
-  somma += caldo * b * (avanti * mix(meta, vec3(1.0), 0.6) + (1.0 - avanti) * vede) * 0.62;
-  esce = vec4(somma * T.rgb * T.a * dentro * uForte, 0.0);
+  esce = vec4(tutta * T.rgb * T.a * dentro * uForte, 0.0);
 }`;
 // i venti numeri di una galassia. x, y: pixel; r: raggio in pixel; rollio, incl: gradi; giro: radianti; luce
 export function numeri(g, o, i, scala = 1) { const T = TIPI[g.tipo], a = g.incl * Math.PI / 180, passo = 0.8 / (2 * ORLO) / Math.max(1, g.r * scala); o.set([g.x, g.y, g.r, (g.rollio || 0) * Math.PI / 180, Math.cos(a), Math.sin(a), g.giro || 0, g.tipo, T.nuc[0], T.nuc[1], T.nuc[2], T.h, ...(g.tinta || [1, 1, 1]), g.luce === undefined ? 1 : g.luce, g.oro === undefined ? (T.tinta === 'oro' ? 1 : 0) : g.oro, passo, 1, 0], i * 20); }
