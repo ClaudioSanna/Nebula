@@ -16,6 +16,8 @@ export const noi = () => {
       const { busto } = await import('./noi/busto.mjs'), n = new Image(); n.src = new URL('./foto/nebbia.webp', import.meta.url).href; await n.decode(); B = await busto(M, M.immagine(n));
     },
     corsa: (K, t) => corsa(t),
+    // la fotografia per la copertina (noi/copertina.mjs): il profilo con il contorno d'oro, sotto la Via Lattea che c'era su quella rampa quasi cinquemila anni fa
+    posa(K, c) { const r = porta('rampa', N.rampa(K, 30.3, 1 / 30, c)); fatto = null; M.scatta(1, () => { M.tavola(r, TUTTO); B(66.9); }); M.sviluppa({ alone: c.alone ?? 0.12, buio: 0 }); return M.tela; },
     disegna(K, t, dt) {
       if (K.soloTesti) return K.app.R.canvas; if (t === fatto) return M.tela; fatto = t;
       // prima le immagini dell'app che servono in questo fotogramma
