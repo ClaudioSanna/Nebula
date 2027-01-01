@@ -117,6 +117,8 @@ La nota di Betelgeuse (`vdzpidlnb3`) e l'accordo di TRAPPIST-1 (`9dbkqcu8ft`) sa
 - Si va sempre avanti verso un punto solo. Dentro una persona di profilo, controluce sulla Via Lattea, si accendono i suoi atomi. Poi il buio di dentro diventa un vetro, e dietro c'è la sera di quel giorno sopra Monte d'Accoddi. In cima all'altare c'è una persona piccola: ci si avvicina alla sua schiena, e dentro c'è di nuovo il primo cielo.
 - **Il cielo della seconda metà è quello vero delle nove di sera del 24 gennaio**, calcolato con le stesse formule dell'app: la Luna quasi piena, Marte alla sua sinistra, Giove più in alto. In tutta Italia è così, con pochi gradi di differenza: «a est, dopo le nove» si può dire a chiunque.
 - I nomi sulle stelle (idrogeno, ossigeno, carbonio, ferro) dicono di che atomo è ogni colore. L'idrogeno è circa sei atomi su dieci del corpo, e i suoi nuclei sono dei primi istanti; quasi tutti gli altri li hanno fatti le stelle.
+- **La stellina rossa è il ferro, e diventa Marte**: si spegne nel punto esatto dove, dietro il vetro, c'è il pianeta. Marte è rosso per la polvere di ossidi di ferro: è lo stesso elemento. Il testo lo dice, così chi legge ha un motivo per riguardare il video.
+- Per questo video `regia.mjs` e `testi.mjs` hanno tre possibilità in più, che servono a tutti i video in giro: `fascia` (una fascia scura e morbida dietro la riga del marchio, quando sotto c'è qualcosa di chiaro), `invitoCome` (quanto è grande e di che colore è ogni riga dell'invito finale), `giu` (di quanto si abbassano i sottotitoli di una frase, se coprono qualcosa che si deve vedere). Il velo scuro in alto, nei video in giro, non cade più a zero fra una scritta e la successiva.
 
 ### I video sui buchi bianchi
 

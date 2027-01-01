@@ -31,7 +31,7 @@ export async function tempi(r) {
     if (E && E.length === m.parole.length) m.parole.forEach((p, i) => { p.t0 = i ? E[i][0] : m.da; p.t1 = i < E.length - 1 ? E[i][1] : m.a; });      // se no resta la stima di parole(), che sbaglia dove Rigel prende fiato
     t = q.a ?? t + (q.prima || 0); const da = t - m.da, mostra = testo.replace(/(?<![\d.,])\d{5,}(?![\d.,]*\d)/g, (n) => n.replace(/\B(?=(\d{3})+$)/g, '.')).trim().split(/\s+/); if (mostra.length !== m.parole.length) throw new Error(`«${q.k}»: ${mostra.length} parole scritte, ${m.parole.length} dette`);
     if (q.taglia) {      // solo un pezzo della registrazione, da un secondo all'altro: i due tagli stanno dentro una pausa, che resta com'è
-      const [x, y] = q.taglia, P = m.parole.map((p, i) => ({ p: mostra[i], t0: p.t0 - x + t, t1: p.t1 - x + t, m: (p.t0 + p.t1) / 2 })).filter((p) => p.m > x && p.m < y); voci.push({ k: q.k, pcm: pcm.slice(Math.round(x * SR), Math.round(y * SR)), da: t, t0: P[0].t0, t1: P[P.length - 1].t1, P, muta: q.muta }); t += y - x + (q.dopo ?? 0); continue;
+      const [x, y] = q.taglia, P = m.parole.map((p, i) => ({ p: mostra[i], t0: p.t0 - x + t, t1: p.t1 - x + t, m: (p.t0 + p.t1) / 2 })).filter((p) => p.m > x && p.m < y); voci.push({ k: q.k, pcm: pcm.slice(Math.round(x * SR), Math.round(y * SR)), da: t, t0: P[0].t0, t1: P[P.length - 1].t1, P, muta: q.muta, giu: q.giu }); t += y - x + (q.dopo ?? 0); continue;
     }
     const P = m.parole.map((p, i) => ({ p: mostra[i], t0: p.t0 + da, t1: p.t1 + da })); voci.push({ k: q.k, pcm, da, t0: t, t1: m.a + da, P, muta: q.muta }); t = m.a + da + (q.dopo ?? 0.5);
   }
@@ -41,7 +41,7 @@ export async function tempi(r) {
   const quando = (s, bordo = 0) => (typeof s === 'number' ? s : bordo ? tutte[cerca(s) + s.split(/\s+/).length - 1].t1 : tutte[cerca(s)].t0);
   for (const s of r.oro || []) { const i = cerca(s); for (let j = 0; j < s.split(/\s+/).length; j++) tutte[i + j].oro = true; }
   const grandi = (r.grandi || []).map((g) => { const t0 = quando(g.a) + (g.piu || 0); return { ...g, t0, t1: g.fino !== undefined ? quando(g.fino, 1) + 0.3 : t0 + (g.dura || 3) }; });
-  const B = voci.filter((v) => !v.muta).flatMap((v) => battute(v.P)); if (r.giro) B.forEach((b, i) => { b.t1 = Math.min(b.t1, i + 1 < B.length ? B[i + 1].t0 : B[0].t0 + D); });      // i pezzi di un giro sono attaccati: un sottotitolo finisce dove comincia il prossimo, anche fra la fine e l'inizio
+  const B = voci.filter((v) => !v.muta).flatMap((v) => battute(v.P).map((b) => (v.giu ? { ...b, giu: v.giu } : b))); if (r.giro) B.forEach((b, i) => { b.t1 = Math.min(b.t1, i + 1 < B.length ? B[i + 1].t0 : B[0].t0 + D); });      // i pezzi di un giro sono attaccati: un sottotitolo finisce dove comincia il prossimo, anche fra la fine e l'inizio
   return { voci, D, firma, fineVoce, titoloFine: r.titoloFine === undefined ? 3.6 : quando(r.titoloFine), battute: B, grandi, quando, invito: r.giro && r.invito ? [quando(r.invitoDa), D - 1.6] : null };
 }
 

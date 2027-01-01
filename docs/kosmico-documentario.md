@@ -176,7 +176,7 @@ Le immagini del secondo capitolo non sono disegnate apposta: sono **il film «Co
 | C'era un prima? | `origini-4` | 4:18 | girato la notte di Capodanno, corretto e consegnato il 1° gennaio 2027. Dopo la consegna è stato ammorbidito lo zoom sulla Scuola di Atene (secondo 101,7: la camera partiva di scatto): il video finale ha la versione nuova |
 | Da sempre? | `origini-5` | 2:52 | girato il 1° gennaio 2027, guardato da sei lettori, corretto e rigirato da capo lo stesso giorno |
 | E come finirà? | `origini-6` | 2:48 | pronto; sedici prove corte a grandezza piena guardate e misurate; da girare quando il quinto è stato visto |
-| Si torna a noi | `origini-7` | 1:52 | pronto; otto prove corte a grandezza piena guardate e misurate; da girare quando il sesto è stato visto |
+| Si torna a noi | `origini-7` | 1:55 | pronto; guardato in bozza da tre lettori e uno spettatore, poi corretto in venticinque punti; da girare quando il sesto è stato visto |
 
 **Che cosa si è dovuto cambiare rispetto al film dell'app**, perché a trenta fotogrammi al secondo e a tutto schermo certe cose non reggono:
 
@@ -341,10 +341,21 @@ Si torna a Monte d'Accoddi, sotto lo stesso cielo che chiude il capitolo prima. 
 
 - **I quindici riquadri** sono fotogrammi dei capitoli già girati; quello che si muove è il film dell'app.
 - **Il cerchietto vuoto** davanti alla riga è l'inizio, che nessuno ha misurato. La distanza è scelta perché si veda: in scala sarebbe molto più piccola di un punto.
-- **L'altare** è quello dell'app: prima com'era verso il 2800 avanti Cristo, poi com'è oggi. Anche il cielo è calcolato per le due epoche, e per questo le stelle di prima non sono nello stesso posto di quelle di dopo. Chi sale, e la sua fiammella, li abbiamo immaginati noi.
+- **L'altare** è quello dell'app: prima com'era verso il 2800 avanti Cristo, poi com'è oggi. Anche il cielo è calcolato per le due epoche, e per questo le stelle di prima non sono nello stesso posto di quelle di dopo. Chi sale li abbiamo immaginati noi, con la luce che ha in mano: una fiamma finché l'altare è quello antico, una lampada quando è quello di oggi.
 - **La prima luce** sul cielo è la mappa vera del satellite WMAP, messa dove sta davvero quella notte, con gli stessi colori che aveva nel secondo capitolo: chi guarda la deve riconoscere. A occhio non si vede, e le differenze sono ingrandite moltissimo.
 - **Il profilo** non è di nessuno. Le stelle che ha dentro rispettano i conti veri: su cento atomi del corpo 62 sono di idrogeno (bianche), 24 di ossigeno (azzurre), 12 di carbonio (dorate). Quella rossa è il ferro, che in proporzione è molto meno di una stella su mille.
 - **L'ultima sera** è quella del 24 gennaio 2027, vista da novanta metri dall'altare: la Luna (illuminata al 92 per cento) e Marte sono dove saranno, controllati con i calcoli del JPL della NASA, e la Luna è grande giusta rispetto all'altare. Il tempo corre quarantacinque volte più in fretta del vero.
+
+**Che cosa si è corretto dopo la bozza.** L'hanno guardata tre lettori e uno spettatore che non ne sapevano niente (altre istanze di Claude, non persone), e un quinto ha provato a smentirli: venticinque osservazioni vere.
+
+- *La strada di chi sale.* In alto camminava per aria, perché la rampa di oggi è più bassa di quella antica: adesso si ferma a piedi uniti prima dell'ultimo gradone, mentre Rigel dice «conoscere sé stesso».
+- *La riga d'oro* segue i gradoni con i loro spigoli, comincia dal piede della rampa e passa dietro chi sale. I punti sono misurati su un fotogramma senza stelle.
+- *«A un passo dall'inizio».* Il cerchietto dell'inizio c'è già quando la luce arriva, e i due tentativi fanno quasi metà della strada: prima non si vedevano.
+- *Il film nel primo riquadro* andava troppo in fretta: ogni cosa adesso resta il tempo che serve a riconoscerla.
+- *«Un modo che il cosmo ha per conoscere sé stesso».* Dentro il profilo viene su la Via Lattea. Prima il profilo diventava appena più trasparente, e non se ne accorgeva nessuno. Poi se ne va, e resta la persona piccola in cima alla rampa.
+- *«Esci a guardarlo».* Era il momento più vuoto del capitolo. Adesso si comincia larghi, con l'altare intero e sopra il cielo vero di quella sera (Giove e, più in basso, Regolo), e ci si stringe piano sulla Luna che spunta.
+- *Le scritte.* Ogni elemento ha il colore delle sue stelle e arriva con loro. Dietro le parole le stelle si velano: una stella sopra una lettera sembra un accento. L'orologio non entra più in mezzo all'ultima frase.
+- *I titoli di coda* sono frasi intere e corte; le licenze, una per una, sono nella descrizione del video.
 
 **La copertina** (`noi/copertina.mjs`) non è un fotogramma: è la stessa figura di profilo, con il contorno d'oro, messa sotto la Via Lattea accanto alla rampa. Il titolo è quello pubblicato, intero. Le due strade provate, il profilo e la volta colorata della prima luce, sono state guardate anche grandi come un francobollo, perché è così che si vedono nell'elenco di YouTube: il profilo si riconosce, la volta no. In basso a destra non c'è niente da leggere, perché lì YouTube scrive la durata.
 

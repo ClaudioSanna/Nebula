@@ -2,6 +2,7 @@
 // «E di sicuro ne manca qualcuna»: il sedicesimo si svuota. «Una sola, finora, ha retto»: si va nel primo, dove il racconto del Big Bang si mette a girare (dalla nebbia alle galassie), e la riga d'oro del capitolo prima lo attraversa.
 // Poi resta solo la riga. La luce che le corre in punta torna indietro, e si ferma a un passo dall'inizio. Alla fine la riga diventa il profilo della rampa, e quella luce la fiammella di chi sale.
 import { dolce, morbido } from '../tela.mjs';
+import { piano } from '../sempre/quadro.mjs';
 import { clamp, lerp } from '../sculture.mjs';
 import { STORIA, punto, pezzo, spezza } from '../finali/curve.mjs';
 import { ALONE } from '../finali/storia.mjs';
@@ -13,7 +14,7 @@ const fermo = (i) => posto(i).map((c, k) => ([960, 540][k] - c * GRANDE) / (1 - 
 export const LARGO = [6.2, 9.8], DENTRO = [12.6, 18.2];
 const vista = (t) => (t < 12 ? { f: F16, s: Math.exp(LG * (1 - morbido((t - LARGO[0]) / (LARGO[1] - LARGO[0])))) } : { f: F1, s: Math.exp(LG * morbido((t - DENTRO[0]) / (DENTRO[1] - DENTRO[0]))) });
 // «si ferma a un passo dall'inizio»: mentre la luce torna indietro ci si avvicina alla partenza, se no su un telefono il passo che manca non si vede
-const INIZIO = STORIA[0], VICINO = 2.3, QUI = [470, 690], accosta = (t) => morbido((t - 17.3) / 4.0);
+const INIZIO = STORIA[0], VICINO = 2.3, QUI = [470, 690], accosta = (t) => morbido((t - 17.3) / 3.4);
 // dal foglio dei riquadri allo schermo: ingrandimento e spostamento, in questo istante
 const sguardo = (t) => { const v = vista(t), q = accosta(t), z = Math.exp(Math.log(VICINO) * q); return { k: v.s * z, o: [0, 1].map((i) => INIZIO[i] + (v.f[i] * (1 - v.s) - INIZIO[i]) * z + (QUI[i] - INIZIO[i]) * q) }; };
 const su = (g, x, y) => [g.k * x + g.o[0], g.k * y + g.o[1]];
@@ -29,8 +30,10 @@ export async function immagini(M) {
   const su = new Map(), foglio = (n) => { let o = su.get(n); if (!o) { if (su.size > 2) { const k = [...su.keys()].sort((a, b) => Math.abs(b - n) - Math.abs(a - n))[0]; M.gl.deleteTexture(su.get(k).t); su.delete(k); } o = M.immagine(fogli[n]); su.set(n, o); } return o; };      // se ne tengono tre alla volta
   return { tavola, foglio };
 }
-// a che fotogramma del film si è: fermo fino a 12,6; parte piano, poi va al passo del tempo vero
-const film = (t) => { const s = Math.max(0, t - DENTRO[0]); return clamp(30 * (s < 0.6 ? s * s / 1.2 : s - 0.3), 0, FOTO - 1); };
+// a che fotogramma del film si è. Ogni cosa resta il tempo che serve a riconoscerla: la nebbia (0–12), la mappa della prima luce (23–30), il buio (36), le prime stelle (40–62), le galassie
+const film = ((g) => (t) => clamp(g(t), 0, FOTO - 1))(piano([[11.8, 0], [12.9, 7], [13.45, 15], [13.8, 22.5], [14.55, 29.5], [15.05, 40], [15.6, 50], [16.25, 62], [17.0, 82], [18.2, 106]]));
+// le prime stelle, tutte insieme, sono la cosa più chiara del film: qui, in un riquadro su fondo nero, erano un lampo rosa
+const piano55 = (n) => 1 - 0.42 * Math.exp(-(((n - 55) / 7.5) ** 2));
 const FULL = { x: 960, y: 540, w: 1920, h: 1080, angolo: 0 };
 
 // la base: la sala buia, i riquadri, il film. `cielo`: la tela dell'app con il cielo di stanotte
@@ -41,27 +44,28 @@ export function quadri(M, t, I, cielo) {
   for (const q of L) {
     const R = [q.x - w / 2, q.y - h / 2, w, h]; if (q.i === 15) { M.tavola(cielo, R, { in: q, sfoca: liv(1920), quanto: 1 - dolce((t - 10.1) / 1.3) }); continue; }
     if (q.i) { M.tavola(I.tavola, R, { in: q, sfoca: liv(960), quanto: altri, pezzo: [(q.i % 4) / 4 + 0.0006, (q.i >> 2) / 4 + 0.0006, 0.2488, 0.2488] }); continue; }
-    const f = film(t), a = Math.floor(f), k = f - a, uno = (n, quanto) => M.tavola(I.foglio(Math.floor(n / 9)), R, { in: q, sfoca: liv(n < 54 ? 640 : n < 90 ? 960 : 1280), quanto: quanto * finisce, pezzo: [(n % 9 % 3) / 3 + 0.0008, Math.floor(n % 9 / 3) / 3 + 0.0008, 0.3317, 0.3317] }); uno(a, 1); if (k > 0.01 && a < FOTO - 1) uno(a + 1, k);
+    const f = film(t), a = Math.floor(f), k = f - a, uno = (n, quanto) => M.tavola(I.foglio(Math.floor(n / 9)), R, { in: q, sfoca: liv(n < 54 ? 640 : n < 90 ? 960 : 1280), quanto: quanto * finisce, luce: [1, 1, 1].map((z) => z * piano55(n)), pezzo: [(n % 9 % 3) / 3 + 0.0008, Math.floor(n % 9 / 3) / 3 + 0.0008, 0.3317, 0.3317] }); uno(a, 1); if (k > 0.01 && a < FOTO - 1) uno(a + 1, k);
   }
   M.stanze(L, { solo: 2, filo: OSSO });
 }
 
 // ------------------------------------------------------------------------------------------- la riga, e la luce che le corre in punta
 // la riga non parte dall'inizio: le manca il primo passo. Da U0 in poi è la storia che si sa raccontare
-const U0 = (() => { let u = 0; while (punto(STORIA, u)[0] < 152) u += 0.0005; return u; })(), QUANTI = 150, RIGA = spezza(pezzo(STORIA, U0, 1), QUANTI);
-// il profilo della rampa antica, com'è nell'inquadratura larga (misurato su un fotogramma dell'app, in pixel)
-const RAMPA = spezza([[440, 913], [488, 910], [520, 901], [612, 894], [640, 887], [688, 884], [732, 875], [764, 874], [860, 858], [1008, 841], [1036, 835], [1104, 829], [1156, 819], [1248, 810], [1504, 775], [1532, 761], [1564, 753], [1592, 714], [1624, 701], [1652, 667], [1736, 637], [1780, 612], [1808, 608], [1832, 579], [1856, 559], [1888, 520], [1916, 495]], QUANTI);
+const U0 = (() => { let u = 0; while (punto(STORIA, u)[0] < 152) u += 0.0005; return u; })(), QUANTI = 420, RIGA = spezza(pezzo(STORIA, U0, 1), QUANTI);
+// il profilo della rampa antica, com'è nell'inquadratura larga (misurato su un fotogramma dell'app, in pixel): l'orlo della salita, i tre gradoni con i loro spigoli, e il piano in cima, sotto il tetto
+const RAMPA = spezza([[156, 953], [330, 926], [480, 910], [560, 895], [608, 891], [656, 883], [704, 880], [800, 866], [824, 866], [944, 845], [968, 844], [1016, 837], [1064, 829], [1112, 826], [1160, 817], [1184, 817], [1232, 808], [1256, 808], [1304, 799], [1514, 773.5], [1517, 762.5], [1577, 748], [1579, 717.5], [1637, 701.5], [1640, 699], [1641.5, 670], [1763, 625], [1823, 606], [1860, 586], [1921, 575]], QUANTI);
 export const DIVENTA = [24.5, 27.2];      // da riga a rampa
+// la luce torna indietro fino a un passo dall'inizio; ci riprova due volte, e non passa. `spinta`: che parte di quel passo riesce a fare
 // fin dove è accesa la riga: si disegna mentre Rigel dice «a tutte le misure»; la luce ci corre in punta, e alle 18,3 torna indietro da sola
-const fino = (t) => dolce((t - 14.9) / 1.85), torna = (t) => 1 - morbido((t - 18.2) / 1.95), spinta = (t) => Math.exp(-(((t - 20.86) / 0.15) ** 2)) + 0.55 * Math.exp(-(((t - 21.34) / 0.13) ** 2));      // «a un passo»: ci riprova due volte, e non passa
-// `fiamma`: dov'è sullo schermo la fiammella di chi sale
-export function riga(M, t, fiamma) {
+const fino = (t) => dolce((t - 14.9) / 1.85), torna = (t) => 1 - morbido((t - 18.2) / 1.95), spinta = (t) => 0.52 * Math.exp(-(((t - 20.75) / 0.19) ** 2)) + 0.38 * Math.exp(-(((t - 21.45) / 0.18) ** 2));
+// `fiamma`: dov'è sullo schermo la fiammella di chi sale; `chi`: dov'è chi sale (x, la testa, i piedi)
+export function riga(M, t, fiamma, chi) {
   if (t < 14.9 || t > 30) return; const v = sguardo(t), p0 = posto(0), dentro = (x, y) => su(v, p0[0] - CW / 2 + x / 1920 * CW, p0[1] - CH / 2 + y / 1080 * CH), g = v.k / GRANDE, k = g < 1 ? Math.max(g, 0.4) : 1 + 0.3 * (g - 1), m = morbido((t - DIVENTA[0]) / (DIVENTA[1] - DIVENTA[0])), via = 1 - dolce((t - 27.4) / 2), nasce = dolce((t - 14.9) / 0.5);
-  const P = pezzo(RIGA, 0, m > 0 ? 1 : Math.max(fino(t), 1e-4)), L = m > 0 ? RIGA.map((p, i) => { const [x, y] = dentro(...p); return [lerp(x, RAMPA[i][0], m), lerp(y, RAMPA[i][1], m), lerp(4 * k, 3, m), via]; }) : P.map(([x, y]) => [...dentro(x, y), 4 * k, nasce]); M.fili([{ P: L, alone: ALONE, largo: lerp(9 * k, 9, m) }]);
+  const P = pezzo(RIGA, 0, m > 0 ? 1 : Math.max(fino(t), 1e-4)), L = m > 0 ? RIGA.map((p, i) => { const [x, y] = dentro(...p); const X = lerp(x, RAMPA[i][0], m), Y = lerp(y, RAMPA[i][1], m), dietro = chi ? dolce((15 - Math.abs(X - chi[0])) / 6) * dolce((Y - chi[1] + 4) / 5) * dolce((chi[2] + 6 - Y) / 5) : 0; return [X, Y, lerp(4 * k, 3, m), via * (1 - dietro)]; }) : P.map(([x, y]) => [...dentro(x, y), 4 * k, nasce]); M.fili([{ P: L, alone: ALONE, largo: lerp(9 * k, 9, m) }]);
   // la luce
-  let [x, y] = punto(RIGA, t < 17.5 ? fino(t) : torna(t)); const e = spinta(t); x = lerp(x, INIZIO[0], 0.3 * e); y = lerp(y, INIZIO[1], 0.3 * e); [x, y] = dentro(x, y); const c = morbido((t - 24.6) / 2.3), q = nasce * (1 - dolce((t - 26.9) / 0.9)); if (c > 0 && fiamma) { x = lerp(x, fiamma[0], c); y = lerp(y, fiamma[1], c); }
-  if (q > 0.002) { const r = lerp(k, 0.42, c); M.lume(x, y, 70 * r, { colore: [1, 0.78, 0.42], quanto: 0.9 * q, cuore: 1, alone: 0.4, velo: 0.05 }); M.disco(x, y, 8 * r, [1, 0.8, 0.45], q); }
-  // l'inizio vero: un cerchietto vuoto
-  const o = dolce((t - 22.3) / 0.9), sp = 1 - dolce((t - 24.3) / 0.7); if (o > 0 && sp > 0) { const C = [], n = 96, [X, Y] = dentro(...INIZIO); for (let i = 0; i <= n * o; i++) { const a = -Math.PI / 2 + i / n * 2 * Math.PI; C.push([X + 30 * Math.cos(a), Y + 30 * Math.sin(a), 3.4, sp]); } if (C.length > 1) M.fili([{ P: C, colore: OSSO, alone: 0.06 }]); }
+  let [x, y] = punto(RIGA, t < 17.5 ? fino(t) : torna(t)); const e = spinta(t); x = lerp(x, INIZIO[0], e); y = lerp(y, INIZIO[1], e); [x, y] = dentro(x, y); const c = morbido((t - 24.6) / 2.3), q = nasce * (1 - dolce((t - 26.72) / 0.6)); if (c > 0 && fiamma) { x = lerp(x, fiamma[0], c); y = lerp(y, fiamma[1], c); }
+  if (q > 0.002) { const r = lerp(k, 0.42, c); M.lume(x, y, 70 * r, { colore: [1, 0.78, 0.42], quanto: 0.9 * q, cuore: 1, alone: 0.4, velo: 0.05 }); }      // solo luce: una pallina con la sua ombra, sul cielo blu, sembrava una perla grigia
+  // l'inizio vero: un cerchietto vuoto. C'è già quando la luce arriva: si deve vedere dove vorrebbe andare
+  const o = dolce((t - 19.15) / 0.9), sp = 1 - dolce((t - 24.3) / 0.7); if (o > 0 && sp > 0) { const C = [], n = 96, [X, Y] = dentro(...INIZIO); for (let i = 0; i <= n * o; i++) { const a = -Math.PI / 2 + i / n * 2 * Math.PI; C.push([X + 30 * Math.cos(a), Y + 30 * Math.sin(a), 3.4, sp]); } if (C.length > 1) M.fili([{ P: C, colore: OSSO, alone: 0.06 }]); }
 }
 export { FULL };

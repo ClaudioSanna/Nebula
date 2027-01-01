@@ -8,7 +8,8 @@ export const noi = () => {
   // una tela dell'app diventa un'immagine del motore; con `piccola` si preparano anche le misure ridotte, per quando la si guarda da lontano
   const porta = (nome, tela, piccola = false) => { const o = (tele[nome] ||= M.immagine(tela)); M.cambia(o, tela); if (piccola) M.gl.generateMipmap(M.gl.TEXTURE_2D); return o; };
   const LEVA = 9.8;      // da qui il cielo nel sedicesimo riquadro non si ridisegna più: è grande come un francobollo, e in un secondo si spegne
-  const corsa = (t) => (t > 6 && t < 21.5 ? Q.corsa(t) : t > 24.5 && t < 27.3 ? 8 : 0);
+  const corsa = (t) => (t > 6 && t < 21.5 ? Q.corsa(t) : t > 24.5 && t < 27.3 ? 8 : t > 71.9 && t < 79.6 ? N.corsaSera(t) : 0);
+  const BUIO = 112.3, tra = (t, da, a, su = 0.9, giu = 0.9) => dolce((t - da) / su) * (1 - dolce((t - a) / giu)), ZITTO = (t) => (t < 65 ? [660, 200, 1160, 260, tra(t, 46.0, 60.9)] : t < 89.4 ? [-60, 64, 1030, 280, tra(t, 70.6, 88.9)] : [-60, 36, 1160, 480, dolce((t - 89.4) / 0.9) * (1 - dolce((t - BUIO) / 1.5))]);      // dove ci sono delle scritte le stelle si velano piano: una stella sopra una parola sembra un accento
   return {
     senzaRincorsa: true,
     async prepara(K) {
@@ -21,13 +22,14 @@ export const noi = () => {
     disegna(K, t, dt) {
       if (K.soloTesti) return K.app.R.canvas; const ora = t + ' ' + K.app.R.canvas.width; if (ora === fatto) return M.tela; fatto = ora;      // anche la grandezza: la prova iniziale disegna in piccolo, e il primo fotogramma restava sfocato
       // prima le immagini dell'app che servono in questo fotogramma
-      let cielo, rampa, sera; if (t < 11.5) cielo = t <= LEVA || tele.fermo !== LEVA ? porta('cielo', N.cielo(K, Math.min(t, LEVA), dt), t > 6) : tele.cielo; if (t < 11.5) tele.fermo = Math.min(t, LEVA); if (t > 24.4 && t < 71.8) rampa = porta('rampa', N.rampa(K, t, dt)); if (t > 69.8) sera = porta('sera', N.sera(K, t, dt));
+      let cielo, rampa, sera, dentro; const posa0 = t - 0.3 / 30; if (t < 11.5) cielo = t <= LEVA || tele.fermo !== LEVA ? porta('cielo', N.cielo(K, Math.min(t, LEVA), dt), t > 6) : tele.cielo; if (t < 11.5) tele.fermo = Math.min(t, LEVA); if (t > 24.4 && t < 71.8) rampa = porta('rampa', N.rampa(K, t, dt, { zitto: t < 65 ? ZITTO(t) : null })); if (t > 60.8 && t < 69.8) dentro = tele.dentro || porta('dentro', N.dentro(K, 61, 1 / 30)); if (t > 69.8) sera = porta('sera', N.sera(K, t, dt, posa0, ZITTO(t)));
       // poi si compone: una posa ogni pixel e mezzo di strada, l'otturatore aperto per sei decimi del fotogramma
       M.scatta(clamp(Math.ceil(0.6 * corsa(t) / 1.5), 1, 24), (j, q) => {
-        const o = t + q * 0.6 / 30, r = dolce((o - 24.5) / 2.6), s = dolce((o - 69.9) / 1.8); if (o < Q.LARGO[0]) M.tavola(cielo, TUTTO); else if (r < 1) Q.quadri(M, o, I, cielo || tele.cielo);
-        if (rampa && s < 1) M.tavola(rampa, TUTTO, { quanto: r }); Q.riga(M, o, o > 24.4 ? N.fiamma(o) : null); if (rampa && s < 1) B(o); if (sera) M.tavola(sera, TUTTO, { quanto: s });
+        const o = t + q * 0.6 / 30, R = sera ? N.stringe(posa0, o) : TUTTO, r = dolce((o - 24.5) / 2.6), s = dolce((o - 69.9) / 1.8); if (o < Q.LARGO[0]) M.tavola(cielo, TUTTO); else if (r < 1) Q.quadri(M, o, I, cielo || tele.cielo);
+        if (rampa && s < 1) { M.tavola(rampa, TUTTO, { quanto: r }); if (N.pila && o > 33.7) { const [x, y, a] = N.pila; M.lume(x, y, 26, { colore: [0.8, 0.9, 1.15], quanto: 0.85 * a * (1 - s), cuore: 1, alone: 0.5, velo: 0.04 }); } }
+        Q.riga(M, o, o > 24.4 ? N.fiamma(o) : null, o > 24.4 ? N.chi(o) : null); if (rampa && s < 1) B(o, dentro); if (sera) M.tavola(sera, R, { quanto: s });
       });
-      M.sviluppa({ alone: 0.1, buio: t < 3 ? 1 - dolce((t - 0.3) / 2.2) : dolce((t - 109.5) / 1.9) }); return M.tela;      // si esce dal nero del capitolo prima, e alla fine ci si torna piano
+      M.sviluppa({ alone: 0.1, buio: t < 3 ? 1 - dolce((t - 0.3) / 2.2) : dolce((t - BUIO) / 1.9) }); return M.tela;      // si esce dal nero del capitolo prima, e alla fine ci si torna piano
     },
     sopra(K, c, t) { if (K.soloTesti || !N || !N.marte) return; const a = dolce((t - 85.2) / 0.8) * (1 - dolce((t - 88.9) / 0.7)); if (a > 0) nota(c, a, N.marte[0] + 26, N.marte[1] - 4, 'Marte', { px: 42 }); },
   };

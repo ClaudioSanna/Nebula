@@ -257,7 +257,8 @@ class Fermo extends Capitolo {
       const a = e(c, c.da, c.a); if (a <= 0) continue; if (c.ombra) this._macchia(X + 90, Y - 10, 900, 460, 0.6 * a); this._f(700, CORPO, -CORPO * 0.018); this._ombra(18, 0.8); const l = (z) => x.measureText(z).width; x.globalAlpha = a; x.fillStyle = ORO; x.fillText('sta', X, Y); x.fillStyle = BIANCO; if (c.prima) x.fillText(c.prima, X - l(c.prima), Y); if (c.dopo) x.fillText(c.dopo, X + l('sta'), Y);
       if (c.sopra) { this._f(500, 38, 0); x.globalAlpha = 0.88 * a; x.fillStyle = BIANCO; x.fillText(c.sopra, 96, Y - CORPO - 4); } (c.sotto || []).forEach(([s, oro, greco], i) => { this._f(500, 40, 0); if (greco) x.font = '500 44px Inter, sans-serif'; x.globalAlpha = 0.95 * a; x.fillStyle = oro ? ORO : BIANCO; x.fillText(s, 96, Y + 78 + i * 62); });
     }
-    for (const c of this.note) { const a = e(c, c.da, c.a); if (a <= 0) continue; this._ombra(14, 0.85); x.globalAlpha = a; this._f(600, 46, 0); x.fillStyle = ORO; x.fillText(c.testo, ...c.dove); this._f(500, 40, 0); x.globalAlpha = 0.9 * a; x.fillStyle = BIANCO; x.fillText(c.sotto, c.dove[0], c.dove[1] + 54); }
+    // `parti`: una parola per volta, ognuna con il suo colore e il suo secondo
+    for (const c of this.note) { const a = e(c, c.da, c.a); if (a <= 0) continue; this._ombra(14, 0.85); this._f(600, 46, 0); let X = c.dove[0]; for (const [z, colore = ORO, da = c.da] of c.parti || [[c.testo]]) { x.globalAlpha = e(c, da, c.a); x.fillStyle = colore; x.fillText(z, X, c.dove[1]); X += x.measureText(z).width; } this._f(500, 40, 0); x.globalAlpha = 0.9 * a; x.fillStyle = BIANCO; x.fillText(c.sotto, c.dove[0], c.dove[1] + 54); }
     x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
   }
 }
@@ -447,24 +448,24 @@ class Coda extends Fermo {
     super.disegna(t, K); const { x, r } = this, X = 96, e = (da, a, su = 0.8, giu = 0.6) => dolce((t - da) / su) * (1 - dolce((t - a) / giu)), riga = (a, peso, px, colore, testo, y) => { if (a <= 0.003) return; this._ombra(12, 0.8); x.globalAlpha = a; this._f(peso, px, 0); x.fillStyle = colore; x.fillText(testo, X, y); };
     { const c = r.orologio, a = e(c.da, c.a), m = Math.floor(c.minuto(t)); riga(a, 600, 46, ORO, c.sopra, 190); riga(0.92 * a, 500, 40, BIANCO, `ore 20:${String(m).padStart(2, '0')}`, 246); }
     for (const g of r.crediti) { const a = e(g.da, g.a, 0.6, 0.5); let y = 150; for (const [su, giu] of g.righe) { for (const z of su.split('|')) { riga(0.95 * a, 600, 40, BIANCO, z, y); y += 52; } if (giu) for (const z of giu.split('|')) { riga(0.92 * a, 500, 34, ORO, z, y - 4); y += 44; } y += 26; } }
-    { const a = dolce((t - r.marchio) / 1.2), b = dolce((t - r.marchio - 0.9) / 1.0); if (a > 0) { x.globalAlpha = a; x.shadowBlur = 0; x.drawImage(this.logo, X - 6, 128, 120, 120); this._f(700, 104, -2.2); this._ombra(14, 0.7); x.fillStyle = BIANCO; x.fillText('Kosmico', X + 138, 224); riga(0.92 * a, 500, 44, BIANCO, 'Illùminati d’immenso', 318); riga(b, 650, 44, ORO, 'kosmico.app', 386); } }
+    { const giu = 1 - dolce((t - r.spento) / 1.7), a = dolce((t - r.marchio) / 1.2) * giu, b = dolce((t - r.marchio - 0.9) / 1.0) * giu; if (a > 0) { x.globalAlpha = a; x.shadowBlur = 0; x.drawImage(this.logo, X - 6, 128, 120, 120); this._f(700, 104, -2.2); this._ombra(14, 0.7); x.fillStyle = BIANCO; x.fillText('Kosmico', X + 138, 224); riga(0.92 * a, 500, 44, BIANCO, 'Illùminati d’immenso', 318); riga(b, 650, 44, ORO, 'kosmico.app', 386); } }
     x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
   }
 }
 // 7 · «Si torna a noi». Dalle quindici idee si torna sulla rampa di Monte d'Accoddi, poi a chi guarda, e alla fine alla sera vera in cui il documentario esce. Le scene sono in noi.mjs e nella cartella noi/
-const siTorna = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-7', largo: true, testi: Coda, colonna: 'origini-7', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 32.2, chiusa: 0.4,
+const siTorna = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-7', largo: true, testi: Coda, colonna: 'origini-7', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 35.0, chiusa: 0.4,
   titolo: 'Si torna|a noi', quandoTitolo: [1.5, 5.3], doveTitolo: [120, 250], corpo: 112,
   voci: [...P('1gjlhytxcot', [0, 5.0, 7.0], [5.0, 9.3, 12.5], [9.3, 15.8, 17.2], [15.8, 21.25, 24.9], [21.25, 28.15, 30.45]), ...P('1izer1lckya', [0, 2.6, 39.4], [2.6, 13.1, 42.5], [13.1, 18.6, 54.5], [18.6, 24.48, 61.4]), ...P('18m3uhwg3ch', [0, 4.1, 70.5], [4.1, 7.75, 75.6])],
   note: [
-    { da: 46.7, a: 53.2, testo: 'idrogeno', sotto: 'sei atomi su dieci', dove: [760, 330] },
-    { da: 55.3, a: 60.9, testo: 'ossigeno, carbonio, un po’ di ferro', sotto: 'quasi tutti gli altri', dove: [760, 330] },
+    { da: 46.7, a: 53.2, parti: [['idrogeno', '#eef3ff']], sotto: 'sei atomi su dieci', dove: [760, 330] },
+    { da: 55.0, a: 60.6, parti: [['ossigeno', '#7cc4ff'], [', ', '#f6f4ee', 55.7], ['carbonio', '#ffc463', 55.7], [', ', '#f6f4ee', 56.5], ['azoto', '#c79dff', 56.5], [', ', '#f6f4ee', 57.8], ['un po’ di ferro', '#ff7d4c', 57.8]], sotto: 'quasi tutti gli altri', dove: [760, 330] },      // ogni parola ha il colore delle sue stelle, e arriva con loro
   ],
-  orologio: { da: 76.6, a: 88.9, sopra: 'Monte d’Accoddi, 24 gennaio 2027', minuto },
+  orologio: { da: 71.2, a: 88.9, sopra: 'Monte d’Accoddi, 24 gennaio 2027', minuto },
   crediti: [
-    { da: 89.8, a: 95.4, righe: [['La voce di Rigel è fatta|con l’intelligenza artificiale.'], ['Le immagini le ha calcolate Kosmico,|una per una, tranne queste.']] },
-    { da: 96.0, a: 100.4, righe: [['Raffaello, «La Scuola di Atene»', 'foto di Wilfredor e di Richard Mortel (CC BY 2.0)'], ['John Tenniel, 1871', 'incisioni dei fratelli Dalziel'], ['L’antenna, la prima luce, la Luna', 'NASA e WMAP Science Team']] },
-    { da: 101.0, a: 105.2, righe: [['Le stelle', 'catalogo HYG (CC BY-SA 4.0)'], ['Le galassie', 'DESI (CC BY 4.0) e OpenNGC (CC BY-SA 4.0)'], ['Grazie a Ercole Contu e a Santo Tinè', 'hanno riportato alla luce Monte d’Accoddi']] },
+    { da: 89.9, a: 95.5, righe: [['La voce di Rigel è fatta|con l’intelligenza artificiale.'], ['Le immagini le ha calcolate Kosmico,|quasi tutte.']] },
+    { da: 96.2, a: 101.8, righe: [['Le altre sono di Raffaello,|di John Tenniel e della NASA.'], ['Le fonti, una per una,|sono nella descrizione.']] },
+    { da: 102.5, a: 107.6, righe: [['Grazie a Ercole Contu e a Santo Tinè,|che hanno riportato alla luce|Monte d’Accoddi.']] },
   ],
-  marchio: 105.6,
+  marchio: 108.2, spento: 112.3,
   scena: noi }; };
 export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro(), cera(), daSempre(), comeFinira(), siTorna()];

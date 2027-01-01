@@ -14,16 +14,18 @@ const fuga = (s, D) => V0 * s + ENTRA[2] * morbido((s - ENTRA[0]) / ENTRA[1]) - 
 const FOCALE_A = 1300, FOCALE_B = 6832, LONTANA = 90, ALTA = 0.95;      // lunghezze focali in pixel; quanti metri c'è fino alla persona; a che altezza della sua schiena sta il punto fermo
 // ------------------------------------------------------------------------------------------- le due notti
 const CIELO = { az: 250, alt: 30, ora: 21.2, st: 200, gira: 0.07 / 13.3, esposta: 1.9, grandi: 1.7, forti: 1.9, via: 0.3 };      // una sera d'autunno, con la Via Lattea in piedi
-const SERA = { az: 83.7, esposta: 1.8, scuro: 0.65 }, CIMA = [0.5, 8.5, -12], minuto = (t) => 60 + 0.12 * (t - 24);      // le nove, poi il tempo va sette volte più in fretta del vero
+const MARTE = 2.6, SERA = { az: 83.7, esposta: 1.8, scuro: 0.65, forti: 2.2 }, CIMA = [0.5, 8.5, -12], minuto = (t) => 60 + 0.12 * (t - 24);      // le nove, poi il tempo va sette volte più in fretta del vero
 // la camera che mette la direzione (azimut, alzo) esattamente nel punto C, con quella focale
 const mira = (az, alt, F) => { const X = (C[0] - W / 2) / F, Y = (H / 2 - C[1]) / F, b = Math.asin(Math.sin(alt) * Math.sqrt(1 + X * X + Y * Y) / Math.sqrt(1 + Y * Y)) - Math.atan(Y); return [az - Math.atan2(X, Math.cos(b) - Y * Math.sin(b)), b]; };
 const COLLO = [378, 712];      // il punto del profilo (nelle sue misure, noi/busto.mjs) che sta in C
 
 const TUTTO = `in vec2 px; uniform sampler2D uCielo, uSera, uProfilo, uPersona, uNebbia; uniform vec2 uTela; uniform vec4 uC, uS, uN, uQ;
 vec2 da(float k) { return (uC.xy + (px - uC.xy) * k) / uTela; }
+// la nebbia è un fotogramma largo 1280 punti, qui ingrandito cinque volte: letta così com'è mostra i quadretti della compressione
+vec3 soffice(vec2 u) { vec3 s = vec3(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 12.0) * 3.2; s += textureLod(uNebbia, u + vec2(cos(a), sin(a)) * r / vec2(1280.0, 720.0), 0.0).rgb; } return s / 12.0; }
 void main() { float mp = uS.y > 0.5 ? textureLod(uPersona, da(uS.x), 0.0).a : step(0.0001, uS.z); vec3 c = vec3(0.0);
   if (mp > 0.0 && uS.z > 0.0) { float m = textureLod(uProfilo, da(uC.z), 0.0).a; if (m < 1.0) c = textureLod(uCielo, da(uC.w), 0.0).rgb * (1.0 - m);
-    if (m > 0.0) { vec3 d = vec3(0.0009, 0.0012, 0.0030); if (uS.w > 0.0) d = mix(d, textureLod(uSera, da(uS.x), 0.0).rgb * uQ.y, uS.w); if (uQ.x > 0.0) { vec2 u = da(uC.z); float f = mix(textureLod(uProfilo, u, 6.0).a, textureLod(uProfilo, u, 7.0).a, 0.5); vec3 n = textureLod(uNebbia, uN.xy + u * uN.zw, 0.0).rgb; d += n * (0.45 + 1.1 * n.r) * vec3(1.0, 0.9, 0.76) * uQ.x * smoothstep(0.40, 1.02, f); } c += d * m; } c *= uS.z; }
+    if (m > 0.0) { vec3 d = vec3(0.0009, 0.0012, 0.0030); if (uS.w > 0.0) d = mix(d, textureLod(uSera, da(uS.x), 0.0).rgb * uQ.y, uS.w); if (uQ.x > 0.0) { vec2 u = da(uC.z); float f = mix(textureLod(uProfilo, u, 6.0).a, textureLod(uProfilo, u, 7.0).a, 0.5); vec3 n = soffice(uN.xy + u * uN.zw); d += n * (0.45 + 1.1 * n.r) * vec3(1.0, 0.9, 0.76) * uQ.x * (0.5 + 0.5 * smoothstep(0.40, 1.02, f)); } c += d * m; } c *= uS.z; }
   if (mp < 1.0) c = mix(textureLod(uSera, da(uS.x), 0.0).rgb, c, mp);
   esce = vec4(c, 1.0); }`;
 
@@ -46,7 +48,7 @@ export const atomi = () => {
       // le stelle di dentro: gli atomi. Si seminano su una sagoma grande quanto serve, e poi si riportano alle misure del profilo
       const c = Object.assign(document.createElement('canvas'), { width: 1080, height: 1420 }), x = c.getContext('2d'); x.translate(240, -110); x.fillStyle = '#fff'; x.fill(pieno); stelle = B.semina(c, { quante: [70, 240, 880], ferro: [547, 532] }); for (const q of stelle) { q.x -= 240; q.y += 110; }
       // quattro hanno un nome, come le stelle di una carta del cielo
-      const presso = (x, y) => stelle.reduce((m, q) => (Math.hypot(q.x - x, q.y - y) < Math.hypot(m.x - x, m.y - y) ? q : m)), cb = presso(402, 406); Object.assign(cb, { chi: 'c', c: COLORI.carbonio, r: 3.9, a: 0.14 }); nomi = [[presso(292, 549), 'idrogeno', 0.75, 3.3], [presso(304, 252), 'ossigeno', 8.3, 13.3], [cb, 'carbonio', 9.3, 13.3], [presso(307, 642), 'ferro', 12.3, 13.9]];
+      const presso = (x, y) => stelle.reduce((m, q) => (Math.hypot(q.x - x, q.y - y) < Math.hypot(m.x - x, m.y - y) ? q : m)), cb = presso(402, 406), ih = presso(292, 549), fe = stelle.find((q) => q.chi === 'fe'); Object.assign(fe, { x: 292.6, y: 642.5 }); Object.assign(cb, { chi: 'c', c: COLORI.carbonio, r: 3.9, a: 0.14 }); Object.assign(ih, { r: 3.6, a: 0.08 }); nomi = [[ih, 'idrogeno', 1.0, 3.5], [presso(304, 252), 'ossigeno', 8.3, 13.3], [cb, 'carbonio', 9.3, 13.3], [fe, 'ferro', 12.3, 13.9]];      // il ferro sta dove dietro al vetro c'è Marte: la stella rossa si spegne sopra di lui e diventa lui, che è rosso proprio di ferro
       const g = (SERA.az - 13) * DEG, p = [CIMA[0] - LONTANA * Math.sin(g), 0, CIMA[2] + LONTANA * Math.cos(g)]; p[1] = s.quota(p[0], p[2]) + 1.7; vista = { p, az: g, alt: Math.atan2(CIMA[1] + ALTA - p[1], LONTANA), d: Math.hypot(LONTANA, CIMA[1] + ALTA - p[1]) };
       mascA = M.immagine(disegnaA(1)); mascP = M.immagine(disegnaP(80, 0));
     },
@@ -55,13 +57,13 @@ export const atomi = () => {
       if (K.soloTesti) return K.app.R.canvas; const ora = t + ' ' + K.app.R.canvas.width; if (ora === fatto) return M.tela; fatto = ora; C[1] = 1290 + (K.posa?.giu || 0) * H; const D = K.D, o = suo(t, D), t0 = t - 0.3 / 30, o0 = o - 0.3 / 30;      // tutto si disegna com'è alla prima posa, la più larga: le altre ingrandiscono soltanto, e ai bordi non manca niente
       const A = t < 21.6 || t > 30.5, S = t > 14 && t < 31.9, persona = t > 22 && S, kA = Math.exp(fuga(o0, D)), kB = Math.exp(dentro(t0)), FA = FOCALE_A * Math.exp(SFONDO * fuga(o0, D)), FB = FOCALE_B * kB, m = FB / vista.d; let cielo = tele.cielo, sera = tele.sera;
       if (A) { const [a, b] = mira((CIELO.az - 13) * DEG, CIELO.alt * DEG, FA); luna.o.visible = false; gente.nascondi(); cielo = porta('cielo', notte(K, 'atomi-a', o, dt, { p: [15.2, 1.7, 47], a, b, fov: campo(FA), ora: CIELO.ora + CIELO.gira * o, st: CIELO.st, esposta: CIELO.esposta, grandi: CIELO.grandi, forti: CIELO.forti, via: CIELO.via })); }
-      if (S) { const [a, b] = mira(vista.az, vista.alt, FB), z = clamp(1 + dentro(t) / 1.08, 0, 1), q = luna.metti(minuto(t), { giove: 1 }); luna.u.uPx.value = FB; gente.ferma(CIMA, vista.p, t, 0, persona ? 'gambe' : 'tutta'); marte = [q.marte, a, b, FB]; sera = porta('sera', notte(K, 'atomi-b', t, dt, { p: vista.p, a, b, fov: campo(FB), ora: q.ora, st: q.st, esposta: SERA.esposta, grandi: lerp(1.5, 1.7, z), forti: lerp(1.8, 4, z), scuro: SERA.scuro })); }
+      if (S) { const [a, b] = mira(vista.az, vista.alt, FB), z = clamp(1 + dentro(t) / 1.08, 0, 1), q = luna.metti(minuto(t), { giove: 1, marte: MARTE }); luna.u.uPx.value = FB; gente.ferma(CIMA, vista.p, t, 0, persona ? 'gambe' : 'tutta'); marte = [q.marte, a, b, FB]; sera = porta('sera', notte(K, 'atomi-b', t, dt, { p: vista.p, a, b, fov: campo(FB), ora: q.ora, st: q.st, esposta: SERA.esposta, grandi: lerp(1.5, 1.7, z), forti: lerp(1.8, SERA.forti, z), scuro: SERA.scuro })); }
       const neb = 0.55 * (dolce((o - 3.2) / 1.25) * (1 - dolce((o - 6.1) / 1.4))) ** 2; if (A) { M.cambia(mascA, disegnaA(kA)); if (neb > 0) M.gl.generateMipmap(M.gl.TEXTURE_2D); } if (persona) M.cambia(mascP, disegnaP(m, t));
       const vetro = t < 24 ? dolce((t - 14.3) / 2.6) : 0, affiora = t < 24 ? 1 : dolce((t - 30.5) / 1.0) ** 2;
       M.scatta(clamp(Math.ceil(0.6 * corsa(t, D) / 1.5), 1, 24), (j, h) => {
         const e = h * 0.6 / 30, v = o + e, fa = Math.exp(fuga(v, D) - fuga(o0, D)), fb = Math.exp(dentro(t + e) - dentro(t0)), fc = Math.exp(SFONDO * (fuga(v, D) - fuga(o0, D)));
-        M.riquadro('atomi', { uCielo: cielo || mascA, uSera: sera || mascA, uProfilo: mascA, uPersona: mascP, uNebbia: nebbia, uC: [...C, 1 / fa, 1 / fc], uS: [1 / fb, persona ? 1 : 0, A ? affiora : 0, vetro], uN: [0.3 + 0.004 * v, 0, 0.32, 1], uQ: [neb, 1.15, 0, 0] }, [0, 0, W, H]);
-        if (t < 22) dipingi(v, kA * fa); if (persona && t > 26.3) bordo(t + e, t, m * fb, 1 - 0.55 * dolce((corsa(t, D) - 14) / 60));
+        M.riquadro('atomi', { uCielo: cielo || mascA, uSera: sera || mascA, uProfilo: mascA, uPersona: mascP, uNebbia: nebbia, uC: [...C, 1 / fa, 1 / fc], uS: [1 / fb, persona ? 1 : 0, A ? affiora : 0, vetro], uN: [0.3 + 0.004 * v, 0, 0.26, 0.8], uQ: [neb, 1 + 0.15 * (1 - dolce((t - 18) / 3.2)), 0, 0] }, [0, 0, W, H]);
+        if (t < 22) dipingi(v, kA * fa); if (persona && t > 25.3) bordo(t + e, t, m * fb, 1 - 0.55 * dolce((corsa(t, D) - 14) / 60));
       });
       M.sviluppa({ alone: 0.11 }); return M.tela;
     },
@@ -72,14 +74,14 @@ export const atomi = () => {
   };
   // la stessa riga d'oro, attorno alla persona piccola: «è la stessa storia». `f`: il secondo del fotogramma (il mantello si muove col fotogramma, non con la posa); `m`: pixel per metro; `quieto`: quanto si abbassa quando corre
   function bordo(v, f, m, quieto) {
-    const z = dolce((v - 26.5) / 2.1), via = (1 - dolce((v - 30.9) / 0.8)) * quieto; if (z <= 0 || via <= 0) return; const Q = P.contorno(f), T = []; let l = 0; const tot = Q.reduce((n, q, i) => n + (i ? Math.hypot(q[0] - Q[i - 1][0], q[1] - Q[i - 1][1]) : 0), 0), sp = 2.1 * (m / 76) ** 0.3;
+    const z = dolce((v - 25.4) / 3.2), via = (1 - dolce((v - 30.9) / 0.8)) * quieto; if (z <= 0 || via <= 0) return; const Q = P.contorno(f), T = []; let l = 0; const tot = Q.reduce((n, q, i) => n + (i ? Math.hypot(q[0] - Q[i - 1][0], q[1] - Q[i - 1][1]) : 0), 0), sp = 2.1 * (m / 76) ** 0.3;
     for (let i = 0; i < Q.length; i++) { const d = i ? Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]) : 0; if (i && l + d > z * tot) { const u = (z * tot - l) / d; T.push([C[0] + lerp(Q[i - 1][0], Q[i][0], u) * m, C[1] - (lerp(Q[i - 1][1], Q[i][1], u) - ALTA) * m, sp, via]); break; } l += d; T.push([C[0] + Q[i][0] * m, C[1] - (Q[i][1] - ALTA) * m, sp, via]); }
-    if (T.length < 2) return; M.fili([{ P: T, alone: 0.14 }]); const [x, y] = T[T.length - 1], q = dolce((v - 26.5) / 0.3) * (1 - dolce((z - 0.94) / 0.06)) * via; if (q > 0) M.lume(x, y, 30, { colore: [1, 0.78, 0.42], quanto: 0.8 * q, cuore: 1, alone: 0.4, velo: 0.05 });
+    if (T.length < 2) return; M.fili([{ P: T, alone: 0.14 }]); const [x, y] = T[T.length - 1], q = dolce((v - 25.4) / 0.3) * (1 - dolce((z - 0.94) / 0.06)) * via; if (q > 0) M.lume(x, y, 30, { colore: [1, 0.78, 0.42], quanto: 0.8 * q, cuore: 1, alone: 0.4, velo: 0.05 });
   }
   // quello che sta dentro il profilo e sul suo bordo: gli atomi, uno a uno, e la riga d'oro. `v`: il secondo; `k`: l'ingrandimento
   function dipingi(v, k) {
     const X = (x) => C[0] + (x - COLLO[0]) * k, Y = (y) => C[1] + (y - COLLO[1]) * k, g = k ** 0.55, via = 1 - dolce((v - 19.6) / 1.8), L = [], quando = (q) => (q.chi === 'h' ? 0.15 + 2.7 * q.a : q.chi === 'fe' ? 12.05 : (q.chi === 'o' ? 7.9 : 8.6) + 3.0 * q.a), colorate = dolce((v - 7.8) / 2.6), vetro = dolce((v - 14.3) / 2.6);
-    if (via > 0) for (const q of stelle) { const a = dolce((v - quando(q)) / 0.7); if (a <= 0) continue; const x = X(q.x), y = Y(q.y); if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue; const h = q.chi === 'h', lampo = 1 + 0.9 * Math.exp(-(((v - quando(q) - 0.5) / 0.28) ** 2)), l = via * a * lampo * (1 + 0.16 * Math.sin(v * q.batte * 2 + q.fase)) * lerp(0.34, 1.05, clamp((q.r - 0.9) / 2.9, 0, 1)) * (h ? lerp(1, 0.62, colorate) : 1.25) * lerp(1, 0.8, vetro), R = (h ? q.r : q.r * 1.12) * g * 1.1 * lerp(0.25, 1, via); L.push({ P: [[x, y, R, l], [x + 0.02, y, R, l]], colore: q.c, alone: h ? 0.26 : 0.42, largo: (h ? 1.2 + R * 1.5 : 2 + R * 2.1) }); }
+    if (via > 0) for (const q of stelle) { const a = dolce((v - quando(q)) / 0.7), resta = q.chi === 'fe' ? 1 - dolce((v - 15.6) / 2.2) : 1; if (a <= 0 || resta <= 0) continue; const x = X(q.x), y = Y(q.y); if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue; const h = q.chi === 'h', lampo = 1 + 0.9 * Math.exp(-(((v - quando(q) - 0.5) / 0.28) ** 2)), l = via * resta * a * lampo * (1 + 0.16 * Math.sin(v * q.batte * 2 + q.fase)) * lerp(0.34, 1.05, clamp((q.r - 0.9) / 2.9, 0, 1)) * (h ? lerp(1, 0.62, colorate) : 1.25) * lerp(1, 0.5, vetro), R = (h ? q.r : q.r * 1.12) * g * 1.1 * lerp(0.25, 1, via * resta); L.push({ P: [[x, y, R, l], [x + 0.02, y, R, l]], colore: q.c, alone: h ? 0.26 : 0.42, largo: (h ? 1.2 + R * 1.5 : 2 + R * 2.1) }); }
     if (L.length) M.fili(L, { unito: false });
     const z = dolce((v - 14.0) / 4.0); if (z <= 0 || via <= 0) return; const l = lungo[lungo.length - 1] * z, T = [], sp = 3.4 * k ** 0.4; let i = 0; for (; i < contorno.length && lungo[i] <= l; i++) T.push([X(contorno[i][0]), Y(contorno[i][1]), sp, via]); if (T.length < 2) return; M.fili([{ P: T, alone: 0.12 }]);
     const [x, y] = T[T.length - 1], q = dolce((v - 14) / 0.5) * (1 - dolce((z - 0.94) / 0.06)) * via; if (q > 0) { M.lume(x, y, 54, { colore: [1, 0.78, 0.42], quanto: 0.8 * q, cuore: 1, alone: 0.4, velo: 0.05 }); M.disco(x, y, 6, [1, 0.8, 0.45], q); }
@@ -89,8 +91,8 @@ export const atomi = () => {
 const schermo = (d, a, b, F) => { const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), av = d[0] * sa * cb + d[1] * sb - d[2] * ca * cb; return [W / 2 + F * (d[0] * ca + d[2] * sa) / av, H / 2 - F * (-d[0] * sa * sb + d[1] * cb + d[2] * ca * sb) / av]; };
 
 export const ATOMI = [
-  { id: 'atomi', giro: true, rubrica: 'Il documentario', nota: 'su YouTube dal 24 gennaio', titolo: 'Una parte di te|è più vecchia|delle stelle', titoloFine: 3.3, corpo: 116, colonna: 'atomi', invito: ['Tutta la storia, in 19 minuti', 'è su YouTube', 'sul canale di Kosmico'], invitoDa: 'È la stessa storia',
-    voci: [{ k: '1izer1lckya', taglia: [6.25, 12.95], dopo: 0.5 }, { k: '1izer1lckya', taglia: [13.1, 18.5], dopo: 0.9 }, { k: '1izer1lckya', taglia: [18.6, 24.41], dopo: 1.4 }, { k: '18m3uhwg3ch', taglia: [0, 3.9], dopo: 1.6 }, { k: '18m3uhwg3ch', taglia: [3.95, 7.7], dopo: 2.6 }],
+  { id: 'atomi', giro: true, rubrica: 'Il documentario', nota: 'su YouTube dal 24 gennaio', titolo: 'Una parte di te|è più vecchia|delle stelle', titoloFine: 3.3, corpo: 116, colonna: 'atomi', invito: ['Tutta la storia, in 19 minuti', 'Come è nato l’universo,', 'e come potrebbe finire'], invitoCome: [[600, 46, false, 96], [700, 78, true, 186], [700, 78, true, 274]], invitoDa: 'È la stessa storia', fascia: (t) => 0.6 * Math.max(1 - dolce((t - 18) / 1.8), dolce((t - 30.4) / 1.0)),
+    voci: [{ k: '1izer1lckya', taglia: [6.25, 12.95], dopo: 0.5, giu: 60 }, { k: '1izer1lckya', taglia: [13.1, 18.5], dopo: 0.9, giu: 60 }, { k: '1izer1lckya', taglia: [18.6, 24.41], dopo: 1.4, giu: 60 }, { k: '18m3uhwg3ch', taglia: [0, 3.9], dopo: 1.6, giu: 60 }, { k: '18m3uhwg3ch', taglia: [3.95, 7.7], dopo: 2.6, giu: 130 }],
     oro: ['dentro le stelle', 'conoscere sé stesso', 'ancora leggendo'],
     grandi: [{ a: 'quella nebbia', piu: 0.3, testo: 'la nebbia|del Big Bang', sotto: 'i primi 380 mila anni', dura: 3.2, px: 88, y: 440 }, { a: 'limpido', testo: 'a est, dopo le nove', sotto: 'la sera del 24 gennaio 2027', dura: 4.3, px: 84, y: 440 }],
     scena: atomi },

@@ -1,7 +1,7 @@
 // Chi guarda: un profilo grande in primo piano, controluce, con il mento alzato verso il cielo. È chi sta vedendo il video. Non ha un volto preciso e non ha un'epoca: capelli raccolti, un mantello.
 // All'inizio è buio. «L'idrogeno dell'acqua che hai nel corpo c'era già in quella nebbia»: dentro si accendono le stelle bianche, e per un momento si vede la nebbia d'oro del Big Bang. «Tutto il resto è stato fatto più tardi, dentro le stelle»: si accendono quelle colorate.
 // Su cento atomi del corpo umano circa 62 sono idrogeno, 24 ossigeno, 12 carbonio, uno azoto; il ferro è pochissimo (uno su centocinquantamila), e qui è una stella sola, all'altezza del cuore.
-// «Siamo un modo che il cosmo ha per conoscere sé stesso»: il buio si fa trasparente, dentro il profilo passano le stelle vere, e la riga d'oro del racconto ne disegna il contorno.
+// «Siamo un modo che il cosmo ha per conoscere sé stesso»: dentro il profilo viene su il cielo vero, con la Via Lattea, e la riga d'oro del racconto ne disegna il contorno. Alla fine se ne va, e resta chi è salito, piccolo, in cima alla rampa.
 import { dolce } from '../tela.mjs';
 import { clamp, lerp } from '../sculture.mjs';
 import { TESTA_F } from '../sempre/motore.mjs';
@@ -28,10 +28,6 @@ export const CONTORNO = (() => {
 })();
 export const lungo = (() => { const d = [0]; for (let i = 1; i < CONTORNO.length; i++) d.push(d[i - 1] + Math.hypot(CONTORNO[i][0] - CONTORNO[i - 1][0], CONTORNO[i][1] - CONTORNO[i - 1][1])); return d; })();
 
-// ogni ciocca d'oro comincia dove esce dal contorno: la radice, che sta dentro i capelli, non si disegna
-const interno = (x, y) => { const P = [...CONTORNO, [CONTORNO[CONTORNO.length - 1][0] + 40, 1400], [-400, 1400]]; let s = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) s = !s; return s; };
-export const ORLO = CIOCCHE.map(([P]) => { const c = px(curva(gira(P), 10)), k = c.findIndex(([x, y]) => !interno(x, y)); return k > 1 ? c.slice(k - 1) : c; }), DOPO = [64.9, 65.0, 63.7, 63.6, 63.9, 63.8];      // le ciocche sulla fronte si accendono quando la riga è arrivata lì, quelle sulla nuca prima
-
 // la sagoma piena, bianca su niente: la sua trasparenza è la maschera di tutto quello che sta dentro
 export function maschera() {
   const c = Object.assign(document.createElement('canvas'), { width: W0, height: 1080 }), x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); CONTORNO.forEach(([X, Y], i) => (i ? x.lineTo(X, Y) : x.moveTo(X, Y))); x.lineTo(CONTORNO[CONTORNO.length - 1][0] + 40, 1400); x.lineTo(-400, 1400); x.closePath(); x.fill();
@@ -48,22 +44,24 @@ export function semina(c, { quante = [44, 150, 580], ferro = [500, 930] } = {}) 
   const [fx, fy] = ferro, cuore = L.reduce((m, q) => (Math.hypot(q.x - fx, q.y - fy) < Math.hypot(m.x - fx, m.y - fy) ? q : m)); cuore.chi = 'fe'; cuore.c = COLORI.ferro; cuore.r = 4.6; cuore.a = 1; return L;
 }
 // il programma: il buio di dentro, e la nebbia d'oro che ci affiora (un fotogramma del film del Big Bang), più chiara verso il centro del petto e della testa
-const DENTRO = TESTA_F + `in vec2 px; uniform sampler2D uMask, uNebbia; uniform vec4 uB, uN, uP; void main() { vec2 p = px - uP.xy, u = p / vec2(${W0}.0, 1080.0); float m = textureLod(uMask, u, 0.0).a, chiuso = mix(uB.x, uB.z, smoothstep(880.0, 560.0, p.y)), f = mix(textureLod(uMask, u, 5.0).a, textureLod(uMask, u, 6.0).a, 0.5); vec3 n = textureLod(uNebbia, uN.xy + u * uN.zw, 0.0).rgb; esce = vec4((vec3(0.0009, 0.0012, 0.0030) * chiuso + n * vec3(1.0, 0.92, 0.8) * uB.y * smoothstep(0.35, 1.0, f)) * m, m * chiuso); }`;
+const DENTRO = TESTA_F + `in vec2 px; uniform sampler2D uMask, uNebbia, uCielo; uniform vec4 uB, uN, uP, uC; vec3 soffice(vec2 u) { vec3 s = vec3(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 12.0) * 3.2; s += textureLod(uNebbia, u + vec2(cos(a), sin(a)) * r / vec2(1280.0, 720.0), 0.0).rgb; } return s / 12.0; }
+void main() { vec2 p = px - uP.xy, u = p / vec2(${W0}.0, 1080.0); float m = textureLod(uMask, u, 0.0).a * uB.w, chiuso = uB.x, f = mix(textureLod(uMask, u, 5.0).a, textureLod(uMask, u, 6.0).a, 0.5); vec3 n = soffice(uN.xy + u * uN.zw), c = uC.x > 0.0 ? textureLod(uCielo, (p + uC.yz) / vec2(1920.0, 1080.0), 0.0).rgb * uC.x * smoothstep(1010.0, 640.0, p.y) * smoothstep(0.3, 0.55, textureLod(uMask, u, 3.0).a) : vec3(0.0); esce = vec4((vec3(0.0009, 0.0012, 0.0030) * chiuso + c + n * vec3(1.0, 0.92, 0.8) * uB.y * (0.5 + 0.5 * smoothstep(0.35, 1.0, f))) * m, m * chiuso); }`;
 
+const CIELO = [680, 0];      // da dove si prende, nella fotografia del cielo, il pezzo che sta dentro il profilo (pixel)
 export async function busto(M, nebbia) {
   const c = maschera(), stelle = semina(c), mask = M.immagine(c, { colori: false }); M.programma('busto', null, DENTRO);
   // che cosa succede, e quando (secondi del video)
-  return (t) => {
-    const c0 = dolce((t - 42.5) / 2.8); if (c0 <= 0) return; const vetro = dolce((t - 61.9) / 5.0), ferma = Math.sin((t - 42) * 2 * Math.PI / 4.6), P = [lerp(-26, 0, dolce((t - 42.5) / 3.6)), 1.5 * ferma], neb = 0.5 * (dolce((t - 49.3) / 1.35) * (1 - dolce((t - 51.9) / 1.7))) ** 2;      // «in quella nebbia»
-    M.riquadro('busto', { uMask: mask, uNebbia: nebbia, uB: [c0 * 0.985, neb, c0 * lerp(0.985, 0.34, vetro), 0], uN: [0.3 + 0.004 * (t - 50), 0, 0.42, 0.8], uP: [...P, 0, 0] }, [P[0], P[1], W0, 1080]);
+  // `cielo`: il cielo che ha dentro mentre Rigel cita Carl Sagan (notti.mjs, `dentro`)
+  return (t, cielo = null) => {
+    const c0 = dolce((t - 42.5) / 2.8), resta = 1 - dolce((t - 68.0) / 1.7); if (c0 <= 0 || resta <= 0) return; const vetro = cielo ? dolce((t - 60.9) / 3.4) : 0, ferma = Math.sin((t - 42) * 2 * Math.PI / 4.6), P = [lerp(-26, 0, dolce((t - 42.5) / 3.6)), 1.5 * ferma], neb = 0.5 * (dolce((t - 49.3) / 1.35) * (1 - dolce((t - 51.9) / 1.7))) ** 2;      // «in quella nebbia»
+    M.riquadro('busto', { uMask: mask, uNebbia: nebbia, uCielo: cielo || nebbia, uC: [vetro, CIELO[0], CIELO[1], 0], uB: [c0 * 0.985, neb, 0, resta], uN: [0.3 + 0.004 * (t - 50), 0, 0.42, 0.8], uP: [...P, 0, 0] }, [P[0], P[1], W0, 1080]);
     const quando = (q) => (q.chi === 'h' ? 46.3 + 3.0 * q.a : q.chi === 'fe' ? 58.1 : (q.chi === 'o' ? 54.8 : 55.6) + 2.7 * q.a), L = [];
-    const colorate = dolce((t - 54.6) / 2.4); for (const q of stelle) { const a = dolce((t - quando(q)) / 0.8); if (a <= 0) continue; const h = q.chi === 'h', lampo = 1 + 0.9 * Math.exp(-(((t - quando(q) - 0.55) / 0.3) ** 2)), v = a * lampo * (1 + 0.16 * Math.sin(t * q.batte * 2 + q.fase)) * lerp(0.34, 1.05, clamp((q.r - 0.9) / 2.9, 0, 1)) * (h ? lerp(1, 0.62, colorate) : 1.25) * lerp(1, 0.85, vetro), x = q.x + P[0], y = q.y + P[1], R = h ? q.r : q.r * 1.12; L.push({ P: [[x, y, R, v], [x + 0.02, y, R, v]], colore: q.c, alone: h ? 0.26 : 0.42, largo: h ? 1.2 + R * 1.5 : 2 + R * 2.1 }); }
+    const colorate = dolce((t - 54.6) / 2.4); for (const q of stelle) { const a = dolce((t - quando(q)) / 0.8); if (a <= 0) continue; const h = q.chi === 'h', lampo = 1 + 0.9 * Math.exp(-(((t - quando(q) - 0.55) / 0.3) ** 2)), v = a * lampo * (1 + 0.16 * Math.sin(t * q.batte * 2 + q.fase)) * lerp(0.34, 1.05, clamp((q.r - 0.9) / 2.9, 0, 1)) * (h ? lerp(1, 0.62, colorate) : 1.25) * lerp(1, 0.34, vetro) * resta, x = q.x + P[0], y = q.y + P[1], R = h ? q.r : q.r * 1.12; L.push({ P: [[x, y, R, v], [x + 0.02, y, R, v]], colore: q.c, alone: (h ? 0.26 : 0.42) * lerp(1, 0.3, vetro), largo: h ? 1.2 + R * 1.5 : 2 + R * 2.1 }); }
     if (L.length) M.fili(L, { unito: false });
     // il contorno: la riga d'oro parte dalla schiena e arriva al petto, con la sua luce in punta
     const k = dolce((t - 62.2) / 4.3); if (k > 0) {
-      const l = lungo[lungo.length - 1] * k, C = []; let i = 0; for (; i < CONTORNO.length && lungo[i] <= l; i++) C.push([CONTORNO[i][0] + P[0], CONTORNO[i][1] + P[1], 3.4, 1]); if (i < CONTORNO.length && i) { const u = (l - lungo[i - 1]) / (lungo[i] - lungo[i - 1]); C.push([lerp(CONTORNO[i - 1][0], CONTORNO[i][0], u) + P[0], lerp(CONTORNO[i - 1][1], CONTORNO[i][1], u) + P[1], 3.4, 1]); }
-      const Z = CIOCCHE.map(([c], i) => ({ c: ORLO[i], q: dolce((t - DOPO[i]) / 1.2) })).filter((z) => z.q > 0).map(({ c, q }) => { const n = Math.max(2, Math.round(c.length * q)); return { P: c.slice(0, n).map(([x, y], i) => [x + P[0], y + P[1], lerp(2.2, 1.1, i / c.length), 0.75 * (1 - 0.7 * i / c.length)]), alone: 0.07 }; });
-      if (C.length > 1) { M.fili([{ P: C, alone: 0.12 }]); if (Z.length) M.fili(Z); const [x, y] = C[C.length - 1], q = dolce((t - 62.2) / 0.5) * (1 - dolce((k - 0.94) / 0.06)); if (q > 0) { M.lume(x, y, 54, { colore: [1, 0.78, 0.42], quanto: 0.8 * q, cuore: 1, alone: 0.4, velo: 0.05 }); M.disco(x, y, 6, [1, 0.8, 0.45], q); } }
+      const l = lungo[lungo.length - 1] * k, C = []; let i = 0; for (; i < CONTORNO.length && lungo[i] <= l; i++) C.push([CONTORNO[i][0] + P[0], CONTORNO[i][1] + P[1], 3.4, resta]); if (i < CONTORNO.length && i) { const u = (l - lungo[i - 1]) / (lungo[i] - lungo[i - 1]); C.push([lerp(CONTORNO[i - 1][0], CONTORNO[i][0], u) + P[0], lerp(CONTORNO[i - 1][1], CONTORNO[i][1], u) + P[1], 3.4, resta]); }
+      if (C.length > 1) { M.fili([{ P: C, alone: 0.12 }]); const [x, y] = C[C.length - 1], q = dolce((t - 62.2) / 0.5) * (1 - dolce((k - 0.94) / 0.06)); if (q > 0) { M.lume(x, y, 54, { colore: [1, 0.78, 0.42], quanto: 0.8 * q, cuore: 1, alone: 0.4, velo: 0.05 }); } }
     }
   };
 }
