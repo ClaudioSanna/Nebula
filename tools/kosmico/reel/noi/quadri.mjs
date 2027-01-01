@@ -35,8 +35,8 @@ const FULL = { x: 960, y: 540, w: 1920, h: 1080, angolo: 0 };
 
 // la base: la sala buia, i riquadri, il film. `cielo`: la tela dell'app con il cielo di stanotte
 export function quadri(M, t, I, cielo) {
-  M.fondo(1); if (t > 18.3) return; const v = sguardo(t), altri = 1 - 0.94 * dolce((t - 12.5) / 1.7), finisce = 1 - dolce((t - 16.5) / 1.4), L = [], w = CW * v.k, h = CH * v.k;
-  for (let i = 0; i < 16; i++) { const [x, y] = su(v, ...posto(i)); if (x + w / 2 < -4 || x - w / 2 > 1924 || y + h / 2 < -4 || y - h / 2 > 1084) continue; L.push({ i, x, y, w, h, angolo: 0, filo: i ? altri : finisce, spesso: clamp(1.9 * v.k ** 0.5, 1.9, 3.2), pieno: i ? altri : finisce }); }
+  M.fondo(1); if (t > 18.3) return; const v = sguardo(t), altri = 1 - 0.94 * dolce((t - 12.5) / 1.7), finisce = 1 - dolce((t - 16.5) / 1.4), L = [], w = CW * v.k, h = CH * v.k, quieto = 1 - 0.75 * dolce((corsa(t) - 3) / 12);      // in corsa il filo diventa una striscia grigia larga quanto la strada che fa: lo si abbassa, e resta la scia delle immagini
+  for (let i = 0; i < 16; i++) { const [x, y] = su(v, ...posto(i)); if (x + w / 2 < -4 || x - w / 2 > 1924 || y + h / 2 < -4 || y - h / 2 > 1084) continue; L.push({ i, x, y, w, h, angolo: 0, filo: (i ? altri : finisce) * quieto, spesso: clamp(1.9 * v.k ** 0.5, 1.9, 3.2), pieno: i ? altri : finisce }); }
   M.stanze(L, { solo: 1 }); const liv = (px) => Math.max(0, Math.log2(px / w) - 0.3);
   for (const q of L) {
     const R = [q.x - w / 2, q.y - h / 2, w, h]; if (q.i === 15) { M.tavola(cielo, R, { in: q, sfoca: liv(1920), quanto: 1 - dolce((t - 10.1) / 1.3) }); continue; }

@@ -307,3 +307,19 @@ Quattro idee senza un primo giorno, e due filosofi che l'avevano pensato prima. 
 - la casa del film aveva un muro liscio, un rametto davanti al vetro che spariva nell'ingrandimento, e dietro un albero tagliato dritto sotto la gronda.
 
 **La musica.** Sotto tutto il capitolo c'è un Re tenuto, con il timbro di una canna ad ancia, come il *tumbu* delle launeddas; tace soltanto mentre si parla dell'inflazione, e torna quando si ferma in un punto e nasce un universo come il nostro. Con Hoyle sale una scala che non arriva mai in cima (ogni nota entra piano dal basso mentre un'altra sparisce in alto): un suono che si muove sempre e resta sempre uguale.
+
+**La terza stesura (1° gennaio 2027), quella del montaggio finale.** Il capitolo consegnato è stato riguardato da altri cinque lettori, e di quello che hanno trovato si è corretto ancora: il quadro di Hoyle non si svuota più (delle dodici galassie se ne vedono sempre almeno dieci), e mentre Rigel dice che tutto si allontana, intorno se ne vedono andare via altre ventiquattro, piccole e lontane; i nuclei nascono dentro una finestra con scritto «dentro la stella», perché sembravano nascere fuori; la prima bolla nuova ha dentro un pezzo di cielo, e non sembra più un pianeta; il viola cresce alla stessa velocità dall'inizio alla fine. Misure: 5.172 fotogrammi, nessun lampo e nessuno stacco, volume −14,8 LUFS.
+
+### Il settimo capitolo, «Si torna a noi»
+
+Si torna a Monte d'Accoddi, sotto lo stesso cielo che chiude il capitolo prima. Ci si allontana, e quel cielo è il sedicesimo di sedici riquadri: negli altri quindici c'è un'immagine per ogni idea del racconto. Uno solo si muove. Dentro nasce una riga d'oro, la storia dell'universo; la luce la percorre all'indietro e si ferma un poco prima dell'inizio. La riga diventa il bordo della rampa dell'altare, e sulla rampa sale qualcuno con una fiammella. Poi chi guarda il video, fatto di stelle. Alla fine la sera vera in cui il documentario esce. Il codice è in `noi.mjs` e nella cartella `noi/`.
+
+**Che cosa è vero e che cosa è un disegno.**
+
+- **I quindici riquadri** sono fotogrammi dei capitoli già girati; quello che si muove è il film dell'app.
+- **Il cerchietto vuoto** davanti alla riga è l'inizio, che nessuno ha misurato. La distanza è scelta perché si veda: in scala sarebbe molto più piccola di un punto.
+- **L'altare** è quello dell'app: prima com'era verso il 2800 avanti Cristo, poi com'è oggi. Anche il cielo è calcolato per le due epoche, e per questo le stelle di prima non sono nello stesso posto di quelle di dopo. Chi sale, e la sua fiammella, li abbiamo immaginati noi.
+- **La prima luce** sul cielo è la mappa vera del satellite WMAP, messa dove sta davvero quella notte. A occhio non si vede, e le differenze sono ingrandite moltissimo.
+- **Il profilo** non è di nessuno. Le stelle che ha dentro rispettano i conti veri: su cento atomi del corpo 62 sono di idrogeno, 24 di ossigeno, 12 di carbonio. Quella rossa è il ferro, che in proporzione è molto meno di una stella su mille.
+- **L'ultima sera** è quella del 24 gennaio 2027, vista da novanta metri dall'altare: la Luna (illuminata al 92 per cento) e Marte sono dove saranno, controllati con i calcoli del JPL della NASA, e la Luna è grande giusta rispetto all'altare. Il tempo corre quarantacinque volte più in fretta del vero.
+
