@@ -8,6 +8,7 @@ import { curva } from './regia.mjs';
 import { Testi, W, H, lunga, scrivi } from './testi.mjs';
 import { diverso } from './diverso.mjs';
 import { prima } from './prima.mjs';
+import { sempre } from './sempre.mjs';
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', NERO = '#03040a', DEG = Math.PI / 180, AU = 1.495978707e8;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 // si cammina a passo uguale e ci si ferma piano: fino a `c` la velocità è costante, poi cala fino a zero senza scatti
@@ -227,7 +228,7 @@ class Capitolo extends Racconto {
     this.pronto = Promise.all([this.pronto, document.fonts.load('700 80px Manrope', '10⁻⁴³ 0123456789')]);
   }
   disegna(t, K) {
-    const { x, r, q } = this; x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; this._eta(t, K); for (const c of this.cartelli) this._blocco(dolce((t - c.da) / 0.7) * (1 - dolce((t - c.a) / 0.6)), c.sopra, c.testo, c.sotto, c.px || 66, 0, c.alto ? 226 : H - 170); this._parole(t); this._titolo.call(this.col, t);
+    const { x, r, q } = this; x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; this._eta(t, K); for (const c of this.cartelli) this._blocco(dolce((t - c.da) / 0.7) * (1 - dolce((t - c.a) / 0.6)), c.sopra, c.testo, c.sotto, c.px || 66, 0, c.alto ? 226 : H - 170, c.nudo); this._parole(t); this._titolo.call(this.col, t);
     const b = r.buioFine ? dolce((t - (q.D - r.buioFine - 0.15)) / r.buioFine) : 0; if (b > 0) { x.globalAlpha = b; x.shadowBlur = 0; x.fillStyle = NERO; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
   }
   _eta(t, K) {
@@ -235,10 +236,26 @@ class Capitolo extends Racconto {
     if (n.raddoppi !== null) this._blocco(a, 'Lo spazio è raddoppiato', n.raddoppi === 1 ? '1 volta' : `${n.raddoppi} volte`, `quando l’universo aveva ${n.eta}`, 80, 760); else this._blocco(a, 'Età dell’universo', n.eta, n.gradi, 80, 760);
   }
   // tre righe: che cos'è, il numero o il nome, e sotto una cosa in più, in oro. `l`: quanto è larga l'ombra dietro (se no si misura il testo; il contatore cambia a ogni fotogramma, e l'ombra deve stare ferma)
-  _blocco(a, sopra, testo, sotto, px, l, Y = H - 170) {
-    if (a <= 0) return; const { x } = this, X = 96; this._f(700, px, -px * 0.018); if (!l) l = Math.max(480, x.measureText(testo).width); this._macchia(X + l * 0.4, Y + 10, l * 0.85 + 340, 400, 0.72 * a); this._ombra(14, 0.85);
-    if (sopra) { x.globalAlpha = a * 0.88; this._f(500, 38, 0); x.fillStyle = BIANCO; x.fillText(sopra, X, Y - px - 8); } x.globalAlpha = a; this._f(700, px, -px * 0.018); x.fillStyle = BIANCO; x.fillText(testo, X - 3, Y);
+  _blocco(a, sopra, testo, sotto, px, l, Y = H - 170, nudo = false) {
+    if (a <= 0) return; const { x } = this, X = 96, R = testo.split('|'), su = (R.length - 1) * px * 1.1; this._f(700, px, -px * 0.018); if (!l) l = Math.max(480, ...R.map((z) => x.measureText(z).width)); if (!nudo) this._macchia(X + l * 0.4, Y + 10 - su / 2, l * 0.85 + 340, 400 + su, 0.72 * a); this._ombra(14, 0.85);
+    if (sopra) { x.globalAlpha = a * 0.88; this._f(500, 38, 0); x.fillStyle = BIANCO; x.fillText(sopra, X, Y - su - px - 8); } x.globalAlpha = a; this._f(700, px, -px * 0.018); x.fillStyle = BIANCO; R.forEach((z, i) => x.fillText(z, X - 3, Y - su + i * px * 1.1));
     if (sotto) { x.globalAlpha = a * 0.95; this._f(500, 40, 0); x.fillStyle = ORO; x.fillText(sotto, X, Y + 62); }
+  }
+}
+
+// Le scritte del quinto capitolo (e una del sesto). In latino «stare» vuol dire restare in piedi, fermi: la stessa sillaba, «sta», è dentro «costante», «resta» e «stanza» (`fermi`). Qui è scritta in oro, sempre nello stesso punto dello schermo, e le altre lettere le crescono attorno.
+// `note`: due righe piccole vicino a un disegno.
+const STA = [221, 566], CORPO = 104;
+class Fermo extends Capitolo {
+  constructor(r, q) { super(r, q); const f = momento(q.quando), m = (L) => (L || []).map((c) => ({ ...c, da: f(c.da), a: f(c.a) })); this.fermi = m(r.fermi); this.note = m(r.note); this.pronto = Promise.all([this.pronto, document.fonts.load('500 46px Inter', 'νῦν ἔστιν ὁμοῦ πᾶν')]); }
+  disegna(t, K) {
+    super.disegna(t, K); const { x } = this, [X, Y] = STA, e = (c, da, a) => dolce((t - da) / 0.7) * (1 - dolce((t - a) / 0.6));
+    for (const c of this.fermi) {
+      const a = e(c, c.da, c.a); if (a <= 0) continue; if (c.ombra) this._macchia(X + 90, Y - 10, 900, 460, 0.6 * a); this._f(700, CORPO, -CORPO * 0.018); this._ombra(18, 0.8); const l = (z) => x.measureText(z).width; x.globalAlpha = a; x.fillStyle = ORO; x.fillText('sta', X, Y); x.fillStyle = BIANCO; if (c.prima) x.fillText(c.prima, X - l(c.prima), Y); if (c.dopo) x.fillText(c.dopo, X + l('sta'), Y);
+      if (c.sopra) { this._f(500, 38, 0); x.globalAlpha = 0.88 * a; x.fillStyle = BIANCO; x.fillText(c.sopra, 96, Y - CORPO - 4); } (c.sotto || []).forEach(([s, oro, greco], i) => { this._f(500, 40, 0); if (greco) x.font = '500 44px Inter, sans-serif'; x.globalAlpha = 0.95 * a; x.fillStyle = oro ? ORO : BIANCO; x.fillText(s, 96, Y + 78 + i * 62); });
+    }
+    for (const c of this.note) { const a = e(c, c.da, c.a); if (a <= 0) continue; this._ombra(14, 0.85); x.globalAlpha = a; this._f(600, 46, 0); x.fillStyle = ORO; x.fillText(c.testo, ...c.dove); this._f(500, 40, 0); x.globalAlpha = 0.9 * a; x.fillStyle = BIANCO; x.fillText(c.sotto, c.dove[0], c.dove[1] + 54); }
+    x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
   }
 }
 
@@ -385,4 +402,24 @@ const cera = () => { const voci = [...pezzi('1dl6px05zbv', [0, 4.55, 0.6], [4.55
     { da: ['materia,', -0.1], a: ['>madre.', 1.0], greco: 'materia', dentro: [5, ['mater,', -0.1]], viaSotto: ['mater,', -0.35], sotto: [['in spagnolo il legno è ancora ', 'il legno vivo', true], ['madera', ['il legno vivo', 0.45]]], dove: [150, 450], corpo: 170 },
   ],
   scena: prima() }; };
-export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro(), cera()];
+// 5 · «Da sempre?». Quattro registrazioni; ogni pezzo ha il suo secondo (`a`), perché qui le immagini hanno un ritmo loro. I tagli cadono a metà delle pause. Le scene sono in sempre.mjs e nella cartella sempre/.
+const daSempre = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-5', largo: true, testi: Fermo, colonna: 'origini-5', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 1, chiusa: 5.32,
+  titolo: 'Da|sempre?', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112,
+  voci: [...P('fl5ifmzypj', [0, 2.73, 6.4]), ...P('thf1868w7e', [0, 17.95, 11.4], [17.95, 21.3, 30.35], [21.3, 31.9, 34.5], [31.9, 42.24, 46.1]), ...P('sqg503sprd', [0, 17.2, 61.3], [17.2, 29.8, 79.3], [29.8, 37.5, 93.1], [37.5, 48.21, 101.6]), ...P('11olu7jmerm', [0, 9.25, 116.7], [9.25, 19.0, 126.35], [19.0, 23.05, 136.3], [23.05, 32.5, 141.15], [32.5, 35.25, 151.0], [35.25, 46.68, 154.75])],
+  cartelli: [
+    { da: 12.0, a: 16.6, nudo: true, sopra: 'Albert Einstein, 1917', testo: 'L’universo|immobile' },
+    { da: 43.7, a: 48.0, nudo: true, sopra: 'energia oscura', testo: 'quasi il 70%|di tutto' },
+    { da: 66.5, a: 71.4, nudo: true, sopra: 'Bondi, Gold e Hoyle, 1948', testo: 'Lo stato|stazionario' },
+    { da: 84.6, a: 89.0, sopra: 'un film del 1945', testo: 'Incubi notturni', sotto: 'qui la scena è ridisegnata' },
+    { da: 120.2, a: 126.2, testo: 'L’inflazione|eterna', sotto: 'inflare, in latino: soffiare dentro' },
+  ],
+  // νῦν ἔστιν ὁμοῦ πᾶν: Parmenide, frammento 8, verso 5
+  fermi: [
+    { da: 27.6, a: 30.5, prima: 'co', dopo: 'nte' },
+    { da: 53.4, a: 60.4, sotto: [['νῦν ἔστιν ὁμοῦ πᾶν', false, true], ['adesso è, tutto insieme', true]] },
+    { da: 72.1, a: 78.0, prima: 're' },
+    { da: 144.5, a: 150.6, dopo: 'nza', sopra: 'Leibniz, 1710', sotto: [['il posto dove si sta', true]] },
+  ],
+  note: [{ da: 28.4, a: 32.4, testo: 'Λ, lambda', sotto: 'oggi si scrive così', dove: [1420, 152] }],
+  scena: sempre() }; };
+export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro(), cera(), daSempre()];
