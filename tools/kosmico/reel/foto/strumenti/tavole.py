@@ -32,11 +32,23 @@ def ritocca(c, n, asse, soglia, zona):
     l = c @ np.array([0.3, 0.59, 0.11]); chiuso = scorre(scorre(l, n, asse, np.maximum), n, asse, np.minimum); buchi = (l < soglia * chiuso) & zona; m = scorre(buchi.astype(np.float32), 3, asse, np.maximum)
     for _ in range(3): m = (np.roll(m, 1, asse) + m + np.roll(m, -1, asse)) / 3
     pieno = np.stack([scorre(scorre(c[:, :, k], n, asse, np.maximum), n, asse, np.minimum) for k in range(3)], -1); print('fessure chiuse: %d punti' % buchi.sum()); return c * (1 - m[..., None]) + pieno * m[..., None]
+def mediana(x, n, asse):
+    w = np.lib.stride_tricks.sliding_window_view(np.pad(x, [(n, n) if k == asse else (0, 0) for k in range(x.ndim)], mode='edge'), 2 * n + 1, asse); return np.median(w, -1).astype(np.float32)
+def pulisci(c):
+    """gli ultimi errori del calcolo, dove si sa che cosa c'è: i tendaggi e le pareti cambiano piano in verticale, il legno sotto e sopra lo schermo in orizzontale. Ogni zona si sfuma in quella accanto"""
+    def zona(x0, y0, x1, y1, f, orlo=10):
+        t = c[y0:y1, x0:x1].copy(); y, x = np.mgrid[y0:y1, x0:x1]; d = np.minimum(np.minimum(np.where(x0 > 0, x - x0, 99), np.where(x1 < 1920, x1 - 1 - x, 99)), np.minimum(y - y0, y1 - 1 - y)); m = np.clip(d / orlo, 0, 1)[..., None]; c[y0:y1, x0:x1] = t * (1 - m) + f(t) * m
+    apri = lambda t, n, asse: np.stack([scorre(scorre(t[:, :, k], n, asse, np.minimum), n, asse, np.maximum) for k in range(3)], -1)
+    chiudi = lambda t, n, asse: np.stack([scorre(scorre(t[:, :, k], n, asse, np.maximum), n, asse, np.minimum) for k in range(3)], -1)
+    for x0, x1 in ((118, 482), (1438, 1812)): zona(x0, 112, x1, 690, lambda t: mediana(t, 45, 0))
+    for x0, x1 in ((0, 76), (1844, 1920)): zona(x0, 20, x1, 706, lambda t: mediana(mediana(chiudi(t, 16, 1), 30, 0), 5, 1))
+    for y0, y1 in ((655, 692), (98, 146)): zona(486, y0, 1436, y1, lambda t: mediana(apri(t, 3, 0), 12, 1), 3)
+    return c
 def sala(a, b, fuori):
     S = np.fromfile(a, np.float32).reshape(1080, 1920, 4)[:, :, :3]; T = np.fromfile(b, np.float32).reshape(1080, 1920, 4); med = S.copy()
     for im in (med,):      # i punti isolati molto più chiari dei vicini (le lucciole) si riportano alla mediana
         v = np.stack([np.roll(im, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)]); mm = np.median(v, 0); im[:] = np.where(im > mm * 1.8 + 0.01, mm, im)
-    y = np.arange(1080)[:, None]; s = liscia(med, None); s = ritocca(s, 18, 1, 0.62, y < 735); s = ritocca(s, 4, 0, 0.72, y > 735); print('sala: media %.4f, 99%% %.3f, massimo %.3f' % (s.mean(), np.percentile(s, 99), s.max())); Image.fromarray(otto(srgb(posa(s)))).save(f'{fuori}/sala.jpg', quality=95, subsampling=0)
+    y = np.arange(1080)[:, None]; s = liscia(med, None); s = ritocca(s, 18, 1, 0.62, y < 735); s = ritocca(s, 4, 0, 0.72, y > 735); s = pulisci(s.astype(np.float32)); print('sala: media %.4f, 99%% %.3f, massimo %.3f' % (s.mean(), np.percentile(s, 99), s.max())); Image.fromarray(otto(srgb(posa(s)))).save(f'{fuori}/sala.jpg', quality=95, subsampling=0)
     al = T[:, :, 3:]; c = T[:, :, :3] / np.maximum(al, 1e-3); v = np.stack([np.roll(c, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)]); mm = np.median(v, 0); c = np.where(c > mm * 1.8 + 0.01, mm, c); c = liscia(c, al, 3, 0.045)
     print('teste: media %.4f, 99%% %.3f' % (c[al[:, :, 0] > 0.5].mean(), np.percentile(c[al[:, :, 0] > 0.5], 99))); o = np.concatenate([otto(srgb(posa(c))), np.clip(al * 255 + 0.5, 0, 255).astype(np.uint8)], -1); o[al[:, :, 0] <= 0] = 0; Image.fromarray(o[540:], 'RGBA').save(f'{fuori}/sala-teste.png', optimize=True)
 def casa(a, x0, y0, la, fuori):

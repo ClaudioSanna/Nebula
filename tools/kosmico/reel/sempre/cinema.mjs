@@ -20,7 +20,7 @@ export default () => {
     const w = R.w * a, h = R.h * a, q = { x: R.x - R.w / 2 + PF[0] * (R.w - w) + w / 2, y: R.y - R.h / 2 + PF[1] * (R.h - h) + h / 2, w, h, angolo: 0 }; if (k === 0) tavola(M, q, 1, v); else { M.stanze([{ ...q, pieno: v }], { solo: 1 }); mondo(M, t, q, { luce: v }); }
   };
   const proietta = (M, t, R) => {      // che cosa c'è sullo schermo
-    const f = dolce((t - 83.45) / 0.75) * (1 - dolce((t - 91.3) / 0.05)), g = t < 84.25 || t > 91.25 ? 1 : 0, foto = dolce((t - 95.85) / 0.9), luce = dolce((t - 100.55) / 0.8);
+    const f = dolce((t - 83.45) / 0.75) * (t < 91.3 ? 1 : 0), g = t < 84.25 || t > 91.25 ? 1 : 0, foto = dolce((t - 95.85) / 0.9), luce = dolce((t - 100.5) / 0.7);      // il film finisce di netto: in quell'istante la finestra è grande come lo schermo, e dentro ci sono già le galassie. La luce bianca copre tutta la fotografia prima di cominciare a stringersi (stella.mjs)
     if (g && foto < 1) { M.stanze([{ ...R, pieno: 1 }], { solo: 1 }); mondo(M, t, R, { luce: 1 - foto }); } if (f > 0) film(M, R, t, f); if (foto > 0 && luce < 1) M.tavola(T.antenna, [R.x - R.w / 2, R.y - R.h / 2, R.w, R.h], { quanto: foto, sfoca: 0.85 }); if (luce > 0) stella(M, t, R, luce);
   };
   return {

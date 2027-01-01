@@ -19,7 +19,7 @@ void main() {
 }`;
 export const preparaStella = (M) => M.programma('stella', null, S);
 // si stringe da 101,2 a 102,9 e sale al suo posto; poi, piano, cresce
-export const POSTO = [960, 262]; const STRINGE = piano([[101.15, 0], [102.95, 1]]), BRUCIA = piano([[101.7, 0], [103.1, 1]]), CRESCE = piano([[103, 74], [107.6, 96], [113.6, 96], [116.2, 92]]);
+export const POSTO = [960, 262]; const STRINGE = piano([[101.22, 0], [102.95, 1]]), BRUCIA = piano([[101.7, 0], [103.1, 1]]), CRESCE = piano([[103, 74], [107.6, 96], [113.6, 96], [116.2, 92]]);
 export function stella(M, t, R, quanto = 1) {
   const u = STRINGE(t), r = CRESCE(t), tondo = dolce(u / 0.55), a = R ? R.w / 2 : r, b = R ? R.h / 2 : r, hw = lerp(a, r, u), hh = lerp(b, r, u), w = hh + (hw - hh) * (1 - tondo) ** 1.5, x = lerp(R ? R.x : POSTO[0], POSTO[0], u), y = lerp(R ? R.y : POSTO[1], POSTO[1], u), m = Math.max(w, hh) + 560, vivo = piano([[111.1, 0], [111.9, 1], [113.4, 0.25]])(t);
   M.riquadro('stella', { uF: [x, y, w, hh], uK: [Math.min(w, hh) * tondo, BRUCIA(t), t, 1 + 0.35 * vivo], uM: [quanto, vivo] }, [x - m, y - m, 2 * m, 2 * m]);

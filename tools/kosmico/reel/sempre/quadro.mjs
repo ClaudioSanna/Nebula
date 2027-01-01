@@ -45,7 +45,7 @@ const OCCHI = [[-130, -Q0.h / 2], [130, -Q0.h / 2]];      // rispetto al centro 
 const chiodo = (t) => { const k = Math.exp(apre(t)), y = G0[1] + 100; return [G0[0] + (Q0.x - G0[0]) * k, y + torna(t) + (80 - y) * k]; };
 export function stato(t) {
   if (t >= 45.3) { const q = { ...Q0 }, di = dolce((t - 46.5) / 2.2); return { q, g: G0, e: 1, k: 1, filo: di, altre: (i) => (t > 61 ? 1 : dolce((t - 46.9 - 0.13 * i) / 1.7)), pieno: di, aperto: 1 - di, corda: 0 }; }
-  const k = Math.exp(apre(t)), x = G0[0], y = G0[1] + scende(t) + torna(t), q = { x: x + C0[0] * k, y: y + C0[1] * k, w: Q0.w * k, h: Q0.h * k, angolo: 0 }, e = allarga(t) * Math.exp(fugge(t)); return { q, g: [x, y], e: e * k, k, filo: 1, altre: () => 1, pieno: 1, aperto: 0, corda: dolce((t - 23.9) / 0.35) };
+  const k = Math.exp(apre(t)), x = G0[0], y = G0[1] + scende(t) + torna(t), q = { x: x + C0[0] * k, y: y + C0[1] * k, w: Q0.w * k, h: Q0.h * k, angolo: 0 }, e = allarga(t) * Math.exp(fugge(t)); return { q, g: [x, y], e: e * k, k, filo: 1, altre: () => 1, pieno: 1 - dolce((t - 44.2) / 1.1), aperto: t > 44.2 ? 1 : 0, corda: dolce((t - 23.9) / 0.35) };      // dal secondo 44,2 il fondo di un quadro cinque volte più grande dello schermo sfuma in quello dello schermo intero
 }
 const posto = (s, p) => [s.q.x + p[0] * s.k, s.q.y + p[1] * s.k], rimbalzo = (t) => { const d = t - 26.86; return d < 0 ? 0 : 2.6 * Math.exp(-d / 0.16) * Math.sin(d * 19); }, trema = (t) => { const d = t - 37.03; return d < 0 || d > 2 ? 0 : 8 * Math.exp(-d / 0.3) * Math.sin(d * 2 * Math.PI * 6.2); };
 // le dodici galassie dentro un quadro qualunque, com'erano all'inizio: serve al cinema, alla bolla, alla stanza in cima
