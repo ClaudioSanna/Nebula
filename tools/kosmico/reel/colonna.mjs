@@ -367,6 +367,74 @@ export const COLONNE = {
       [166.4, 're3', 8], [168.0, 'la3', 7], [169.6, 'fad4', 6], [171.2, 're4', 5],
     ],
   },
+  // «E come finirà?»: i finali dell'universo sono i modi in cui finisce una musica, e qui la musica li fa davvero. Si spegne (morendo): la stessa nota a distanze che raddoppiano, e l'accordo perde una voce per volta finché resta solo il bordone.
+  // Si rompe (strappando): una corda che sale a intervalli sempre più stretti, poi si strappa. Ricomincia (da capo): le prime due note dell'apertura. Il quarto finale non avverte: la melodia si ferma a una nota dalla fine, di colpo (`chiudi`); la nota che manca suona sul titolo del capitolo dopo.
+  'origini-6': {
+    chiudi: 166,
+    bordoni: [[0.3, 50.4, 're2', 0.05, 2.8, 2.6], [0.3, 37.0, 're3', 0.013, 3.6, 3.0], [53.0, 73.6, 're2', 0.05, 2.6, 0.8], [54.5, 73.6, 're3', 0.013, 2.8, 0.8], [78.7, 93.2, 're2', 0.05, 1.0, 0.7], [78.7, 93.2, 're3', 0.013, 1.4, 0.7], [105.0, 133.2, 're2', 0.05, 2.0, 1.2], [105.0, 133.2, 're3', 0.013, 2.4, 1.2], [153.0, 165.9, 're2', 0.05, 2.2, 1.0], [153.4, 165.9, 're3', 0.013, 2.6, 1.0]],
+    accordi: [
+      [0.5, 4.2, 'la2 fad3 la3', 0.6, 2.4, 1.6],                  // il quadro del capitolo prima: casa
+      [6.2, 11.2, 'la2 mi3 la3', 0.56, 1.8, 1.8],                 // avrà anche una fine? Sospeso
+      [14.5, 22.6, 'fad4', 0.6, 2.2, 3.0],                        // il gelo: quattro voci entrano insieme, e ognuna se ne va per conto suo
+      [14.6, 29.2, 'la3', 0.6, 2.2, 3.4],
+      [14.7, 37.2, 'fad3', 0.6, 2.2, 3.8],
+      [14.8, 45.2, 'la2', 0.6, 2.2, 4.6],
+      [54.4, 58.5, 'si2 fad3 la3', 0.58, 1.6, 1.5],               // entropia
+      [59.2, 61.5, 'la2 mi3 la3', 0.62, 0.7, 1.3],                // trop, la svolta
+      [62.2, 65.0, 'sol2 si3 re4', 0.62, 1.2, 1.8],               // il Sole si volta
+      [66.3, 70.4, 'la2 mi3 la3', 0.56, 1.8, 1.8],                // Eliot
+      [71.3, 73.5, 'si2 fad3 la3', 0.56, 1.4, 0.7],
+      [74.82, 75.24, 'fa3 la3 re4', 0.62, 0.22, 0.34],            // un lamento: il basso scende di una quarta, re do si bemolle la. È il basso del lamento, quello di Monteverdi
+      [75.46, 75.84, 'mi3 la3 do4', 0.62, 0.22, 0.34],
+      [76.06, 76.44, 'fa3 sib3 re4', 0.62, 0.22, 0.34],
+      [76.66, 78.1, 'mi3 la3 dod4', 0.66, 0.3, 0.7],              // e resta lì, ad aspettare il Re
+      [78.7, 82.0, 'la2 fad3 la3 re4', 0.68, 0.8, 1.4],           // bang: il Re arriva
+      [83.3, 86.3, 'sol2 si2 re3', 0.6, 1.4, 1.5],                // gli altri finali
+      [87.2, 90.2, 'la2 mi3 la3', 0.62, 1.4, 1.6],                // la spinta cresce
+      [91.2, 93.2, 'la2 mi3 la3 mi4', 0.72, 1.8, 0.25],           // vincerebbe su tutto: si gonfia, e si strappa
+      [94.3, 96.15, 'si2 fad3 la3', 0.6, 1.0, 0.35],              // finché i fili tengono l'accordo c'è; quando cedono non c'è più. Quattro volte
+      [96.75, 97.74, 'la2 mi3 la3', 0.6, 0.6, 0.3],
+      [98.3, 99.3, 'sol2 si3 re4', 0.6, 0.6, 0.3],
+      [100.0, 101.25, 'la2 mi3 la3', 0.6, 0.9, 0.3],
+      [105.1, 109.8, 'la2 fad3 la3', 0.6, 1.8, 1.4],              // il crollo: sale
+      [110.4, 111.4, 'sol2 si3 re4', 0.6, 0.8, 1.0],              // si ferma
+      [112.2, 115.7, 'la2 fad3 la3 re4', 0.72, 1.8, 0.5],         // e torna giù
+      [116.5, 122.6, 're2 la2 re3 la3', 0.5, 2.0, 1.4],           // da capo: l'accordo dell'apertura, Re e La senza terza
+      [123.8, 127.0, 'la2 fa3 la3', 0.6, 1.4, 1.6],               // Anassimandro
+      [127.9, 130.4, 'sol2 sib2 re3', 0.6, 1.2, 1.0],
+      [130.9, 133.2, 'la2 re3 la3', 0.6, 0.9, 1.2],               // là da dove sono nate
+      [133.5, 146.7, 'la3 mi4', 0.82, 2.6, 1.0],                  // il vuoto: una quinta alta e ferma. Senza il Re, senza il bordone: non c'è niente sotto
+      [147.0, 152.4, 'sib2 fa3 re4', 0.82, 1.7, 1.2],             // dentro la bolla la musica è in un altro tono
+      [152.9, 165.9, 'la2 fad3 la3', 0.6, 2.2, 1.0],              // il cielo di sempre
+    ],
+    note: [
+      [0.9, 're3', 8], [2.5, 'la3', 7],
+      [4.72, 'fad5', 4], [4.76, 'la4', 4], [4.8, 'mi4', 5], [4.84, 're4', 5], [4.89, 'si3', 5], [4.93, 'la3', 5], [4.97, 'fad3', 5], [5.05, 'mi3', 5], [5.09, 're3', 5], [5.17, 'si2', 6], [5.26, 'la2', 6], [5.38, 'fad2', 6], [5.51, 'mi2', 6], [5.67, 're2', 9],      // i fotogrammi visti di lato sono le corde di un'arpa: la più corta è la più vecchia, l'ultima è oggi. L'altezza delle note è la lunghezza delle corde
+      [7.7, 'mi4', 5], [8.7, 'la4', 5, 'c'], [9.9, 'si3', 6], [11.0, 'mi4', 5], [12.0, 'la3', 8],      // la punta cerca; e «finis», una nota sola
+      [14.7, 're4', 9], [15.0, 're4', 8], [15.6, 're4', 8], [16.8, 're4', 7], [19.2, 're4', 7], [23.4, 'la5', 3, 'c'], [24.0, 're4', 6], [24.7, 'fad5', 3, 'c'], [25.7, 're5', 3, 'c'], [26.5, 'la4', 4, 'c'], [27.2, 'fad4', 4, 'c'],      // morendo: 0,3 · 0,6 · 1,2 · 2,4 · 4,8 · 9,6 · 19,2 secondi. In mezzo, le galassie lontane che se ne vanno
+      [33.6, 're4', 6], [34.4, 'la2', 6], [36.1, 'la3', 5], [52.8, 're4', 7],
+      [54.7, 'si3', 7], [56.3, 'fad4', 6], [57.7, 'la4', 5, 'c'], [59.25, 'la4', 6], [59.3, 'mi5', 5, 'c'], [60.3, 'mi4', 5],
+      [62.0, 're4', 4], [62.49, 'mi4', 4], [62.72, 'fad4', 4], [62.94, 'la4', 4], [63.17, 'si4', 4], [63.66, 're5', 6], [64.15, 'si4', 4], [64.38, 'la4', 4], [64.6, 'fad4', 4], [64.83, 'mi4', 4], [65.32, 're4', 5],      // un anno di Sole: attorno al solstizio le note si diradano da sole
+      [66.5, 'la3', 6], [68.3, 'mi4', 5], [70.0, 'la4', 5, 'c'], [71.7, 'si3', 6], [73.96, 're2', 16, 'm', 4],      // il botto
+      [74.9, 're3', 16, 'm', 1.7], [75.5, 'do3', 16, 'm', 1.7], [76.1, 'sib2', 16, 'm', 1.7], [76.7, 'la2', 18, 'm', 3.4],      // il lamento
+      [78.65, 're3', 10], [78.68, 're4', 7], [78.72, 'la4', 6], [80.55, 'fad5', 5, 'c'], [80.9, 'la5', 4, 'c'],      // bang; Big
+      [83.5, 'sol3', 7], [84.7, 'si3', 6], [85.9, 're4', 6], [87.5, 'mi4', 5],
+      [88.9, 'la2', 7, 'm', 2.4], [89.55, 'si2', 7, 'm', 2.4], [90.1, 're3', 7, 'm', 2.4], [90.57, 'mi3', 7, 'm', 2.4], [90.97, 'fad3', 7, 'm', 2.4], [91.32, 'la3', 7, 'm', 2.4], [91.61, 'si3', 7, 'm', 2.4], [91.86, 're4', 7, 'm', 2.4], [92.08, 'mi4', 6, 'a', 1.6], [92.26, 'fad4', 6, 'a', 1.6], [92.42, 'la4', 6, 'a', 1.6], [92.56, 'si4', 6, 'a', 1.6], [92.67, 're5', 6, 'a', 1.6], [92.77, 'mi5', 6, 'a', 1.6], [92.85, 'fad5', 6, 'a', 1.6], [92.93, 'la5', 5, 'c', 3.4], [92.99, 'si5', 5, 'c', 3.4], [93.04, 're6', 5, 'c', 3.4], [93.08, 'mi6', 4, 'c', 3.4], [93.12, 'fad6', 4, 'c', 3.4], [93.16, 'la6', 4, 'c', 3.4],      // strappando
+      [96.2, 're3', 7], [96.28, 'fad3', 7], [96.36, 'si3', 6], [96.44, 'mi4', 6], [96.5, 'la4', 6], [96.58, 're5', 6],      // sei fili, sei note. Lo stesso disegno, ogni volta più in alto: le cose sono più piccole
+      [97.78, 'la3', 7], [97.84, 're4', 6], [97.9, 'fad4', 6], [97.98, 'si4', 6], [98.06, 'mi5', 5], [98.12, 'la5', 5],
+      [99.34, 'mi4', 6], [99.42, 'la4', 6], [99.5, 're5', 6], [99.58, 'fad5', 5], [99.66, 'si5', 5], [99.74, 'mi6', 4],
+      [101.3, 'si4', 6], [101.4, 'mi5', 5], [101.5, 'la5', 5], [101.62, 're6', 4], [102.12, 're2', 24, 'm', 8], [102.13, 'la2', 13, 'm', 6.5],      // gli ultimi due fili sono uno solo: la corda grossa
+      [105.4, 're3', 7], [107.9, 're3', 6], [108.15, 'mi3', 6], [108.45, 'fad3', 6], [108.8, 'la3', 6], [109.2, 'si3', 6], [109.65, 're4', 6], [110.2, 'mi4', 7],      // rallenta, si ferma
+      [111.95, 're4', 6], [112.86, 'si3', 6], [113.56, 'la3', 6], [114.1, 'fad3', 7], [114.53, 'mi3', 7], [114.85, 're3', 7], [115.11, 'si2', 7], [115.3, 'la2', 7], [115.46, 'fad2', 7], [115.57, 'mi2', 7], [115.98, 're2', 14, 'm', 4],      // e torna indietro, sempre più in fretta
+      [116.1, 're3', 8], [117.3, 'la3', 7], [119.3, 'la4', 4, 'c'], [120.3, 'si4', 4, 'c'], [121.3, 'la4', 4, 'c'], [122.3, 'si4', 4, 'c'],      // da capo; poi due note vicine: le due strade di DESI
+      [123.9, 're3', 7], [124.6, 'la3', 6], [125.3, 're4', 6], [126.0, 'fa4', 6], [126.8, 'sol4', 6], [127.7, 'fa4', 5], [128.5, 're4', 5], [129.7, 'sib3', 5], [130.9, 're3', 8],      // un arco: finisce sulla nota da cui era partito
+      [131.7, 'la3', 6], [132.05, 're4', 6], [132.4, 'mi4', 6],      // i tre finali, uno dopo l'altro
+      [144.75, 'do5', 6, 'c'], [145.45, 'sol4', 4, 'c'], [145.8, 're5', 4, 'c'], [146.15, 'do5', 4, 'c'],      // se ne corica una; poi le vicine
+      [147.91, 're5', 4, 'c', 2.2], [148.42, 'sib4', 4, 'c', 2.2], [148.78, 'fa5', 4, 'c', 2.2], [149.08, 'do5', 4, 'c', 2.2], [149.33, 'sol4', 4, 'c', 2.2], [149.56, 're5', 4, 'c', 2.2], [149.77, 'fa4', 4, 'c', 2.2], [149.97, 'sib5', 4, 'c', 2.2], [150.15, 'do5', 4, 'c', 2.2], [150.33, 'sol5', 4, 'c', 2.2], [150.49, 're5', 4, 'c', 2.2], [150.65, 'fa5', 4, 'c', 2.2],
+      [150.8, 'sib4', 4, 'c', 2.2], [150.94, 'do6', 4, 'c', 2.2], [151.08, 'sol5', 4, 'c', 2.2], [151.21, 're6', 4, 'c', 2.2], [151.34, 'fa5', 4, 'c', 2.2], [151.47, 'sib5', 4, 'c', 2.2], [151.59, 'do5', 4, 'c', 2.2], [151.71, 'sol5', 4, 'c', 2.2], [151.82, 're5', 4, 'c', 2.2], [151.94, 'fa6', 3, 'c', 2.2], [152.05, 'sib5', 3, 'c', 2.2], [152.16, 'do6', 3, 'c', 2.2],      // una nota ogni volta che la bolla si è allargata della stessa area
+      [154.8, 're3', 8], [156.4, 'la3', 7], [158.0, 'fad4', 6], [159.6, 're4', 6], [161.2, 're3', 8], [162.8, 'la3', 7], [164.4, 'fad4', 6],      // un giro intero, poi un altro: il Re dovrebbe suonare a 166,0
+    ],
+  },
 };
 
 // «si allarga da sempre e resta sempre uguale»: una scala che sale e non arriva mai (Shepard). Ogni passo suona in più ottave insieme: quelle in alto si spengono, quelle in basso nascono, e dopo cinque passi è tutto com'era
@@ -417,5 +485,6 @@ export async function suona(id, D, SR = 48000, giro = false) {
   for (const [t0, t1, nt, g, sale, scende] of C.bordoni || []) canna(rig, r, da + t0, da + t1, nota(nt), g, sale, scende);
   for (const [t, nt, forza, timbro, dura] of C.note) if (timbro === 'm') monocordo(rig, da + t, nota(nt), forza / 100, dura); else pluck(rig, da + t, nota(nt), { gain: forza / 100, timbre: timbro === 'c' ? 'cristallo' : 'arpa', dur: dura || (timbro === 'c' ? 4.4 : 3.6), pan: r() * 0.9 - 0.45 });
   }
-  const b = await ctx.startRendering(); return [0, 1].map((c) => (giro ? b.getChannelData(c).slice(n, 2 * n) : b.getChannelData(c)));
+  const b = await ctx.startRendering(); if (C.chiudi) for (let c = 0; c < 2; c++) { const x = b.getChannelData(c), q = Math.round(C.chiudi * SR), w = Math.round(0.025 * SR); for (let i = q - w; i < x.length; i++) x[i] *= i >= q ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * (i - q + w) / w); }      // `chiudi`: a quel secondo finisce tutto, riverbero compreso, in venticinque millesimi (di meno farebbe uno schiocco)
+  return [0, 1].map((c) => (giro ? b.getChannelData(c).slice(n, 2 * n) : b.getChannelData(c)));
 }

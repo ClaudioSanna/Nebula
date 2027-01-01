@@ -174,7 +174,9 @@ Le immagini del secondo capitolo non sono disegnate apposta: sono **il film «Co
 | Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026, corretto e consegnato il 31: i secondi 184-210 e 225-229 rigirati con le particelle di Kosmico 42 (prima alcune comparivano e sparivano di colpo). **Approvato il 31 dicembre 2026** («Sì, mi piace») |
 | Un inizio, ma diverso | `origini-3` | 1:58 | girato il 31 dicembre 2026. **La sera stessa è arrivato il sì a girare il quarto** |
 | C'era un prima? | `origini-4` | 4:18 | girato la notte di Capodanno, corretto e consegnato il 1° gennaio 2027. Dopo la consegna è stato ammorbidito lo zoom sulla Scuola di Atene (secondo 101,7: la camera partiva di scatto): il video finale ha la versione nuova |
-| Da sempre? · E come finirà? · Si torna a noi | `origini-5`, `-6`, `-7` | circa 2:52, 2:48, 1:50 | da girare; che cosa si vede, secondo per secondo, è scritto in [`kosmico-documentario-fogli.md`](kosmico-documentario-fogli.md) |
+| Da sempre? | `origini-5` | 2:52 | girato il 1° gennaio 2027, guardato da sei lettori, corretto e rigirato da capo lo stesso giorno |
+| E come finirà? | `origini-6` | 2:48 | scene, scritte, voce e musica pronte; da girare quando il quinto è stato visto |
+| Si torna a noi | `origini-7` | circa 1:50 | da costruire; che cosa si vede, secondo per secondo, è scritto in [`kosmico-documentario-fogli.md`](kosmico-documentario-fogli.md) |
 
 **Che cosa si è dovuto cambiare rispetto al film dell'app**, perché a trenta fotogrammi al secondo e a tutto schermo certe cose non reggono:
 
@@ -279,3 +281,29 @@ Prima di rigirare solo alcuni pezzi si controlla che quelli lasciati combacino: 
 **La musica** (`colonna.mjs`, `origini-4`): le idee di oggi stanno in Re maggiore e lì attorno, le parole antiche e l'affresco in Re minore. A ogni metà di Zenone l'arpa sale di un'ottava. L'affresco che torna identico ha lo stesso accordo e le stesse quattro note di quando è comparso. Durante Pitagora c'è solo la corda: Re, il Re un'ottava sopra, La, e poi tutte e tre insieme. È una corda pizzicata, non l'arpa (il timbro `'m'`, da «monocordo», lo strumento con cui la tradizione gli fa scoprire gli intervalli). In otto momenti senza parole la musica sale un poco e poi torna sotto la voce (`risalti`, in `missaggio.mjs`).
 
 **Le misure** (`origini-4`): nessun lampo di un fotogramma e nessuno stacco su 7.740 fotogrammi; i guizzi e gli scatti più forti che `salti.py` segnala sono stati guardati a uno a uno e sono cose vere che passano (la galassia che si spegne mentre si entra nel buco nero, la corda che vibra, le corde che si srotolano in quelle della lira); il film intero sta a −14,6 LUFS con 6,2 di escursione, la punta più alta a −1,6 dB, e mentre Rigel parla la musica sta circa 20 dB sotto la voce. Sono misure fatte sul computer che gira i video, non su un telefono.
+
+### Il quinto capitolo, «Da sempre?»
+
+Quattro idee senza un primo giorno, e due filosofi che l'avevano pensato prima. Le tiene insieme una cosa sola, un **quadro**: è appeso a una cordicella (Einstein), è un fermo immagine (Parmenide), è un'inquadratura dove il conto torna sempre (Hoyle), è lo schermo di un cinema (Gold), è una stanza fra le altre (Leibniz). La prima e l'ultima immagine sono uguali, e nessuno lo dice. Che cosa si vede, secondo per secondo, è in [`kosmico-documentario-fogli.md`](kosmico-documentario-fogli.md).
+
+**Che cosa è vero e che cosa è un disegno.**
+
+- **Le dodici galassie** non esistono: sono disegnate stella per stella, ognuna con la sua inclinazione e con le braccia che restano indietro mentre gira, come succede davvero. Quella d'oro è la nostra.
+- **La cordicella** che tiene fermo il quadro ha la forma della Λ, la lettera della costante cosmologica. È un'immagine nostra; nel 1917 Einstein scriveva una λ minuscola, e per questo la scritta dice «oggi si scrive così».
+- **Lo stato stazionario.** Escono undici galassie e ne nascono undici, nel vuoto che si è aperto. Nella teoria la materia nuova è pochissima, circa un atomo per metro cubo ogni miliardo di anni: qui miliardi di anni passano in diciotto secondi.
+- **Il cinema.** Le tre persone di spalle sono tre persone qualunque, non tre ritratti. Di «Incubi notturni» non c'è nessuna immagine: la strada e la casa sono immaginate da noi, e sullo schermo è scritto. Nel film vero la storia ricomincia dall'inizio, e qui ricomincia dentro la finestra.
+- **I nuclei.** I punti si possono contare: dodici, sedici, cinquantasei. Arrivano a quattro per volta perché quattro punti sono un nucleo di elio, e tre nuclei di elio fanno un carbonio. Le grandezze, invece, sono scelte perché si vedano: un nucleo vero, accanto a una stella, non è neanche un puntino. Il ferro nasce come nichel, e diventa ferro in qualche mese (nella descrizione del video c'è scritto).
+- **Le altre bolle.** Nessuno ne ha mai vista una. Dentro ce ne sono nove diverse, tutte inventate; la trama viola è la stessa funzione matematica del film dell'app.
+- **Il palazzo di Leibniz** è davvero una piramide che ha una cima e non ha una base: lo racconta nella *Teodicea*. Le stanze diventano sempre più piccole e si perdono nel buio.
+
+**Che cosa si è corretto.** La prima versione è stata girata, montata e guardata da sei lettori che non ne sapevano niente, poi un settimo ha provato a smentirli: di venticinque osservazioni ne sono rimaste ventiquattro. Il capitolo è stato rigirato da capo. Le cose più importanti:
+
+- dopo la stella c'erano due secondi e mezzo di schermo vuoto: adesso la trama dell'inflazione comincia insieme alla voce;
+- il quadro di Hoyle restava fermo sei secondi, mentre la voce parlava già di un universo che si allarga: adesso le galassie si muovono appena si sente «Hoyle», e ogni nascita cade su una nota della scala che sale sempre;
+- i gruppi di quattro palline uscivano dalla stella senza che nessuno dicesse che cosa fossero: i primi tre adesso si fermano, con la scritta «tre nuclei di elio», e si stringono sulla parola «carbonio»;
+- «quasi il 70% di tutto» restava sullo schermo anche dopo che Rigel era passato a Parmenide;
+- una bolla che cresceva stirava le galassie che aveva dentro; un universo sembrava un pianeta, e un altro un'immagine non caricata;
+- le galassie quasi di taglio avevano una fila di puntini, il «pettine» (si veda la nota nell'altro foglio);
+- la casa del film aveva un muro liscio, un rametto davanti al vetro che spariva nell'ingrandimento, e dietro un albero tagliato dritto sotto la gronda.
+
+**La musica.** Sotto tutto il capitolo c'è un Re tenuto, con il timbro di una canna ad ancia, come il *tumbu* delle launeddas; tace soltanto mentre si parla dell'inflazione, e torna quando si ferma in un punto e nasce un universo come il nostro. Con Hoyle sale una scala che non arriva mai in cima (ogni nota entra piano dal basso mentre un'altra sparisce in alto): un suono che si muove sempre e resta sempre uguale.

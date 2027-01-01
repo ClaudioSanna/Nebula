@@ -7,7 +7,7 @@ import { stella, preparaStella, POSTO } from './stella.mjs';
 const Y = 706, r = 16, D = 31.5, VOLO = 1.3;
 export const COLORI = { carbonio: [1.0, 0.62, 0.17], ossigeno: [0.26, 0.62, 1.15], ferro: [1.05, 0.27, 0.11] };
 // n palline strette il più possibile attorno a un centro: si parte da una spirale e si lasciano assestare
-function grappolo(n, d, giro) {
+export function grappolo(n, d, giro) {
   const P = Array.from({ length: n }, (_, k) => { const q = 0.56 * d * Math.sqrt(k + 0.5), a = k * 2.399963 + giro; return [q * Math.cos(a), q * Math.sin(a)]; });
   for (let g = 0; g < 700; g++) { const f = 0.02 * (1 - g / 700); for (const p of P) { p[0] -= p[0] * f; p[1] -= p[1] * f; } for (let k = 0; k < 4; k++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const x = P[j][0] - P[i][0], y = P[j][1] - P[i][1], q = Math.hypot(x, y) || 1e-6; if (q < d) { const e = (d - q) / q / 2; P[i][0] -= x * e; P[i][1] -= y * e; P[j][0] += x * e; P[j][1] += y * e; } } }
   const c = [0, 1].map((k) => P.reduce((s, p) => s + p[k], 0) / n); return P.map((p) => [p[0] - c[0], p[1] - c[1]]);

@@ -63,10 +63,11 @@ void main() { vec2 a = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0; a *=
 export const VEDI_F = `#version 300 es
 precision highp float; precision highp sampler2DArray; in vec2 q; in vec2 px; flat in vec4 I, N, T, Q; out vec4 esce; uniform sampler2DArray uCarte; uniform vec4 uTaglio; uniform float uAngolo, uForte;
 float stanza(vec2 p) { vec2 d = abs(p - uTaglio.xy) - uTaglio.zw + uAngolo; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - uAngolo; }
-// I: cos e sin dell'inclinazione, giro, quale carta. N: raggio del nucleo, luce, schiacciamento, spessore. T: tinta, luce. Q: caldo (0 colori veri, 1 oro), dettaglio, velo di polvere, -
+// I: cos e sin dell'inclinazione, giro, quale carta. N: raggio del nucleo, luce, schiacciamento, spessore. T: tinta, luce. Q: caldo (0 colori veri, 1 oro), dettaglio, velo di polvere, età (0 com'è oggi; poi si spengono le stelle grandi e azzurre, poi le gialle, e a 1 non resta che brace)
 void main() {
   float dentro = clamp(0.5 - stanza(px), 0.0, 1.0); if (dentro <= 0.0) discard; float ci = I.x, si = I.y, h = N.w, g = I.z, cg = cos(g), sg = sin(g);
   vec3 caldo = mix(vec3(1.0, 0.76, 0.46), vec3(1.0, 0.70, 0.27), Q.x), vecchie = mix(vec3(1.0, 0.80, 0.55), vec3(1.0, 0.64, 0.22), Q.x), giovani = mix(vec3(0.42, 0.63, 1.0), vec3(1.0, 0.74, 0.32), Q.x), rosa = mix(vec3(1.0, 0.24, 0.36), vec3(1.0, 0.55, 0.18), Q.x);
+  if (Q.w > 0.0) { giovani = mix(giovani, vec3(0.95, 0.9, 0.82), smoothstep(0.02, 0.3, Q.w)) * (1.0 - smoothstep(0.06, 0.46, Q.w)); rosa *= 1.0 - smoothstep(0.0, 0.22, Q.w); vec3 oro = vec3(1.0, 0.60, 0.22), brace = vec3(0.78, 0.17, 0.035); vecchie = mix(mix(vecchie, oro, smoothstep(0.22, 0.56, Q.w)), brace, smoothstep(0.52, 0.86, Q.w)); caldo = mix(mix(caldo, oro, smoothstep(0.22, 0.56, Q.w)), brace, smoothstep(0.56, 0.9, Q.w)); }
   const float Z[6] = float[6](0.12, 0.42, 0.85, 1.45, 2.2, 3.3), P[6] = float[6](0.26, 0.24, 0.2, 0.15, 0.09, 0.06), G[6] = float[6](0.8, 0.2, 0.0, 0.0, 0.0, 0.0), D[6] = float[6](0.34, 0.13, 0.03, 0.0, 0.0, 0.0);
   float corto = 1.0 / max(ci, 0.2);      // di taglio la luce e la polvere si sommano su un cammino più lungo
   // un disco visto di taglio ha righe più strette di un pixel, e dove una riga attraversa le file dei pixel si vedeva un pettine: lì si guarda in quattro punti, su due pixel di altezza, e i due in mezzo contano tre volte tanto
@@ -83,4 +84,4 @@ void main() {
   esce = vec4(tutta * T.rgb * T.a * dentro * uForte, 0.0);
 }`;
 // i venti numeri di una galassia. x, y: pixel; r: raggio in pixel; rollio, incl: gradi; giro: radianti; luce
-export function numeri(g, o, i, scala = 1) { const T = TIPI[g.tipo], a = g.incl * Math.PI / 180, passo = 0.8 / (2 * ORLO) / Math.max(1, g.r * scala); o.set([g.x, g.y, g.r, (g.rollio || 0) * Math.PI / 180, Math.cos(a), Math.sin(a), g.giro || 0, g.tipo, T.nuc[0], T.nuc[1], T.nuc[2], T.h, ...(g.tinta || [1, 1, 1]), g.luce === undefined ? 1 : g.luce, g.oro === undefined ? (T.tinta === 'oro' ? 1 : 0) : g.oro, passo, 1, 0], i * 20); }
+export function numeri(g, o, i, scala = 1) { const T = TIPI[g.tipo], a = g.incl * Math.PI / 180, passo = 0.8 / (2 * ORLO) / Math.max(1, g.r * scala); o.set([g.x, g.y, g.r, (g.rollio || 0) * Math.PI / 180, Math.cos(a), Math.sin(a), g.giro || 0, g.tipo, T.nuc[0], T.nuc[1], T.nuc[2], T.h, ...(g.tinta || [1, 1, 1]), g.luce === undefined ? 1 : g.luce, g.oro === undefined ? (T.tinta === 'oro' ? 1 : 0) : g.oro, passo, 1, g.eta || 0], i * 20); }

@@ -9,6 +9,7 @@ import { Testi, W, H, lunga, scrivi } from './testi.mjs';
 import { diverso } from './diverso.mjs';
 import { prima } from './prima.mjs';
 import { sempre } from './sempre.mjs';
+import { finali } from './finali.mjs';
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', NERO = '#03040a', DEG = Math.PI / 180, AU = 1.495978707e8;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 // si cammina a passo uguale e ci si ferma piano: fino a `c` la velocità è costante, poi cala fino a zero senza scatti
@@ -423,4 +424,18 @@ const daSempre = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, t
   ],
   note: [{ da: 28.4, a: 32.4, testo: 'Λ, lambda', sotto: 'oggi si scrive così', dove: [1420, 152] }],
   scena: sempre() }; };
-export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro(), cera(), daSempre()];
+// 6 · «E come finirà?». I finali dell'universo sono i modi in cui finisce una musica: si spegne (morendo), si rompe (strappando), ricomincia (da capo); il quarto non avverte. Una riga sola per tutto il capitolo. Le scene sono in finali.mjs e nella cartella finali/.
+// Le scritte che stanno sul disegno (oggi, le indicazioni della musica, entropia, il verso di Eliot) le mettono le scene; qui ci sono il titolo, «finis», i nomi dei quattro finali e «stabile».
+const comeFinira = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-6', largo: true, testi: Fermo, colonna: 'origini-6', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1, risalti: [[74.7, 78.2, 4]] }, coda: 1, chiusa: 4.09,      // su «un lamento» il basso scende di una quarta: lì la musica è ciò di cui si parla
+  titolo: 'E come|finirà?', quandoTitolo: [0.7, 5.2], doveTitolo: [120, 250], corpo: 112,
+  voci: [...P('2iyrfg4zhw', [0, 6.46, 5.6]), ...P('1jz0fxo9a4u', [0, 3.65, 14.6], [3.65, 11.9, 18.65], [11.9, 19.0, 30.1], [19.0, 26.1, 39.4], [26.1, 29.45, 48.0], [29.45, 40.55, 52.85], [40.55, 50.9, 65.95], [50.9, 55.6, 76.5]), ...P('d86k5blf1l', [0, 3.15, 83.5], [3.15, 9.4, 87.15], [9.4, 17.25, 94.3], [17.25, 29.65, 105.05], [29.65, 34.5, 118.05], [34.5, 42.49, 123.7]), ...P('22r877onrlr', [0, 2.9, 134.6], [2.9, 6.85, 137.9], [6.85, 17.25, 142.35], [17.25, 26.3, 153.45])],
+  parole: [{ da: 11.7, a: 14.3, greco: 'finis', sotto: [['il confine', 12.6, true]], dove: [1180, 430], corpo: 150 }],
+  cartelli: [
+    { da: 14.7, a: 18.2, alto: true, nudo: true, testo: 'Il grande gelo' },
+    { da: 91.6, a: 94.0, alto: true, nudo: true, testo: 'Il grande strappo' },
+    { da: 110.0, a: 113.6, alto: true, nudo: true, testo: 'Il grande crollo' },
+    { da: 135.2, a: 138.4, alto: true, nudo: true, testo: 'Il vuoto che cambia' },
+  ],
+  fermi: [{ da: 140.9, a: 144.0, dopo: 'bile' }],
+  scena: finali() }; };
+export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro(), cera(), daSempre(), comeFinira()];
