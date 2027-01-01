@@ -91,28 +91,28 @@ Durata circa 2:48. Voce: `2iyrfg4zhw`, `1jz0fxo9a4u`, `d86k5blf1l`, `22r877onrlr
 
 ## Capitolo 7 · «Si torna a noi»
 
-Durata circa 1:50 con i titoli di coda. Voce: `1gjlhytxcot`, `1izer1lckya`, `18m3uhwg3ch`.
-**L'idea:** si torna a Monte d'Accoddi, e l'ultima immagine è il cielo vero della sera in cui esce il documentario. Domenica 24 gennaio 2027, da lì, la Luna (92 per cento) e Marte sorgono nello stesso minuto, alle 20:14, a sei gradi l'una dall'altro; Giove è già alto dodici gradi. Nel resto d'Italia succede fra le 19:34 e le 20:14. Ricontrollato con JPL Horizons.
+Durata 1:52 con i titoli di coda. Voce: `1gjlhytxcot`, `1izer1lckya`, `18m3uhwg3ch`.
+**L'idea:** si torna a Monte d'Accoddi, e l'ultima immagine è il cielo vero della sera in cui esce il documentario. Domenica 24 gennaio 2027, da lì, la Luna (92 per cento) e Marte sorgono a pochi minuti l'una dall'altro, poco dopo le 20:14, a sei gradi di distanza; Giove è già alto dodici gradi. Nel resto d'Italia succede fra le 19:34 e le 20:14. Ricontrollato con JPL Horizons.
 **Dal secondo 25 in poi meno si legge e più si sente.**
+
+La tabella è quella del video com'è stato costruito: dove la prima idea non reggeva è scritto che cosa c'è al suo posto.
 
 | s | voce | immagine | scritte |
 |---|---|---|---|
-| 0–3 | – | dal nero torna lo STESSO cielo, con lo stesso altare nello stesso posto; suona la nota che mancava | – |
-| 2–6,5 | (titolo) | il cielo | titolo «Si torna a noi» |
-| 7,0–11,8 | quindici idee, e di sicuro ne manca qualcuna | sedici riquadri, quattro per quattro: lo stesso filo e le stesse proporzioni del quadro del capitolo 5. Quindici fotogrammi veri presi dai capitoli già girati, fermi, scelti per la sagoma (l'anello, la clessidra, l'albero, lo specchio, il quadro appeso, la riga); il sedicesimo vuoto, solo la cornice | – |
-| 12,6–16,7 | Una sola, finora, ha retto | uno solo comincia a muoversi, quello del Big Bang; gli altri restano fermi, appena più scuri, tutti insieme. È il movimento a sceglierlo. Nel suo riquadro rinasce la riga d'oro del capitolo 6 | – |
-| 17,3–23,4 | andando indietro, si ferma a un passo dall'inizio | si segue la riga all'indietro, verso sinistra e in basso; finisce poco prima del punto dell'inizio: un piccolo vuoto, e ci si ferma lì | – |
-| 25,0–30,3 | Può sembrare poco. Ma pensa… chi saliva quella rampa, nella Nurra | la riga diventa il profilo della rampa dell'altare (stessa pendenza, stesso posto); sulla rampa sale una fiammella in mano a una persona | – |
-| 30,5–37,2 | e chi oggi misura la temperatura di una luce… | la camera non si muove più: il cielo sopra l'altare sbiadisce e affiora, tenue, la mappa vera della prima luce, come una volta dipinta | – |
-| 39,4–41,8 | La domanda è rimasta la stessa. | tornano le stelle | – |
-| 42,6–53,4 | farne parte… l'idrogeno… in quella nebbia | la persona da vicino: un mezzo busto di profilo, grande, a sinistra, una sagoma nera contro il cielo, in un mantello semplice, il mento alzato. Dentro si accendono piano delle stelle, bianche | «idrogeno · sei atomi su dieci» |
-| 54,8–59,7 | tutto il resto… dentro le stelle | se ne accendono altre, nei tre colori di carbonio, ossigeno e ferro visti nel capitolo 5 | «il resto, dalle stelle» |
-| 61,6–70 | Carl Sagan… conoscere sé stesso | il nero della sagoma diventa dello stesso blu del cielo: la persona si vede ancora solo perché dentro di lei le stelle sono un poco più fitte. Dieci secondi fermi così, poi si torna alla figura piccola in cima all'altare | – |
-| 70,5–74,0 | Stanotte, se il cielo è limpido, esci a guardarlo. | l'altare nero, guardando a est; la Luna spunta con Marte accanto, puntuale sulla parola «guardarlo». Le stelle più deboli svaniscono mentre sale | nessuna |
-| 74,0–75,6 | – | – | nessuna |
-| 75,6–84 | È la stessa storia, e la stiamo ancora leggendo. | la persona è ancora lì, piccola, in cima | – |
-| 84–105 | – | i titoli di coda scorrono su quel cielo, in una colonna a sinistra; la destra resta libera per i riquadri finali di YouTube | la prima riga, da sola per cinque secondi, come dietro una fotografia: «Monte d'Accoddi, 24 gennaio 2027, ore 20:14»; «Marte», piccolo, accanto al punto rosso; poi i crediti |
-| 105–112 | – | il marchio, da solo, sull'ultimo accordo | «Kosmico» · «Illùminati d'immenso» · «kosmico.app» |
+| 0–6 | (titolo) | lo STESSO cielo e lo stesso altare che chiudono il capitolo 6; suona la nota che mancava | «Si torna a noi» (1,5–5,3) |
+| 6–12 | quindici idee, e di sicuro ne manca qualcuna | ci si allontana, e quel cielo è il sedicesimo di sedici riquadri, quattro per quattro. Negli altri quindici c'è un'immagine per ogni idea, ferma | – |
+| 12,6–17 | Una sola, finora, ha retto | uno solo comincia a muoversi, quello del Big Bang; gli altri restano fermi, appena più scuri. È il movimento a sceglierlo. Nel suo riquadro nasce la riga d'oro del capitolo 6 | – |
+| 17,3–24 | andando indietro, si ferma a un passo dall'inizio | la luce percorre la riga all'indietro (18,2–20,2), ci riprova due volte e non passa; davanti c'è un cerchietto vuoto, l'inizio, e ci si avvicina perché si veda anche sul telefono | – |
+| 24,5–30,5 | Può sembrare poco. Ma pensa… chi saliva quella rampa | la riga diventa il bordo della rampa dell'altare, e la luce finisce in mano a chi sta salendo | – |
+| 30,5–39 | e chi oggi misura la temperatura di una luce… | la camera non si muove più. L'altare passa da com'era nel 2800 avanti Cristo a com'è oggi, e sul cielo affiora la prima luce, **con gli stessi colori del secondo capitolo**: in un primo tempo era dorata, e nessuno l'avrebbe riconosciuta | – |
+| 39,3–42 | La domanda è rimasta la stessa. | tornano le stelle, quelle di oggi | – |
+| 42,5–53 | farne parte… l'idrogeno… in quella nebbia | un mezzo busto di profilo, grande, a sinistra. Dentro affiora un momento la nebbia dorata, poi si accendono le stelle bianche | «idrogeno · sei atomi su dieci» |
+| 54,8–60,9 | tutto il resto… dentro le stelle | se ne accendono altre: azzurre, dorate, qualcuna viola, e una sola rossa all'altezza del cuore, il ferro | «ossigeno, carbonio, un po' di ferro · quasi tutti gli altri» |
+| 61,5–67 | Carl Sagan… conoscere sé stesso | un contorno d'oro disegna la figura, e attraverso si vede il cielo che ha dietro: le stelle di dentro e quelle di fuori sono le stesse. (L'idea di farla sparire nel blu, distinta solo dalle stelle più fitte, sul telefono non si leggeva.) | – |
+| 69,8–74,4 | Stanotte, se il cielo è limpido, esci a guardarlo. | si passa alla sera del 24 gennaio, guardando a est: l'altare è nero, in cima c'è una persona, e dietro le pietre si prepara un chiarore | – |
+| 75,6–89 | È la stessa storia, e la stiamo ancora leggendo. | da dietro le pietre spunta la Luna, e quando Rigel ha finito spunta Marte | in alto a sinistra «Monte d'Accoddi, 24 gennaio 2027» con l'ora che corre (76,6–88,9); «Marte», accanto al punto rosso (85,2–89,6) |
+| 89,8–105,2 | – | la Luna sale. I titoli di coda, tre cartelli uno dopo l'altro, stanno a sinistra: la destra resta libera per i riquadri finali di YouTube | i crediti |
+| 105,6–111,7 | – | il marchio, da solo, sull'ultimo accordo; il nero è pieno dal secondo 111,4 | «Kosmico» · «Illùminati d'immenso» · «kosmico.app» |
 
 **Musica.** La nota che mancava, poi la melodia dell'apertura per intero; sotto «la stiamo ancora leggendo» va avanti e non si chiude del tutto.
-**Attenzione:** niente «più di cinquemila anni fa» sullo schermo: la prima frase del film dice «Quasi cinquemila anni fa». Niente proverbi sardi sulla Luna vicina a una stella: annunciano una disgrazia. Da controllare sul modello da quale lato la rampa sale da sinistra a destra. La Luna piena è il 22 gennaio: il 24 è già calante (92 per cento), e lo spicchio scuro va dal lato giusto.
+**Attenzione:** niente «più di cinquemila anni fa» sullo schermo: la prima frase del film dice «Quasi cinquemila anni fa». Niente proverbi sardi sulla Luna vicina a una stella: annunciano una disgrazia. La Luna piena è il 22 gennaio: il 24 è già calante (92 per cento), e lo spicchio scuro va dal lato giusto.

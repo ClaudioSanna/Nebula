@@ -323,3 +323,5 @@ Si torna a Monte d'Accoddi, sotto lo stesso cielo che chiude il capitolo prima. 
 - **Il profilo** non è di nessuno. Le stelle che ha dentro rispettano i conti veri: su cento atomi del corpo 62 sono di idrogeno (bianche), 24 di ossigeno (azzurre), 12 di carbonio (dorate). Quella rossa è il ferro, che in proporzione è molto meno di una stella su mille.
 - **L'ultima sera** è quella del 24 gennaio 2027, vista da novanta metri dall'altare: la Luna (illuminata al 92 per cento) e Marte sono dove saranno, controllati con i calcoli del JPL della NASA, e la Luna è grande giusta rispetto all'altare. Il tempo corre quarantacinque volte più in fretta del vero.
 
+**La copertina** (`noi/copertina.mjs`) non è un fotogramma: è la stessa figura di profilo, con il contorno d'oro, messa sotto la Via Lattea accanto alla rampa. Il titolo è quello pubblicato, intero. Le due strade provate, il profilo e la volta colorata della prima luce, sono state guardate anche grandi come un francobollo, perché è così che si vedono nell'elenco di YouTube: il profilo si riconosce, la volta no. In basso a destra non c'è niente da leggere, perché lì YouTube scrive la durata.
+
