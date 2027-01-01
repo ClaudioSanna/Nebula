@@ -67,6 +67,8 @@ node tools/kosmico/reel/voci.mjs <parole>                               # le fra
 - **Quanto sta forte la musica si misura.** Il primo film aveva il volume giusto e la musica 2 decibel sotto la voce, più forte nelle pause: Rigel si sentiva a fatica. Ora la regola sta in `missaggio.mjs`: la voce ha lo stesso volume in tutti i video, la musica le sta 18 decibel sotto, nelle pause vere risale restando sotto la voce, e fra due frasi vicine non si muove. `guarda.mjs` lo ricontrolla sul video finito.
 - Per cambiare solo il suono: `gira.cjs suono <reel> --fuori <cartella>` (con `--youtube` per lo Short). Pochi secondi, le immagini restano identiche.
 - Controlli prima di pubblicare: durata fra 12 e 60 secondi (il trailer del documentario ne dura 77, apposta: `guarda.mjs … --fino 90`), meno di 100 MB, titolo leggibile nel fotogramma a 0,9 secondi (è la copertina), niente scritte coperte, voce e sottotitoli insieme.
+- **Una media di più istanti deve avere sempre la stessa luce.** Nelle corse veloci ogni fotogramma è la media di molte pose, sommate una sull'altra. Il browser conta la trasparenza in duecentocinquantacinquesimi: quaranta pose da un quarantesimo sommano 0,94, trentanove sommano 1,07, e quando il numero cambia l'immagine fa un gradino di luce. Il peso giusto lo dà `quota(i, n)`, in `tela.mjs`.
+- **Niente parte o si ferma di scatto.** Una curva (`pista`) comincia già in corsa, se prima del primo punto non ce n'è un altro uguale, e lo stesso vale alla fine. In `dante` la Terra passava da ferma a cinquanta pixel per fotogramma: due punti uguali prima della partenza e due dopo l'arrivo, e parte piano.
 - I video non vanno nel repository: pesano.
 
 ### I video che ricominciano da soli
@@ -104,13 +106,14 @@ Dal tema «Buchi bianchi» di Kosmico 43. Stanno in `bianchi.mjs`; la voce è re
 | `madre` | E se fossimo nati dentro un buco nero? | giovedì 14 gennaio 2027 | girato, in bozza su Buffer |
 | `ventotto` | Che cosa vedresti cadendo in un buco nero | martedì 19 gennaio | girato, in bozza su Buffer |
 | `contrario` | Che cos'è un buco bianco | giovedì 28 gennaio | girato, in bozza su Buffer |
-| `dante` | Come si esce dall'Inferno (e da un buco nero) | da decidere | voce pronta, la scena no |
+| `dante` | Come si esce dall'Inferno (e da un buco nero) | proposto giovedì 25 marzo, il Dantedì: lo decide chi ha creato Kosmico | scena e musica pronte, in ripresa |
 | `lavandino` | Il buco bianco che hai nel lavandino | da decidere | voce pronta, manca la ripresa dell'acqua |
 
 - **`ventotto` e `contrario` escono solo quando Kosmico 43 è pubblicato**: dicono che il film è nell'app, e su Facebook il link lo apre (`#nascita=bianco`).
 - Ogni teoria che ha un film nell'app si dichiara in `piano.mjs` con `teoria`: il piede del testo porta lì e al documentario. Dopo il 24 gennaio 2027 non dice più «dal 24 gennaio» ma «è su YouTube» (`DOVE.uscito`).
 - Mai due di seguito sullo stesso tema.
 - Due cose da non dire: che l'universo nuovo è un'idea di Rovelli (la sua è un'altra: uscire nel nostro stesso universo, molto più tardi), e che un buco bianco respinge. Attira come un buco nero, ma dentro non si può entrare.
+- **`dante`** (in `dante.mjs`) tiene separate due cose: quello che è di Dante è inciso, a righe color avorio sul nero, e quello che è cielo è vero. Le stelle sono quelle del catalogo HYG riportate alla primavera del 1300 e viste dagli antipodi di Gerusalemme, prima dell'alba. Il buco rotondo da cui esce Dante e il cerchio di stelle del buco bianco si aprono con la stessa curva. Virgilio è la luce d'argento, davanti; Dante quella d'oro, dietro. Il cielo che si vede uscendo dal buco bianco è ancora il nostro, perché l'idea di Rovelli è questa. Da non dire: che Rovelli abbia paragonato il buco bianco al «pertugio tondo» (non c'è una fonte), e che le «quattro stelle» del Purgatorio siano la Croce del Sud (è un'ipotesi discussa).
 - In `ventotto` il conto alla rovescia cambia cifra a ogni secondo, e `guarda.mjs` lo segnala come un salto: non lo è.
 
 ## Una strada sola

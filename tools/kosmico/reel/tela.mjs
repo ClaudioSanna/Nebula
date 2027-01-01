@@ -5,6 +5,8 @@ import { clamp, lerp, liscio } from './sculture.mjs';
 export const ORO = '#e8c46a', BIANCO = '#f6f4ee', NERO = '#03040a', DEG = Math.PI / 180, TAU = Math.PI * 2;
 export const dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, morbido = (t) => { t = clamp(t, 0, 1); return t * t * t * (t * (6 * t - 15) + 10); };
 export const pista = (P) => { const S = [...P].sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length; i++) if (S[i][0] - S[i - 1][0] < 1e-3) throw new Error(`due punti allo stesso secondo: ${S[i][0]}`); const g = curva(S), t0 = S[0][0], t1 = S[S.length - 1][0]; return (t) => g(clamp(t, t0, t1))[0]; };
+// la media di n pose, sommate una sull'altra ('lighter'): quanto pesa la numero i. Il browser conta la trasparenza in duecentocinquantacinquesimi: con 1/n quaranta pose facevano 0,94 e trentanove 1,07, e la luce saltava quando le pose cambiavano numero. Qui la somma fa sempre uno
+export const quota = (i, n) => (Math.floor((i + 1) * 255 / n) - Math.floor(i * 255 / n)) / 255;
 export const fra = (t, a, b, c, d) => liscio(a, b, t) * (1 - liscio(c, d, t));      // si accende fra a e b, si spegne fra c e d
 
 // ------------------------------------------------------------------------------------------- le scritte dentro la scena

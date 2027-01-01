@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { caduta } from './bianchi.mjs';
 import { W, H } from './testi.mjs';
-import { pista, dolce, morbido, lume, macchia, TAU, DEG } from './tela.mjs';
+import { pista, dolce, morbido, lume, macchia, quota, TAU, DEG } from './tela.mjs';
 import { clamp, lerp, liscio } from './sculture.mjs';
 const FOTO = '/tools/kosmico/reel/foto/', AVORIO = '246,236,217', NERO = '#04050a';
 const inLog = (P) => { const g = pista(P.map(([t, v]) => [t, Math.log(v)])); return (t) => Math.exp(g(t)); };
@@ -63,12 +63,12 @@ function stellato(c, T) {      // lo shader della caduta, con il catalogo. Il ce
 }
 
 // ------------------------------------------------------------------------------------------- i tempi: quasi tutti vengono dalle parole
-let P = null;
+let P = null;      // una curva parte e arriva a passo svelto se il primo e l'ultimo punto sono soli: dove il movimento comincia o finisce da fermo ci vuole un punto uguale prima e uno dopo
 function tempi(K) {
   if (P) return P; const q = K.quando, D = K.D, finisce = q('Finisce'), scesi = q('sono scesi'), basso = q('il punto più basso'), girano = q('Lì si girano'), quella = q('e quella che era'), sembra = q('A Dante sembra'), invece = q('Invece sta'), buco = q('e da un buco'), rotondo = q('rotondo'), cade = q('Si cade'), lo = q('lo spazio'), rimb = q('rimbalza'), risale = q('si risale'), nel = q('e nel buio'), cerchio = q('cerchio'), ora = q('Per ora'), ultimo = q('ma l’ultimo'), quindi = q('E quindi');
   const lR = [[-1.7, 20000], [0, 19750], [1.25, 18300], [2.1, 9600], [3.2, 1500], [4.25, 410], [5.4, 410], [6.7, 440], [7.7, 560], [girano - 0.1, 735], [quella - 0.2, 765], [quella + 1.6, 830], [sembra, 980], [sembra + 0.9, 4200], [invece - 0.35, 66000]];
   return P = { D, finisce, basso, girano, quella, sembra, invece, buco, cade, lo, rimb, risale, nel, cerchio, ora, ultimo,
-    R: inLog(lR), giro: pista([[2.95, 0], [4.9, Math.PI], [girano, Math.PI], [quella - 0.05, TAU]]), strada: pista([[scesi - 0.25, 0], [scesi + 0.8, 0.17], [basso + 0.9, 0.94], [basso + 1.5, 1], [quella - 0.15, 1], [quella + 0.9, 1.12], [sembra + 0.1, 1.6], [invece, 1.645]]),
+    R: inLog(lR), giro: pista([[2.5, 0], [2.95, 0], [4.9, Math.PI], [girano, Math.PI], [quella - 0.05, TAU], [quella + 0.4, TAU]]), strada: pista([[scesi - 0.25, 0], [scesi + 0.8, 0.17], [basso + 0.9, 0.94], [basso + 1.5, 1], [quella - 0.15, 1], [quella + 0.9, 1.12], [sembra + 0.1, 1.6], [invece, 1.645]]),
     // quanto è lontana l'uscita, in larghezze della galleria. Il cerchio di stelle alla fine del buco bianco si apre allo stesso modo: è la stessa curva, spostata
     esce: inLog([[-4.6, 190], [-2.9, 70], [-1.0, 13], [0.25, 3.5], [1.3, 1.02], [2.15, 0.36]]), rotondo,
     china: [rotondo + 1.25, rotondo + 3.35],      // appena fuori, la camera si china dallo zenit alla Via Lattea
@@ -80,7 +80,7 @@ function tempi(K) {
 // ------------------------------------------------------------------------------------------- il cielo, in ogni istante
 const stato = (da) => (t, K) => {
   const p = tempi(K); if (!p.guarda) {
-    const [a, h] = CIELO.centro, [x, y] = p.alza; const az = pista([[x, a], [x + 0.62 * (y - x), AZ0 + 2.5], [y - 0.5, AZ0]]), alt = pista([[x, h], [x + 0.3 * (y - x), h - 9], [x + 0.72 * (y - x), ALT0 + 11], [y, ALT0]]), [u, v] = p.china;
+    const [a, h] = CIELO.centro, [x, y] = p.alza; const az = pista([[x - 1, a], [x, a], [x + 0.62 * (y - x), AZ0 + 2.5], [y, AZ0], [y + 1, AZ0]]), alt = pista([[x - 1, h], [x, h], [x + 0.3 * (y - x), h - 9], [x + 0.72 * (y - x), ALT0 + 11], [y, ALT0], [y + 1, ALT0]]), [u, v] = p.china;
     p.guarda = (s) => (s <= p.invece - 0.35 || s >= y ? [AZ0, ALT0] : s < x ? [a, lerp(90, h, morbido((s - u) / (v - u)))] : [az(s), alt(s)]);      // azimut e altezza
     // a che distanza dal centro del buco bianco si è, perché il cerchio sia grande così: la formula va dal raggio al cerchio, e qui si torna indietro
     const cerchia = (r) => Math.tan(da.bordi(r)[0] / 2) / K0, inv = (px) => { let a0 = 1, b0 = 1.5; for (let i = 0; i < 40; i++) { const m = (a0 + b0) / 2; cerchia(m) < px ? (a0 = m) : (b0 = m); } return (a0 + b0) / 2; }, s = p.cerchio - 0.05, L = [[p.volta + 0.05, 0.004], [p.risale + 0.2, 0.3], [s - 2.2, 0.985]];
@@ -186,7 +186,7 @@ function galleria(x, d, luci) {
 // ------------------------------------------------------------------------------------------- la scena
 const tela = (o = {}) => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d', o); x.imageSmoothingQuality = 'high'; return [c, x]; }, POSA = 0.75 / 30;
 const dante = () => {
-  const st = { f: null }, base = caduta((t, K) => st.f(t, K), { alto: ALTO })(); let dore, fin, X, som, Y, una, Z, largo1, V, fermi = {}; const ORLO = 72;
+  const st = { f: null }, base = caduta((t, K) => st.f(t, K), { alto: ALTO })(); let dore, fin, X, som, Y, una, Z, largo1, V, cop, fermi = {}; const ORLO = 72;
   // la tavola: z quanto è grande (1: come all'inizio), X e Y dove cade il punto del mare sotto ai due
   const tavola = (x, z, px, py, a) => { if (a <= 0.004) return; const s = 0.7 * z; x.globalAlpha = a; x.drawImage(dore, px - 1087 * s, py - 922 * s, dore.width * s, dore.height * s); x.globalAlpha = 1; };
   // dove sta la Terra: finché ci si allontana comanda l'uscita, che all'inizio è sulla riga del mare; poi il centro; quando risalgono, loro
@@ -204,9 +204,9 @@ const dante = () => {
   // la Terra che corre: un disegno solo, con un margine attorno, posato in tante pose (ogni posa è lo stesso disegno girato, ingrandito e spostato)
   const corsa = (n, t, p, dis) => {
     const M = (s) => { const g = posto(p, s), k = g.R, C = Math.cos(g.giro) * k, S = Math.sin(g.giro) * k; return [C, S, -S, C, g.cx, g.cy]; }, tm = t - POSA / 2, [a, b, , , e, f] = M(tm), D2 = a * a + b * b; V.setTransform(1, 0, 0, 1, 0, 0); V.globalAlpha = 1; V.clearRect(0, 0, largo1.width, largo1.height); terra(V, p, tm, dis, ORLO);
-    Y.clearRect(0, 0, W, H); Y.globalCompositeOperation = 'lighter'; Y.globalAlpha = 1 / n; for (let i = 0; i < n; i++) { const [A, B, , , E, F] = M(t - POSA * i / (n - 1)), c = (A * a + B * b) / D2, s = (B * a - A * b) / D2; Y.setTransform(c, s, -s, c, E - c * e + s * f, F - s * e - c * f); Y.drawImage(largo1, -ORLO, -ORLO); } Y.setTransform(1, 0, 0, 1, 0, 0); Y.globalAlpha = 1;
+    Y.clearRect(0, 0, W, H); Y.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { Y.globalAlpha = quota(i, n); const [A, B, , , E, F] = M(t - POSA * i / (n - 1)), c = (A * a + B * b) / D2, s = (B * a - A * b) / D2; Y.setTransform(c, s, -s, c, E - c * e + s * f, F - s * e - c * f); Y.drawImage(largo1, -ORLO, -ORLO); } Y.setTransform(1, 0, 0, 1, 0, 0); Y.globalAlpha = 1;
   };
-  const medie = (n, t, f) => { Y.clearRect(0, 0, W, H); Y.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { Z.setTransform(1, 0, 0, 1, 0, 0); Z.globalAlpha = 1; Z.globalCompositeOperation = 'source-over'; Z.clearRect(0, 0, W, H); f(Z, t - POSA * (n > 1 ? i / (n - 1) : 0)); Y.globalAlpha = 1 / n; Y.drawImage(una, 0, 0); } Y.globalAlpha = 1; X.drawImage(som, 0, 0); };
+  const medie = (n, t, f) => { Y.clearRect(0, 0, W, H); Y.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { Z.setTransform(1, 0, 0, 1, 0, 0); Z.globalAlpha = 1; Z.globalCompositeOperation = 'source-over'; Z.clearRect(0, 0, W, H); f(Z, t - POSA * (n > 1 ? i / (n - 1) : 0)); Y.globalAlpha = quota(i, n); Y.drawImage(una, 0, 0); } Y.globalAlpha = 1; X.drawImage(som, 0, 0); };
   return {
     senzaRincorsa: true,
     prepara: async (K) => {
@@ -217,10 +217,13 @@ const dante = () => {
     },
     disegna: (K, t, dt) => {
       if (K.soloTesti) return fin; const p = tempi(K), D = p.D; st.f(t, K);
-      // il cielo: dove sta fermo si disegna una volta sola
+      if (K.posa) {      // la copertina: il cielo e la tavola, grandi quanto servono, un poco più in basso per far posto al titolo
+        const g = base.disegna(K, t, dt), f = g.width / W; if (!cop || cop.width !== g.width) cop = Object.assign(document.createElement('canvas'), { width: g.width, height: g.height }); const x = cop.getContext('2d', { alpha: false }); x.imageSmoothingQuality = 'high'; x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(g, 0, 0); x.setTransform(f, 0, 0, f, 0, f * K.posa.giu * H); tavola(x, 1, 600, MARE, 1); return cop;
+      }
+      // il cielo: dove sta fermo si disegna una volta sola (e di nuovo se cambia la misura: la fabbrica scalda la scena in formato francobollo, e quel cielo lì è una macchia)
       const zona = t <= p.invece - 0.35 || t >= Math.max(p.alza[1], p.fuori) + 0.05 ? 'rupe' : t > p.invece - 0.35 && t < p.china[0] ? 'tana' : null, [az1, al1] = p.guarda(t), [az0, al0] = zona ? [az1, al1] : p.guarda(t - POSA), vola = Math.hypot(al1 - al0, (az1 - az0) * Math.cos(al1 * DEG)) * 29, n = clamp(Math.ceil(vola / 2.2), 1, 10);
-      X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; if (!zona) { if (n === 1) X.drawImage(base.disegna(K, t, dt), 0, 0, W, H); else { X.fillStyle = '#000'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { const z = base.disegna(K, t - POSA * i / (n - 1), 1 / 300); X.globalAlpha = 1 / n; X.drawImage(z, 0, 0, W, H); } X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; } }
-      else { if (!fermi[zona]) { const [c, x] = tela({ alpha: false, colorType: 'float16' }); x.drawImage(base.disegna(K, zona === 'rupe' ? 0 : p.invece + 1, 1 / 30), 0, 0, W, H); fermi[zona] = c; } X.drawImage(fermi[zona], 0, 0); if (zona === 'rupe' && t < p.invece) { const b = 0.45 * liscio(2.2, 4.6, t); if (b > 0) { X.globalAlpha = b; X.fillStyle = '#02030a'; X.fillRect(0, 0, W, H); X.globalAlpha = 1; } } }
+      X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; if (!zona) { if (n === 1) X.drawImage(base.disegna(K, t, dt), 0, 0, W, H); else { X.fillStyle = '#000'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { const z = base.disegna(K, t - POSA * i / (n - 1), 1 / 300); X.globalAlpha = quota(i, n); X.drawImage(z, 0, 0, W, H); } X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; } }
+      else { const px = K.app.R.canvas.width; if (!fermi[zona] || fermi[zona].px !== px) { const [c, x] = tela({ alpha: false, colorType: 'float16' }); x.drawImage(base.disegna(K, zona === 'rupe' ? 0 : p.invece + 1, 1 / 30), 0, 0, W, H); fermi[zona] = Object.assign(c, { px }); } X.drawImage(fermi[zona], 0, 0); if (zona === 'rupe' && t < p.invece) { const b = 0.45 * liscio(2.2, 4.6, t); if (b > 0) { X.globalAlpha = b; X.fillStyle = '#02030a'; X.fillRect(0, 0, W, H); X.globalAlpha = 1; } } }
       if (t > p.alza[0]) {      // la rupe torna su dal basso mentre si abbassa lo sguardo
         const y = (s) => CY + giu(p.guarda(s)[1]), z = (s) => p.R(s - D) / 20000, m = clamp(Math.ceil(Math.abs(y(t) - y(t - POSA)) / 0.9), 1, 26); if (y(t) < H + 640) medie(m, t, (x, s) => tavola(x, z(s), 600, y(s), 1)); return fin;
       }
