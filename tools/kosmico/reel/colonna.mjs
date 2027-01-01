@@ -32,13 +32,45 @@ const origini = (via) => { const T = via > 0, s = (t) => Math.max(0.2, t - via);
 }; };
 
 // accordi: [inizio, fine (poi si spegne piano), note dal basso, quanto riverbero, salita in secondi, discesa (4,6 se non è scritta)]
-// note: [quando, nota, forza, timbro, durata]: 'a' arpa, 'c' cristallo, 'm' monocordo (una corda vera, al centro: quella che si vede; la durata serve solo a lei)
+// note: [quando, nota, forza, timbro, durata]: 'a' arpa, 'c' cristallo, 'm' monocordo (una corda vera, al centro: quella che si vede). La durata serve a lei, e all'arpa quando una nota deve spegnersi prima del solito
 export const COLONNE = {
   // per gli Short a giro continuo, lunghi D secondi: Re, Si minore, Sol, La sospeso. L'ultima nota è il Do diesis, la sensibile: chiama il Re, e il Re è l'inizio del video
   giro: (D) => { const q = D / 4, su = (k, L) => L.map(([t, ...x]) => [k * q + t * q / 8.1, ...x]); return {
     accordi: [[0, q - 0.6, 're3 la3 re4 fad4', 0.44, 1.1, 3.4], [q, 2 * q - 0.5, 'si2 fad3 la3 re4', 0.48, 1.6, 3.6], [2 * q, 3 * q - 0.5, 'sol2 re3 si3 fad4 la4', 0.52, 1.6, 3.6], [3 * q, 4 * q - 0.7, 'la2 mi3 la3 re4 mi4', 0.5, 1.6, 2.6]],
     note: [...su(0, [[0.05, 're3', 9], [1.1, 'la3', 8], [2.3, 'mi4', 7], [3.7, 'fad4', 7], [5.6, 'la4', 5, 'c']]), ...su(1, [[0.4, 'si3', 8], [1.7, 'fad4', 7], [3.4, 'la4', 6], [5.4, 're5', 5, 'c']]), ...su(2, [[0.4, 'sol3', 8], [1.6, 're4', 7], [3.0, 'si4', 7], [4.9, 'fad4', 6]]), ...su(3, [[0.4, 'la3', 8], [1.9, 'mi4', 7], [3.6, 're4', 7], [5.2, 'mi4', 6], [6.7, 'dod4', 7]])],
   }; },
+  // «Come si esce dall'Inferno»: una nota per ogni cerchio, giù per la scala pentatonica di Re minore. In fondo i due si capovolgono, e si capovolge anche la scala:
+  // gli stessi passi, presi dal basso, fanno la pentatonica di Re maggiore. Nessuna nota nuova: la tristezza di prima, guardata dall'altra parte. Il buco nero rifà lo stesso cammino di corsa, e il rimbalzo lo rimanda indietro.
+  // I secondi dei cerchi e della salita vengono dalla strada disegnata in dante.mjs (li calcola la scena): se cambia la voce, cambiano anche qui
+  'dante': {
+    accordi: [
+      [0, 1.5, 're2 la2 re3 la3 fad4', 0.62, 0.9, 1.8],           // «a riveder le stelle»: Re
+      [3.1, 8.1, 're2 la2 re3 fa3 la3', 0.5, 1.6, 2.2],           // l'Inferno: Re minore
+      [9.4, 11.2, 're2 la2 re3 la3', 0.6, 1.0, 1.5],              // si girano: Re e La, senza terza. Né minore né maggiore
+      [11.8, 14.3, 're2 la2 re3 fad3 la3', 0.6, 1.0, 1.5],        // la salita: la terza è diventata maggiore
+      [14.9, 16.2, 'si2 fad3 si3 re4', 0.55, 1.0, 1.3],           // gli sembra di tornare indietro: Si minore
+      [17.0, 19.2, 'sol2 re3 sol3 si3 re4', 0.6, 1.2, 1.5],       // invece sta uscendo: Sol
+      [19.9, 21.9, 're2 la2 re3 la3 fad4 la4', 0.74, 1.3, 1.5],   // il buco rotondo, e il cielo: Re, largo
+      [22.9, 27.2, 'sib2 fa3 sib3 re4', 0.6, 1.4, 1.4],           // il libro di Rovelli: Si bemolle. Lo stesso Re, in un'altra casa
+      [28.0, 29.9, 're2 la2 re3 fa3', 0.45, 1.3, 0.6],            // si cade: di nuovo Re minore, poi niente
+      [31.0, 32.3, 're2 la2 re3', 0.7, 0.35, 1.4],                // il rimbalzo
+      [33.4, 35.3, 're2 la2 re3 la3 fad4 la4', 0.74, 1.2, 1.5],   // il cerchio di stelle
+      [35.9, 37.3, 'si2 fad3 la3 re4', 0.55, 1.1, 1.2],           // soltanto un'idea
+      [38.0, 39.7, 'sol2 re3 si3 re4', 0.55, 1.1, 1.5],           // l'ultimo verso è già scritto
+      [40.1, 41.3, 'la2 mi3 la3 mi4', 0.6, 1.0, 1.4],             // La, e il Re che le sta sopra scende al Do diesis: aspetta il Re che apre il video
+    ],
+    note: [
+      [0.35, 'la4', 6, 'c'], [0.9, 're5', 6, 'c'],
+      [5.23, 'la4', 12], [5.69, 'sol4', 12], [6.04, 'fa4', 12], [6.36, 're4', 12], [6.65, 'do4', 12], [6.94, 'la3', 12], [7.23, 'sol3', 12], [7.53, 'fa3', 12], [7.93, 're3', 12], [8.51, 're2', 15],      // i nove cerchi, e il centro
+      [11.87, 're3', 12], [12.31, 'mi3', 12], [12.75, 'fad3', 12], [13.06, 'la3', 12], [13.37, 'si3', 12], [13.66, 're4', 12], [13.97, 'mi4', 12], [14.33, 'fad4', 11], [14.84, 'la4', 10],      // su: gli stessi passi
+      [17.5, 'sol3', 8], [18.4, 're4', 8], [20.0, 're4', 8], [20.5, 'la4', 7], [20.95, 're5', 6, 'c'], [21.35, 'fad5', 6, 'c'], [21.75, 'la5', 5, 'c'],
+      [24.3, 'sib3', 7], [25.9, 're4', 7], [26.9, 'fa4', 6],
+      [28.3, 'la4', 11, 'a', 1.5], [28.66, 'sol4', 11, 'a', 1.4], [28.98, 'fa4', 11, 'a', 1.3], [29.25, 're4', 11, 'a', 1.2], [29.48, 'do4', 11, 'a', 1.1], [29.67, 'la3', 11, 'a', 1.0], [29.83, 'sol3', 11, 'a', 0.9], [29.95, 'fa3', 11, 'a', 0.8], [30.05, 're3', 12, 'a', 0.9],      // di corsa, sempre più in fretta
+      [31.07, 're2', 16], [31.27, 're3', 12], [31.38, 'mi3', 11], [31.52, 'fad3', 11], [31.7, 'la3', 11], [31.92, 'si3', 11], [32.18, 're4', 11], [32.48, 'mi4', 10], [32.82, 'fad4', 10], [33.2, 'la4', 9],      // e al contrario, rallentando
+      [34.2, 're5', 6, 'c'], [34.5, 'fad5', 6, 'c'], [34.85, 'la5', 5, 'c'],
+      [36.1, 'si3', 7], [36.7, 'fad4', 6, 'a', 1.6], [38.5, 'sol3', 7], [39.2, 're4', 7], [40.2, 'la3', 7], [40.7, 're4', 8, 'a', 0.9], [41.36, 'dod4', 8],      // la sensibile: chiama il Re
+    ],
+  },
   bordo: {
     accordi: [
       [0, 8.5, 're3 la3 re4 fad4', 0.42, 1.8],                    // la Terra: casa
@@ -297,7 +329,7 @@ export async function suona(id, D, SR = 48000, giro = false) {
     const F = note.split(' ').map(nota); rig.mood(da + t0, { cut: 5200, send: riv });
     F.forEach((f, i) => canto(rig, r, da + t0 + i * 0.09, da + t1, f, 0.062 * Math.min(1.35, (330 / f) ** 0.42), sale, F.length > 1 ? (i % 2 ? 1 : -1) * 0.12 * i : 0, scende));
   }
-  for (const [t, nt, forza, timbro, dura] of C.note) if (timbro === 'm') monocordo(rig, da + t, nota(nt), forza / 100, dura); else pluck(rig, da + t, nota(nt), { gain: forza / 100, timbre: timbro === 'c' ? 'cristallo' : 'arpa', dur: timbro === 'c' ? 4.4 : 3.6, pan: r() * 0.9 - 0.45 });
+  for (const [t, nt, forza, timbro, dura] of C.note) if (timbro === 'm') monocordo(rig, da + t, nota(nt), forza / 100, dura); else pluck(rig, da + t, nota(nt), { gain: forza / 100, timbre: timbro === 'c' ? 'cristallo' : 'arpa', dur: dura || (timbro === 'c' ? 4.4 : 3.6), pan: r() * 0.9 - 0.45 });
   }
   const b = await ctx.startRendering(); return [0, 1].map((c) => (giro ? b.getChannelData(c).slice(n, 2 * n) : b.getChannelData(c)));
 }

@@ -6,6 +6,7 @@ import { LUNGHI, Largo, srt, srtAltra, posto } from './lunghi.mjs';
 import { TRAILER, isola } from './trailer.mjs';
 import { GIRI } from './giri.mjs';
 import { BIANCHI } from './bianchi.mjs';
+import { DANTE } from './dante.mjs';
 import { ORIGINI } from './origini.mjs';
 import { COPERTINE } from './copertine.mjs';
 import { scie } from './scie.mjs';
@@ -15,7 +16,7 @@ export const FPS = 30, FIRMA = 3.1; const SR = 48000, PRE = 5, GIORNO = Date.UTC
 const app = window.__app, k = window.__k, vero = performance.now.bind(performance), oggi = Date.now.bind(Date); let finto = null; performance.now = () => (finto === null ? vero() : finto); Date.now = () => (finto === null ? oggi() : GIORNO + finto);
 const attesa = (ms = 0) => new Promise((y) => setTimeout(y, ms)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const manda = async (dove, corpo) => { const r = await fetch('/__reel/' + dove, { method: 'POST', body: corpo }); if (!r.ok) throw new Error(dove + ' ' + r.status); return r.text(); };
-export const trova = (id) => { const r = [...LUNGHI, ...ORIGINI].find((q) => q.id === id && location.search.includes('largo')) || [...REEL, ...GIRI, ...BIANCHI, ...TRAILER, ...ORIGINI.filter((q) => !q.largo)].find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
+export const trova = (id) => { const r = [...LUNGHI, ...ORIGINI].find((q) => q.id === id && location.search.includes('largo')) || [...REEL, ...GIRI, ...BIANCHI, ...DANTE, ...TRAILER, ...ORIGINI.filter((q) => !q.largo)].find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
 
 const scritte = (r, q) => new (r.testi || (r.largo ? Largo : Testi))(r, q);      // un reel può portarsi le sue: vedi trailer.mjs
 
