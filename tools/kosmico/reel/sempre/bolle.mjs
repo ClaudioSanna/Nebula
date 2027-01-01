@@ -59,7 +59,7 @@ export default () => {
     disegna(M, t) {
       M.fondo(1); const tr = dolce((t - 118.3) / 2.6) * (1 - dolce((t - 140.5) / 2.9)); if (tr > 0.002) { M.altrove(piccola, () => M.riquadro('trama', { uGrana: grana, uG: [0.5, 3 + 0.15 * (t - 116), 0, 0], uC: CASA }, [0, 0, 1920, 1080])); M.tavola(piccola, [0, 1080, 1920, -1080], { quanto: tr }); }
       const q = nostra(t), z = t > 157.9 ? ZM ** ENTRA(t) : 1;
-      if (t > 134 && t < 162.3) { const L = []; for (const s of STANZE) { if (!s.n || (!s.bolla && t < 143.1)) continue; const c = stanza(t, s); if (!c || (c.filo < 0.004 && c.luce < 0.004 && s.z > 9)) continue; if (z > 1) { c.x = F[0] + (c.x - F[0]) * z; c.y = F[1] + (c.y - F[1]) * z; c.w *= z; c.h *= z; c.spesso = Math.min(3, c.spesso * z); if (c.y - c.h / 2 > 1090 || c.x + c.w / 2 < -10 || c.x - c.w / 2 > 1930) continue; } L.push(c); } L.reverse(); M.stanze(L); }
+      if (t > 134 && t < 162.3) { const L = []; for (const s of STANZE) { if (!s.n || (!s.bolla && t < 143.1)) continue; const c = stanza(t, s); if (!c || c.w < 1 || (c.filo < 0.004 && c.luce < 0.004 && s.z > 9)) continue; if (z > 1) { c.x = F[0] + (c.x - F[0]) * z; c.y = F[1] + (c.y - F[1]) * z; c.w *= z; c.h *= z; c.spesso = Math.min(3, c.spesso * z); if (c.y - c.h / 2 > 1090 || c.x + c.w / 2 < -10 || c.x - c.w / 2 > 1930) continue; } L.push(c); } L.reverse(); M.stanze(L); }
       if (q.w > 1) { const a = Math.min(1, q.w / 30); M.stanze([{ ...q, pieno: a }], { solo: 1 }); mondo(M, t, q, { luce: a * dolce((q.h - 40) / 120) }); M.stanze([{ ...q, filo: a, pieno: 0 }], { solo: 2 }); }
     },
   };
