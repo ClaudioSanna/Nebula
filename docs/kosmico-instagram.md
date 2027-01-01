@@ -69,6 +69,8 @@ node tools/kosmico/reel/voci.mjs <parole>                               # le fra
 - Controlli prima di pubblicare: durata fra 12 e 60 secondi (il trailer del documentario ne dura 77, apposta: `guarda.mjs … --fino 90`), meno di 100 MB, titolo leggibile nel fotogramma a 0,9 secondi (è la copertina), niente scritte coperte, voce e sottotitoli insieme.
 - **Una media di più istanti deve avere sempre la stessa luce.** Nelle corse veloci ogni fotogramma è la media di molte pose, sommate una sull'altra. Il browser conta la trasparenza in duecentocinquantacinquesimi: quaranta pose da un quarantesimo sommano 0,94, trentanove sommano 1,07, e quando il numero cambia l'immagine fa un gradino di luce. Il peso giusto lo dà `quota(i, n)`, in `tela.mjs`.
 - **Niente parte o si ferma di scatto.** Una curva (`pista`) comincia già in corsa, se prima del primo punto non ce n'è un altro uguale, e lo stesso vale alla fine. In `dante` la Terra passava da ferma a cinquanta pixel per fotogramma: due punti uguali prima della partenza e due dopo l'arrivo, e parte piano.
+- **Quello che passa davanti deve restare lo stesso da un fotogramma all'altro.** Nella galleria di `dante` si correva così forte che la roccia, a ogni fotogramma, era un'altra: la luce di tutto il quadro andava su e giù del 20 per cento, e all'occhio tremava. Una macchia che attraversa il quadro in meno di tre o quattro fotogrammi non si disegna: si rallenta, e mentre si corre restano solo strisce lunghe (`roccioso` in `dante.mjs`). Le macchie piccole tornano quando si va piano.
+- **Le righe fitte vanno guardate mentre si muovono.** Se in un fotogramma fanno circa mezzo passo (la distanza da una riga all'altra), sembrano tremare o girare all'indietro, come le ruote dei carri nei vecchi film. Il rimedio è lo stesso della cinepresa: l'otturatore resta aperto più a lungo, un fotogramma e mezzo quando si va piano (`otturatore` in `dante.mjs`), e dove si corre troppo le righe si sciolgono da sole.
 - I video non vanno nel repository: pesano.
 
 ### I video che ricominciano da soli
@@ -106,7 +108,7 @@ Dal tema «Buchi bianchi» di Kosmico 43. Stanno in `bianchi.mjs`; la voce è re
 | `madre` | E se fossimo nati dentro un buco nero? | giovedì 14 gennaio 2027 | girato, in bozza su Buffer |
 | `ventotto` | Che cosa vedresti cadendo in un buco nero | martedì 19 gennaio | girato, in bozza su Buffer |
 | `contrario` | Che cos'è un buco bianco | giovedì 28 gennaio | girato, in bozza su Buffer |
-| `dante` | Come si esce dall'Inferno (e da un buco nero) | proposto giovedì 25 marzo, il Dantedì: lo decide chi ha creato Kosmico | scena e musica pronte, in ripresa |
+| `dante` | Come si esce dall'Inferno (e da un buco nero) | proposto giovedì 25 marzo, il Dantedì: lo decide chi ha creato Kosmico | girato, 42 secondi |
 | `lavandino` | Il buco bianco che hai nel lavandino | da decidere | voce pronta, manca la ripresa dell'acqua |
 
 - **`ventotto` e `contrario` escono solo quando Kosmico 43 è pubblicato**: dicono che il film è nell'app, e su Facebook il link lo apre (`#nascita=bianco`).
