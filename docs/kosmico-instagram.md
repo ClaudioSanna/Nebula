@@ -77,6 +77,8 @@ node tools/kosmico/reel/voci.mjs <parole>                               # le fra
 - **Chi si allontana non prende la scia del paesaggio.** In `dante` la camera arretra di corsa e i due di Doré avevano la stessa scia della roccia: il tratteggio si disfaceva in ondine, e in tre decimi di secondo restava un ciuffo grigio. Ma chi guarda segue loro con gli occhi, non la roccia: ora hanno una posa tutta loro, lunga due pixel al massimo, e si riconoscono finché sono piccolissimi. Una figura a tratteggio si rimpicciolisce sommando la luce vera (`copie`), non i numeri dei colori, se no diventa scura.
 - **Quello che deve arrivare in un posto ci arriva piano, insieme al posto.** Le due luci aspettavano ferme in mezzo al cielo che l'uscita le raggiungesse, e poi scattavano sul bordo in sei fotogrammi, una dopo l'altra. Ora stanno sul bordo da quando il buco, allargandosi, le tocca, e si allargano con lui.
 - **Il velo dietro ai sottotitoli resta acceso fra due frasi vicine** (`testi.mjs`). Si toglieva e si rimetteva a ogni pausa: su un cielo chiaro e fermo la parte bassa del quadro saliva del 60 per cento e riscendeva, in mezzo secondo. Ora si spegne solo se la pausa dura almeno due secondi.
+- **Un limite è un muro: chi ci arriva di corsa si ferma in un fotogramma.** Nel secondo capitolo del documentario la nebbia correva e poi, di colpo, stava ferma. La distanza da cui comincia nello shader è `max(1.0, …)`: quando il valore tocca l'uno, il limite lo blocca lì. Un massimo arrotondato (`bordo` in `origini.mjs`, `oltre` in `dante.mjs`) fa la stessa cosa rallentando, in otto fotogrammi invece di uno. Questi punti li trova `python3 tools/kosmico/reel/tremiti.py <video>`, che cerca le partenze e gli arresti bruschi, la luce che trema e il velo dei sottotitoli che si toglie e si rimette; con `--giunte <cartella dei pezzi>` confronta i capi dei pezzi prima di montare.
+- **Un anello sottile che si allarga in fretta vuole delle pose in mezzo**, fatte ingrandendo la stessa immagine: se no al posto del bordo si vede una scaletta di cerchi (`passetto` in `dante.mjs`).
 - **Una nota `//` in mezzo a una riga lunga nasconde tutto quello che viene dopo**, senza nessun errore. È successo due volte: le note stanno su una riga loro, o in fondo.
 - I video non vanno nel repository: pesano.
 
@@ -115,7 +117,7 @@ Dal tema «Buchi bianchi» di Kosmico 43. Stanno in `bianchi.mjs`; la voce è re
 | `madre` | E se fossimo nati dentro un buco nero? | giovedì 14 gennaio 2027 | girato, in bozza su Buffer |
 | `ventotto` | Che cosa vedresti cadendo in un buco nero | martedì 19 gennaio | girato, in bozza su Buffer |
 | `contrario` | Che cos'è un buco bianco | giovedì 28 gennaio | girato, in bozza su Buffer |
-| `dante` | Come si esce dall'Inferno (e da un buco nero) | proposto giovedì 25 marzo, il Dantedì: lo decide chi ha creato Kosmico | girato, 42 secondi |
+| `dante` | Come si esce dall'Inferno (e da un buco nero) | proposto giovedì 25 marzo, il Dantedì: lo decide chi ha creato Kosmico | girato, montato e consegnato il 1° gennaio, 42 secondi; dice che il film è nell'app, perciò esce solo dopo Kosmico 43 |
 | `lavandino` | Il buco bianco che hai nel lavandino | da decidere | voce pronta, manca la ripresa dell'acqua |
 
 - **`ventotto` e `contrario` escono solo quando Kosmico 43 è pubblicato**: dicono che il film è nell'app, e su Facebook il link lo apre (`#nascita=bianco`).

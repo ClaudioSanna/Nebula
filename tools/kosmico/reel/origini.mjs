@@ -91,11 +91,13 @@ const nascita = ({ film, per = {}, metti = {}, vista = {}, fermo = [], strati = 
   // Perciò ogni valore è la media di sei decimi di secondo, un campione per fotogramma (con sette campioni soltanto, a ogni stacco la media saliva a gradini di tre fotogrammi).
   // Dove il film va piano non cambia niente; dove corre, le immagini si sciolgono una nell'altra.
   const MEDIA = Array.from({ length: 19 }, (_, i) => [(i - 9) / FPS, 1 + Math.cos(Math.PI * (i - 9) / 10)]);
+  // Il bordo della nebbia (`muro`) si allontana o ci viene incontro; quando arriva a noi (1) l'app lo ferma lì, di colpo: la nebbia correva e, un fotogramma dopo, stava ferma. Qui ci arriva rallentando, e riparte piano
+  const bordo = (z) => { const u = z - 1, w = 0.8; return u <= -w || u >= w ? z : 1 + (u + w) ** 2 / (4 * w); };
   const stato = (t) => {
     const q = grezzo(t), s = {}; let tot = 0, neb = 0, T = 0, wT = 0, wP = 0, lq = 0, ln = 0; for (const n in q.s) s[n] = 0;
     for (const [d, w] of MEDIA) { const a = grezzo(t + d).s; tot += w; for (const n in s) if (n !== 'T' && n !== 'neb') s[n] += w * a[n]; neb += w * Math.log(a.neb + 0.004); if (tinge(a)) { T += w * Math.log(a.T); wT += w; } wP += w * a.part; lq += w * a.part * a.legq; ln += w * a.part * a.legn; }
     for (const n in s) s[n] /= tot; s.neb = Math.max(0, Math.exp(neb / tot) - 0.004); s.T = wT ? Math.exp(T / wT) : q.s.T; if (wP > 1e-3) { s.legq = lq / wP; s.legn = ln / wP; }      // quanto sono legate lo dicono i fotogrammi in cui si vedono
-    for (const k in PER) s[k] *= PER[k](t); for (const k in METTI) s[k] = METTI[k](t); return { s, eta: q.eta, i: q.i, u: q.u };
+    s.muro = bordo(s.muro); for (const k in PER) s[k] *= PER[k](t); for (const k in METTI) s[k] = METTI[k](t); return { s, eta: q.eta, i: q.i, u: q.u };
   };
   // `lente`: di quante volte si è raddoppiato l'ingrandimento (uno zoom vero: l'immagine cresce dal centro, e resta la stessa). `fermo`: i tratti in cui la camera smette di girare, perché a forte ingrandimento anche un giro lento farebbe scappare tutto di lato.
   // `strati`: dopo tre raddoppi in una trama non resta più niente da vedere; perciò ogni due raddoppi e mezzo ne affiora un'altra, fine, che prende il suo posto (fino a `strati` trame). Ogni trama resta rigida: cresce soltanto.
