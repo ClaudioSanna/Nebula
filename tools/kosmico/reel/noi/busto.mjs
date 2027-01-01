@@ -21,25 +21,26 @@ function curva(P, n = 14) {
   R.push(P[N - 1]); return R;
 }
 // il contorno, dal basso a sinistra (la schiena) su per la nuca, la testa, il viso, la gola, e giù per il petto
-const CONTORNO = (() => {
+export const CONTORNO = (() => {
   const V = gira(VISO), T = gira([...CAPELLI, ...NODO]), g = V[V.length - 1], n = T[T.length - 1], da = (p, L) => L.map(([x, y]) => [p[0] + x, p[1] + y]), collo = [g, ...da(g, [[-6.5, 5.6], [-10.4, 13], [-11.2, 21], [-11.0, 28]])], b = collo[collo.length - 1];
   const petto = [b, ...da(b, [[1.5, -1.2], [5.2, -1.6], [9.4, 0.8], [11.8, 5.6], [13.6, 11.5], [18.5, 19.5], [24.6, 31], [28.8, 45], [30.6, 61], [33.8, 80], [38.5, 105]])], spalle = [n, ...da(n, [[2.0, 6], [2.4, 12.5], [-0.4, 15.0], [-5.4, 16.2], [-9.6, 20.0], [-14.5, 26.5], [-25, 35], [-36.5, 46], [-44.5, 61], [-48.6, 79], [-53.6, 98], [-61, 121]])];
   return px([...curva(spalle.reverse()), ...curva(T.slice().reverse()).slice(1), ...curva(V).slice(1), ...curva(collo).slice(1), ...curva(petto).slice(1)]);
 })();
-const lungo = (() => { const d = [0]; for (let i = 1; i < CONTORNO.length; i++) d.push(d[i - 1] + Math.hypot(CONTORNO[i][0] - CONTORNO[i - 1][0], CONTORNO[i][1] - CONTORNO[i - 1][1])); return d; })();
+export const lungo = (() => { const d = [0]; for (let i = 1; i < CONTORNO.length; i++) d.push(d[i - 1] + Math.hypot(CONTORNO[i][0] - CONTORNO[i - 1][0], CONTORNO[i][1] - CONTORNO[i - 1][1])); return d; })();
 
 // ogni ciocca d'oro comincia dove esce dal contorno: la radice, che sta dentro i capelli, non si disegna
 const interno = (x, y) => { const P = [...CONTORNO, [CONTORNO[CONTORNO.length - 1][0] + 40, 1400], [-400, 1400]]; let s = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) s = !s; return s; };
-const ORLO = CIOCCHE.map(([P]) => { const c = px(curva(gira(P), 10)), k = c.findIndex(([x, y]) => !interno(x, y)); return k > 1 ? c.slice(k - 1) : c; }), DOPO = [64.9, 65.0, 63.7, 63.6, 63.9, 63.8];      // le ciocche sulla fronte si accendono quando la riga è arrivata lì, quelle sulla nuca prima
+export const ORLO = CIOCCHE.map(([P]) => { const c = px(curva(gira(P), 10)), k = c.findIndex(([x, y]) => !interno(x, y)); return k > 1 ? c.slice(k - 1) : c; }), DOPO = [64.9, 65.0, 63.7, 63.6, 63.9, 63.8];      // le ciocche sulla fronte si accendono quando la riga è arrivata lì, quelle sulla nuca prima
 
 // la sagoma piena, bianca su niente: la sua trasparenza è la maschera di tutto quello che sta dentro
-function maschera() {
+export function maschera() {
   const c = Object.assign(document.createElement('canvas'), { width: W0, height: 1080 }), x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); CONTORNO.forEach(([X, Y], i) => (i ? x.lineTo(X, Y) : x.moveTo(X, Y))); x.lineTo(CONTORNO[CONTORNO.length - 1][0] + 40, 1400); x.lineTo(-400, 1400); x.closePath(); x.fill();
-  for (const [P, g] of CIOCCHE) { const C = px(curva(gira(P), 24)); C.forEach(([X, Y], i) => { x.beginPath(); x.arc(X, Y, g * (1 - i / (C.length - 1)) ** 0.8 * 0.95 + 0.15, 0, 7); x.fill(); }); } return c;
+  ciocche(x); return c;
 }
+export function ciocche(x) { for (const [P, g] of CIOCCHE) { const C = px(curva(gira(P), 24)); C.forEach(([X, Y], i) => { x.beginPath(); x.arc(X, Y, g * (1 - i / (C.length - 1)) ** 0.8 * 0.95 + 0.15, 0, 7); x.fill(); }); } }
 // le stelle di dentro: sparse a caso ma mai troppo vicine, una per volta. Il colore dice di che atomo è
 const dado = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-function semina(c) {
+export function semina(c) {
   const D = c.getContext('2d').getImageData(0, 0, W0, 1080).data, r = dado(2027), pieno = (x, y) => x >= 0 && y >= 0 && x < W0 && y < 1080 && D[((y | 0) * W0 + (x | 0)) * 4 + 3] > 250, buono = (x, y, m) => { for (let i = 0; i < 16; i++) { const X = x + m * Math.cos(i * Math.PI / 8), Y = y + m * Math.sin(i * Math.PI / 8); if (X >= 0 && Y < 1080 && !pieno(X, Y)) return false; } return pieno(x, y); }, L = [];      // `m`: quanto lontano dal bordo, perché l'alone di una stella non esca dal profilo
   // poche grandi, parecchie medie, tante piccole, come in un cielo vero: prima si mettono le grandi, lontane fra loro
   for (const [quante, via, r0, r1, orlo] of [[44, 74, 3.3, 4.6, 30], [150, 38, 1.9, 3.1, 17], [580, 17, 0.9, 1.8, 7]]) for (let k = 0, n = 0; k < 40000 && n < quante; k++) { const x = r() * W0, y = r() * 1080; if (!buono(x, y, orlo)) continue; const m = via * (0.8 + 0.4 * r()); if (L.some((q) => Math.abs(q.x - x) < m && (q.x - x) ** 2 + (q.y - y) ** 2 < m * m * (q.r > 3.2 ? 0.5 : 1))) continue; L.push({ x, y, r: lerp(r0, r1, r()) }); n++; }

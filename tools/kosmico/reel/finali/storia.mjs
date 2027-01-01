@@ -30,9 +30,9 @@ function ponte(M, t, tav) {
 const LUNGO = piano([[6.3, 0], [7.7, 250], [10.5, 280], [11.9, 0]]), PIEGA = piano([[6.2, 0.1], [7.7, 0], [8.7, 1.05], [9.9, -1.5], [10.8, -0.5], [11.9, 0]]);
 const cerca = (t) => { const l = LUNGO(t); if (l < 1) return []; const c = PIEGA(t), P = []; for (let i = 0; i <= 32; i++) { const u = i / 32, s = l * u; P.push([OGGI[0] + s, OGGI[1] - 0.216 * s - c * s * s / 560, lerp(3.4, 1.6, u), 0.72 * (1 - u) ** 1.1]); } return [{ P, alone: 0.1 }]; };
 
-// ------------------------------------------------------------------------------------------- il grafico, guardato da vicino o da lontano: `V` = quanto è ingrandito (z), attorno a che punto (c), e di quanto è spostato (a)
+// ------------------------------------------------------------------------------------------- il grafico, guardato da vicino o da lontano: `V` = quanto è ingrandito (z), attorno a che punto (c), e di quanto è spostato (a); oppure una funzione, che dice da sé dove va un punto
 export const FERMO = { z: 1, c: STORIA[0], a: [0, 0] };
-export const metti = (V, p) => [V.c[0] + V.a[0] + (p[0] - V.c[0]) * V.z, V.c[1] + V.a[1] + (p[1] - V.c[1]) * V.z];
+export const metti = (V, p) => (typeof V === 'function' ? V(p) : [V.c[0] + V.a[0] + (p[0] - V.c[0]) * V.z, V.c[1] + V.a[1] + (p[1] - V.c[1]) * V.z]);
 // la riga intera: la storia, e il gelo fin dov'è arrivato, che si assottiglia e si spegne un poco mentre va
 export const ALONE = 0.11, intera = (g) => { const P = STORIA.map(([x, y]) => [x, y, 4, 1]); if (g > 0) pezzo(GELO, 0, g).slice(1).forEach(([x, y], i, T) => { const u = g * (i + 1) / T.length; P.push([x, y, lerp(4, 1.5, u), lerp(1, 0.5, u)]); }); return P; };
 const AVANTI = piano([[14.7, 0], [15.7, 0.08], [16.9, 0.42], [18, 1]]);      // quanto è avanti il gelo
