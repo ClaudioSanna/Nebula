@@ -422,7 +422,7 @@ const daSempre = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, t
     { da: 72.1, a: 78.0, prima: 're' },
     { da: 144.5, a: 150.6, dopo: 'nza', sopra: 'Leibniz, 1710', sotto: [['il posto dove si sta', true]] },
   ],
-  note: [{ da: 28.4, a: 32.4, testo: 'Λ, lambda', sotto: 'oggi si scrive così', dove: [1420, 152] }, { da: 104, a: 110.6, testo: 'dentro la stella', sotto: 'visto da vicinissimo', dove: [1150, 240] }],
+  note: [{ da: 28.4, a: 32.4, testo: 'Λ, lambda', sotto: 'oggi si scrive così', dove: [1420, 152] }],
   scena: sempre() }; };
 // 6 · «E come finirà?». I finali dell'universo sono i modi in cui finisce una musica: si spegne (morendo), si rompe (strappando), ricomincia (da capo); il quarto non avverte. Una riga sola per tutto il capitolo. Le scene sono in finali.mjs e nella cartella finali/.
 // Le scritte che stanno sul disegno (oggi, le indicazioni della musica, entropia, il verso di Eliot) le mettono le scene; qui ci sono il titolo, «finis», i nomi dei quattro finali e «stabile».

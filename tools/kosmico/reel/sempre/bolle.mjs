@@ -19,14 +19,15 @@ void main() {      // le ottave: la più larga sfuma mentre ne nasce una più fi
 const CORRE = TESTA_F + `in vec2 px; uniform sampler2D uA, uB, uD; uniform vec3 uZ, uW; uniform vec2 uC; uniform vec4 uG;
 vec3 prendi(sampler2D s, float z) { vec2 p = (px - uC) / z + uC; return texture(s, vec2(p.x / 1920.0, 1.0 - p.y / 1080.0)).rgb; }
 void main() { vec3 s = prendi(uA, uZ.x) * uW.x + prendi(uB, uZ.y) * uW.y + prendi(uD, uZ.z) * uW.z; float l = dot(s, vec3(0.3, 0.3, 0.4)); s *= uG.y * smoothstep(uG.z, uG.w, l); esce = vec4(s * uG.x, uG.x); }`;
-const VOLTE = 6, VA = piano([[119.5, 0.105], [121.7, 0.62], [126.4, 0.62], [133.8, 0.105]]), STRADA = [0]; for (let i = 1; i <= 3200; i++) STRADA.push(STRADA[i - 1] + 0.01 * VA(114 + (i - 0.5) * 0.01));      // `VA`: di quanto si allarga in un secondo (un logaritmo: 0,62 vuol dire quasi il doppio). Corre su «crescita furiosa», e quando nascono le altre bolle va piano come loro
+const VOLTE = 6, VA = piano([[119.5, 0.105], [121.5, 0.85], [126.4, 0.85], [133.8, 0.105]]), STRADA = [0]; for (let i = 1; i <= 3200; i++) STRADA.push(STRADA[i - 1] + 0.01 * VA(114 + (i - 0.5) * 0.01));      // `VA`: di quanto si allarga in un secondo (un logaritmo: 0,85 vuol dire più del doppio). Corre su «crescita furiosa», e quando nascono le altre bolle va piano come loro
 const strada = (t) => { const u = clamp((t - 114) * 100, 0, 3199.999), i = u | 0; return lerp(STRADA[i], STRADA[i + 1], u - i) / Math.log(VOLTE); };
+const SEMI = [23, 104, 1, 143, 7, 76, 18, 159, 31, 109, 128, 15, 132, 98, 9, 70, 141, 158, 0, 65, 103];      // quali trame, in fila: scelte fra centosessanta perché attorno al centro hanno la stessa luce, a ogni ingrandimento. Prese a caso, il viola si accendeva e si spegneva della metà
 const FORZA = [0.8, -0.01, 0.1]; let turno = 0;
 let seme = 11; const ca = () => ((seme = (seme * 16807) % 2147483647) / 2147483647);
 // ------------------------------------------------------------------------------------------- le bolle: dove stanno quando sono al massimo (secondo 140,6), quanto sono grandi, quando nascono
 const FINO = 140.6, CRESCITA = 0.105, largo = (t) => Math.exp(CRESCITA * (Math.min(t, 142) - FINO)), NOSTRA = piano([[127.45, 0], [130.9, 168], [140.6, 186]]);
 const BOLLE = (() => {
-  const L = [{ x: 690, y: 330, r: 128, nasce: 134.3, dentro: 3 }], ok = (b) => b.x > -b.r * 0.2 && b.x < 1920 + b.r * 0.2 && b.y > 40 && b.y < 1060 && Math.hypot(b.x - CASA[0], b.y - CASA[1]) > b.r + 186 + 34 && L.every((z) => Math.hypot(z.x - b.x, z.y - b.y) > z.r + b.r + 30);
+  const L = [{ x: 690, y: 330, r: 128, nasce: 134.3, dentro: 2 }], ok = (b) => b.x > -b.r * 0.2 && b.x < 1920 + b.r * 0.2 && b.y > 40 && b.y < 1060 && Math.hypot(b.x - CASA[0], b.y - CASA[1]) > b.r + 186 + 34 && L.every((z) => Math.hypot(z.x - b.x, z.y - b.y) > z.r + b.r + 30);
   for (const r of [118, 108, 100, 94, 88, 82, 76, 70, 66, 62, 58, 54, 50, 46, 43, 40, 38, 36, 34]) for (let k = 0; k < 400; k++) { const b = { x: 1920 * ca(), y: 1080 * ca(), r }; if (ok(b)) { L.push(b); break; } }
   const D = [6, 3, 4, 1, 7, 8, 5, 2, 9, 3, 6, 1, 4, 7, 8, 2]; L.slice(1).forEach((b, i) => { b.nasce = 136.35 + 3.1 * (i / (L.length - 2)) ** 0.9; b.dentro = D[i % D.length]; }); return L;
 })();
@@ -44,7 +45,7 @@ const nebbia = (z) => Math.exp(-(z - 1) / 6) * (1 - liscio(640, 945, FONDO - (FO
 export default () => {
   let grana, pozzo;
   const gonfia = (M, t, quanto) => {      // le tre immagini si dipingono una volta sola, quando servono
-    const Z = [], W = [], T = [], f = strada(t); for (let i = 0; i < 3; i++) { const c = f + i / 3 + 0.18, n = Math.floor(c), u = c - n, id = 3 * n + i; Z.push(VOLTE ** u); W.push(2 / 3 * Math.sin(Math.PI * u) ** 2); let p = pozzo.find((q) => q.id === id); if (!p) { p = pozzo.reduce((a, b) => (b.usata < a.usata ? b : a)); p.id = id; M.altrove(p.f, () => M.riquadro('trama', { uGrana: grana, uG: [1, 3.3 + 5 * id, 0, 0], uC: CASA }, [0, 0, 1920, 1080])); } p.usata = ++turno; T.push(p.f); }
+    const Z = [], W = [], T = [], f = strada(t); for (let i = 0; i < 3; i++) { const c = f + i / 3 + 0.18, n = Math.floor(c), u = c - n, id = 3 * n + i; Z.push(VOLTE ** u); W.push(2 / 3 * Math.sin(Math.PI * u) ** 2); let p = pozzo.find((q) => q.id === id); if (!p) { p = pozzo.reduce((a, b) => (b.usata < a.usata ? b : a)); p.id = id; M.altrove(p.f, () => M.riquadro('trama', { uGrana: grana, uG: [1, 3.3 + 5 * SEMI[id % SEMI.length], 0, 0], uC: CASA }, [0, 0, 1920, 1080])); } p.usata = ++turno; T.push(p.f); }
     M.riquadro('corre', { uA: T[0], uB: T[1], uD: T[2], uZ: Z, uW: W, uC: CASA, uG: [quanto, ...FORZA] }, [0, 0, 1920, 1080]);
   };
   // i nove universi che non sono il nostro: uno rado, uno fitto, uno di un altro colore, uno di sola luce, uno con qualche stella sparsa e nient'altro, uno con una galassia sola, uno dove tutto è lontanissimo, uno di gas azzurro, uno dove le galassie si sono scontrate tutte

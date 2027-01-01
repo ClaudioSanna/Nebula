@@ -48,13 +48,16 @@ export function stato(t) {
   if (t >= 45.3) { const q = { ...Q0 }, di = dolce((t - 46.5) / 2.2); return { q, g: G0, e: 1, k: 1, filo: di, altre: (i) => (t > 61 ? 1 : dolce((t - 46.9 - 0.13 * i) / 1.7)), pieno: di, aperto: 1 - di, corda: 0 }; }
   const k = Math.exp(apre(t)), x = G0[0], y = G0[1] + scende(t) + torna(t), q = { x: x + C0[0] * k, y: y + C0[1] * k, w: Q0.w * k, h: Q0.h * k, angolo: 0 }, e = allarga(t) * Math.exp(fugge(t)); return { q, g: [x, y], e: e * k, k, filo: 1, altre: () => 1, pieno: 1 - dolce((t - 44.2) / 1.1), aperto: t > 44.2 ? 1 : 0, corda: dolce((t - 23.9) / 0.35) };      // dal secondo 44,2 il fondo di un quadro cinque volte più grande dello schermo sfuma in quello dello schermo intero
 }
+// le galassie lontane: piccole, deboli, arrossate. Compaiono mentre le vicine sono già uscite (si guarda più in fondo: è così che nel 1998 si è visto che l'espansione accelera), e poi scappano anche loro, sempre più in fretta
+const LONTANE = (() => { let s = 77; const ca = () => ((s = (s * 16807) % 2147483647) / 2147483647), L = [], LI = [1, 3, 5, 7, 8, 10, 11, 2, 9]; for (let k = 0; k < 6000 && L.length < 24; k++) { const x = lerp(-455, 675, ca()), y = lerp(-335, 290, ca()), r = 9 + 15 * ca() ** 1.7; if (Math.hypot(x, y) < 150 || Math.hypot(x - 595, y - 55) < 120 || L.some((g) => Math.hypot(g.x - x, g.y - y) < 96)) continue; const q = (24 - r) / 15; L.push({ x, y, r, tipo: LI[Math.floor(ca() * LI.length)], rollio: 360 * ca(), incl: 15 + 58 * ca(), giro: 6.28 * ca(), luce: lerp(0.8, 0.5, q), tinta: [1.05 + 0.15 * q, 0.95 - 0.1 * q, 1 - 0.28 * q], nasce: 36.3 + 2.1 * ca() }); } return L; })();
+const quanto = (t) => Math.exp(fugge(t) - fugge(39.2)), lontane = (t, s) => (t < 36.2 || t > 45.2 ? [] : LONTANE.map((g) => ({ ...g, x: s.g[0] + g.x * quanto(t), y: s.g[1] + g.y * quanto(t), luce: g.luce * dolce((t - g.nasce) / 1.3) })).filter((g) => g.luce > 0.004));
 const posto = (s, p) => [s.q.x + p[0] * s.k, s.q.y + p[1] * s.k], rimbalzo = (t) => { const d = t - 26.86; return d < 0 ? 0 : 2.6 * Math.exp(-d / 0.16) * Math.sin(d * 19); }, trema = (t) => { const d = t - 37.03; return d < 0 || d > 2 ? 0 : 8 * Math.exp(-d / 0.3) * Math.sin(d * 2 * Math.PI * 6.2); };
 // le dodici galassie dentro un quadro qualunque, com'erano all'inizio: serve al cinema, alla bolla, alla stanza in cima
 // `k`: la misura delle galassie (di solito quella del quadro; nella bolla che cresce resta ferma, ed è il bordo che le scopre)
 export function mondo(M, t, q, { luce = 1, forte = 1, k = q.h / Q0.h } = {}) { if (luce > 0.002) M.galassie(GAL.map((g) => ({ ...g, x: q.x + g.u * Q0.w * k, y: q.y + g.v * Q0.h * k, r: g.r * k, giro: gira(g, t), luce })), q, forte); }
 function galassie(M, t, s) {
   const E = []; let semi = []; if (t > HA && t < HB + 0.05) { const h = hoyle(t); for (const { i, dx, dy, k, luce } of h.L) E.push({ ...GAL[i], x: s.g[0] + dx, y: s.g[1] + dy, r: GAL[i].r * k, giro: gira(GAL[i], t), luce }); semi = h.semi; }
-  else GAL.forEach((g, i) => E.push({ ...g, x: s.g[0] + D[i][0] * s.e, y: s.g[1] + D[i][1] * s.e, giro: gira(g, t), luce: i ? s.altre(i) : 1 }));
+  else E.push(...lontane(t, s)), GAL.forEach((g, i) => E.push({ ...g, x: s.g[0] + D[i][0] * s.e, y: s.g[1] + D[i][1] * s.e, giro: gira(g, t), luce: i ? s.altre(i) : 1 }));
   const q = s.aperto > 0 ? M.TUTTO : s.q; M.galassie(E.filter((g) => Math.abs(g.x - q.x) < q.w / 2 + g.r * 1.4 && Math.abs(g.y - q.y) < q.h / 2 + g.r * 1.4), q); for (const z of semi) M.lume(s.g[0] + z.dx, s.g[1] + z.dy, 46, { colore: [0.8, 0.88, 1], quanto: 1.3 * z.q, cuore: 1, alone: 0.3, velo: 0.04 });
 }
 // la cordicella: esce dal chiodo, scende ai due occhielli, e quando il quadro ci si appende si tende. Lenta com'è all'inizio pende fino ad appoggiarsi sul bordo, mai più giù
@@ -66,7 +69,7 @@ export default () => ({
   nome: 'quadro', da: 0, a: 79.2, alone: 0.1,
   // quanto corre il punto più veloce, in pixel al fotogramma: serve a decidere quante pose fare
   corsa(t) {
-    const d = 1 / 30, A = stato(t - d / 2), B = stato(t + d / 2); let m = 0; const P = (s) => [[s.q.x - s.q.w / 2, 540], [s.q.x + s.q.w / 2, 540], [1240, s.q.y - s.q.h / 2], [1240, s.q.y + s.q.h / 2], ...(s.corda ? [posto(s, OCCHI[0]), posto(s, OCCHI[1])] : []), ...D.map(([a, b]) => [s.g[0] + a * s.e, s.g[1] + b * s.e])], a = P(A), b = P(B);
+    const d = 1 / 30, A = stato(t - d / 2), B = stato(t + d / 2); let m = 0; const P = (s) => [[s.q.x - s.q.w / 2, 540], [s.q.x + s.q.w / 2, 540], [1240, s.q.y - s.q.h / 2], [1240, s.q.y + s.q.h / 2], ...(s.corda ? [posto(s, OCCHI[0]), posto(s, OCCHI[1])] : []), ...D.map(([a, b]) => [s.g[0] + a * s.e, s.g[1] + b * s.e]), ...(t > 36.2 && t < 45.2 ? LONTANE.map((g) => [s.g[0] + g.x * s.v, s.g[1] + g.y * s.v]) : [])], a = P({ ...A, v: quanto(t - d / 2) }), b = P({ ...B, v: quanto(t + d / 2) });
     if (t < 45.2) a.forEach(([x, y], i) => { if (x > -30 && x < 1950 && y > -30 && y < 1110) m = Math.max(m, Math.hypot(b[i][0] - x, b[i][1] - y)); }); m = Math.max(m, Math.abs(trema(t + d / 2) - trema(t - d / 2))); if (t > HA && t < HB) m = Math.max(m, 0.4 + 720 * HL * (corso(t + d / 2) - corso(t - d / 2))); return m;
   },
   disegna(M, t) {
