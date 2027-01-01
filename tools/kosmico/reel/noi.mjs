@@ -25,8 +25,8 @@ export const noi = () => {
         const o = t + q * 0.6 / 30, r = dolce((o - 24.5) / 2.6), s = dolce((o - 69.9) / 1.8); if (o < Q.LARGO[0]) M.tavola(cielo, TUTTO); else if (r < 1) Q.quadri(M, o, I, cielo || tele.cielo);
         if (rampa && s < 1) M.tavola(rampa, TUTTO, { quanto: r }); Q.riga(M, o, o > 24.4 ? N.fiamma(o) : null); if (rampa && s < 1) B(o); if (sera) M.tavola(sera, TUTTO, { quanto: s });
       });
-      M.sviluppa({ alone: 0.1, buio: t < 3 ? 1 - dolce((t - 0.3) / 2.2) : dolce((t - 110.2) / 1.7) }); return M.tela;      // si esce dal nero del capitolo prima, e alla fine ci si torna piano
+      M.sviluppa({ alone: 0.1, buio: t < 3 ? 1 - dolce((t - 0.3) / 2.2) : dolce((t - 109.5) / 1.9) }); return M.tela;      // si esce dal nero del capitolo prima, e alla fine ci si torna piano
     },
-    sopra(K, c, t) { if (K.soloTesti || !N || !N.marte) return; const a = dolce((t - 90.2) / 0.9) * (1 - dolce((t - 95) / 0.9)); if (a > 0) nota(c, a, N.marte[0] + 26, N.marte[1] - 4, 'Marte', { px: 42 }); },
+    sopra(K, c, t) { if (K.soloTesti || !N || !N.marte) return; const a = dolce((t - 85.2) / 0.8) * (1 - dolce((t - 88.9) / 0.7)); if (a > 0) nota(c, a, N.marte[0] + 26, N.marte[1] - 4, 'Marte', { px: 42 }); },
   };
 };

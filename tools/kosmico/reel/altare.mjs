@@ -12,3 +12,20 @@ export function posaAltare(K, st, dt) {
   const a = K.app, al = a.altare, s = al.s; if (!al._sotto) al.monta(); al.attivo = true; al.v = { tipo: 'guarda', p: st.p, a: st.a, b: st.b, fov: st.fov, z: 1, vy: 0, vp: 0 }; al.volo = al.tm = al.annoV = null; al.corre = false; al.quieto = 0; al.m = st.scia ? K.mScia : K.mFermo; al.scia0 = st.scia || 0; s.corre = !!st.corre;
   al._ora(st.ora, st.st ?? 35); s.u.uScia.value = (st.scia || 0) * 15 * DEG; if (st.dopo) st.dopo(s); a.step(dt); return a.R.canvas;
 }
+
+// le stelle usano gli stessi valori del resto della scena: qui ne hanno due loro, per essere un poco più grandi e più forti (o per spegnersi da sole)
+const stelle = { grandi: 1, forti: 1 };
+function stelleLoro(s) {
+  const m = s.A.children.find((o) => o.type === 'Points').material; if (m._loro) return; m._loro = true;
+  m.uniforms = Object.create(s.u, { uPix: { enumerable: true, value: { get value() { return s.u.uPix.value * stelle.grandi; } } }, uBuio: { enumerable: true, value: { get value() { return s.u.uBuio.value * stelle.forti; } } } }); m.dispose();      // dispose: se il programma è già pronto, three.js continua a leggere i valori di prima
+}
+// una posa di notte, più chiara di come la farebbe l'app: `esposta` quanto è aperto l'obiettivo, `via` la Via Lattea, `scuro` quanto si vedono le pietre. Ogni fotogramma dipende solo dal suo secondo `t`: anche il vento nell'erba e le nuvole, che l'app fa andare da sé, seguono l'orologio del video, così i pezzi girati a parte si attaccano.
+// Dopo un salto (un altro `nome`, un altro momento) si disegna due volte: la prima rimette a posto ombre e misure
+let ultima = '', prima = -9;
+export function notte(K, nome, t, dt, { p, a, b, fov, ora, st = 304.3, esposta = 1, grandi = 1, forti = 1, via = 0.085, scuro = 1 }) {
+  const s = K.app.altare.s, gl = K.app.R.gl, salto = nome !== ultima || Math.abs(t - prima) > 0.05; stelleLoro(s); ultima = nome; prima = t; stelle.grandi = grandi; stelle.forti = forti; s.u.uVia.value = via; gl.toneMappingExposure = esposta; let tela;
+  for (let k = salto ? 0 : 1; k < 2; k++) { s.t = s.tn = t - dt; tela = posaAltare(K, { p, a, b, fov, ora, st, dopo: (s) => { if (scuro !== 1) for (const n of ['uSh0', 'uSh1', 'uSh2', 'uRimbalzo']) s.u[n].value.multiplyScalar(scuro); } }, dt); }
+  gl.toneMappingExposure = 1; s.u.uVia.value = 0.085; stelle.grandi = stelle.forti = 1; return tela;
+}
+// il cielo quieto sopra l'altare com'è oggi, la sera del 24 gennaio 2027: chiude il sesto capitolo e apre il settimo, nella stessa inquadratura e con le stesse stelle
+export const CIELO = (() => { const p = [15.2, 1.7, 47], [a, b] = verso(p, [-1, 27, -18]); return { p, a, b, fov: 62, st: 304.3, esposta: 1.9, grandi: 1.6, forti: 1.5, via: 0.16 }; })();
