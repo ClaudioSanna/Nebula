@@ -28,10 +28,10 @@ export const CONTORNO = (() => {
 })();
 export const lungo = (() => { const d = [0]; for (let i = 1; i < CONTORNO.length; i++) d.push(d[i - 1] + Math.hypot(CONTORNO[i][0] - CONTORNO[i - 1][0], CONTORNO[i][1] - CONTORNO[i - 1][1])); return d; })();
 
-// la sagoma piena, bianca su niente: la sua trasparenza è la maschera di tutto quello che sta dentro
-export function maschera() {
+// la sagoma piena, bianca su niente: la sua trasparenza è la maschera di tutto quello che sta dentro. Senza le ciocche sciolte è la parte chiusa dalla riga d'oro: il cielo si vede solo lì, perché nei capelli fuori dal contorno faceva dei fili grigi
+export function maschera(sciolte = true) {
   const c = Object.assign(document.createElement('canvas'), { width: W0, height: 1080 }), x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); CONTORNO.forEach(([X, Y], i) => (i ? x.lineTo(X, Y) : x.moveTo(X, Y))); x.lineTo(CONTORNO[CONTORNO.length - 1][0] + 40, 1400); x.lineTo(-400, 1400); x.closePath(); x.fill();
-  ciocche(x); return c;
+  if (sciolte) ciocche(x); return c;
 }
 export function ciocche(x) { for (const [P, g] of CIOCCHE) { const C = px(curva(gira(P), 24)); x.strokeStyle = x.fillStyle; x.lineCap = 'round'; for (let i = 1; i < C.length; i++) { x.lineWidth = 2 * (g * (1 - (i - 0.5) / (C.length - 1)) ** 0.8 * 0.95 + 0.15); x.beginPath(); x.moveTo(...C[i - 1]); x.lineTo(...C[i]); x.stroke(); } } }      // tratti e non palline: da vicino le palline facevano una collana
 // le stelle di dentro: sparse a caso ma mai troppo vicine, una per volta. Il colore dice di che atomo è
@@ -44,17 +44,17 @@ export function semina(c, { quante = [44, 150, 580], ferro = [500, 930] } = {}) 
   const [fx, fy] = ferro, cuore = L.reduce((m, q) => (Math.hypot(q.x - fx, q.y - fy) < Math.hypot(m.x - fx, m.y - fy) ? q : m)); cuore.chi = 'fe'; cuore.c = COLORI.ferro; cuore.r = 4.6; cuore.a = 1; return L;
 }
 // il programma: il buio di dentro, e la nebbia d'oro che ci affiora (un fotogramma del film del Big Bang), più chiara verso il centro del petto e della testa
-const DENTRO = TESTA_F + `in vec2 px; uniform sampler2D uMask, uNebbia, uCielo; uniform vec4 uB, uN, uP, uC; vec3 soffice(vec2 u) { vec3 s = vec3(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 12.0) * 3.2; s += textureLod(uNebbia, u + vec2(cos(a), sin(a)) * r / vec2(1280.0, 720.0), 0.0).rgb; } return s / 12.0; }
-void main() { vec2 p = px - uP.xy, u = p / vec2(${W0}.0, 1080.0); float m = textureLod(uMask, u, 0.0).a * uB.w, chiuso = uB.x, f = mix(textureLod(uMask, u, 5.0).a, textureLod(uMask, u, 6.0).a, 0.5); vec3 n = soffice(uN.xy + u * uN.zw), c = uC.x > 0.0 ? textureLod(uCielo, (p + uC.yz) / vec2(1920.0, 1080.0), 0.0).rgb * uC.x * smoothstep(1010.0, 640.0, p.y) * smoothstep(0.3, 0.55, textureLod(uMask, u, 3.0).a) : vec3(0.0); esce = vec4((vec3(0.0009, 0.0012, 0.0030) * chiuso + c + n * vec3(1.0, 0.92, 0.8) * uB.y * (0.5 + 0.5 * smoothstep(0.35, 1.0, f))) * m, m * chiuso); }`;
+const DENTRO = TESTA_F + `in vec2 px; uniform sampler2D uMask, uPieno, uNebbia, uCielo; uniform vec4 uB, uN, uP, uC; vec3 soffice(vec2 u) { vec3 s = vec3(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 12.0) * 3.2; s += textureLod(uNebbia, u + vec2(cos(a), sin(a)) * r / vec2(1280.0, 720.0), 0.0).rgb; } return s / 12.0; }
+void main() { vec2 p = px - uP.xy, u = p / vec2(${W0}.0, 1080.0); float m = textureLod(uMask, u, 0.0).a * uB.w, chiuso = uB.x, f = mix(textureLod(uMask, u, 5.0).a, textureLod(uMask, u, 6.0).a, 0.5); vec3 n = soffice(uN.xy + u * uN.zw), c = uC.x > 0.0 ? textureLod(uCielo, (p + uC.yz) / vec2(1920.0, 1080.0), 0.0).rgb * uC.x * smoothstep(1010.0, 640.0, p.y) * textureLod(uPieno, u, 0.0).a : vec3(0.0); esce = vec4((vec3(0.0009, 0.0012, 0.0030) * chiuso + c + n * vec3(1.0, 0.92, 0.8) * uB.y * (0.5 + 0.5 * smoothstep(0.35, 1.0, f))) * m, m * chiuso); }`;
 
 const CIELO = [680, 0];      // da dove si prende, nella fotografia del cielo, il pezzo che sta dentro il profilo (pixel)
 export async function busto(M, nebbia) {
-  const c = maschera(), stelle = semina(c), mask = M.immagine(c, { colori: false }); M.programma('busto', null, DENTRO);
+  const c = maschera(), stelle = semina(c), mask = M.immagine(c, { colori: false }), piena = M.immagine(maschera(false), { colori: false }); M.programma('busto', null, DENTRO);
   // che cosa succede, e quando (secondi del video)
   // `cielo`: il cielo che ha dentro mentre Rigel cita Carl Sagan (notti.mjs, `dentro`)
   return (t, cielo = null) => {
     const c0 = dolce((t - 42.5) / 2.8), resta = 1 - dolce((t - 68.0) / 1.7); if (c0 <= 0 || resta <= 0) return; const vetro = cielo ? dolce((t - 60.9) / 3.4) : 0, ferma = Math.sin((t - 42) * 2 * Math.PI / 4.6), P = [lerp(-26, 0, dolce((t - 42.5) / 3.6)), 1.5 * ferma], neb = 0.5 * (dolce((t - 49.3) / 1.35) * (1 - dolce((t - 51.9) / 1.7))) ** 2;      // «in quella nebbia»
-    M.riquadro('busto', { uMask: mask, uNebbia: nebbia, uCielo: cielo || nebbia, uC: [vetro, CIELO[0], CIELO[1], 0], uB: [c0 * 0.985, neb, 0, resta], uN: [0.3 + 0.004 * (t - 50), 0, 0.42, 0.8], uP: [...P, 0, 0] }, [P[0], P[1], W0, 1080]);
+    M.riquadro('busto', { uMask: mask, uPieno: piena, uNebbia: nebbia, uCielo: cielo || nebbia, uC: [vetro, CIELO[0], CIELO[1], 0], uB: [c0 * 0.985, neb, 0, resta], uN: [0.3 + 0.004 * (t - 50), 0, 0.42, 0.8], uP: [...P, 0, 0] }, [P[0], P[1], W0, 1080]);
     const quando = (q) => (q.chi === 'h' ? 46.3 + 3.0 * q.a : q.chi === 'fe' ? 58.1 : (q.chi === 'o' ? 54.8 : 55.6) + 2.7 * q.a), L = [];
     const colorate = dolce((t - 54.6) / 2.4); for (const q of stelle) { const a = dolce((t - quando(q)) / 0.8); if (a <= 0) continue; const h = q.chi === 'h', lampo = 1 + 0.9 * Math.exp(-(((t - quando(q) - 0.55) / 0.3) ** 2)), v = a * lampo * (1 + 0.16 * Math.sin(t * q.batte * 2 + q.fase)) * lerp(0.34, 1.05, clamp((q.r - 0.9) / 2.9, 0, 1)) * (h ? lerp(1, 0.62, colorate) : 1.25) * lerp(1, 0.34, vetro) * resta, x = q.x + P[0], y = q.y + P[1], R = h ? q.r : q.r * 1.12; L.push({ P: [[x, y, R, v], [x + 0.02, y, R, v]], colore: q.c, alone: (h ? 0.26 : 0.42) * lerp(1, 0.3, vetro), largo: h ? 1.2 + R * 1.5 : 2 + R * 2.1 }); }
     if (L.length) M.fili(L, { unito: false });
