@@ -7,6 +7,7 @@ import { W, H } from './testi.mjs';
 import { EPOCHE } from '/kosmico/js/inizioforme.js';
 import { ORO, BIANCO, NERO, DEG, TAU, dolce, morbido, pista, fra, lettere, ombra, nota, linea, macchia, lume } from './tela.mjs';
 import { Nuvola, Scie, camera, proietta, semina, posa, posaSfera, terra, glifi, ovale, polvere, ritocca, riordina, profilo, clamp, lerp, liscio } from './sculture.mjs';
+import { orologio } from './orologio.mjs';
 
 // ------------------------------------------------------------------------------------------- le forme
 const R0 = 0.3, YC = -0.65, T0 = 2 * R0 / 1.9 / 2;      // il fondo tondo è mezza sfera di raggio R0 col centro in YC; sopra (dall'istante T0) la parete parte dritta e poi si allarga
@@ -27,7 +28,7 @@ const sfera = (th, g) => [R0 * Math.sin(th) * Math.cos(g), YC - R0 * Math.cos(th
 
 // ------------------------------------------------------------------------------------------- la scena
 export const diverso = () => (K0) => {
-  const m = (z) => { const [s, piu = 0] = Array.isArray(z) ? z : [z]; return (typeof s === 'string' && s[0] === '>' ? K0.quando(s.slice(1), 1) : K0.quando(s)) + piu; }, via = (P) => pista(P.map(([z, v]) => [m(z), v]));
+  const O = orologio('origini-3', K0.quando), m = (z) => { const [s, piu = 0] = Array.isArray(z) ? z : [z]; return O.parola(s) + piu; }, via = (P) => pista(P.map(([z, v]) => [m(z), v]));
 
   // ---- 1 · la campana del Big Bang, che in fondo si arrotonda, e la Terra vista dal Polo Sud
   const POLO = m('al Polo'), BORDO = m('>un bordo.'), FINE1 = m('>del Polo Sud.'), VUOTO1 = FINE1 + 2.9;
@@ -120,7 +121,7 @@ export const diverso = () => (K0) => {
       N.polvere.metti(R, sfondo, t, { luce: 0.5 * stacco * (quale === 2 ? 0.4 : 1), grana: 0.006, vicino: [0.9, 2.2] }); R.render(0);
     },
     disegna(K, t, dt) {
-      const R = K.app.R; if (K.soloTesti) return R.canvas; const n = pose(t); if (n === 1) { this.posa(K, t); return R.canvas; }
+      const R = K.app.R; if (K.soloTesti) return R.canvas; t = O.scena(t); const n = pose(t); if (n === 1) { this.posa(K, t); return R.canvas; }
       for (let j = 0; j < n; j++) { this.posa(K, t + ((j + 0.5) / n - 0.5) * 0.6 / 30); x.globalAlpha = 1 / (j + 1); x.drawImage(R.canvas, 0, 0, W, H); } x.globalAlpha = 1; return tela;
     },
     // quello che si vede dentro la cornice
@@ -136,7 +137,7 @@ export const diverso = () => (K0) => {
       c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.86 * liscio(0.8, 0.97, giro); c.imageSmoothingQuality = 'high'; c.drawImage(vetro, o.x - rx, o.y - ry, 2 * rx, 2 * ry); c.restore();
     },
     sopra(K, c, t) {
-      this.specchio(c, t);
+      t = O.scena(t); this.specchio(c, t);
       if (t < FINE1 + 3) {
         const c1 = cam1(t), P = (q) => proietta(c1, q, W, H);
         // in cima oggi, in fondo l'inizio

@@ -174,41 +174,41 @@ export const COLONNE = {
   // «Specchio»: dal Re4 due note alla volta, una quinta sopra e una quinta sotto, un'ottava sopra e una sotto. Nel mezzo giro la melodia sale in avanti, e di là scende con le stesse note alla rovescia. Il carillon di Alice, quando la memoria torna indietro, si suona dal fondo
   'origini-3': {
     accordi: [
-      [0.4, 9.6, 're2 la2 re3 mi3 la3', 0.6, 2.8],                // la campana del Big Bang: quinte aperte
-      [10.5, 13.8, 'si2 fad3 la3 re4', 0.62, 1.6],                // la punta: un primo istante
-      [14.0, 18.3, 'sol2 re3 si3 fad4', 0.62, 1.6],               // …che si arrotonda: Sol, largo
-      [18.6, 26.4, 'la2 mi3 la3 re4 mi4', 0.66, 2.0],             // il tempo smette di comportarsi da tempo: La sospeso, non va da nessuna parte
-      [27.3, 34.2, 're2 la2 fad3 la3 re4', 0.62, 1.7],            // la Terra: Re, a casa
-      [35.0, 41.9, 'sol2 re3 si3 re4 la4', 0.64, 1.6, 3.0],       // più a sud del Polo Sud
-      [46.0, 49.4, 're2 la2 re3 fad3 la3', 0.7, 2.2, 3.4],        // nato dal nulla: cresce con lui
-      [50.0, 56.4, 'si2 fad3 la3 re4', 0.6, 1.6],                 // nulla, una parola latina
-      [57.0, 62.3, 'sib2 fa3 re4 la4', 0.72, 2.0],                // il nulla che non è proprio nulla: Si bemolle, un altro paese
-      [62.6, 66.0, 'la2 mi3 la3 re4', 0.66, 1.4, 3.0],            // nessuno lo sa dire: sospeso
-      [67.4, 72.6, 'sol2 re3 la3 re4', 0.62, 2.0],                // lo zero che diventa una cornice
-      [73.0, 76.0, 'sol2 re3 la3 mi4', 0.66, 1.4],                // uno specchio: quinte sopra e quinte sotto
-      [76.4, 84.2, 'sol2 re3 si3 fad4 la4', 0.68, 1.8],           // il gemello
-      [84.6, 91.6, 'si2 fad3 re4 la4', 0.74, 2.4, 4],             // la vertigine: si gira attorno
-      [92.4, 98.6, 're3 la3 re4 fad4', 0.6, 1.6],                 // il libro di Alice
-      [98.9, 103.6, 'la2 mi3 la3 re4', 0.62, 1.4, 3.0],           // la memoria della Regina: La sospeso, così il carillon può passarci sopra in un verso e nell'altro
-      [104.4, 110.2, 're2 la2 fad3 la3 mi4', 0.66, 2.0],          // la Terra e i neutrini: Re, con una nona che brilla
-      [110.7, 113.6, 'sol2 re3 si3 la4', 0.64, 1.6, 4.6],         // potranno darle torto: non si chiude
+      [0.4, 9.57, 're2 la2 re3 mi3 la3', 0.6, 2.8],                // la campana del Big Bang: quinte aperte
+      [10.46, 13.8, 'si2 fad3 la3 re4', 0.62, 1.6],                // la punta: un primo istante
+      [14.02, 19.58, 'sol2 re3 si3 fad4', 0.62, 1.6],               // …che si arrotonda: Sol, largo
+      [19.89, 26.26, 'la2 mi3 la3 re4 mi4', 0.66, 2.0],             // il tempo smette di comportarsi da tempo: La sospeso, non va da nessuna parte
+      [26.98, 34.31, 're2 la2 fad3 la3 re4', 0.62, 1.7],            // la Terra: Re, a casa
+      [35.16, 41.86, 'sol2 re3 si3 re4 la4', 0.64, 1.6, 3.0],       // più a sud del Polo Sud
+      [46.04, 49.68, 're2 la2 re3 fad3 la3', 0.7, 2.2, 3.4],        // nato dal nulla: cresce con lui
+      [50.31, 56.44, 'si2 fad3 la3 re4', 0.6, 1.6],                 // nulla, una parola latina
+      [57.05, 62.34, 'sib2 fa3 re4 la4', 0.72, 2.0],                // il nulla che non è proprio nulla: Si bemolle, un altro paese
+      [62.64, 66.04, 'la2 mi3 la3 re4', 0.66, 1.4, 3.0],            // nessuno lo sa dire: sospeso
+      [67.44, 72.67, 'sol2 re3 la3 re4', 0.62, 2.0],                // lo zero che diventa una cornice
+      [73.07, 76.09, 'sol2 re3 la3 mi4', 0.66, 1.4],                // uno specchio: quinte sopra e quinte sotto
+      [76.49, 84.22, 'sol2 re3 si3 fad4 la4', 0.68, 1.8],           // il gemello
+      [84.62, 91.81, 'si2 fad3 re4 la4', 0.74, 2.4, 4],             // la vertigine: si gira attorno
+      [92.63, 98.68, 're3 la3 re4 fad4', 0.6, 1.6],                 // il libro di Alice
+      [98.99, 103.86, 'la2 mi3 la3 re4', 0.62, 1.4, 3.0],           // la memoria della Regina: La sospeso, così il carillon può passarci sopra in un verso e nell'altro
+      [104.69, 110.38, 're2 la2 fad3 la3 mi4', 0.66, 2.0],          // la Terra e i neutrini: Re, con una nona che brilla
+      [110.87, 113.7, 'sol2 re3 si3 la4', 0.64, 1.6, 4.6],         // potranno darle torto: non si chiude
     ],
     note: [
-      [0.7, 're3', 8], [1.8, 'la3', 7], [3.0, 'mi4', 6], [4.4, 'la4', 5, 'c'], [5.6, 're4', 5],
-      [13.2, 're5', 5, 'c'], [13.7, 'si4', 5, 'c'],
-      [26.2, 'mi4', 5], [26.8, 're4', 6], [33.7, 'fad4', 6], [34.3, 'la4', 5, 'c'],
-      [42.3, 're5', 6], [42.65, 'la4', 6], [42.98, 'fad4', 6], [43.28, 're4', 6], [43.55, 'la3', 6], [43.8, 'fad3', 6], [44.05, 're3', 7],      // la Terra che scola via: si scende
-      [46.15, 're3', 9], [48.2, 'la3', 7], [48.75, 're4', 7], [49.3, 'fad4', 6],
-      [56.2, 'la4', 5, 'c'], [56.55, 're4', 5, 'c'], [56.9, 'la3', 5],      // solo note che stanno in tutti e due gli accordi: il Fa diesis, rimasto in aria, urterebbe il Fa del nulla
-      [65.5, 're4', 6], [66.3, 'la4', 6, 'c'], [67.1, 're5', 6, 'c'],
-      [72.4, 're4', 5],
-      [74.75, 're4', 8], [75.2, 'la4', 7], [75.2, 'sol3', 7], [75.65, 're5', 7, 'c'], [75.65, 're3', 7],      // specchio: la stessa distanza sopra e sotto
-      [84.5, 're4', 7], [84.95, 'fad4', 7], [85.4, 'la4', 7], [85.85, 're5', 7, 'c'], [86.75, 'fad5', 6, 'c'], [87.65, 're5', 7, 'c'], [88.1, 'la4', 7], [88.55, 'fad4', 7], [89.0, 're4', 7],      // la melodia che al giro di boa torna indietro
-      [89.9, 'la3', 6], [90.8, 're4', 6], [91.7, 'mi4', 5, 'c'],
-      [92.6, 're5', 5, 'c'], [94.25, 'la4', 5, 'c'], [95.4, 're5', 5, 'c'], [95.65, 'mi5', 5, 'c'], [95.9, 'fad5', 5, 'c'], [98.45, 'mi5', 5, 'c'], [98.7, 'la4', 5, 'c'],
-      [102.9, 'la4', 5, 'c'], [103.15, 'mi5', 5, 'c'], [103.4, 'fad5', 5, 'c'], [103.65, 'mi5', 5, 'c'], [103.9, 're5', 5, 'c'], [104.2, 're4', 7],      // il carillon, dal fondo
-      [106.9, 'la4', 4, 'c'], [107.6, 'mi5', 4, 'c'], [110.1, 're5', 4, 'c'], [110.5, 'si4', 4, 'c'],
-      [113.8, 'la3', 6], [114.7, 'mi4', 5], [115.8, 'la4', 4, 'c'],
+      [0.7, 're3', 8], [1.79, 'la3', 7], [2.99, 'mi4', 6], [4.39, 'la4', 5, 'c'], [5.59, 're4', 5],
+      [13.16, 're5', 5, 'c'], [13.69, 'si4', 5, 'c'],
+      [26.13, 'mi4', 5], [26.56, 're4', 6], [33.76, 'fad4', 6], [34.42, 'la4', 5, 'c'],
+      [42.28, 're5', 6], [42.64, 'la4', 6], [42.97, 'fad4', 6], [43.28, 're4', 6], [43.55, 'la3', 6], [43.8, 'fad3', 6], [44.05, 're3', 7],      // la Terra che scola via: si scende
+      [46.2, 're3', 9], [48.4, 'la3', 7], [48.99, 're4', 7], [49.58, 'fad4', 6],
+      [56.24, 'la4', 5, 'c'], [56.59, 're4', 5, 'c'], [56.95, 'la3', 5],      // solo note che stanno in tutti e due gli accordi: il Fa diesis, rimasto in aria, urterebbe il Fa del nulla
+      [65.54, 're4', 6], [66.34, 'la4', 6, 'c'], [67.14, 're5', 6, 'c'],
+      [72.47, 're4', 5],
+      [74.83, 're4', 8], [75.29, 'la4', 7], [75.29, 'sol3', 7], [75.74, 're5', 7, 'c'], [75.74, 're3', 7],      // specchio: la stessa distanza sopra e sotto
+      [84.52, 're4', 7], [84.97, 'fad4', 7], [85.42, 'la4', 7], [85.87, 're5', 7, 'c'], [86.76, 'fad5', 6, 'c'], [87.66, 're5', 7, 'c'], [88.11, 'la4', 7], [88.57, 'fad4', 7], [89.03, 're4', 7],      // la melodia che al giro di boa torna indietro
+      [89.97, 'la3', 6], [90.95, 're4', 6], [91.91, 'mi4', 5, 'c'],
+      [92.82, 're5', 5, 'c'], [94.31, 'la4', 5, 'c'], [95.41, 're5', 5, 'c'], [95.66, 'mi5', 5, 'c'], [95.91, 'fad5', 5, 'c'], [98.53, 'mi5', 5, 'c'], [98.79, 'la4', 5, 'c'],
+      [103.14, 'la4', 5, 'c'], [103.4, 'mi5', 5, 'c'], [103.66, 'fad5', 5, 'c'], [103.91, 'mi5', 5, 'c'], [104.17, 're5', 5, 'c'], [104.48, 're4', 7],      // il carillon, dal fondo
+      [107.16, 'la4', 4, 'c'], [107.85, 'mi5', 4, 'c'], [110.28, 're5', 4, 'c'], [110.67, 'si4', 4, 'c'],
+      [113.89, 'la3', 6], [114.77, 'mi4', 5], [115.85, 'la4', 4, 'c'],
     ],
   },
   // «C'era un prima?» (origini.mjs, prima.mjs). Le idee di oggi stanno in Re maggiore e attorno; le parole antiche e l'affresco in Re minore (Si bemolle, Fa, Sol minore): fra un mondo e l'altro c'è sempre un respiro, perché il Fa e il Fa diesis insieme urtano.
@@ -217,83 +217,83 @@ export const COLONNE = {
     accordi: [
       [0.4, 9.4, 're2 la2 re3 fad3 la3', 0.6, 2.8],               // il nostro universo, e il punto in fondo: casa
       [10.3, 14.6, 'si2 fad3 la3 re4', 0.64, 1.6, 2.2],           // un passaggio, e prima dell'altro
-      [15.2, 21.0, 'mim2 si2 sol3 re4', 0.6, 1.9],                // un universo che si stringe: più freddo
-      [21.5, 25.0, 'la2 mi3 sol3 re4', 0.66, 1.6, 3.0],           // senza fine: non trova dove posarsi
-      [26.4, 33.0, 'si2 fad3 re4 la4', 0.7, 2.0],                 // i grani
-      [33.5, 38.9, 'la2 mi3 la3 re4 mi4', 0.74, 1.8, 2.6],        // il limite: La sospeso, si ferma e aspetta
-      [39.7, 44.0, 're2 la2 re3 fad3 la3 re4', 0.68, 1.3],        // il rimbalzo: tutto si riapre
-      [45.6, 52.6, 'sol2 re3 la3 re4', 0.5, 2.0],                 // la corsa
-      [54.3, 60.0, 're2 la2 re3 la3', 0.54, 1.8],                 // la divisione finisce
-      [61.1, 68.2, 'si2 fad3 re4 la4 dod5', 0.72, 2.2],           // la membrana
-      [69.0, 70.6, 'la2 mi3 la3 re4', 0.66, 1.5, 1.8],            // si avvicinano
-      [71.0, 75.8, 're2 la2 fad3 la3 re4', 0.74, 1.4, 4.0],       // si toccano: un inizio. Poi il vuoto, senza musica
-      [80.8, 86.2, 're2 la2 re3 fa3 la3', 0.6, 2.2, 1.8],         // ecpirosi: Re minore, una parola antica
-      [86.8, 89.2, 'sol2 re3 sib3 re4', 0.62, 1.6, 2.2],          // la pira
-      [89.8, 93.4, 'sib2 fa3 re4 fa4', 0.66, 1.4, 2.6],           // la parete si illumina
-      [94.2, 96.4, 'sol2 re3 sib3 re4', 0.6, 1.4, 1.8],           // il grande incendio
-      [97.5, 101.1, 'sib2 fa3 re4 fa4', 0.66, 1.4, 2.6],          // tutto identico
-      [102.8, 106.9, 'fa2 do3 la3 do4 fa4', 0.6, 1.8, 1.6],       // Socrate, Platone, gli amici: Fa, il più umano
-      [107.95, 115.8, 'sol2 re3 si3 re4 la4', 0.74, 2.0],         // si vola dentro il cielo dipinto, e l'accordo sale con noi: la notte vera, il cerchio
-      [116.9, 120.2, 'mim2 si2 sol3 re4', 0.7, 1.8, 3.0],         // le stelle si spengono. Poi buio e silenzio
-      [123.2, 126.4, 'la2 mi3 la3 mi4', 0.74, 2.0],               // soltanto luce
-      [127.2, 133.0, 're3 la3 mi4 la4', 0.74, 2.4],               // né orologi né metri: sta sospesa in alto
-      [134.4, 137.6, 're2 la2 fad3 la3', 0.72, 1.8],              // immenso…
-      [138.5, 140.9, 're3 la3 fad4 la4', 0.72, 1.6, 2.4],         // …e minuscolo: lo stesso accordo, un'ottava sopra
-      [142.1, 146.0, 'sol2 re3 si3 fad4 la4', 0.7, 1.6],          // la fine di uno è l'inizio dell'altro
-      [146.9, 150.6, 'si2 re3 la3 re4', 0.68, 1.8, 3.0],           // gli eoni
-      [151.0, 153.8, 'mim2 si2 sol3 re4', 0.68, 1.6, 2.0],
-      [156.0, 159.3, 'sib2 fa3 re4 fa4', 0.66, 1.4, 2.0],         // Eraclito: l'accordo dell'affresco
-      [160.1, 163.6, 're2 la2 re3 fa3 la3', 0.64, 1.6, 2.2],      // il cerchio si chiude
-      [165.9, 170.6, 're3 la3 re4 la4', 0.6, 1.8],                // le corde: solo quinte e ottave
-      [171.6, 178.6, 'sol2 re3 si3 re4', 0.6, 1.9],
-      [179.2, 182.2, 'la2 mi3 la3 re4', 0.68, 1.8, 2.6],          // non era un punto
-      [183.4, 187.0, 'si2 fad3 re4 la4', 0.74, 3.0, 2.0],         // accelera
-      [187.5, 188.9, 're2 la2 re3 fad3 la3', 0.74, 1.2, 2.2],     // la svolta
-      [191.4, 194.7, 'fa2 do3 la3 re4', 0.58, 1.6, 1.8],          // corda, in greco
-      [195.2, 197.8, 'sol2 re3 sib3 re4', 0.58, 1.6, 2.0],        // il budello ritorto. Poi tace: suona la corda
-      [208.5, 212.8, 're2 re3 la3 re4 fad4', 0.66, 2.0, 2.2],     // il mondo che risuona: gli armonici del Re
-      [215.2, 217.0, 'sib2 fa3 re4 la4', 0.72, 1.6, 2.4],         // l'idea più strana
-      [218.4, 222.2, 're2 la2 re3 fa3', 0.74, 2.0, 2.2],          // dentro, nel nero
-      [224.4, 229.8, 'sol2 re3 si3 fad4 la4', 0.72, 2.2],         // lo spazio si apre
-      [231.0, 234.8, 'si2 fad3 la3 re4', 0.7, 1.8, 2.2],          // come figli
-      [236.3, 239.8, 'sol2 re3 si3 re4', 0.62, 1.8],              // materia
-      [240.2, 244.2, 'la2 mi3 la3 re4 mi4', 0.64, 1.8, 2.6],      // il legno vivo, che cresce
-      [245.6, 248.4, 're2 la2 re3 fad3 la3 re4', 0.72, 1.6, 2.8],      // mater, madre: il più largo di tutti
-      [249.6, 253.0, 'sol2 re3 la3 re4', 0.7, 2.0, 4.0],          // senza prove: resta aperto
+      [15.2, 21.06, 'mim2 si2 sol3 re4', 0.6, 1.9],                // un universo che si stringe: più freddo
+      [21.54, 24.98, 'la2 mi3 sol3 re4', 0.66, 1.6, 3.0],           // senza fine: non trova dove posarsi
+      [26.42, 34.57, 'si2 fad3 re4 la4', 0.7, 2.0],                 // i grani
+      [35.28, 39.44, 'la2 mi3 la3 re4 mi4', 0.74, 1.8, 2.6],        // il limite: La sospeso, si ferma e aspetta
+      [40.06, 43.99, 're2 la2 re3 fad3 la3 re4', 0.68, 1.3],        // il rimbalzo: tutto si riapre
+      [45.58, 52.62, 'sol2 re3 la3 re4', 0.5, 2.0],                 // la corsa
+      [54.5, 60.0, 're2 la2 re3 la3', 0.54, 1.8],                 // la divisione finisce
+      [61.12, 68.24, 'si2 fad3 re4 la4 dod5', 0.72, 2.2],           // la membrana
+      [69.07, 70.71, 'la2 mi3 la3 re4', 0.66, 1.5, 1.8],            // si avvicinano
+      [71.11, 75.81, 're2 la2 fad3 la3 re4', 0.74, 1.4, 4.0],       // si toccano: un inizio. Poi il vuoto, senza musica
+      [81.09, 86.26, 're2 la2 re3 fa3 la3', 0.6, 2.2, 1.8],         // ecpirosi: Re minore, una parola antica
+      [86.88, 89.23, 'sol2 re3 sib3 re4', 0.62, 1.6, 2.2],          // la pira
+      [89.82, 93.57, 'sib2 fa3 re4 fa4', 0.66, 1.4, 2.6],           // la parete si illumina
+      [94.53, 97.56, 'sol2 re3 sib3 re4', 0.6, 1.4, 1.8],           // il grande incendio
+      [98.84, 101.43, 'sib2 fa3 re4 fa4', 0.66, 1.4, 2.6],          // tutto identico
+      [102.76, 106.86, 'fa2 do3 la3 do4 fa4', 0.6, 1.8, 1.6],       // Socrate, Platone, gli amici: Fa, il più umano
+      [107.91, 115.85, 'sol2 re3 si3 re4 la4', 0.74, 2.0],         // si vola dentro il cielo dipinto, e l'accordo sale con noi: la notte vera, il cerchio
+      [117, 120.3, 'mim2 si2 sol3 re4', 0.7, 1.8, 3.0],         // le stelle si spengono. Poi buio e silenzio
+      [123.27, 126.44, 'la2 mi3 la3 mi4', 0.74, 2.0],               // soltanto luce
+      [127.24, 133.18, 're3 la3 mi4 la4', 0.74, 2.4],               // né orologi né metri: sta sospesa in alto
+      [134.6, 137.71, 're2 la2 fad3 la3', 0.72, 1.8],              // immenso…
+      [138.57, 140.93, 're3 la3 fad4 la4', 0.72, 1.6, 2.4],         // …e minuscolo: lo stesso accordo, un'ottava sopra
+      [142.26, 146.28, 'sol2 re3 si3 fad4 la4', 0.7, 1.6],          // la fine di uno è l'inizio dell'altro
+      [147.18, 151.24, 'si2 re3 la3 re4', 0.68, 1.8, 3.0],           // gli eoni
+      [151.7, 154.96, 'mim2 si2 sol3 re4', 0.68, 1.6, 2.0],
+      [157.4, 159.3, 'sib2 fa3 re4 fa4', 0.66, 1.4, 1.5],         // Eraclito: l'accordo dell'affresco
+      [160.06, 163.6, 're2 la2 re3 fa3 la3', 0.64, 1.6, 2.2],      // il cerchio si chiude
+      [165.95, 171.08, 're3 la3 re4 la4', 0.6, 1.8],                // le corde: solo quinte e ottave
+      [172.23, 178.65, 'sol2 re3 si3 re4', 0.6, 1.9],
+      [179.17, 182.16, 'la2 mi3 la3 re4', 0.68, 1.8, 2.6],          // non era un punto
+      [183.43, 188.37, 'si2 fad3 re4 la4', 0.74, 3.0, 2.0],         // accelera
+      [189.09, 191.06, 're2 la2 re3 fad3 la3', 0.74, 1.2, 2.2],     // la svolta
+      [193.75, 195.87, 'fa2 do3 la3 re4', 0.58, 1.6, 1.8],          // corda, in greco
+      [196.18, 197.91, 'sol2 re3 sib3 re4', 0.58, 1.6, 2.0],        // il budello ritorto. Poi tace: suona la corda
+      [208.61, 212.84, 're2 re3 la3 re4 fad4', 0.66, 2.0, 2.2],     // il mondo che risuona: gli armonici del Re
+      [215.23, 217.03, 'sib2 fa3 re4 la4', 0.72, 1.6, 2.4],         // l'idea più strana
+      [218.43, 222.23, 're2 la2 re3 fa3', 0.74, 2.0, 2.2],          // dentro, nel nero
+      [224.43, 229.83, 'sol2 re3 si3 fad4 la4', 0.72, 2.2],         // lo spazio si apre
+      [231.03, 234.83, 'si2 fad3 la3 re4', 0.7, 1.8, 2.2],          // come figli
+      [236.33, 239.83, 'sol2 re3 si3 re4', 0.62, 1.8],              // materia
+      [240.23, 244.23, 'la2 mi3 la3 re4 mi4', 0.64, 1.8, 2.6],      // il legno vivo, che cresce
+      [245.64, 248.44, 're2 la2 re3 fad3 la3 re4', 0.72, 1.6, 2.8],      // mater, madre: il più largo di tutti
+      [249.64, 253.03, 'sol2 re3 la3 re4', 0.7, 2.0, 4.0],          // senza prove: resta aperto
     ],
     note: [
       [0.7, 're3', 8], [2.0, 'la3', 7], [3.4, 'fad4', 6], [5.0, 'la4', 5, 'c'], [6.0, 're5', 4, 'c'], [11.3, 're5', 5, 'c'], [14.3, 're4', 6], [14.8, 'si3', 6],
-      [21.2, 'si3', 6], [23.4, 'sol3', 6], [25.1, 'mi3', 6], [25.7, 're3', 6],      // cadendo si scende
-      [28.9, 're5', 4, 'c'], [29.35, 'fad5', 4, 'c'], [29.75, 'la4', 4, 'c'], [30.1, 're5', 4, 'c'], [31.5, 'fad5', 4, 'c'], [32.0, 'la4', 4, 'c'], [32.45, 're5', 4, 'c'], [32.85, 'fad5', 4, 'c'], [33.2, 'la5', 4, 'c'],      // i grani, uno per uno
-      [36.4, 'mi4', 6], [37.9, 're4', 6], [38.5, 'la3', 7],
-      [39.8, 're3', 9], [40.2, 'la3', 8], [40.6, 're4', 8], [41.0, 'fad4', 8], [41.4, 'la4', 7], [41.9, 're5', 6, 'c'], [43.2, 'la5', 4, 'c'],      // e rimbalzando si sale
-      [45.7, 're3', 8], [47.8, 're4', 8], [49.8, 're5', 7], [50.95, 're6', 5, 'c'], [52.05, 're6', 4, 'c'],      // metà, e ancora metà: ogni volta un'ottava
-      [58.6, 'la3', 6], [59.35, 're3', 7], [59.35, 're4', 9],      // l'ultimo passo
-      [62.2, 'si3', 6], [63.7, 'fad4', 6], [66.0, 'la4', 5, 'c'], [68.2, 'dod5', 5, 'c'],
-      [71.0, 're3', 9], [71.05, 'la3', 8], [73.6, 'fad4', 6], [74.2, 'la4', 5, 'c'], [75.5, 're5', 5, 'c'],
-      [76.7, 'la4', 4, 'c'], [77.4, 'mi4', 4, 'c'], [78.1, 're4', 4, 'c'], [79.9, 'la3', 5],      // gli ultimi lumi
-      [80.75, 're3', 9], [84.0, 'la3', 6], [85.3, 'fa4', 6], [88.4, 're4', 5], [88.9, 'sib4', 4, 'c'], [89.4, 're5', 4, 'c'],
-      [90.2, 're4', 6], [90.75, 'fa4', 6], [91.3, 'sib4', 6], [92.1, 'la4', 6],      // l'affresco
-      [97.9, 're4', 6], [98.45, 'fa4', 6], [99.0, 'sib4', 6], [99.8, 'la4', 6],      // di nuovo, uguale
-      [103.4, 'fa4', 6], [104.7, 'la4', 6], [106.0, 'do5', 5],
-      [108.35, 'sol3', 7], [108.7, 're4', 7], [109.05, 'la4', 6], [109.5, 're5', 5, 'c'], [112.2, 'la4', 5, 'c'], [114.6, 'si4', 5, 'c'], [115.0, 're5', 5, 'c'], [116.0, 'sol4', 5, 'c'],
-      [117.6, 're5', 4, 'c'], [118.6, 'si4', 4, 'c'], [119.4, 'sol4', 4, 'c'], [120.3, 'mi4', 4, 'c'],      // si spengono anche le note
-      [123.5, 'la5', 4, 'c'], [124.1, 'mi5', 4, 'c'], [125.4, 'la4', 5, 'c'], [133.4, 'mi5', 4, 'c'],
-      [134.5, 're3', 8], [136.3, 'la3', 6], [139.4, 're5', 5, 'c'], [140.2, 'la5', 4, 'c'],
-      [142.3, 'sol3', 8], [143.5, 're4', 7], [145.0, 'si4', 6], [147.1, 'si3', 7], [147.9, 'fad4', 6], [148.7, 'la4', 5], [151.2, 'mi4', 6], [152.0, 'si4', 6], [152.8, 're5', 5, 'c'],
-      [156.4, 're4', 6], [156.95, 'fa4', 6], [157.5, 'sib4', 6], [158.3, 'la4', 6],
-      [160.3, 're4', 7], [161.2, 'la4', 6], [162.2, 'fa4', 6], [163.3, 're4', 7], [163.9, 're5', 5, 'c'],      // comincia e finisce sulla stessa nota
-      [166.0, 're3', 8], [167.2, 'la3', 7], [168.6, 're4', 7], [170.4, 'la4', 6], [175.2, 'si3', 6], [176.9, 're4', 6], [179.7, 're5', 5, 'c'], [182.3, 'la4', 6],
-      [183.6, 're4', 5], [184.6, 'fad4', 5], [185.4, 'la4', 5], [186.0, 're5', 5], [186.5, 'fad5', 4, 'c'], [186.9, 'la5', 4, 'c'], [187.55, 're3', 9], [187.6, 'la3', 8], [188.3, 'fad4', 6], [189.2, 're4', 6], [190.4, 'la3', 6],      // sempre più fitte, poi sempre più rade
-      [192.3, 'la3', 6], [193.4, 're4', 6], [195.6, 'sol3', 6],
-      [198.1, 're4', 7], [198.25, 'fa4', 7], [198.4, 'sol4', 7], [198.55, 'la4', 7], [198.7, 'do5', 7], [198.85, 're5', 7], [199.6, 're3', 8],      // la lira; poi ne resta una
-      [201.75, 're3', 17, 'm', 7], [203.95, 're4', 18, 'm', 5.5], [205.95, 'la3', 18, 'm', 6], [207.05, 're3', 26, 'm', 8], [207.09, 'la3', 24, 'm', 7], [207.13, 're4', 24, 'm', 6],      // la corda di Pitagora, nell'istante in cui la si vede partire: intera, a metà, a due terzi; e tutte insieme
-      [209.0, 're4', 6], [210.6, 'la4', 6], [212.2, 'fad5', 5, 'c'], [215.9, 'fa4', 6], [217.4, 'la4', 5, 'c'],
-      [219.0, 're4', 6], [221.9, 're3', 8], [223.7, 're4', 5], [224.6, 'si4', 6], [225.5, 're5', 6, 'c'], [227.0, 'fad4', 6], [228.6, 'la4', 5, 'c'], [230.2, 're5', 5, 'c'],
-      [231.3, 'si3', 7], [232.2, 'fad4', 6], [233.0, 're5', 6], [233.6, 'la4', 5], [235.0, 'fad5', 4, 'c'],
-      [236.6, 'sol3', 7], [238.4, 're4', 6], [240.3, 'la3', 7], [241.6, 'mi4', 6], [243.0, 'la4', 6], [244.4, 'dod5', 5, 'c'],
-      [245.8, 're3', 9], [246.3, 'la3', 8], [246.9, 're4', 8], [247.5, 'fad4', 7], [248.2, 'la4', 6, 'c'],
-      [250.1, 're4', 5], [251.7, 'sol4', 5], [253.9, 'la4', 5], [254.9, 're5', 4, 'c'], [256.0, 'mi5', 4, 'c'],
+      [21.25, 'si3', 6], [23.39, 'sol3', 6], [25.08, 'mi3', 6], [25.69, 're3', 6],      // cadendo si scende
+      [29.47, 're5', 4, 'c'], [30.02, 'fad5', 4, 'c'], [30.5, 'la4', 4, 'c'], [30.92, 're5', 4, 'c'], [32.61, 'fad5', 4, 'c'], [33.22, 'la4', 4, 'c'], [33.8, 're5', 4, 'c'], [34.35, 'fad5', 4, 'c'], [34.87, 'la5', 4, 'c'],      // i grani, uno per uno
+      [37.61, 'mi4', 6], [38.69, 're4', 6], [39.14, 'la3', 7],
+      [40.15, 're3', 9], [40.48, 'la3', 8], [40.82, 're4', 8], [41.17, 'fad4', 8], [41.52, 'la4', 7], [41.98, 're5', 6, 'c'], [43.21, 'la5', 4, 'c'],      // e rimbalzando si sale
+      [45.68, 're3', 8], [47.78, 're4', 8], [49.78, 're5', 7], [50.93, 're6', 5, 'c'], [52.05, 're6', 4, 'c'],      // metà, e ancora metà: ogni volta un'ottava
+      [58.59, 'la3', 6], [59.34, 're3', 7], [59.34, 're4', 9],      // l'ultimo passo
+      [62.24, 'si3', 6], [63.76, 'fad4', 6], [66.06, 'la4', 5, 'c'], [68.24, 'dod5', 5, 'c'],
+      [71.11, 're3', 9], [71.16, 'la3', 8], [73.65, 'fad4', 6], [74.24, 'la4', 5, 'c'], [75.51, 're5', 5, 'c'],
+      [76.69, 'la4', 4, 'c'], [77.39, 'mi4', 4, 'c'], [78.09, 're4', 4, 'c'], [80.03, 'la3', 5],      // gli ultimi lumi
+      [81.03, 're3', 9], [84.06, 'la3', 6], [85.33, 'fa4', 6], [88.45, 're4', 5], [88.94, 'sib4', 4, 'c'], [89.42, 're5', 4, 'c'],
+      [90.21, 're4', 6], [90.76, 'fa4', 6], [91.3, 'sib4', 6], [92.12, 'la4', 6],      // l'affresco
+      [99.17, 're4', 6], [99.59, 'fa4', 6], [99.98, 'sib4', 6], [100.53, 'la4', 6],      // di nuovo, uguale
+      [103.33, 'fa4', 6], [104.65, 'la4', 6], [105.96, 'do5', 5],
+      [108.31, 'sol3', 7], [108.66, 're4', 7], [109.01, 'la4', 6], [109.46, 're5', 5, 'c'], [112.15, 'la4', 5, 'c'], [114.58, 'si4', 5, 'c'], [115.0, 're5', 5, 'c'], [116.06, 'sol4', 5, 'c'],
+      [117.72, 're5', 4, 'c'], [118.72, 'si4', 4, 'c'], [119.51, 'sol4', 4, 'c'], [120.4, 'mi4', 4, 'c'],      // si spengono anche le note
+      [123.57, 'la5', 4, 'c'], [124.16, 'mi5', 4, 'c'], [125.45, 'la4', 5, 'c'], [133.59, 'mi5', 4, 'c'],
+      [134.7, 're3', 8], [136.46, 'la3', 6], [139.44, 're5', 5, 'c'], [140.22, 'la5', 4, 'c'],
+      [142.48, 'sol3', 8], [143.76, 're4', 7], [145.27, 'si4', 6], [147.39, 'si3', 7], [148.21, 'fad4', 6], [149.08, 'la4', 5], [151.93, 'mi4', 6], [152.85, 'si4', 6], [153.78, 're5', 5, 'c'],
+      [157.68, 're4', 6], [158.01, 'fa4', 6], [158.32, 'sib4', 6], [158.77, 'la4', 6],
+      [160.26, 're4', 7], [161.17, 'la4', 6], [162.18, 'fa4', 6], [163.29, 're4', 7], [163.9, 're5', 5, 'c'],      // comincia e finisce sulla stessa nota
+      [166.06, 're3', 8], [167.35, 'la3', 7], [168.88, 're4', 7], [170.86, 'la4', 6], [176.24, 'si3', 6], [177.47, 're4', 6], [179.65, 're5', 5, 'c'], [182.27, 'la4', 6],
+      [183.67, 're4', 5], [184.97, 'fad4', 5], [186.09, 'la4', 5], [186.95, 're5', 5], [187.66, 'fad5', 4, 'c'], [188.23, 'la5', 4, 'c'], [189.16, 're3', 9], [189.23, 'la3', 8], [190.22, 'fad4', 6], [191.47, 're4', 6], [192.91, 'la3', 6],      // sempre più fitte, poi sempre più rade
+      [194.36, 'la3', 6], [195.06, 're4', 6], [196.43, 'sol3', 6],
+      [198.14, 're4', 7], [198.26, 'fa4', 7], [198.38, 'sol4', 7], [198.51, 'la4', 7], [198.65, 'do5', 7], [198.78, 're5', 7], [199.51, 're3', 8],      // la lira; poi ne resta una
+      [201.74, 're3', 17, 'm', 7], [203.98, 're4', 18, 'm', 5.5], [205.98, 'la3', 18, 'm', 6], [207.11, 're3', 26, 'm', 8], [207.15, 'la3', 24, 'm', 7], [207.19, 're4', 24, 'm', 6],      // la corda di Pitagora, nell'istante in cui la si vede partire: intera, a metà, a due terzi; e tutte insieme
+      [209.11, 're4', 6], [210.66, 'la4', 6], [212.24, 'fad5', 5, 'c'], [215.93, 'fa4', 6], [217.43, 'la4', 5, 'c'],
+      [219.03, 're4', 6], [221.93, 're3', 8], [223.73, 're4', 5], [224.63, 'si4', 6], [225.53, 're5', 6, 'c'], [227.03, 'fad4', 6], [228.63, 'la4', 5, 'c'], [230.23, 're5', 5, 'c'],
+      [231.33, 'si3', 7], [232.23, 'fad4', 6], [233.03, 're5', 6], [233.63, 'la4', 5], [235.03, 'fad5', 4, 'c'],
+      [236.63, 'sol3', 7], [238.43, 're4', 6], [240.33, 'la3', 7], [241.63, 'mi4', 6], [243.03, 'la4', 6], [244.43, 'dod5', 5, 'c'],
+      [245.84, 're3', 9], [246.34, 'la3', 8], [246.94, 're4', 8], [247.54, 'fad4', 7], [248.24, 'la4', 6, 'c'],
+      [250.14, 're4', 5], [251.73, 'sol4', 5], [253.92, 'la4', 5], [254.92, 're5', 4, 'c'], [256.01, 'mi5', 4, 'c'],
     ],
   },
   // Capitolo 5, «Da sempre?». Sotto tutto c'è un Re che non smette mai, come il «tumbu», la canna delle launeddas che fa una nota sola: è ciò che sta. Ogni accordo lo contiene, e lo ripensa: Re, Sol, Si minore, Si bemolle.
