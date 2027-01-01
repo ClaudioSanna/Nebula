@@ -1,7 +1,7 @@
 // 216–258 s · Universi come figli, e l'albero. Un disco di luce diventa il buco nero di un universo più grande; ci si entra, e dentro comincia il nostro; in una delle nostre galassie ce n'è un altro, e dentro comincia il prossimo. Si torna indietro, e la strada fatta è un ramo con tre universi; il ramo è di un albero. Poi la luce si spegne, e resta un albero vero sotto la Via Lattea.
 // È una ripresa sola in quattro luoghi, ognuno con le sue misure: attorno al buco nero della madre (1 = la sua massa), dentro il nostro universo (la galassia a cui andiamo sta nell'origine), attorno all'albero (vedi figli-albero.mjs), e il cielo vero (in pixel, vedi PIANO). Si passa dall'uno all'altro solo quando il quadro è nero.
 import * as THREE from 'three';
-import { Nuvola, Viva, Fili, PIANO, OVUNQUE, X, Y, camera, proietta, vuota, scrivi, tinte, fondale, mossa, polvere, alone, pista, fra, lerp, clamp, liscio, dolce, morbido, mescola, mulberry32, gauss, TAU, W, H } from './base.mjs';
+import { Nuvola, Viva, Fili, PIANO, OVUNQUE, X, Y, camera, proietta, vuota, scrivi, tinte, fondale, mossa, poseFitte, polvere, alone, pista, fra, lerp, clamp, liscio, dolce, morbido, mescola, mulberry32, gauss, TAU, W, H } from './base.mjs';
 import { Buco, Cielo } from './figli-buco.mjs';
 import { NODI, RAGGI, albero, fibre, corteccia, sagoma } from './figli-albero.mjs';
 const AMBRA = [1, 0.7, 0.34], ROSA = [1, 0.62, 0.6], AZZURRO = [0.5, 0.7, 1], VIOLA = [0.62, 0.52, 1], ACQUA = [0.3, 0.95, 0.78], ORO_ = [1, 0.84, 0.56], LEGNO = [1, 0.56, 0.2];
@@ -23,8 +23,7 @@ export default ({ m }) => {
   const PUNTA = NODI[2], RAMO = [-0.93, 1.47, 0.24], TRONCO = [0, 0.42, 0], INTERO = [0, 1.345, 0], cala = (t) => morbido((t - SCENDE) / (LEGNO1 - SCENDE)), sale = (t) => morbido((t - FUORI + 0.1) / 2.5), zA = P1([[TORNA - 1.4, 2.2], [TORNA + 0.4, 2.3], [TORNA + 2.6, 3.2], [FERMO + 9, 3.2]]), giroA = P1([[TORNA - 1.4, 0.75], [TORNA + 0.3, 0.6], [TORNA + 2.8, 0.1], [SCENDE, 0.06], [LEGNO1, -0.3], [CRESCE, -0.12], [FUORI + 2.6, 0], [FERMO + 9, 0]]), alzoA = P1([[TORNA - 1.4, 0], [SCENDE, 0], [LEGNO1, 0.1], [CRESCE, 0.12], [FUORI + 2.4, 0], [FERMO + 9, 0]]), lungo = P1([[SCENDE, 0], [LEGNO1, -0.06], [CRESCE, 0.14], [FUORI + 1.6, 0], [FERMO + 9, 0]]);
   const spX = P1([[TORNA, 0], [TORNA + 0.4, 0.01], [TORNA + 1.5, 0.16], [TORNA + 3.2, 0.02], [SCENDE, 0], [LEGNO1, 0.39], [FUORI, 0.39], [FUORI + 2.6, 0.285], [FERMO + 9, 0.285]]);
   const camA = (t) => { const D = dA(t), a = liscio(TORNA + 0.2, TORNA + 2.9, t), k = clamp((D - 0.044) / (2.2 - 0.044), 0, 1), g0 = mescola(PUNTA, RAMO, lerp(k, 1, a * a * a)), g1 = mescola(g0, TRONCO, cala(t)), G = mescola(g1, INTERO, sale(t)); G[1] += lungo(t); return camera({ y: giroA(t), p: alzoA(t), D, z: zA(t), G, dove: [spX(t), 0] }); }, FINE = camA(FERMO + 5);
-  // quante pose: quanti pixel si sposta in un trentesimo chi sta a mezzo quadro dal centro
-  const quante = (ln) => (t) => clamp(Math.ceil(Math.abs(ln(t + 0.017) - ln(t - 0.017)) * 260), 1, 17), q2 = quante(lnG), qA = quante(lnA);
+  const q2 = poseFitte(cam2), qA = poseFitte(camA);
   // la luce che si spegne, dall'alto in basso: a che altezza è arrivata; e la notte vera che si accende dietro
   const SPEGNE = SENZA - 0.15, quota = P1([[SPEGNE - 0.4, 3.75], [SPEGNE, 3.5], [SPEGNE + 1.4, 1.7], [SPEGNE + 2.7, -0.35], [SPEGNE + 3.2, -0.9], [SPEGNE + 9, -0.9]]), notte = (t) => dolce((t - SPEGNE - 0.35) / 2.6);
   // la linfa: sale piano dal basso, e quando arriva in cima la chioma si accende

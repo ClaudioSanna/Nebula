@@ -148,7 +148,7 @@ const nascita = ({ film, per = {}, metti = {}, vista = {}, fermo = [], strati = 
 // `uscita` (solo nel trailer): { sopra, testo, dopo } = sotto al titolo, dopo `dopo` secondi, che cos'è e da quando si vede; e in alto il marchio. Così l'ultima immagine è una locandina.
 class Racconto extends Largo {
   constructor(r, q) {
-    const f = momento(q.quando); super({ ...r, conta: (r.conta || []).map((z) => ({ ...z, da: f(z.da), a: f(z.a) })) }, q); this.parole = (r.parole || []).map((p) => ({ ...p, da: f(p.da), a: f(p.a), dentro: p.dentro && [p.dentro[0], f(p.dentro[1])], poi: p.sotto.map(([s, z]) => [s, z === undefined ? null : f(z)]) }));
+    const f = momento(q.quando); super({ ...r, conta: (r.conta || []).map((z) => ({ ...z, da: f(z.da), a: f(z.a) })) }, q); this.parole = (r.parole || []).map((p) => ({ ...p, da: f(p.da), a: f(p.a), dentro: p.dentro && [p.dentro[0], f(p.dentro[1])], viaSotto: p.viaSotto && f(p.viaSotto), poi: p.sotto.map(([s, z, bianco]) => [s, z === undefined ? null : f(z), bianco]) }));
     const [a, b] = r.quandoTitolo; this.col = Object.create(this, { r: { value: { ...r, quandoTitolo: [q.fineVoce + a, q.D - b] } } }); this.pronto = Promise.all([this.pronto, document.fonts.load(`700 100px Manrope`, 'κόσμος'), ...this.parole.filter((p) => p.font).map((p) => document.fonts.load(`600 100px ${p.font}`, p.greco))]);
   }
   disegna(t, K) {
@@ -166,13 +166,14 @@ class Racconto extends Largo {
     x.shadowBlur = 0; x.drawImage(this.logo, X, 84, 76, 76); this._f(700, 50, -1); this._ombra(14, 0.85); x.fillStyle = BIANCO; x.fillText('Kosmico', X + 96, 140);
   }
   // una parola antica, grande, e sotto come si legge e che cosa vuol dire: il significato arriva quando Rigel lo dice.
-  // `font`: un altro carattere (il chi di Manrope sembra una ics, e gli spiriti del greco antico non ce li ha). `dentro`: [quante lettere, da quando] = la parola che sta dentro la parola: quelle lettere restano accese e le altre si velano
+  // `font`: un altro carattere (il chi di Manrope sembra una ics, e gli spiriti del greco antico non ce li ha). `dentro`: [quante lettere, da quando] = la parola che sta dentro la parola: quelle lettere restano accese e le altre se ne vanno
+  // la riga sotto non resta mai a metà: niente virgole o due punti in attesa del seguito (un «in spagnolo» rimasto solo, mentre Rigel diceva «in latino», faceva capire il contrario). `viaSotto`: quando la riga se ne va prima della parola
   _parole(t) {
     const { x } = this; for (const p of this.parole) {
       const a = dolce((t - p.da) / 0.8) * (1 - dolce((t - p.a) / 0.9)); if (a <= 0) continue; const [X, Y] = p.dove || [150, 420], px = p.corpo || 170, f = () => { this._f(700, px, -px * 0.01); if (p.font) x.font = `600 ${px}px ${p.font}`; }; f(); const l = x.measureText(p.greco).width;
       this._macchia(X + l / 2, Y - px * 0.1, l * 0.95, px * 1.7, 0.62 * a); f(); this._ombra(24, 0.75); x.globalAlpha = a; x.fillStyle = ORO;
-      if (p.dentro) { const [n, z] = p.dentro, w = p.greco.slice(0, n), d = x.measureText(w).width; x.fillText(w, X, Y); x.globalAlpha = a * (1 - 0.66 * dolce((t - z) / 0.7)); x.fillText(p.greco.slice(n), X + d, Y); } else x.fillText(p.greco, X, Y);
-      this._f(500, 50, 0); this._ombra(14, 0.85); let cx = X + 6; for (const [s, z] of p.poi) { x.globalAlpha = a * (z === null ? 0.92 : dolce((t - z) / 0.7)); x.fillStyle = z === null ? BIANCO : ORO; x.fillText(s, cx, Y + 84); cx += x.measureText(s).width; }
+      if (p.dentro) { const [n, z] = p.dentro, w = p.greco.slice(0, n), d = x.measureText(w).width; x.fillText(w, X, Y); x.globalAlpha = a * (1 - dolce((t - z) / 0.6)); x.fillText(p.greco.slice(n), X + d, Y); } else x.fillText(p.greco, X, Y);
+      this._f(500, 50, 0); this._ombra(14, 0.85); const as = a * (p.viaSotto ? 1 - dolce((t - p.viaSotto) / 0.5) : 1); let cx = X + 6; for (const [s, z, bianco] of p.poi) { x.globalAlpha = as * (z === null ? 0.92 : dolce((t - z) / 0.7)); x.fillStyle = z === null || bianco ? BIANCO : ORO; x.fillText(s, cx, Y + 84); cx += x.measureText(s).width; }
     }
   }
 }
@@ -362,7 +363,7 @@ const cera = () => { const voci = [...pezzi('1dl6px05zbv', [0, 4.55, 0.6], [4.55
     ...pezzi('2177ho1ps2o', [0, 7.25, 0.8], [7.25, 17.85, 1.0], [17.85, 27.5, 1.8], [27.5, 43.35, 1.8]),
     ...pezzi('dspf61ylzg', [0, 6.25, 0.7], [6.25, 15.0, 1.1], [15.0, 21.95, 0.9], [21.95, 28.85, 0.7], [28.85, 32.7, 0.9], [32.7, 40.45, 1.2], [40.45, 48.63, 1.8]),
     ...pezzi('e9vojnzh2y', [0, 4.85, 0.6], [4.85, 15.95, 0.9], [15.95, 21.9, 1.3], [21.9, 30.1, 0.9], [30.1, 37.35, 1.6], [37.35, 42.91, 1.5]),
-    ...pezzi('136478h20k0', [0, 2.1, 0.8], [2.1, 8.75, 0.7], [8.75, 13.45, 0.7], [13.45, 17.5, 1.0], [17.5, 29.0, 1.4], [29.0, 33.71])]; voci[0].a = 6.8; return { id: 'origini-4', largo: true, testi: Capitolo, colonna: 'origini-4', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 1, chiusa: 3.4, buioFine: 1.8,
+    ...pezzi('136478h20k0', [0, 2.1, 0.8], [2.1, 8.75, 0.7], [8.75, 13.45, 0.7], [13.45, 17.5, 1.0], [17.5, 29.0, 1.4], [29.0, 33.71])]; voci[0].a = 6.8; return { id: 'origini-4', largo: true, testi: Capitolo, colonna: 'origini-4', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1, risalti: [[42.7, 44.5, 6], [90.2, 91.6, 7], [107.95, 109.3, 7], [163.85, 165.2, 6], [197.95, 199.5, 9], [201.3, 208.2, 10], [234.75, 236.0, 6], [247.25, 249.0, 6]] }, coda: 1, chiusa: 3.4, buioFine: 1.8,      // risalti: dove Rigel tace e qualcosa nasce; e la corda di Pitagora, che qui è il soggetto
   titolo: 'C’era|un prima?', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112, voci,
   cartelli: [
     { da: ['>rimbalzato,', 0.2], a: ['Zenone', -1.5], sopra: 'Martin Bojowald 2001 · Ashtekar, Pawłowski e Singh 2006', testo: 'Il grande rimbalzo' },
@@ -376,10 +377,10 @@ const cera = () => { const voci = [...pezzi('1dl6px05zbv', [0, 4.55, 0.6], [4.55
   ],
   // sotto ogni parola c'è una cosa che la voce non dice: in Omero aión è la vita (Iliade XVI, 453); i liutai chiamano minugia le corde di budello; in spagnolo il legno è rimasto madera
   parole: [
-    { da: ['ecpirosi,', -0.1], a: ['pirotecnico,', -0.7], greco: 'ἐκπύρωσις', font: 'Inter', sotto: [['ekpýrosis, '], ['da pyr, «fuoco»', 'È il fuoco']], dove: [150, 450], corpo: 150 },
-    { da: ['eoni,', -0.1], a: ['>ed eterno.', 0.1], greco: 'αἰών', font: 'Inter', sotto: [['aión, '], ['che in Omero era la vita', 'il tempo lunghissimo,']], dove: [150, 450], corpo: 190 },
-    { da: ['Corda, in greco,', 0.2], a: ['si facevano le lire.', 0.3], greco: 'χορδή', font: 'Inter', sotto: [['chordé: '], ['i liutai dicono ancora «minugia»', 'budello']], dove: [150, 450], corpo: 180 },
-    { da: ['materia,', -0.1], a: ['>madre.', -0.62], greco: 'materia', dentro: [5, 'mater,'], sotto: [['in spagnolo '], ['madera è ancora il legno', 'legno vivo']], dove: [150, 450], corpo: 170 },
+    { da: ['ecpirosi,', -0.1], a: ['pirotecnico,', -0.7], greco: 'ἐκπύρωσις', font: 'Inter', sotto: [['ekpýrosis'], [': da pyr, «fuoco»', 'È il fuoco']], dove: [150, 450], corpo: 150 },
+    { da: ['eoni,', -0.1], a: ['>ed eterno.', 0.1], greco: 'αἰών', font: 'Inter', sotto: [['aión'], [': la vita, e poi tutto il tempo', 'il tempo lunghissimo,']], dove: [150, 450], corpo: 190 },
+    { da: ['Corda, in greco,', 0.2], a: ['si facevano le lire.', 0.5], greco: 'χορδή', font: 'Inter', sotto: [['chordé'], [': i liutai lo chiamano ancora «minugia»', 'budello']], dove: [150, 450], corpo: 180 },
+    { da: ['materia,', -0.1], a: ['>madre.', 1.0], greco: 'materia', dentro: [5, ['mater,', -0.1]], viaSotto: ['mater,', -0.35], sotto: [['in spagnolo il legno è ancora ', 'il legno vivo', true], ['madera', ['il legno vivo', 0.45]]], dove: [150, 450], corpo: 170 },
   ],
   scena: prima() }; };
 export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro(), cera()];

@@ -68,10 +68,10 @@ void main() {
 }`;
 // la corda: una linea di luce verticale. Quando suona, si vede il fuso di tutte le posizioni per cui passa (linee sottili, più fitte ai bordi, dove la corda rallenta) e, più accesa, la corda di quell'istante
 const CORDA = `#version 300 es
-precision highp float; out vec4 esce; uniform vec4 uTratto; uniform vec3 uA, uFase; uniform vec3 uDa, uAl; const float PI = 3.14159265;
+precision highp float; out vec4 esce; uniform vec4 uTratto; uniform vec3 uA, uFase, uVelo; uniform vec3 uDa, uAl; const float PI = 3.14159265;
 void main() {
   float x = gl_FragCoord.x - uTratto.x, y = 1080.0 - gl_FragCoord.y, sposta = 0.0, fuso = 0.0, viva = smoothstep(uTratto.y - 2.0, uTratto.y + 60.0, y + 1.0) * smoothstep(uTratto.z + 2.0, uTratto.z - 60.0, y - 1.0);
-  for (int i = 0; i < 3; i++) { float s = (y - uDa[i]) / (uAl[i] - uDa[i]); if (s <= 0.0 || s >= 1.0 || uA[i] < 0.3) continue; float A = uA[i] * sin(PI * s); sposta += A * cos(uFase[i]); if (abs(x) < A) { float n = 13.0, r = x / A, passo = A * PI / n * sqrt(max(1.0 - r * r, 0.0)), f = acos(clamp(r, -1.0, 1.0)) / PI * n, d = abs(f - floor(f + 0.5)) * passo, riga = exp(-pow(d / 1.25, 2.0)), piano = min(1.0, 2.2 / max(passo, 0.6)); fuso += mix(riga, piano, smoothstep(7.0, 3.5, passo)) * (0.75 + 0.25 * r * r) * smoothstep(1.0, 9.0, A) + 0.16 * smoothstep(1.0, 9.0, A); } }
+  for (int i = 0; i < 3; i++) { float s = (y - uDa[i]) / (uAl[i] - uDa[i]); if (s <= 0.0 || s >= 1.0 || uA[i] < 0.3) continue; float A = uA[i] * sin(PI * s); sposta += A * cos(uFase[i]); if (abs(x) < A) { float n = 13.0, r = x / A, passo = A * PI / n * sqrt(max(1.0 - r * r, 0.0)), f = acos(clamp(r, -1.0, 1.0)) / PI * n, d = abs(f - floor(f + 0.5)) * passo, riga = exp(-pow(d / 1.25, 2.0)), piano = min(1.0, 2.2 / max(passo, 0.6)); fuso += uVelo[i] * smoothstep(1.0, 9.0, A) * (mix(riga, piano, smoothstep(7.0, 3.5, passo)) * (0.75 + 0.25 * r * r) + 0.16); } }
   float d = abs(x - sposta), l = exp(-pow(d / 2.1, 2.0)) * 0.95 + 0.2 * exp(-d / 7.0) + 0.07 * exp(-d / 34.0); vec3 c = (vec3(1.0, 0.84, 0.56) * l + vec3(1.0, 0.7, 0.36) * fuso * 0.42) * uTratto.w * viva; esce = vec4(c, 1.0);
 }`;
 let M = null; const LUCI = 8;
@@ -96,7 +96,7 @@ function dipingi(quale, V, T) {      // V: i valori (un numero, una lista, o { i
 const luci = (L) => { const l = L.filter((z) => z[4] > 0.0005).slice(0, LUCI); while (l.length < LUCI) l.push([0, 0, 1, 1, 0]); return { uLuci: { di: 4, v: l.map((z) => z.slice(0, 4)) }, uForza: { di: 1, v: l.map((z) => z[4]) } }; };
 const INTERA = [0, 190, 1920, 1.5];
 const affresco = (o) => dipingi('pittura', { uR0: INTERA, uR1: o.R1 || [0, 0, 0, 0], uR2: o.R2 || [0, 0, 0, 0], uInq: o.inq, uMoto: o.moto || [0, 0], uPose: { i: o.pose || 1 }, uAmb: [o.velo || 0, o.cornice === undefined ? 1 : o.cornice], uArso: o.arso || [-1, 0, 0], uTorna: o.torna || 0, uBrace: o.brace || 0, ...luci(o.luci) }, { uT0: 'insieme', uT1: o.T1 || 'insieme', uT2: o.T2 || 'insieme', uN: 'rumore' });
-const corda = (o) => { const { gl } = M; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.enable(gl.SCISSOR_TEST); gl.scissor(o.x - 260, 0, 520, H); dipingi('corda', { uTratto: [o.x, o.da, o.a, o.luce], uA: o.A || [0, 0, 0], uFase: o.fase || [0, 0, 0], uDa: o.Da || [0, 0, 0], uAl: o.Al || [1, 1, 1] }); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); return M.tela; };
+const corda = (o) => { const { gl } = M; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.enable(gl.SCISSOR_TEST); gl.scissor(o.x - 260, 0, 520, H); dipingi('corda', { uTratto: [o.x, o.da, o.a, o.luce], uA: o.A || [0, 0, 0], uFase: o.fase || [0, 0, 0], uVelo: o.velo || [1, 1, 1], uDa: o.Da || [0, 0, 0], uAl: o.Al || [1, 1, 1] }); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); return M.tela; };
 const fiamma = (t, T0, P, j) => 1 + 0.02 * Math.sin(TAU * 2 * (t - T0) / P + j * 1.9) + 0.014 * Math.sin(TAU * 5 * (t - T0) / P + j * 3.1) + 0.009 * Math.sin(TAU * 9 * (t - T0) / P + j);      // il tremolio, minimo e lentissimo; torna uguale ogni P secondi
 
 const atene = ({ m }) => {
@@ -151,14 +151,16 @@ const eraclito = ({ m }) => {
 const pitagora = ({ m }) => {
   const LIRE = m('>le lire.'), PIT = m('A Pitagora'), CHE = m('che una corda'), META = m('a metà dà'), DUE = m('a due terzi'), QUI = m('>terzi la quinta.'), PENS = m('Pensare il mondo'), SU = LIRE - 0.95, SCENDE = LIRE + 1.05, QUIETE = PIT + 1.75, VIA = QUI + 0.55;
   const corre = pista([[SCENDE - 0.35, 0], [SCENDE + 0.2, 0.05], [(SCENDE + QUIETE) / 2 - 0.05, 0.47], [QUIETE - 0.55, 0.9], [QUIETE + 0.05, 1], [QUIETE + 30, 1.0001]]), g = (t) => corre(t) * morbido((t - SCENDE + 0.35) / 0.8), inq = (t) => { const k = g(t), r = liscio(0, 1, k); return [lerp(472.6, 575, r), lerp(465.3, 1120, k), 7 * (4 / 7) ** r * (1 + 0.0025 * (t - LIRE))]; };
-  const intera = (t) => fra(t, CHE - 0.5, CHE + 0.2, META - 0.05, META + 0.45), meta = (t) => fra(t, META + 0.05, META + 0.6, DUE - 0.15, DUE + 0.3), terzi = (t) => fra(t, DUE + 0.1, DUE + 0.65, QUI - 0.05, VIA + 0.75), nodo = pista([[META, 540], [DUE - 0.2, 540], [DUE + 0.35, 360], [DUE + 30, 360]]), AMPIA = 82;
+  // una corda pizzicata: la si tira di lato, la si lascia, e nell'istante in cui parte suona (colonna.mjs, 'm': gli stessi tre secondi). Prima l'intera, poi il punto di luce la ferma a metà, poi a due terzi
+  const colpo = (P, A, h, via0, via1) => (t) => { const x = Math.max(0, t - P); return { A: A * liscio(P - 0.36, P, t) * Math.exp(-x / 3.4) * (1 - liscio(via0, via1, t)), fase: TAU * h * x, velo: liscio(0, 0.22, x) }; }, AMPIA = 82;
+  const colpi = [colpo(CHE - 0.5, AMPIA, 1.5, META - 0.1, META + 0.3), colpo(META + 0.55, 0.76 * AMPIA, 3, DUE - 0.2, DUE + 0.2), colpo(DUE + 0.75, 0.88 * AMPIA, 2.25, QUI + 0.3, VIA + 0.9)], nodo = pista([[META, 540], [DUE - 0.2, 540], [DUE + 0.35, 360], [DUE + 30, 360]]);
   return {
     nome: 'pitagora', da: SU - 0.3, a: PENS - 0.12, peso: (t) => 1 - liscio(PENS - 1.75, PENS - 0.2, t), carica: motore,
     tela(K, t) {
       const f = (j) => fiamma(t, LIRE, 11, j), k = g(t), a0 = morbido((t - SU) / 1.6) * (1 - liscio(0.05, 0.55, k)), a1 = liscio(0.45, 1, k) * (1 - morbido((t - VIA + 0.1) / 1.25)), I = inq(t), J = inq(t + 1 / 60), I0 = inq(t - 1 / 60), v = [J[0] - I0[0], J[1] - I0[1]], n = clamp(Math.ceil(Math.hypot(...v) * I[2] * 0.55 / 3), 1, 14);
       affresco({ inq: I, T1: 'apollo', R1: [320, 310, 500, 1000], T2: 'pitagora', R2: [340, 940, 470, 340], moto: [0.55 * v[0], 0.55 * v[1]], pose: n, cornice: 0.8, velo: 0.012 * (a0 + a1), luci: [[474, 455, 26, 34, 0.5 * a0 * f(0)], [441, 424, 34, 34, 0.4 * a0 * f(1)], [430, 480, 60, 70, 0.1 * a0], [530, 1078, 44, 46, 0.42 * a1 * f(2)], [500, 1040, 40, 34, 0.24 * a1 * f(3)], [614, 1198, 26, 42, 0.3 * a1 * f(0)], [520, 1160, 130, 110, 0.06 * a1], [560, 760, 210, 330, 0.075 * Math.sin(Math.PI * clamp(k, 0, 1)) ** 2]] });
       // la corda: nasce dov'è la lira, si allunga fino ai due bordi, suona, si ferma
-      const l = liscio(SCENDE - 1.1, SCENDE - 0.3, t), al = morbido((t - SCENDE + 0.45) / 1.35); return corda({ x: 960, da: lerp(300, -90, al), a: lerp(580, 1170, al), luce: 0.86 * l, A: [AMPIA * intera(t), 0.72 * AMPIA * meta(t), 0.86 * AMPIA * terzi(t)], fase: [1.5, 3, 2.25].map((h, i) => TAU * h * (t - [CHE, META, DUE][i])), Da: [0, 540, 360], Al: [1080, 1080, 1080] });
+      const l = liscio(SCENDE - 1.1, SCENDE - 0.3, t), al = morbido((t - SCENDE + 0.45) / 1.35), v3 = colpi.map((q) => q(t)); return corda({ x: 960, da: lerp(300, -90, al), a: lerp(580, 1170, al), luce: 0.86 * l, A: v3.map((q) => q.A), fase: v3.map((q) => q.fase), velo: v3.map((q) => q.velo), Da: [0, 540, 360], Al: [1080, 1080, 1080] });
     },
     sopra(c, t) {
       const p = fra(t, META - 0.1, META + 0.35, QUI + 0.1, QUI + 0.75); if (p > 0) { const y = nodo(t); lume(c, 0.8 * p, 960, y, 46); }

@@ -4,7 +4,7 @@
 // Tutto dipende dal secondo e da nient'altro: niente Math.random e niente valori che si sommano da un fotogramma all'altro, così i pezzi girati in parallelo combaciano.
 import { mulberry32, gauss } from '/kosmico/js/util.js';
 import { W, H } from '../testi.mjs';
-import { camera, gira3, lerp, clamp } from '../sculture.mjs';
+import { camera, gira3, proietta, lerp, clamp } from '../sculture.mjs';
 export * from '../sculture.mjs';
 export * from '../tela.mjs';
 export { W, H, mulberry32, gauss };
@@ -23,6 +23,14 @@ export const tinte = (...k) => (x) => { if (x <= k[0][0]) return k[0].slice(1); 
 export const fondale = (K, t, cam, o = {}) => { const a = K.app, R = a.R, s = a.inizio.s; s.via = [1.24, 1.76, 2.08]; s.cam = [0.31, 0.44, 0.52]; s.u.uT.value = t; s.scultura.luce = 0; s.passo({ ...a.inizio.sc.VUOTO, fondo: 0.45, vel: 0, ...o }, { R: cam.R, Ro: cam.R, P: [cam.z * R.cssH / R.cssW, cam.z], h: R.cssH * R.pix, dt: 1e-4, q: 2, max: R.maxPointHW, alto: 0, calmo: false, gl: R.gl }); };
 // quante pose servono perché una riga sottile non salti: `px` è di quanti pixel si sposta in un fotogramma il punto più veloce
 export const quantePose = (px, massimo = 9) => clamp(Math.ceil(px * 0.6 / 3.2), 1, massimo);
+// di quanti pixel si sposta in un fotogramma ciò che si vede: nove punti del quadro, alla distanza di ciò che si guarda (`vicino` = 0.5: a metà strada), e dove finiscono un sessantesimo di secondo prima e dopo. Conta tutto: zoom, giri e spostamenti di lato
+export const corsaPx = (cam, t, vicino = 1) => {
+  const a = cam(t - 1 / 60), b = cam(t + 1 / 60), c = cam(t), R = c.R, d = c.D * vicino, k = c.z / d; let m = 0;
+  for (const u of [-0.8, 0, 0.8]) for (const v of [-0.8, 0, 0.8]) { const x = (u - c.dove[0]) * W / H / k, y = (v - c.dove[1]) / k, z = c.D - d, q = [0, 1, 2].map((j) => c.G[j] + R[j] * x + R[3 + j] * y + R[6 + j] * z), A = proietta(a, q, W, H), B = proietta(b, q, W, H); m = Math.max(m, Math.hypot(A.x - B.x, A.y - B.y)); }
+  return m;
+};
+// pose fitte: fra una e l'altra non più di due pixel e mezzo, se no i rami sottili si vedono in tante copie, come i denti di un pettine
+export const poseFitte = (cam, massimo = 17, vicino = 1) => (t) => clamp(Math.ceil(corsaPx(cam, t, vicino) * 0.6 / 2.5), 1, massimo);
 // la mossa: le camere da cui si passa mentre l'otturatore è aperto (n istanti attorno a t). Si dà a `metti` al posto della camera: costa molto meno di `pose`, e la luce si somma prima del bagliore. Vale quando a muoversi è la camera
 export const mossa = (cam, t, n) => (n <= 1 ? cam(t) : Array.from({ length: n }, (_, j) => cam(t + ((j + 0.5) / n - 0.5) * 0.6 / 30)));
 // una camera senza prospettiva apprezzabile, in cui un'unità è un pixel del video: (X(x), Y(y), 0) sta nel punto (x, y) dello schermo. `grana` e `grosso` sono allora in pixel, e a `metti` va dato anche `alto: OVUNQUE` (se no si vedono solo i nove pixel attorno allo zero)

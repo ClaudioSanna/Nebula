@@ -32,7 +32,7 @@ const origini = (via) => { const T = via > 0, s = (t) => Math.max(0.2, t - via);
 }; };
 
 // accordi: [inizio, fine (poi si spegne piano), note dal basso, quanto riverbero, salita in secondi, discesa (4,6 se non è scritta)]
-// note: [quando, nota, forza, timbro]: 'a' arpa, 'c' cristallo
+// note: [quando, nota, forza, timbro, durata]: 'a' arpa, 'c' cristallo, 'm' monocordo (una corda vera, al centro: quella che si vede; la durata serve solo a lei)
 export const COLONNE = {
   // per gli Short a giro continuo, lunghi D secondi: Re, Si minore, Sol, La sospeso. L'ultima nota è il Do diesis, la sensibile: chiama il Re, e il Re è l'inizio del video
   giro: (D) => { const q = D / 4, su = (k, L) => L.map(([t, ...x]) => [k * q + t * q / 8.1, ...x]); return {
@@ -200,8 +200,8 @@ export const COLONNE = {
       [89.8, 93.4, 'sib2 fa3 re4 fa4', 0.66, 1.4, 2.6],           // la parete si illumina
       [94.2, 96.4, 'sol2 re3 sib3 re4', 0.6, 1.4, 1.8],           // il grande incendio
       [97.5, 101.1, 'sib2 fa3 re4 fa4', 0.66, 1.4, 2.6],          // tutto identico
-      [102.8, 107.4, 'fa2 do3 la3 do4 fa4', 0.6, 1.8, 2.0],       // Socrate, Platone, gli amici: Fa, il più umano
-      [109.4, 115.8, 'sol2 re3 si3 re4 la4', 0.74, 2.4],          // la notte, il cerchio
+      [102.8, 106.9, 'fa2 do3 la3 do4 fa4', 0.6, 1.8, 1.6],       // Socrate, Platone, gli amici: Fa, il più umano
+      [107.95, 115.8, 'sol2 re3 si3 re4 la4', 0.74, 2.0],         // si vola dentro il cielo dipinto, e l'accordo sale con noi: la notte vera, il cerchio
       [116.9, 120.2, 'mim2 si2 sol3 re4', 0.7, 1.8, 3.0],         // le stelle si spengono. Poi buio e silenzio
       [123.2, 126.4, 'la2 mi3 la3 mi4', 0.74, 2.0],               // soltanto luce
       [127.2, 133.0, 're3 la3 mi4 la4', 0.74, 2.4],               // né orologi né metri: sta sospesa in alto
@@ -243,8 +243,8 @@ export const COLONNE = {
       [80.75, 're3', 9], [84.0, 'la3', 6], [85.3, 'fa4', 6], [88.4, 're4', 5], [88.9, 'sib4', 4, 'c'], [89.4, 're5', 4, 'c'],
       [90.2, 're4', 6], [90.75, 'fa4', 6], [91.3, 'sib4', 6], [92.1, 'la4', 6],      // l'affresco
       [97.9, 're4', 6], [98.45, 'fa4', 6], [99.0, 'sib4', 6], [99.8, 'la4', 6],      // di nuovo, uguale
-      [103.4, 'fa4', 6], [104.7, 'la4', 6], [106.0, 'do5', 5], [107.7, 'fa4', 5],
-      [110.0, 're5', 5, 'c'], [112.2, 'la4', 5, 'c'], [114.6, 'si4', 5, 'c'], [115.0, 're5', 5, 'c'], [116.0, 'sol4', 5, 'c'],
+      [103.4, 'fa4', 6], [104.7, 'la4', 6], [106.0, 'do5', 5],
+      [108.35, 'sol3', 7], [108.7, 're4', 7], [109.05, 'la4', 6], [109.5, 're5', 5, 'c'], [112.2, 'la4', 5, 'c'], [114.6, 'si4', 5, 'c'], [115.0, 're5', 5, 'c'], [116.0, 'sol4', 5, 'c'],
       [117.6, 're5', 4, 'c'], [118.6, 'si4', 4, 'c'], [119.4, 'sol4', 4, 'c'], [120.3, 'mi4', 4, 'c'],      // si spengono anche le note
       [123.5, 'la5', 4, 'c'], [124.1, 'mi5', 4, 'c'], [125.4, 'la4', 5, 'c'], [133.4, 'mi5', 4, 'c'],
       [134.5, 're3', 8], [136.3, 'la3', 6], [139.4, 're5', 5, 'c'], [140.2, 'la5', 4, 'c'],
@@ -255,7 +255,7 @@ export const COLONNE = {
       [183.6, 're4', 5], [184.6, 'fad4', 5], [185.4, 'la4', 5], [186.0, 're5', 5], [186.5, 'fad5', 4, 'c'], [186.9, 'la5', 4, 'c'], [187.55, 're3', 9], [187.6, 'la3', 8], [188.3, 'fad4', 6], [189.2, 're4', 6], [190.4, 'la3', 6],      // sempre più fitte, poi sempre più rade
       [192.3, 'la3', 6], [193.4, 're4', 6], [195.6, 'sol3', 6],
       [198.1, 're4', 7], [198.25, 'fa4', 7], [198.4, 'sol4', 7], [198.55, 'la4', 7], [198.7, 'do5', 7], [198.85, 're5', 7], [199.6, 're3', 8],      // la lira; poi ne resta una
-      [201.7, 're3', 16], [203.9, 're4', 18], [205.9, 'la3', 18], [207.1, 're3', 7], [207.1, 'la3', 7], [207.1, 're4', 7],      // intera, a metà, a due terzi; e tutte insieme
+      [201.75, 're3', 17, 'm', 7], [203.95, 're4', 18, 'm', 5.5], [205.95, 'la3', 18, 'm', 6], [207.05, 're3', 26, 'm', 8], [207.09, 'la3', 24, 'm', 7], [207.13, 're4', 24, 'm', 6],      // la corda di Pitagora, nell'istante in cui la si vede partire: intera, a metà, a due terzi; e tutte insieme
       [209.0, 're4', 6], [210.6, 'la4', 6], [212.2, 'fad5', 5, 'c'], [215.9, 'fa4', 6], [217.4, 'la4', 5, 'c'],
       [219.0, 're4', 6], [221.9, 're3', 8], [223.7, 're4', 5], [224.6, 'si4', 6], [225.5, 're5', 6, 'c'], [227.0, 'fad4', 6], [228.6, 'la4', 5, 'c'], [230.2, 're5', 5, 'c'],
       [231.3, 'si3', 7], [232.2, 'fad4', 6], [233.0, 're5', 6], [233.6, 'la4', 5], [235.0, 'fad5', 4, 'c'],
@@ -281,6 +281,14 @@ function canto(rig, r, t0, t1, f, g, sale, pan, scende = 4.6) {
   flt.connect(inv); inv.connect(rig.bus);
 }
 
+// il monocordo: una corda sola, pizzicata a un quinto della sua lunghezza. Gli armonici sono multipli esatti (appena tirati in su, come in una corda vera), ognuno più piano e più breve di quello sotto
+function monocordo(rig, t, f, forza, dura = 6) {
+  const ctx = rig.ctx; for (let n = 1; n <= 14; n++) {
+    const a = forza * Math.abs(Math.sin(Math.PI * n * 0.21)) / n ** 1.15 / (1 + (n * f / 1900) ** 2), d = dura / (1 + 0.32 * (n - 1)), o = ctx.createOscillator(), g = ctx.createGain(); if (a < 1e-5) continue;
+    o.frequency.value = n * f * Math.sqrt(1 + 1.2e-4 * n * n); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + 0.005); g.gain.exponentialRampToValueAtTime(a * 0.001, t + d); g.gain.linearRampToValueAtTime(0, t + d + 0.04); o.connect(g); g.connect(rig.bus); o.start(t); o.stop(t + d + 0.06);
+  }
+}
+
 // `giro`: la colonna si suona tre volte di fila e si tiene quella di mezzo, che comincia con la coda della precedente e finisce dove comincia la successiva
 export async function suona(id, D, SR = 48000, giro = false) {
   const C = typeof COLONNE[id] === 'function' ? COLONNE[id](D) : COLONNE[id], n = Math.round(D * SR), ctx = new OfflineAudioContext(2, giro ? 3 * n : n, SR), rig = creaRig(ctx, { volume: 0.8 }); let r;
@@ -289,7 +297,7 @@ export async function suona(id, D, SR = 48000, giro = false) {
     const F = note.split(' ').map(nota); rig.mood(da + t0, { cut: 5200, send: riv });
     F.forEach((f, i) => canto(rig, r, da + t0 + i * 0.09, da + t1, f, 0.062 * Math.min(1.35, (330 / f) ** 0.42), sale, F.length > 1 ? (i % 2 ? 1 : -1) * 0.12 * i : 0, scende));
   }
-  for (const [t, nt, forza, timbro] of C.note) pluck(rig, da + t, nota(nt), { gain: forza / 100, timbre: timbro === 'c' ? 'cristallo' : 'arpa', dur: timbro === 'c' ? 4.4 : 3.6, pan: r() * 0.9 - 0.45 });
+  for (const [t, nt, forza, timbro, dura] of C.note) if (timbro === 'm') monocordo(rig, da + t, nota(nt), forza / 100, dura); else pluck(rig, da + t, nota(nt), { gain: forza / 100, timbre: timbro === 'c' ? 'cristallo' : 'arpa', dur: timbro === 'c' ? 4.4 : 3.6, pan: r() * 0.9 - 0.45 });
   }
   const b = await ctx.startRendering(); return [0, 1].map((c) => (giro ? b.getChannelData(c).slice(n, 2 * n) : b.getChannelData(c)));
 }
