@@ -40,11 +40,19 @@ void main() {
 }`;
 // il volo: la stessa pittura stesa su una stanza vera. Ogni cosa sta alla sua distanza (1 = la facciata dei pilastri): vicine le figure in basso e l'arco dipinto, poi Platone, Aristotele e gli altri, poi la prima volta, la cupola, la seconda volta, la parete con l'ultimo arco, e il cielo. Vista dal posto del pittore è identica alla pittura; muovendosi, si apre.
 const VOLO = TESTA + `
-uniform sampler2D uT0, uFondo, uMasc, uCielo; uniform vec3 uC[6]; uniform vec3 uG[6]; uniform int uPose; uniform vec3 uSera; uniform float uVicino;
+uniform sampler2D uT0, uFondo, uMasc, uCielo; uniform vec3 uC[14]; uniform vec3 uG[14]; uniform int uPose; uniform vec3 uSera; uniform float uVicino, uSpec;
 const float F = 300.0, Z1 = 1.0, Z2 = 1.54, Z3 = 2.13, Z4 = 2.91, ZA = 3.2, ZC = 3.5, SU = 1.37, GIU = -0.62;
 vec2 su(vec3 P) { return vec2(963.0, 804.0) + F * vec2(P.x, -P.y) / P.z; }
 vec2 qd(vec2 u) { return (u - vec2(0.0, 190.0)) / vec2(1920.0, 1120.0); }
 bool dentro(vec2 p) { return p.y > GIU && abs(p.x) < 1.0 && (p.y < SU || length(p - vec2(0.0, SU)) < 1.0); }
+// la parete in fondo è più larga di quanto se ne veda dal posto del pittore: il resto lì è coperto dalla volta e dai pilastri, che stanno davanti. Avanzando si scopre, e si continua con quello che c'è: il cielo della lunetta e il cornicione allo specchio, e sotto il muro liscio (se no restano un filo nero della volta appeso in aria e mezzo pilastro sul muro). Lo specchio entra piano mentre la camera parte (uSpec): da fermo si vede la pittura com'è
+vec2 parete(vec2 u) {
+  const vec2 B = vec2(963.0, 625.0); vec2 d = u - B; float x = abs(d.x);
+  if (d.y < 0.0) { float l = max(length(d), 1e-3), e = -49.7 * d.y / l, r = sqrt(e * e + 10074.0) - e; return l > r ? B + d * abs(2.0 * r - l) / l : u; }
+  if (x > 100.4) { float m = d.y < 39.0 ? 200.8 - x : 100.4 - abs(mod(x - 88.2, 24.4) - 12.2); u.x = B.x + sign(d.x) * m; }
+  return u;
+}
+vec3 tinta(vec2 q) { vec4 m = texture(uMasc, q); return mix(texture(uFondo, q).rgb, texture(uT0, q).rgb, uVicino * (1.0 - max(m.r, m.g))); }
 vec3 stanza(vec3 C, vec3 d) {
   float t; vec3 P;
   if (C.z < Z1) { t = Z1 - C.z; P = C + d * t; if (!dentro(P.xy)) { if (P.y < GIU) { t = (GIU - C.y) / d.y; P = C + d * t; } return P; } }
@@ -58,9 +66,9 @@ vec3 stanza(vec3 C, vec3 d) {
 void main() {
   vec2 px = vec2(gl_FragCoord.x, 1080.0 - gl_FragCoord.y) - vec2(960.0, 540.0); vec3 somma = vec3(0.0);
   for (int i = 0; i < uPose; i++) {
-    vec3 C = uC[i], d = vec3((uG[i].x + px.x / uG[i].z - 963.0) / F, -(uG[i].y + px.y / uG[i].z - 804.0) / F, 1.0), P = stanza(C, d); vec2 u = su(P); vec3 c, l = luce(u);
+    vec3 C = uC[i], d = vec3((uG[i].x + px.x / uG[i].z - 963.0) / F, -(uG[i].y + px.y / uG[i].z - 804.0) / F, 1.0), P = stanza(C, d); vec2 u = su(P), v = abs(P.z - ZA) < 1e-4 ? parete(u) : u; vec3 c, l = mix(luce(u), luce(v), uSpec);
     if (P.z > ZC - 0.01) { vec2 q = (vec2(u.x, u.y) - vec2(815.0, 650.0)) / vec2(300.0, 240.0); c = textureLod(uCielo, clamp(q, 0.002, 0.998), 0.0).rgb; c = pitta(mix(c, c * c * 1.35, uSolo.x)) * mix(l, uSera, uSolo.x); float g = dot(c, vec3(0.33)); c = mix(c, vec3(0.14, 0.24, 0.62) * g * 1.7, uSolo.y); }
-    else { vec2 q = qd(u); float vic = smoothstep(0.1, 0.5, length(P - C)); c = pitta(mix(texture(uFondo, q).rgb, texture(uT0, q).rgb, uVicino * (1.0 - max(texture(uMasc, q).r, texture(uMasc, q).g)))) * l * vic; }
+    else { float vic = smoothstep(0.1, 0.5, length(P - C)); c = pitta(mix(tinta(qd(u)), tinta(qd(v)), uSpec)) * l * vic; }
     for (int k = 1; k >= 0; k--) { float z = k == 1 ? 0.88 : 0.6, t = z - C.z; if (t <= 0.02) continue; vec2 w = su(C + d * t), q = qd(w); if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) { if (k == 0) c *= 1.0 - smoothstep(0.05, 0.3, t); continue; } vec4 m = texture(uMasc, q); float a = (k == 1 ? m.g : m.r) * smoothstep(0.03, 0.34, t); if (a > 0.0) c = mix(c, pitta(texture(uT0, q).rgb) * luce(w), a); }
     somma += c;
   }
@@ -113,8 +121,8 @@ const atene = ({ m }) => {
   return {
     nome: 'atene', da: SALE - 0.1, a: FINE, peso: (t) => 1 - liscio(FINE - 0.95, FINE - 0.03, t), carica: motore,
     tela(K, t) {
-      if (t > VOLA - 0.24) { const n = t < VOLA + 0.3 ? 3 : 6, S = Array.from({ length: n }, (_, j) => posto(t + ((j + 0.5) / n - 0.5) * 0.5 / 30)), notte = morbido((t - VOLA - 0.95) / 1.9); while (S.length < 6) S.push(S[0]);
-        return dipingi('volo', { uC: { di: 3, v: S.map((s) => s.C) }, uG: { di: 3, v: S.map((s) => s.G) }, uPose: { i: n }, uAmb: [velo(t), lerp(1, 0.7, morbido((t - VOLA) / 1.3))], uSolo: [liscio(VOLA, VOLA + 0.9, t), 0.55 * notte], uSera: [lerp(0.42, 0.14, notte), lerp(0.38, 0.2, notte), lerp(0.38, 0.42, notte)], uVicino: 1, ...luci(lampade(t)) }, { uT0: 'insieme', uFondo: 'fondo', uMasc: 'maschere', uCielo: 'cielo' }); }
+      if (t > VOLA - 0.24) { const n = t < VOLA + 0.3 ? 3 : t < VOLA + 1.3 ? 14 : 7, S = Array.from({ length: n }, (_, j) => posto(t + ((j + 0.5) / n - 0.5) * 0.5 / 30)), notte = morbido((t - VOLA - 0.95) / 1.9); while (S.length < 14) S.push(S[0]);
+        return dipingi('volo', { uC: { di: 3, v: S.map((s) => s.C) }, uG: { di: 3, v: S.map((s) => s.G) }, uPose: { i: n }, uAmb: [velo(t), lerp(1, 0.7, morbido((t - VOLA) / 1.3))], uSolo: [liscio(VOLA, VOLA + 0.9, t), 0.55 * notte], uSera: [lerp(0.42, 0.14, notte), lerp(0.38, 0.2, notte), lerp(0.38, 0.42, notte)], uVicino: 1, uSpec: liscio(VOLA + 0.1, VOLA + 0.6, t), ...luci(lampade(t)) }, { uT0: 'insieme', uFondo: 'fondo', uMasc: 'maschere', uCielo: 'cielo' }); }
       const arso = t > INC - 0.45 && t < ID, L = lampade(t); return affresco({ inq: [cx(t), cy(t), zoom(t)], luci: L, velo: velo(t), arso: arso ? [arde(t), liscio(INC - 0.4, INC + 0.15, t), fra(t, DOPO, DOPO + 0.6, ID - 1.6, ID - 0.6)] : null, torna: torna(t), brace: 1 });
     },
     sopra(c, t) {      // poche scintille che si staccano dall'orlo mentre passa, e salgono spegnendosi

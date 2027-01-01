@@ -34,6 +34,8 @@ export function albero(seme = 11) {
   return { P, padre, figli, raggio, quante, punte, tot, strade, radici, N };
 }
 
+// una linea spezzata diventa una curva: fra b e c si passa senza spigoli, tenendo conto di chi viene prima e di chi viene dopo (Catmull e Rom)
+export const curva = (a, b, c, d, k) => { const q = k * k, w = q * k; return 0.5 * (2 * b + (c - a) * k + (2 * a - 5 * b + 4 * c - d) * q + (3 * b - a - 3 * c + d) * w); };
 // le fibre: una per ogni punta, dalla radice fino alla foglia, sulla pelle dei rami. Dove i rami si uniscono le fibre si uniscono, e il tronco è il fascio di tutte: M punti per fibra. Restituisce posizioni, da che parte guarda la corteccia, quante fibre passano di lì
 export function fibre(T, M, seme = 5) {
   const r = mulberry32(seme), F = T.punte.length, attorno = new Float32Array(F); T.punte.map((n, f) => [Math.atan2(T.P[n][2], T.P[n][0]), f]).sort((a, b) => a[0] - b[0]).forEach(([, f], i) => { attorno[f] = TAU * i / F - Math.PI; });      // nel tronco le fibre stanno una accanto all'altra tutt'intorno, nell'ordine dei rami a cui vanno
@@ -46,7 +48,7 @@ export function fibre(T, M, seme = 5) {
       const n = cat[k], p = T.P[n], a = T.P[cat[Math.max(0, k - 1)]], b = T.P[cat[Math.min(cat.length - 1, k + 1)]], d = b.map((v, j) => v - a[j]), l = Math.hypot(...d) || 1; for (let j = 0; j < 3; j++) d[j] /= l; const o = Math.min(cat.length - 1, k + 14), g = T.P[cat[o]].map((v, j) => (v - p[j]) * 0.6 + (c[j] - p[j]) * 0.4), s = g[0] * d[0] + g[1] * d[1] + g[2] * d[2]; let e = g.map((v, j) => v - s * d[j]), le = Math.hypot(...e); if (le < 1e-4) { e = [d[1], -d[0], 0.001]; le = Math.hypot(...e); } e = e.map((v) => v / le); const w = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]], z = sta * 2, cz = Math.cos(z), sz = Math.sin(z); e = e.map((v, j) => v * cz + w[j] * sz); if (n < T.strade[0].length) { const q = az0 + 0.1 * Math.sin(p[1] * 13 + az0 * 5) + 0.05 * Math.sin(p[1] * 31 - az0 * 9) + 0.5 * (p[1] - 0.4); e = [Math.cos(q), 0, Math.sin(q)]; } const ra = T.raggio[n]; L.push([p.map((v, j) => v + e[j] * ra), e, T.quante[n]]);
     }
     for (let giro = 0; giro < 6; giro++) for (let i = 1; i < L.length - 1; i++) for (const q of [0, 1]) for (let j = 0; j < 3; j++) L[i][q][j] = 0.25 * L[i - 1][q][j] + 0.5 * L[i][q][j] + 0.25 * L[i + 1][q][j];
-    const S = [0]; for (let i = 1; i < L.length; i++) S.push(S[i - 1] + Math.hypot(...L[i][0].map((v, j) => v - L[i - 1][0][j]))); const tot = lung[f] = S[S.length - 1]; let i = 0; for (let u = 0; u < M; u++) { const s = tot * u / (M - 1); while (i < L.length - 2 && S[i + 1] < s) i++; const k = clamp((s - S[i]) / (S[i + 1] - S[i] || 1), 0, 1), q = f * M + u; for (let j = 0; j < 3; j++) { P[3 * q + j] = lerp(L[i][0][j], L[i + 1][0][j], k); Nn[3 * q + j] = lerp(L[i][1][j], L[i + 1][1][j], k); } Q[q] = lerp(L[i][2], L[i + 1][2], k); }
+    const S = [0]; for (let i = 1; i < L.length; i++) S.push(S[i - 1] + Math.hypot(...L[i][0].map((v, j) => v - L[i - 1][0][j]))); const tot = lung[f] = S[S.length - 1]; let i = 0; for (let u = 0; u < M; u++) { const s = tot * u / (M - 1); while (i < L.length - 2 && S[i + 1] < s) i++; const k = clamp((s - S[i]) / (S[i + 1] - S[i] || 1), 0, 1), q = f * M + u; for (let j = 0; j < 3; j++) { P[3 * q + j] = curva(L[Math.max(0, i - 1)][0][j], L[i][0][j], L[i + 1][0][j], L[Math.min(L.length - 1, i + 2)][0][j], k); Nn[3 * q + j] = lerp(L[i][1][j], L[i + 1][1][j], k); } Q[q] = lerp(L[i][2], L[i + 1][2], k); }
   });
   return { P, N: Nn, Q, F, M, lung };
 }
