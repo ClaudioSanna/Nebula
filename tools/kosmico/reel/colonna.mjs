@@ -296,7 +296,92 @@ export const COLONNE = {
       [250.1, 're4', 5], [251.7, 'sol4', 5], [253.9, 'la4', 5], [254.9, 're5', 4, 'c'], [256.0, 'mi5', 4, 'c'],
     ],
   },
+  // Capitolo 5, «Da sempre?». Sotto tutto c'è un Re che non smette mai, come il «tumbu», la canna delle launeddas che fa una nota sola: è ciò che sta. Ogni accordo lo contiene, e lo ripensa: Re, Sol, Si minore, Si bemolle.
+  // Tace soltanto durante l'inflazione, quando niente è fermo; torna quando si apre la nostra bolla. I primi e gli ultimi secondi hanno le stesse note, come hanno le stesse immagini
+  'origini-5': {
+    bordoni: [[0.3, 115.4, 're2', 0.05, 2.8, 1.6], [0.3, 115.4, 're3', 0.013, 3.6, 1.6], [127.45, 171.2, 're2', 0.05, 2.2, 1.3], [127.45, 171.2, 're3', 0.013, 2.8, 1.3]],
+    accordi: [
+      [0.5, 9.4, 'la2 fad3 la3', 0.6, 2.8],                       // il quadro: casa
+      [11.2, 15.6, 'si2 fad3 la3', 0.56, 1.8, 1.8],               // Einstein
+      [17.2, 19.0, 'sol2 si2 sol3', 0.56, 1.5, 1.6],              // le equazioni
+      [19.5, 21.0, 'sol2 si3 fad4 la4', 0.7, 1.2, 1.4],           // o si allarga…
+      [21.5, 22.9, 'mim3 sol3 si3', 0.5, 1.2, 1.0],               // …o si stringe: l'accordo fa lo stesso
+      [24.1, 26.2, 'la2 mi3 la3', 0.56, 1.4, 1.0],                // un numero, apposta
+      [26.9, 29.6, 'la2 fad3 la3', 0.6, 0.8, 2.4],                // appeso: fermo
+      [30.3, 33.4, 'si2 fad3 la3', 0.6, 1.4, 2.4],                // le galassie se ne vanno. Resta il Re
+      [37.1, 40.3, 'la2 fad3 la3 re4', 0.64, 0.7, 1.8],           // quel numero è tornato
+      [40.9, 45.0, 'la2 mi3 la3 mi4', 0.74, 2.2, 2.2],            // accelera, e tutto si allontana
+      [46.6, 52.4, 'la2 fad3 la3', 0.62, 2.4, 1.6],               // Parmenide: il quadro di prima. Poi «sta», e resta una nota sola
+      [61.2, 65.6, 'sol2 si3 fad4', 0.58, 1.8, 2.2],              // Hoyle
+      [66.2, 70.6, 'si2 fad3 la3', 0.6, 1.8, 2.2],                // con due amici
+      [71.2, 74.6, 'sol2 si3 fad4', 0.6, 1.6, 2.0],
+      [75.2, 78.4, 'la2 fad3 la3 re4', 0.6, 1.6, 2.0],            // sempre uguale
+      [79.6, 82.3, 'si2 fad3 la3', 0.62, 1.6, 1.3],               // al cinema
+      [83.5, 85.4, 'sib2 fa3 sib3', 0.66, 1.3, 1.1],              // il film: la terza si fa minore
+      [86.4, 87.5, 'la2 fa3 la3', 0.66, 0.9, 1.0],
+      [88.2, 90.1, 'sib2 fa3 sib3', 0.66, 0.9, 1.1],              // dov'era cominciato
+      [91.2, 92.6, 'la2 fad3 la3 re4', 0.68, 0.9, 1.4],           // così
+      [93.3, 95.2, 'sol2 si3 fad4 la4', 0.62, 1.2, 1.3],          // elegante
+      [96.0, 98.3, 'si2 fad3 la3', 0.6, 1.0, 1.8],                // caduta. Poi niente: il fruscio
+      [102.2, 106.2, 'sol2 si3 re4', 0.62, 2.0, 1.8],             // la stella
+      [106.9, 110.4, 'la2 fad3 la3', 0.64, 1.5, 1.8],             // carbonio, ossigeno, ferro
+      [111.0, 114.2, 'sol2 si3 fad4 la4', 0.72, 1.6, 2.4],        // dentro le stelle
+      [117.6, 120.6, 'mim2 si2 mim3 si3', 0.74, 2.4, 1.4],        // l'inflazione: senza il Re, senza terra
+      [122.0, 125.4, 'la2 mi3 la3 dod4', 0.74, 1.8, 1.9],         // il Do diesis chiama il Re…
+      [127.5, 133.3, 'la2 fad3 la3 re4', 0.72, 1.6, 2.2],         // …e il Re torna: la nostra bolla
+      [134.2, 139.8, 'sol2 si3 fad4 la4', 0.72, 1.6, 2.2],        // le altre
+      [141.2, 146.2, 'si2 fad3 la3', 0.64, 1.8, 2.0],             // Leibniz
+      [147.0, 150.1, 'la2 fad3 la3 re4 fad4', 0.7, 1.4, 1.8],     // in cima
+      [151.5, 155.8, 'sol2 si3 fad4 la4', 0.74, 1.3, 2.2],        // tutte accese
+      [156.8, 161.0, 'mim3 sol3 si3', 0.64, 1.8, 1.8],            // non si potrà mai vedere
+      [162.9, 165.4, 'la2 mi3 la3', 0.6, 1.6, 1.3],               // non ancora
+      [166.2, 170.9, 'la2 fad3 la3', 0.6, 1.8, 1.6],              // di nuovo il quadro
+    ],
+    note: [
+      [0.8, 're3', 8], [2.4, 'la3', 7], [4.0, 'fad4', 6], [5.6, 're4', 6], [9.5, 'la4', 5, 'c'], [10.3, 're5', 5, 'c'],
+      [11.5, 'si3', 7], [14.0, 'fad4', 6], [15.9, 'la4', 5, 'c'], [17.7, 'sol3', 7],
+      [19.5, 're4', 6], [19.9, 'la4', 6], [20.35, 're5', 5], [20.8, 'fad5', 5, 'c'], [21.35, 'si4', 5], [21.8, 'sol4', 5], [22.3, 'mim4', 5], [22.8, 'si3', 6],      // le note si aprono e si richiudono
+      [24.3, 'la4', 5], [25.3, 'mi4', 5],
+      [26.86, 're3', 20, 'm', 6], [26.88, 'la3', 12, 'm', 5], [27.7, 're4', 6], [28.6, 're4', 6], [29.5, 're4', 6],      // la cordicella si tende; poi la stessa nota, tre volte: costante
+      [31.0, 'la4', 6], [31.7, 'fad4', 6], [32.35, 're4', 6], [33.05, 'la3', 6], [33.9, 'fad3', 6],      // escono una dopo l'altra
+      [37.03, 're3', 22, 'm', 6], [37.05, 'la3', 14, 'm', 5], [37.09, 're4', 10, 'm', 4],      // la stessa corda
+      [38.6, 're4', 6], [39.7, 'fad4', 6], [40.6, 'la4', 6], [41.3, 're5', 6, 'c'], [41.85, 'mi5', 5, 'c'], [42.25, 'la5', 5, 'c'], [42.55, 're6', 4, 'c'], [42.8, 'mi6', 4, 'c'],      // accelera
+      [47.0, 're3', 7], [48.6, 'la3', 6], [50.2, 'fad4', 6], [51.8, 're4', 6], [53.4, 're4', 8],      // le note dell'inizio, con lo stesso passo; l'ultima su «sta»
+      [61.5, 'sol3', 7], [63.2, 'si3', 6], [64.6, 're4', 6], [66.4, 'fad4', 6], ...senzafine(67.4, 78.3, 0.545, 6),
+      [79.9, 'si3', 6], [81.1, 'fad4', 6], [82.5, 'la4', 5, 'c'],
+      [83.8, 're4', 6], [84.5, 'fa4', 6], [85.2, 'sib4', 5, 'a', 1.3], [85.9, 'fa4', 5], [86.6, 'la4', 5], [87.3, 'fa4', 5], [88.2, 're4', 6], [88.9, 'fa4', 6], [89.6, 'sib4', 5], [90.3, 'fa4', 5, 'a', 1.2],      // dentro la finestra la melodia ricomincia, uguale
+      [91.3, 're4', 7], [91.6, 'fad4', 7], [91.9, 'la4', 6], [92.3, 're5', 5, 'c'], [93.5, 'sol3', 7], [94.3, 're4', 6], [95.1, 'si4', 5, 'c'],
+      [96.0, 'la4', 6], [96.3, 'fad4', 6], [96.65, 're4', 6], [97.05, 'si3', 7],      // cade
+      [101.2, 're5', 5, 'c'], [102.6, 'sol3', 7], [104.2, 're4', 6], [105.6, 'si4', 5, 'c'],
+      [107.75, 're5', 5, 'c'], [107.9, 'fad5', 5, 'c'], [108.05, 'la5', 5, 'c'],      // tre nuclei di elio: carbonio
+      [108.7, 'si4', 5, 'c'], [108.85, 're5', 5, 'c'], [109.0, 'fad5', 5, 'c'], [109.15, 'la5', 5, 'c'],      // quattro: ossigeno
+      ...'re3 la3 si3 re4 mi4 fad4 la4 si4 re5 mi5 fad5 la5 si5 re6'.split(' ').map((n, i) => [110.0 + 0.13 * i, n, i < 8 ? 6 : 4, i < 8 ? undefined : 'c']),      // quattordici: ferro
+      [112.9, 'si3', 6], [113.7, 'la4', 5, 'c'], [114.6, 'fad5', 4, 'c'],
+      [119.4, 'si4', 4, 'c'], [120.8, 'mim5', 4, 'c'], [124.4, 'mi5', 4, 'c'], [126.2, 'la4', 5, 'c'],
+      [127.45, 're3', 10], [127.5, 'la3', 8], [128.2, 're4', 7], [128.9, 'fad4', 7], [129.6, 'la4', 6], [130.6, 're5', 6, 'c'], [134.3, 'si4', 7, 'c'],
+      [136.35, 'mi5', 4, 'c'], [136.85, 'la4', 4, 'c'], [137.25, 're5', 4, 'c'], [137.6, 'fad5', 4, 'c'], [137.95, 'si4', 4, 'c'], [138.3, 'la5', 4, 'c'], [138.6, 'mi5', 4, 'c'], [138.9, 're5', 4, 'c'], [139.2, 'si5', 4, 'c'], [139.45, 'fad5', 4, 'c'],      // una nota per bolla
+      [141.5, 'si3', 7], [142.9, 'fad4', 6], [143.4, 'la3', 5], [143.8, 're4', 5], [144.2, 'fad4', 5], [144.6, 'la4', 5], [145.0, 're5', 5, 'c'],      // le stanze si impilano
+      [147.7, 're5', 6, 'c'], [148.3, 'fad5', 5, 'c'], [149.8, 're4', 7], [149.85, 'la4', 6],
+      [151.8, 're6', 4, 'c'], [151.95, 'la5', 4, 'c'], [152.1, 'fad5', 5, 'c'], [152.3, 're5', 5, 'c'], [152.5, 'si4', 6], [152.75, 'la4', 6], [153.0, 're4', 7], [153.3, 'si3', 7], [153.65, 'la3', 7], [154.1, 're3', 8],      // si accendono dall'alto in basso
+      [157.2, 'mim4', 6], [158.6, 'si3', 6], [160.0, 'sol3', 6], [163.1, 'la3', 6], [164.7, 'mi4', 6],
+      [166.4, 're3', 8], [168.0, 'la3', 7], [169.6, 'fad4', 6], [171.2, 're4', 5],
+    ],
+  },
 };
+
+// «si allarga da sempre e resta sempre uguale»: una scala che sale e non arriva mai (Shepard). Ogni passo suona in più ottave insieme: quelle in alto si spengono, quelle in basso nascono, e dopo cinque passi è tutto com'era
+function senzafine(t0, t1, passo, forza) {
+  const S = ['re', 'mi', 'fad', 'la', 'si'], L = []; for (let k = 0; t0 + k * passo <= t1; k++) for (let o = 3; o <= 6; o++) { const f = forza * Math.exp(-(((k % 5 + 5 * (o - 3) - 8) / 4.2) ** 2)); if (f >= 0.8) L.push([t0 + k * passo, S[k % 5] + o, +f.toFixed(1)]); } return L;
+}
+
+// la canna del bordone: un tubo dritto con un'ancia, come il clarinetto. Gli armonici dispari sono forti, i pari quasi muti. Chi suona le launeddas respira mentre soffia, e la nota non si ferma mai: cambia solo, appena, il fiato
+function canna(rig, r, t0, t1, f, g, sale, scende) {
+  const ctx = rig.ctx, fine = t1 + scende, onda = ctx.createPeriodicWave(new Float32Array(12), Float32Array.from([0, 1, 0.05, 0.3, 0.04, 0.17, 0.03, 0.09, 0.02, 0.05, 0.01, 0.025])), inv = ctx.createGain(), fiato = ctx.createGain(), flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.Q.value = 0.3; flt.frequency.value = Math.min(1500, 300 + 3.4 * f); inv.gain.value = 0;
+  inv.gain.setValueCurveAtTime(Float32Array.from({ length: 64 }, (_, i) => g * (0.5 - 0.5 * Math.cos(Math.PI * i / 63))), t0, sale); inv.gain.setValueCurveAtTime(Float32Array.from({ length: 64 }, (_, i) => g * (0.5 + 0.5 * Math.cos(Math.PI * i / 63)) ** 1.2), t1, scende);
+  for (const [hz, q] of [[0.11, 0.05], [0.29, 0.035], [0.67, 0.015]]) { const l = ctx.createOscillator(), a = ctx.createGain(); l.frequency.value = hz * (0.9 + 0.2 * r()); a.gain.value = q; l.connect(a); a.connect(fiato.gain); l.start(t0); l.stop(fine + 0.1); }
+  for (const [cent, amp, lato] of [[0, 1, 0], [-1.1, 0.16, -0.7], [1.3, 0.16, 0.7]]) { const o = ctx.createOscillator(), a = ctx.createGain(), p = ctx.createStereoPanner(); o.setPeriodicWave(onda); o.frequency.value = f; o.detune.value = cent; a.gain.value = amp; p.pan.value = lato; o.connect(a); a.connect(p); p.connect(flt); o.start(t0); o.stop(fine + 0.1); }
+  flt.connect(fiato); fiato.connect(inv); inv.connect(rig.bus);
+}
 
 // una voce dell'accordo: un'onda morbida (sette parziali) con due compagne appena scostate, una per lato. Poche: due onde uguali e scordate, sommate, pulsano — ed era il ronzio
 function canto(rig, r, t0, t1, f, g, sale, pan, scende = 4.6) {
@@ -329,6 +414,7 @@ export async function suona(id, D, SR = 48000, giro = false) {
     const F = note.split(' ').map(nota); rig.mood(da + t0, { cut: 5200, send: riv });
     F.forEach((f, i) => canto(rig, r, da + t0 + i * 0.09, da + t1, f, 0.062 * Math.min(1.35, (330 / f) ** 0.42), sale, F.length > 1 ? (i % 2 ? 1 : -1) * 0.12 * i : 0, scende));
   }
+  for (const [t0, t1, nt, g, sale, scende] of C.bordoni || []) canna(rig, r, da + t0, da + t1, nota(nt), g, sale, scende);
   for (const [t, nt, forza, timbro, dura] of C.note) if (timbro === 'm') monocordo(rig, da + t, nota(nt), forza / 100, dura); else pluck(rig, da + t, nota(nt), { gain: forza / 100, timbre: timbro === 'c' ? 'cristallo' : 'arpa', dur: dura || (timbro === 'c' ? 4.4 : 3.6), pan: r() * 0.9 - 0.45 });
   }
   const b = await ctx.startRendering(); return [0, 1].map((c) => (giro ? b.getChannelData(c).slice(n, 2 * n) : b.getChannelData(c)));

@@ -403,7 +403,8 @@ const cera = () => { const voci = [...pezzi('1dl6px05zbv', [0, 4.55, 0.6], [4.55
   ],
   scena: prima() }; };
 // 5 · «Da sempre?». Quattro registrazioni; ogni pezzo ha il suo secondo (`a`), perché qui le immagini hanno un ritmo loro. I tagli cadono a metà delle pause. Le scene sono in sempre.mjs e nella cartella sempre/.
-const daSempre = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-5', largo: true, testi: Fermo, colonna: 'origini-5', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 1, chiusa: 5.32,
+const daSempre = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-5', largo: true, testi: Fermo, colonna: 'origini-5', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1, risalti: [[56.7, 60.3, 5]] }, coda: 1, chiusa: 5.32,      // dopo «adesso» resta una nota sola: sale un poco, perché si senta che c'è
+ 
   titolo: 'Da|sempre?', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112,
   voci: [...P('fl5ifmzypj', [0, 2.73, 6.4]), ...P('thf1868w7e', [0, 17.95, 11.4], [17.95, 21.3, 30.35], [21.3, 31.9, 34.5], [31.9, 42.24, 46.1]), ...P('sqg503sprd', [0, 17.2, 61.3], [17.2, 29.8, 79.3], [29.8, 37.5, 93.1], [37.5, 48.21, 101.6]), ...P('11olu7jmerm', [0, 9.25, 116.7], [9.25, 19.0, 126.35], [19.0, 23.05, 136.3], [23.05, 32.5, 141.15], [32.5, 35.25, 151.0], [35.25, 46.68, 154.75])],
   cartelli: [

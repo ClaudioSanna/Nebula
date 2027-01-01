@@ -55,6 +55,11 @@ function galassie(M, t, s) {
   else GAL.forEach((g, i) => E.push({ ...g, x: s.g[0] + D[i][0] * s.e, y: s.g[1] + D[i][1] * s.e, giro: gira(g, t), luce: i ? s.altre(i) : 1 }));
   const q = s.aperto > 0 ? M.TUTTO : s.q; M.galassie(E.filter((g) => Math.abs(g.x - q.x) < q.w / 2 + g.r * 1.4 && Math.abs(g.y - q.y) < q.h / 2 + g.r * 1.4), q); for (const z of semi) M.lume(s.g[0] + z.dx, s.g[1] + z.dy, 46, { colore: [0.8, 0.88, 1], quanto: 1.3 * z.q, cuore: 1, alone: 0.3, velo: 0.04 });
 }
+// la cordicella: esce dal chiodo, scende ai due occhielli, e quando il quadro ci si appende si tende. Lenta com'è all'inizio pende fino ad appoggiarsi sul bordo, mai più giù
+function corda(t, s) {
+  const n = chiodo(t), v = trema(t) * s.k, giu = rimbalzo(t) * s.k; return { chiodo: n, luce: filoLuce(t), fino: morbido((t - 24.25) / 1.05), fili: [[OCCHI[0], -1], [OCCHI[1], 1]].map(([o, lato]) => {
+    const p = posto(s, o); p[1] += giu; const dx = p[0] - n[0], dy = p[1] - n[1], l = Math.hypot(dx, dy), x = 2 * molle(t) * s.k, L = 0.47 * dy, a = x / (1 + (x / L) ** 4) ** 0.25; return [n, [(n[0] + p[0]) / 2 + dy / l * v * 2 * lato, (n[1] + p[1]) / 2 + a + dx / l * v * -2 * lato], p]; }) };
+}
 export default () => ({
   nome: 'quadro', da: 0, a: 79.2, alone: 0.1,
   // quanto corre il punto più veloce, in pixel al fotogramma: serve a decidere quante pose fare
@@ -63,12 +68,8 @@ export default () => ({
     if (t < 45.2) a.forEach(([x, y], i) => { if (x > -30 && x < 1950 && y > -30 && y < 1110) m = Math.max(m, Math.hypot(b[i][0] - x, b[i][1] - y)); }); m = Math.max(m, Math.abs(trema(t + d / 2) - trema(t - d / 2))); if (t > HA && t < HB) m = Math.max(m, 2.4); return m;
   },
   disegna(M, t) {
-    const s = stato(t); s.q.y += rimbalzo(t) * s.k; s.g = [s.g[0], s.g[1] + rimbalzo(t) * s.k]; M.fondo(); if (s.aperto > 0.003) M.stanze([{ ...M.TUTTO, pieno: s.aperto, filo: 0 }], { solo: 1 }); M.stanze([{ ...s.q, pieno: s.pieno }], { solo: 1 }); galassie(M, t, s);
-    if (s.corda > 0) {      // la cordicella sta sul muro, dietro il filo del quadro. Esce dal chiodo, scende ai due occhielli, e quando il quadro ci si appende si tende
-      const n = chiodo(t), fino = morbido((t - 24.25) / 1.05), lu = filoLuce(t), v = trema(t) * s.k;
-      for (const [o, lato] of [[OCCHI[0], -1], [OCCHI[1], 1]]) { const p = posto(s, o), m = [(n[0] + p[0]) / 2, (n[1] + p[1]) / 2 + 2 * molle(t) * s.k], dx = p[0] - n[0], dy = p[1] - n[1], l = Math.hypot(dx, dy); M.corda(n, [m[0] - dy / l * v * 2 * lato * -1, m[1] + dx / l * v * 2 * lato * -1], p, { quanto: lu, fino }); M.disco(p[0], p[1], 5.5, [0.95, 0.7, 0.28], dolce((t - 25.1) / 0.3) * Math.max(0.5, Math.min(1, lu))); }
-      M.disco(n[0], n[1], 8, [0.95, 0.78, 0.45], s.corda);
-    }
-    if (s.filo > 0) M.stanze([{ ...s.q, filo: s.filo, pieno: 0 }], { solo: 2 });
+    const s = stato(t), c = s.corda > 0 ? corda(t, s) : null; s.q.y += rimbalzo(t) * s.k; s.g = [s.g[0], s.g[1] + rimbalzo(t) * s.k]; M.fondo(); if (s.aperto > 0.003) M.stanze([{ ...M.TUTTO, pieno: s.aperto, filo: 0 }], { solo: 1 });
+    if (c) { for (const [a, b, p] of c.fili) M.corda(a, b, p, { quanto: c.luce, fino: c.fino }); M.disco(...c.chiodo, 8, [0.95, 0.78, 0.45], s.corda); }      // la cordicella sta sul muro, dietro il quadro
+    M.stanze([{ ...s.q, pieno: s.pieno }], { solo: 1 }); galassie(M, t, s); if (s.filo > 0) M.stanze([{ ...s.q, filo: s.filo, pieno: 0 }], { solo: 2 }); if (c) for (const [, , p] of c.fili) M.disco(p[0], p[1], 5.5, [0.95, 0.7, 0.28], dolce((t - 25.1) / 0.3) * Math.max(0.5, Math.min(1, c.luce)));
   },
 });
