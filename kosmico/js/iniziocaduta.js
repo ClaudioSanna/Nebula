@@ -65,11 +65,12 @@ vec3 giovane(vec3 d, vec3 dx, vec3 dy, float gir, vec3 asse, float st){
 // Il disegno sta sul piano della lente, dove i cerchi restano cerchi da qualunque parte ci si giri; uAria.w è quanto si è ingrandito
 vec3 grani(vec3 d){
   float cv = dot(d, V), s = 1.0 + cv; if (s < 0.04) return vec3(0.0); vec2 p = (d - V * cv).xy / s * uAria.w; float w = max(length(vec2(length(dFdx(p)), length(dFdy(p)))) * 0.7071, 1e-5), fino = 1.0 - smoothstep(0.09, 0.3, w); if (fino <= 0.0) return vec3(0.0);
-  float z0 = -9.0, z1 = -9.0, l0 = 0.0, l1 = 0.0, o0 = 0.0; vec3 c0 = vec3(0.0), c1 = vec3(0.0), alone = vec3(0.0); const float R = 0.61; float lar = 0.02 + 0.62 * w, forza = min(1.0, 1.7 * 0.02 / lar + 0.12);
+  vec4 z = vec4(-9.0), o = vec4(0.0); vec3 l0 = vec3(0.0), l1 = l0, l2 = l0, l3 = l0, alone = l0; const float R = 0.61; float lar = 0.02 + 0.62 * w, forza = min(1.0, 1.7 * 0.02 / lar + 0.12);
   for (int k = 0; k < 18; k++){ float m = k < 9 ? 0.0 : 1.0; vec2 g = vec2(float(k % 3), float((k / 3) % 3)) - 1.0, c = floor(p - 0.5 * m + 0.5) + g + 0.5 * m; vec3 h = hash33(vec3(c * 2.0, 7.0)); float tr = uStato.w * (1.2 + 1.6 * h.x) + h.y * TAU; c += 0.03 * vec2(cos(tr), sin(tr * 1.13)); vec2 e = p - c; float r = length(e), q = abs(r - R * (1.0 + 0.025 * sin(tr * 0.7)));
-    vec3 t = mix(vec3(1.0, 0.64, 0.26), vec3(0.36, 0.6, 1.0), smoothstep(0.35, 0.65, h.z)) * (0.3 + 1.5 * h.x * h.x * h.x); float z = (m < 0.5 ? 1.0 : -1.0) * e.x / max(r, 1e-3); alone += t * exp(-q * 13.0) * 0.1; if (q > 3.0 * lar) continue;
-    float l = exp(-q * q / (lar * lar)); t *= 0.7 + 0.5 * z; if (z > z0){ z1 = z0; l1 = l0; c1 = c0; z0 = z; l0 = l; c0 = t; o0 = exp(-q * q / (lar * lar * 5.0)); } else if (z > z1){ z1 = z; l1 = l; c1 = t; } }
-  return ((c0 * l0 + c1 * l1 * (1.0 - o0)) * 1.5 * forza + alone) * fino * mix(0.25, 1.0, smoothstep(-0.6, 0.7, cv));          // l'anello che passa sotto si interrompe dove l'altro gli passa sopra
+    vec3 t = mix(vec3(1.0, 0.64, 0.26), vec3(0.36, 0.6, 1.0), smoothstep(0.35, 0.65, h.z)) * (0.3 + 1.5 * h.x * h.x * h.x); alone += t * exp(-q * 13.0) * 0.1; if (q > 5.0 * lar) continue;
+    float a = (m < 0.5 ? 1.0 : -1.0) * dot(e, vec2(0.924, 0.383)) / max(r, 1e-3), f = q * q / (lar * lar), co = exp(-0.2 * f); t *= exp(-f) * (0.7 + 0.5 * a);          // a: quanto sta in alto in quel punto. L'asse è inclinato: se fosse dritto, due anelli uno sopra l'altro si scambierebbero di posto proprio dove s'incrociano, e si vedrebbe un taglio
+    if (a > z.x){ z = vec4(a, z.xyz); o = vec4(co, o.xyz); l3 = l2; l2 = l1; l1 = l0; l0 = t; } else if (a > z.y){ z = vec4(z.x, a, z.yz); o = vec4(o.x, co, o.yz); l3 = l2; l2 = l1; l1 = t; } else if (a > z.z){ z = vec4(z.xy, a, z.z); o = vec4(o.xy, co, o.z); l3 = l2; l2 = t; } else if (a > z.w){ z.w = a; l3 = t; } }
+  return ((l0 + (1.0 - o.x) * (l1 + (1.0 - o.y) * (l2 + (1.0 - o.z) * l3))) * 1.5 * forza + alone) * fino * mix(0.25, 1.0, smoothstep(-0.6, 0.7, cv));          // l'anello che passa sotto si interrompe dove l'altro gli passa sopra
 }
 void main(){
   vec2 q0 = vQ * 0.5 * uLente.z; vec3 d = normalize(uVista * vec3(2.0 * q0, dot(q0, q0) - 1.0));        // lente stereografica: larga quanto serve, e i cerchi restano cerchi
