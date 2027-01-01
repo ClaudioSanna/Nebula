@@ -19,7 +19,7 @@ export const noi = () => {
     // la fotografia per la copertina (noi/copertina.mjs): il profilo con il contorno d'oro, sotto la Via Lattea che c'era su quella rampa quasi cinquemila anni fa
     posa(K, c) { const r = porta('rampa', N.rampa(K, 30.3, 1 / 30, c)); fatto = null; M.scatta(1, () => { M.tavola(r, TUTTO); B(66.9); }); M.sviluppa({ alone: c.alone ?? 0.12, buio: 0 }); return M.tela; },
     disegna(K, t, dt) {
-      if (K.soloTesti) return K.app.R.canvas; if (t === fatto) return M.tela; fatto = t;
+      if (K.soloTesti) return K.app.R.canvas; const ora = t + ' ' + K.app.R.canvas.width; if (ora === fatto) return M.tela; fatto = ora;      // anche la grandezza: la prova iniziale disegna in piccolo, e il primo fotogramma restava sfocato
       // prima le immagini dell'app che servono in questo fotogramma
       let cielo, rampa, sera; if (t < 11.5) cielo = t <= LEVA || tele.fermo !== LEVA ? porta('cielo', N.cielo(K, Math.min(t, LEVA), dt), t > 6) : tele.cielo; if (t < 11.5) tele.fermo = Math.min(t, LEVA); if (t > 24.4 && t < 71.8) rampa = porta('rampa', N.rampa(K, t, dt)); if (t > 69.8) sera = porta('sera', N.sera(K, t, dt));
       // poi si compone: una posa ogni pixel e mezzo di strada, l'otturatore aperto per sei decimi del fotogramma

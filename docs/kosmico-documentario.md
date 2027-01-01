@@ -175,8 +175,8 @@ Le immagini del secondo capitolo non sono disegnate apposta: sono **il film «Co
 | Un inizio, ma diverso | `origini-3` | 1:58 | girato il 31 dicembre 2026. **La sera stessa è arrivato il sì a girare il quarto** |
 | C'era un prima? | `origini-4` | 4:18 | girato la notte di Capodanno, corretto e consegnato il 1° gennaio 2027. Dopo la consegna è stato ammorbidito lo zoom sulla Scuola di Atene (secondo 101,7: la camera partiva di scatto): il video finale ha la versione nuova |
 | Da sempre? | `origini-5` | 2:52 | girato il 1° gennaio 2027, guardato da sei lettori, corretto e rigirato da capo lo stesso giorno |
-| E come finirà? | `origini-6` | 2:48 | scene, scritte, voce e musica pronte; da girare quando il quinto è stato visto |
-| Si torna a noi | `origini-7` | circa 1:50 | da costruire; che cosa si vede, secondo per secondo, è scritto in [`kosmico-documentario-fogli.md`](kosmico-documentario-fogli.md) |
+| E come finirà? | `origini-6` | 2:48 | pronto; sedici prove corte a grandezza piena guardate e misurate; da girare quando il quinto è stato visto |
+| Si torna a noi | `origini-7` | 1:52 | pronto; otto prove corte a grandezza piena guardate e misurate; da girare quando il sesto è stato visto |
 
 **Che cosa si è dovuto cambiare rispetto al film dell'app**, perché a trenta fotogrammi al secondo e a tutto schermo certe cose non reggono:
 
@@ -309,6 +309,25 @@ Quattro idee senza un primo giorno, e due filosofi che l'avevano pensato prima. 
 **La musica.** Sotto tutto il capitolo c'è un Re tenuto, con il timbro di una canna ad ancia, come il *tumbu* delle launeddas; tace soltanto mentre si parla dell'inflazione, e torna quando si ferma in un punto e nasce un universo come il nostro. Con Hoyle sale una scala che non arriva mai in cima (ogni nota entra piano dal basso mentre un'altra sparisce in alto): un suono che si muove sempre e resta sempre uguale.
 
 **La terza stesura (1° gennaio 2027), quella del montaggio finale.** Il capitolo consegnato è stato riguardato da altri cinque lettori, e di quello che hanno trovato si è corretto ancora: il quadro di Hoyle non si svuota più (delle dodici galassie se ne vedono sempre almeno dieci), e mentre Rigel dice che tutto si allontana, intorno se ne vedono andare via altre ventiquattro, piccole e lontane; i nuclei nascono dentro una finestra con scritto «dentro la stella», perché sembravano nascere fuori; la prima bolla nuova ha dentro un pezzo di cielo, e non sembra più un pianeta; il viola cresce alla stessa velocità dall'inizio alla fine. Misure: 5.172 fotogrammi, nessun lampo e nessuno stacco, volume −14,8 LUFS.
+
+### Il sesto capitolo, «E come finirà?»
+
+Il segno di questo capitolo è una **riga d'oro**: la grandezza dell'universo, da sinistra (l'inizio) a destra. Nasce dal quadro del capitolo prima, e a ogni finale fa una cosa diversa: si stende e diventa un orizzonte (il grande gelo), si impenna e si spezza (il grande strappo), si piega e torna giù (il grande crollo). In mezzo sta sotto la parola «entropia», diventa il cammino del Sole e poi la riga di una radio. Nell'ultimo finale non c'è: c'è un campo di trattini in piedi, e uno si corica. Alla fine il cielo di Monte d'Accoddi, fermo, e il nero. Il codice è nella cartella `finali/`; che cosa si vede, secondo per secondo, è in [`kosmico-documentario-fogli.md`](kosmico-documentario-fogli.md).
+
+**Che cosa è vero e che cosa è un disegno.**
+
+- **Le curve sono calcolate** (`finali/curve.mjs`), tutte sulla stessa scala. La storia e il gelo sono una formula sola, con le misure di oggi. Lo strappo è l'esempio di chi l'ha proposto, e finisce fra ventidue miliardi di anni; il crollo segue i numeri dello studio del 2025, e finisce fra diciannove e mezzo. Sono esempi: nessuno sa se uno di questi è quello giusto.
+- **Una sola galassia.** Fra cento miliardi di anni, da qui, non se ne vedrebbero altre: è un conto pubblicato. Le quarantaquattro che se ne vanno sono disegnate, e diventano rosse perché la loro luce si allunga davvero.
+- **L'uno con cento zeri** è, in anni, all'incirca il tempo che impiegano a svanire i buchi neri più grandi.
+- **Il cammino del Sole** è quello vero sull'orizzonte di Monte d'Accoddi: a giugno arriva in alto, si ferma e torna indietro. «Solstizio», «tropico» ed «entropia» raccontano lo stesso gesto, voltarsi.
+- **La riga della radio** si muove con il volume vero della voce di Rigel mentre dice la frase di Eliot.
+- **I fili dello strappo** sono un'immagine: niente tiene insieme le cose con un filo. Le sei cose attorno a ogni centro sono contate, e nel caso dell'atomo sono i sei elettroni del carbonio.
+- **DESI.** Le due strade sono i due conti veri, quello del gelo e quello del crollo, guardati da vicino attorno a oggi: per miliardi di anni quasi non si distinguono, e per questo bisogna misurare così bene. La scritta dice «un indizio, non una prova».
+- **Il vuoto che cambia.** I trattini non sono particelle: dicono che una cosa può stare ferma a lungo e stare meglio in un altro modo. Il cerchio si allarga con la formula di Coleman, prima piano e poi quasi alla velocità della luce.
+
+**La musica** fa quello che fanno gli universi, e lo dice con le parole degli spartiti: *morendo* nel gelo, *strappando* nello strappo, *da capo* nel crollo, che riprende le prime note dell'apertura. Sotto «un lamento» il basso scende di quattro gradi, come nel lamento di Monteverdi. In fondo la melodia dell'apertura si ferma a una nota dalla fine, nel nero: quella nota suona sul titolo del capitolo dopo.
+
+**A che punto è.** Il codice è pronto. Sedici prove corte, girate a grandezza piena, sono state guardate e misurate: nessun lampo e nessuno stacco. La ripresa intera parte quando chi ha creato Kosmico dice di sì.
 
 ### Il settimo capitolo, «Si torna a noi»
 
