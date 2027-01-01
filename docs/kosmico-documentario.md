@@ -174,6 +174,7 @@ Le immagini del secondo capitolo non sono disegnate apposta: sono **il film «Co
 | Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026, corretto e consegnato il 31: i secondi 184-210 e 225-229 rigirati con le particelle di Kosmico 42 (prima alcune comparivano e sparivano di colpo). **Approvato il 31 dicembre 2026** («Sì, mi piace») |
 | Un inizio, ma diverso | `origini-3` | 1:58 | girato il 31 dicembre 2026. **La sera stessa è arrivato il sì a girare il quarto** |
 | C'era un prima? | `origini-4` | 4:18 | girato la notte di Capodanno, corretto e consegnato il 1° gennaio 2027 |
+| Da sempre? · E come finirà? · Si torna a noi | `origini-5`, `-6`, `-7` | circa 2:52, 2:48, 1:50 | da girare; che cosa si vede, secondo per secondo, è scritto in [`kosmico-documentario-fogli.md`](kosmico-documentario-fogli.md) |
 
 **Che cosa si è dovuto cambiare rispetto al film dell'app**, perché a trenta fotogrammi al secondo e a tutto schermo certe cose non reggono:
 
