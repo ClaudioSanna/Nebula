@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { caduta } from './bianchi.mjs';
 import { W, H } from './testi.mjs';
-import { pista, dolce, morbido, lume, macchia, quota, TAU, DEG } from './tela.mjs';
+import { pista, dolce, morbido, lume, macchia, quota, fra, TAU, DEG } from './tela.mjs';
 import { clamp, lerp, liscio } from './sculture.mjs';
 const FOTO = '/tools/kosmico/reel/foto/', AVORIO = '246,236,217', NERO = '#04050a';
 const inLog = (P) => { const g = pista(P.map(([t, v]) => [t, Math.log(v)])); return (t) => Math.exp(g(t)); };
@@ -73,9 +73,10 @@ function tempi(K) {
     esce: inLog([[-4.6, 190], [-2.9, 70], [-1.0, 13], [0.25, 3.5], [1.3, 1.02], [2.15, 0.36]]), rotondo,
     // in galleria però si va piano, nove larghezze al secondo: di più, a ogni fotogramma la roccia sarebbe un'altra, e la luce tremerebbe
     sale: inLog([[-4.9, 45.6], [-4, 37.5], [-3, 28.5], [-2, 19.5], [-1.5, 15], [-1, 10.5], [0.25, 3.5], [1.3, 1.02], [2.15, 0.36]]),
-    china: [rotondo + 1.25, rotondo + 3.35],      // appena fuori, la camera si china dallo zenit alla Via Lattea
-    r: inLog([[rotondo + 2.7, 1e7], [rotondo + 3.35, 5e4], [rotondo + 4.2, 1500], [rotondo + 5.3, 150], [cade - 0.8, 34], [cade + 0.25, 13], [cade + 0.95, 5], [cade + 1.5, 1.9], [cade + 1.85, 0.8], [cade + 2.15, 0.1], [lo + 0.1, 0.003]]),
-    via: pista([[lo - 0.45, 0], [lo + 0.05, 1], [risale + 0.1, 1], [nel + 0.05, 0]]), maglia: inLog([[lo - 0.45, 15], [lo + 0.1, 8.5], [rimb + 0.12, 2.45], [rimb + 0.38, 2.42], [risale + 0.2, 6.5], [nel + 0.05, 16]]), volta: rimb + 0.25,
+    china: [rotondo + 1.25, rotondo + 4.4],      // appena fuori, la camera si china dallo zenit alla Via Lattea
+    // il buco nero si fa vedere quando i buchi bianchi sono già stati nominati, su «si è messo in viaggio con Dante»
+    r: inLog([[rotondo + 4.3, 1e7], [rotondo + 4.8, 6e5], [rotondo + 5.3, 3e4], [rotondo + 6, 320], [cade - 0.8, 40], [cade + 0.25, 13], [cade + 0.95, 5], [cade + 1.5, 1.9], [cade + 1.85, 0.8], [cade + 2.15, 0.1], [lo + 0.1, 0.003]]),
+    via: pista([[lo - 0.45, 0], [lo + 0.05, 1], [risale + 0.05, 1], [risale + 0.68, 0]]), maglia: inLog([[lo - 0.45, 15], [lo + 0.1, 8.5], [rimb + 0.12, 2.45], [rimb + 0.38, 2.42], [risale + 0.2, 6.5], [nel + 0.05, 16]]), volta: rimb + 0.25,
     dopo: null, alza: [ora + 0.55, ultimo + 3.2], guarda: null };
 }
 
@@ -85,11 +86,13 @@ const stato = (da) => (t, K) => {
     const [a, h] = CIELO.centro, [x, y] = p.alza; const az = pista([[x - 1, a], [x, a], [y - 2.04, AZ0 + 2.5], [y, AZ0], [y + 1, AZ0]]), alt = pista([[x - 1, h], [x, h], [x + 1.33, h - 9], [y - 1.59, ALT0 + 11], [y - 1.12, ALT0 + 5.2], [y - 0.72, ALT0 + 1.9], [y - 0.37, ALT0 + 0.42], [y, ALT0], [y + 1, ALT0]]), [u, v] = p.china;
     p.guarda = (s) => (s <= p.invece - 0.35 || s >= y ? [AZ0, ALT0] : s < x ? [a, lerp(90, h, morbido((s - u) / (v - u)))] : [az(s), alt(s)]);      // azimut e altezza
     // a che distanza dal centro del buco bianco si è, perché il cerchio sia grande così: la formula va dal raggio al cerchio, e qui si torna indietro
-    const cerchia = (r) => Math.tan(da.bordi(r)[0] / 2) / K0, inv = (px) => { let a0 = 1, b0 = 1.5; for (let i = 0; i < 40; i++) { const m = (a0 + b0) / 2; cerchia(m) < px ? (a0 = m) : (b0 = m); } return (a0 + b0) / 2; }, s = p.cerchio - 0.05, L = [[p.volta + 0.05, 0.004], [p.risale + 0.2, 0.3], [s - 2.2, 0.985]];
-    for (let u = -1.7; u <= 1.01; u += 0.15) L.push([s + u, inv(620 / p.esce(u))]); L.push([s + 1.55, 1.95], [s + 2.3, 6.5], [s + 3.1, 200], [s + 4.1, 2e5], [s + 5, 1e7]); p.dopo = inLog(L); p.fuori = s + 5;
+    const cerchia = (r) => Math.tan(da.bordi(r)[0] / 2) / K0, inv = (px) => { let a0 = 1, b0 = 1.5; for (let i = 0; i < 40; i++) { const m = (a0 + b0) / 2; cerchia(m) < px ? (a0 = m) : (b0 = m); } return (a0 + b0) / 2; }, s = p.cerchio - 0.05, L = [[p.volta + 0.05, 0.004], [p.risale + 0.1, 0.3], [s - 1.75, 0.985]];
+    // il cerchio nasce da un punto, quando la maglia di anelli si è già spenta
+    for (let u = -1.6; u <= 1.01; u += 0.15) L.push([s + u, inv(620 / p.esce(u) * liscio(-1.66, -0.55, u))]); L.push([s + 1.55, 1.95], [s + 2.3, 6.5], [s + 3.1, 200], [s + 4.1, 2e5], [s + 5, 1e7]); p.dopo = inLog(L); p.fuori = s + 5;
   }
   const dentro = t >= p.volta && t < p.fuori, r = dentro ? p.dopo(t) : t > p.fuori ? 1e7 : p.r(t), Q = verso(...p.guarda(t));
-  return { alto: ALTO, cad: 1, cadd: 0, cadn: 0, cads: p.via(t), cadz: p.maglia(t), r, oltre: dentro, lente: LENTE, rollio: 0, cielo: 1, vero: 1, vivo: 1, ora: t, spento: 0.8, poi: (c) => { c.u.uPieno.value = 1 - liscio(0.3, 1.5, 4200 / r); c.u.uCielo.value.y = 2.3; c.u.uCielo.value.z = 0.62; c.u.uGal.value.set(...Q); c.u.uGal2.value.set(...Q); } };
+  // usciti dal buco bianco, alle spalle si vedrebbe ancora la luce del cielo da cui si è caduti: un arco in fondo al quadro, che nessuno saprebbe leggere. Si tiene spenta (è la quarta misura di uCielo): fuori dal cerchio di stelle c'è solo buio
+  return { alto: ALTO, cad: 1, cadd: 0, cadn: 0, cads: p.via(t), cadz: p.maglia(t), r, oltre: dentro, lente: LENTE, rollio: 0, cielo: 1, vero: 1, vivo: 1, ora: t, spento: 0.8, poi: (c) => { c.u.uPieno.value = 1 - liscio(0.3, 1.5, 4200 / r); c.u.uCielo.value.w = dentro ? 0 : 1; c.u.uCielo.value.y = 2.3; c.u.uCielo.value.z = 0.62; c.u.uGal.value.set(...Q); c.u.uGal2.value.set(...Q); } };
 };
 
 // ------------------------------------------------------------------------------------------- l'incisione
@@ -125,7 +128,7 @@ function dove(p) { if (p >= 1) { const v = p - 1; return [serpe(v), v]; } const 
 function roccia(R, mx, my, mr, luci) {
   const p = new Path2D(), { n, passo, g, w } = fitte(R), dm = Math.hypot(mx, my), am = Math.atan2(my, mx), j0 = Math.max(1, Math.floor((dm - mr) / passo)), j1 = Math.min(2 ** n, Math.ceil((dm + mr) / passo));
   for (let j = j0; j <= j1; j++) {
-    const r = j / 2 ** n, rp = r * R + mano(j, n), c = (rp * rp + dm * dm - mr * mr) / (2 * rp * Math.max(dm, 1e-6)); if (c >= 1) continue; const tutto = c <= -1, meta = tutto ? Math.PI : Math.acos(c), N = Math.max(10, Math.ceil(2 * meta * rp / 12)), nuova = j % 2 ? g : 1; if (nuova < 0.02) continue; let L = [];
+    const r = j / 2 ** n, rp = r * R + mano(j, n), c = (rp * rp + dm * dm - mr * mr) / (2 * rp * Math.max(dm, 1e-6)); if (c >= 1) continue; const tutto = c <= -1, meta = tutto ? Math.PI : Math.acos(c), N = Math.max(10, Math.ceil(2 * meta * rp / Math.min(12, Math.sqrt(rp) * 0.7))), nuova = j % 2 ? g : 1; if (nuova < 0.02) continue; let L = [];
     for (let i = 0; i <= N; i++) {
       let a = (tutto ? Math.PI / 2 : am) - meta + 2 * meta * i / N; const u = r * Math.cos(a), v = -r * Math.sin(a); let gi = Math.atan2(u, v);      // gi: 0 verso il Purgatorio, ±π verso Gerusalemme
       const x = gi * Math.max(r, 0.12) * 0.8, y = r * 2.1, q = clamp(0.5 + (grana(x, y, R) - 0.5) * 2.2, 0, 1), on = (grana(x * 0.7 + 40, y * 0.8 - 7, R) - 0.5) * 11;
@@ -151,13 +154,16 @@ function imbuto(R) {
 }
 // la metà di dietro della Terra: dalla parte di Gerusalemme se ne vede una falce, perché la si guarda un poco dall'alto
 function falce(R) { const nero = new Path2D(), p = new Path2D(), Z = Math.sqrt(1 + OB * OB), arco = (q) => Array.from({ length: 161 }, (_, i) => { const u = Math.cos(Math.PI * i / 160); return [u * R, lerp(1, Z, q) * Math.sqrt(Math.max(0, 1 - u * u)) * R]; }); arco(1).forEach((q, i) => (i ? nero.lineTo(...q) : nero.moveTo(...q))); nero.closePath(); for (let m = 1; m <= 5; m++) solco(p, arco(m / 5).map((q, i) => [...q, (m === 5 ? 1.05 : 0.75) * (0.25 + 0.75 * Math.sin(Math.PI * i / 160)) * (0.6 + 0.6 * rum(i * 0.11, m * 5))])); return { nero, righe: p }; }
-// la montagna del Purgatorio: sette cornici e il giardino in cima. Si disegna dalla cima in giù, perché le cornici più basse stanno davanti
+// la montagna del Purgatorio, tagliata come il resto: poggia sulla Terra ed è fatta della stessa roccia, a cerchi. In basso la scogliera, poi sette cornici e il giardino in cima
+const SAGOMA = (() => { const L = [[1, 0], [0.86, 0.034]]; for (let j = 0; j < 7; j++) { const a = lerp(0.8, 0.2, j / 6.4), h = 0.034 + j * 0.0185; L.push([a, h], [a - 0.035, h + 0.0185]); } return L; })(), MONTE = { u: 0.093, b: 0.079 };
 function monte(R) {
-  const U0 = 0.094, B0 = 0.082, h0 = 0.021, F = []; for (let j = 7; j >= 0; j--) {
-    const b = B0 * (1 - j / 8.6), y0 = 0.9935 + j * h0, y1 = y0 + (j === 7 ? 0.012 : h0), arco = (y, q = 1) => Array.from({ length: 25 }, (_, i) => { const x = -1 + i / 12; return [(U0 + b * x * q) * R, -(y + OB * b * Math.sqrt(Math.max(0, 1 - x * x)) * q) * R, x]; }), nero = new Path2D(), p = new Path2D(), N = 4;
-    [...arco(y0), ...arco(y1).reverse()].forEach((q, i) => (i ? nero.lineTo(q[0], q[1]) : nero.moveTo(q[0], q[1]))); nero.closePath(); const px = h0 * R / N;
-    for (let m = 1; m <= N; m++) solco(p, arco(lerp(y0, y1, m / N)).map(([x, y, k], i) => [x, y, Math.min(0.46 * px, 1.6) * (m === N ? 1.15 : 0.9) * clamp(lerp(0.92, 0.1, liscio(-0.9, 0.75, k)) * (0.75 + 0.5 * rum(i * 0.4, j * 7 + m)), 0, 1)])); F.push({ nero, righe: p });
-  } return F;
+  const M = (x, h) => { const f = MONTE.u + MONTE.b * x, r = (1 + h) * R; return [r * Math.sin(f), -r * Math.cos(f)]; }, nero = new Path2D(), p = new Path2D(), { n, g, w } = fitte(R), gr = Math.min(1.5, 1.25 * R / 560 + 0.3), cima = SAGOMA[SAGOMA.length - 1];
+  const largo = (h) => { for (let i = 1; i < SAGOMA.length; i++) { const [a, y] = SAGOMA[i - 1], [b, z] = SAGOMA[i]; if (h >= y && h < z) return lerp(a, b, (h - y) / (z - y)); } return 0; }, lato = (v) => SAGOMA.map(([x, h]) => M(v * x, h));
+  const giro = [...lato(-1), ...lato(1).reverse()]; for (let i = 0; i <= 12; i++) giro.push(M(lerp(1, -1, i / 12), -0.002)); giro.forEach((q, i) => (i ? nero.lineTo(...q) : nero.moveTo(...q))); nero.closePath();
+  for (let j = 2 ** n + 1; j < (1 + cima[1]) * 2 ** n; j++) { const nuova = j % 2 ? g : 1; if (nuova < 0.02) continue; const h = j / 2 ** n - 1, l = largo(h) - 2.5 / (MONTE.b * R); if (l <= 0) continue; const N = Math.max(4, Math.ceil(2 * l * MONTE.b * R / 7)); solco(p, Array.from({ length: N + 1 }, (_, i) => { const x = lerp(-l, l, i / N); return [...M(x, h), 0.5 * w * nuova * clamp(lerp(0.66, 0.2, liscio(-0.8, 0.9, x / Math.max(0.3, l))) * (0.7 + 0.6 * rum(x * 9 + 40, j * 0.31)), 0, 0.92)]; })); }      // la luce viene da sinistra
+  const orlo = [...lato(-1), ...lato(1).reverse()]; for (let i = 1; i < orlo.length; i++) solco(p, [[...orlo[i - 1], gr], [...orlo[i], gr]]);
+  for (let i = 0; i < 5; i++) { const x = lerp(-0.78, 0.78, i / 4) * cima[0], h = [0.011, 0.015, 0.013, 0.016, 0.01][i]; solco(p, [0, 0.3, 0.6, 1].map((k) => [...M(x, cima[1] + h * k), [0.5, 2.1, 1.5, 0.2][Math.round(k * 3)] * gr])); }      // gli alberi del giardino
+  return [{ nero, righe: p }];
 }
 function galleriaPiana(R, v0, v1, b0 = TANA) { const nero = new Path2D(), p = new Path2D(), N = 90, S = [], D = []; for (let i = 0; i <= N; i++) { const v = lerp(v0, v1, i / N), u = serpe(v), b = b0 * (v < 0.03 ? 0.6 + 0.4 * v / 0.03 : 1); S.push([(u - b) * R, -v * R]); D.push([(u + b) * R, -v * R]); } [...S, ...D.slice().reverse()].forEach((q, i) => (i ? nero.lineTo(...q) : nero.moveTo(...q))); nero.closePath(); const o = clamp(R / 700, 0.55, 1.5); solco(p, S.map((q) => [...q, o])); solco(p, D.map((q) => [...q, o])); return { nero, righe: p }; }
 
@@ -176,7 +182,10 @@ function pesi(x, R, t) { x.save(); x.lineCap = 'round'; for (const z of PESI) { 
 // Le righe corrono lungo la galleria, nella direzione in cui ci si muove: così restano nitide anche di corsa. d: quanto manca all'uscita, in larghezze; luci: [quanto sono avanti, x, y]
 // La roccia è a macchie di tre misure: [quante in una larghezza, quante attorno, quanto pesano]. `passo`: quante larghezze si fanno in un fotogramma. Quelle che passerebbero in due o tre fotogrammi si spengono, e al loro posto restano strisce lunghe: la grana torna quando si rallenta
 const MACCHIE = [[0.62, 7, 0.5, 0], [1.35, 16, 0.3, 9], [3.1, 37, 0.2, 4]];
-const roccioso = (a, z, passo) => { let s = 0.3 * liscio(0.12, 0.3, passo) * (rum(a * 29, z * 0.2 + 3, 29) - 0.5); for (const [f, g, k, o] of MACCHIE) { const w = k * liscio(0.42, 0.2, f * passo); if (w > 0) s += w * (rum(a * g, z * f + o, g) - 0.5); } return clamp(s * 2.7 + 0.5, 0, 1); }, orlo = (a) => 1 + 0.085 * (rum(a * 5, 1.5, 5) - 0.5) + 0.05 * (rum(a * 13, 7.7, 13) - 0.5) + 0.02 * (rum(a * 41, 3.1, 41) - 0.5);
+const roccioso = (a, z, passo) => { let s = 0.3 * liscio(0.12, 0.3, passo) * (rum(a * 29, z * 0.2 + 3, 29) - 0.5); for (const [f, g, k, o] of MACCHIE) { const w = k * liscio(0.42, 0.2, f * passo); if (w > 0) s += w * (rum(a * g, z * f + o, g) - 0.5); } return clamp(s * 2.7 + 0.5, 0, 1); }, orlo = (a) => 1 + 0.022 * (rum(a * 5, 1.5, 5) - 0.5) + 0.02 * (rum(a * 13, 7.7, 13) - 0.5) + 0.016 * (rum(a * 41, 3.1, 41) - 0.5);
+// i due che salgono: quanto sono avanti, dove stanno (in larghezze della galleria), colore, grandezza, da che parte dell'orlo si fermano, quanta luce fanno sulla roccia.
+// Arrivati all'uscita si fermano sull'orlo, uno di qua e uno di là, a guardare il cielo: `fin_` è la distanza, che prima è fissa e poi è quella dell'uscita
+const DUE = [[2.3, -0.3, 0.2, '255,206,120', 34, -0.97, 0.5], [3.0, 0.34, 0.1, '214,228,255', 26, 0.97, 0.32]], fin_ = (av, q) => q - 0.22 * Math.log(1 + Math.exp((q - av) / 0.22));
 const FUOCO = 620, LARGO = Math.hypot(CX, H - CY) + 12;
 function galleria(x, d, luci, passo) {
   const E = FUOCO / d, p = new Path2D(), NM = 11, NG = NM; x.fillStyle = NERO; x.fillRect(0, 0, W, H);
@@ -191,34 +200,44 @@ function galleria(x, d, luci, passo) {
 // `otturatore(va)`: per quanti secondi ogni fotogramma raccoglie luce, se l'immagine si sposta di `va` pixel a fotogramma. Quando si corre, tre quarti di fotogramma. Quando si va piano, uno e mezzo: le righe dell'incisione sono fitte, in un fotogramma farebbero circa mezzo passo, e sembrerebbero tremare
 const tela = (o = {}) => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d', o); x.imageSmoothingQuality = 'high'; return [c, x]; }, POSA = 0.75 / 30, otturatore = (va) => lerp(1.5, 0.75, liscio(8, 24, va)) / 30;
 const dante = () => {
-  const st = { f: null }, base = caduta((t, K) => st.f(t, K), { alto: ALTO })(); let dore, fin, X, som, Y, una, Z, largo1, V, cop, fermi = {}; const ORLO = 72;
+  const st = { f: null }, base = caduta((t, K) => st.f(t, K), { alto: ALTO })(); let dore, poggio, fin, X, som, Y, una, Z, largo1, V, cop, fermi = {}; const ORLO = 72;
   // la tavola: z quanto è grande (1: come all'inizio), X e Y dove cade il punto del mare sotto ai due
-  const tavola = (x, z, px, py, a) => { if (a <= 0.004) return; const s = 0.7 * z; x.globalAlpha = a; x.drawImage(dore, px - 1087 * s, py - 922 * s, dore.width * s, dore.height * s); x.globalAlpha = 1; };
+  // q: quanto del mare e degli scogli se n'è già andato. Resta il poggio con i due, in piedi sull'orlo della Terra, e gira con lei
+  const tavola = (x, z, px, py, a, q = 0, giro = 0) => { if (a <= 0.004) return; const s = 0.7 * z, C = Math.cos(giro) * s, S = Math.sin(giro) * s; x.save(); x.transform(C, S, -S, C, px, py); for (const [im, f] of q > 0 ? [[poggio, a], [dore, a * (1 - q)]] : [[dore, a]]) if (f > 0.004) { x.globalAlpha = f; x.drawImage(im, -1087, -922); } x.restore(); };
   // dove sta la Terra: finché ci si allontana comanda l'uscita, che all'inizio è sulla riga del mare; poi il centro; quando risalgono, loro
   const posto = (p, t) => { const R = p.R(t), q = dolce(Math.log(20000 / R) / Math.log(20000 / 410)), giro = p.giro(t), s = p.strada(t); let cx = CX, cy = 830; if (t < 4.25) { cx = lerp(600, CX, q); cy = lerp(MARE, 420, q) + R; } else if (s > 1) { const [u, v] = dove(s); cx = CX - u * R; cy = 830 + v * R; } return { R, giro: giro >= TAU - 1e-6 ? 0 : giro, cx, cy, s }; };
   function terra(x, p, t, dis, orlo = 0) {      // un istante; `dis`: i disegni già fatti per questo fotogramma
     const g = posto(p, t), k = g.R / dis.R, C = Math.cos(g.giro), S = Math.sin(g.giro), metti = (q, colore) => { x.fillStyle = NERO; x.fill(q.nero); x.fillStyle = colore || `rgba(${AVORIO},0.86)`; x.fill(q.righe); }; x.save(); x.setTransform(C * k, S * k, -S * k, C * k, g.cx + orlo, g.cy + orlo);
     if (dis.falce) metti(dis.falce); x.beginPath(); x.arc(0, 0, dis.R, 0, TAU); x.fillStyle = NERO; x.fill(); x.fillStyle = `rgba(${AVORIO},0.86)`; x.fill(dis.roccia); x.beginPath(); x.arc(0, 0, dis.R, 0, TAU); x.strokeStyle = `rgba(${AVORIO},0.95)`; x.lineWidth = 2.6; x.stroke(); if (dis.imbuto) metti(dis.imbuto); metti(dis.tana);
-    if (dis.monte) { x.globalAlpha = dis.sorge; for (const q of dis.monte) metti(q); x.globalAlpha = 1; }
+    if (dis.monte) for (const q of dis.monte) metti(q);
     const sc = liscio(p.scende0, p.scende0 + 0.4, t); if (sc > 0) {      // la strada già fatta, un filo d'oro, e i due lumi
       const R = dis.R, M = (q) => { const [u, v] = dove(q); return [u * R, -v * R]; }, N = 220, a = sc * (1 - liscio(p.sembra + 0.5, p.sembra + 1.2, t)); x.lineJoin = x.lineCap = 'round'; x.beginPath(); for (let i = 0; i <= N; i++) { const q = M(g.s * i / N); x[i ? 'lineTo' : 'moveTo'](...q); } for (const [l, b] of [[7, 0.12], [2.4, 0.75]]) { x.globalAlpha = a * b; x.lineWidth = l; x.strokeStyle = 'rgb(232,196,106)'; x.stroke(); } x.globalAlpha = 1;
       if (dis.pesi !== null) pesi(x, R, t - p.basso + 0.5); if (dis.cart > 0) cartiglio(x, R, dis.cart, (i) => dolce((t - p.basso + 0.05 - i * 0.027) / 0.25), Math.PI);
-      const passo = 12 / R, [a1, a2] = g.s >= 1 ? [g.s + passo * liscio(1, 1.03, g.s), g.s - passo * liscio(1, 1.03, g.s)] : [Math.min(1, g.s + passo / STRADA.lunga), g.s - passo / STRADA.lunga], f = sc * (1 - liscio(p.sembra + 0.95, p.sembra + 1.55, t)), b = 1 + 0.25 * liscio(p.basso + 1, p.girano, t); for (const [q, c, r] of [[a1, '206,222,255', 22], [a2, '255,196,96', 24]]) { const [u, v] = M(q); lume(x, 0.95 * f, u, v, r * b, c); lume(x, 0.3 * f, u, v, r * 3.1 * b, c); }
+      const mezzo = lerp(12, 17, liscio(p.basso + 0.7, p.basso + 1.5, t) * (1 - liscio(p.quella + 0.2, p.quella + 1.2, t))) / R, qui = g.s < 1 ? g.s * STRADA.lunga : STRADA.lunga + g.s - 1, [a1, a2] = [qui + mezzo, qui - mezzo].map((z) => (z < STRADA.lunga ? z / STRADA.lunga : 1 + z - STRADA.lunga)), f = sc * (1 - liscio(p.sembra + 0.95, p.sembra + 1.55, t));      // Virgilio davanti e Dante dietro, a 24 pixel lungo la strada; al centro restano uno di qua e uno di là, e girano col quadro
+      for (const [q, c, r] of [[a1, '206,222,255', 22], [a2, '255,196,96', 24]]) { const [u, v] = M(q); lume(x, 0.95 * f, u, v, r, c); lume(x, 0.3 * f, u, v, r * 3.1, c); }
     } x.restore();
   }
+  // i due sul poggio, sopra la bocca della galleria: rimpiccioliscono con la Terra, e spariscono quando sono alti venti pixel
+  const sopra = (x, p, s) => { const g = posto(p, s), z = g.R / 20000; tavola(x, z, g.cx + Math.sin(g.giro) * g.R, g.cy - Math.cos(g.giro) * g.R, liscio(0.045, 0.12, z), liscio(0.93, 0.5, z), g.giro); };
   // la Terra che corre: un disegno solo, con un margine attorno, posato in tante pose (ogni posa è lo stesso disegno girato, ingrandito e spostato)
   const corsa = (n, t, p, dis, posa) => {
-    const M = (s) => { const g = posto(p, s), k = g.R, C = Math.cos(g.giro) * k, S = Math.sin(g.giro) * k; return [C, S, -S, C, g.cx, g.cy]; }, tm = t - posa / 2, [a, b, , , e, f] = M(tm), D2 = a * a + b * b; V.setTransform(1, 0, 0, 1, 0, 0); V.globalAlpha = 1; V.clearRect(0, 0, largo1.width, largo1.height); terra(V, p, tm, dis, ORLO);
+    const M = (s) => { const g = posto(p, s), k = g.R, C = Math.cos(g.giro) * k, S = Math.sin(g.giro) * k; return [C, S, -S, C, g.cx, g.cy]; }, tm = t - posa / 2, [a, b, , , e, f] = M(tm), D2 = a * a + b * b; V.setTransform(1, 0, 0, 1, 0, 0); V.globalAlpha = 1; V.clearRect(0, 0, largo1.width, largo1.height); terra(V, p, tm, dis, ORLO); V.setTransform(1, 0, 0, 1, ORLO, ORLO); sopra(V, p, tm);
     Y.clearRect(0, 0, W, H); Y.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { Y.globalAlpha = quota(i, n); const [A, B, , , E, F] = M(t - posa * i / (n - 1)), c = (A * a + B * b) / D2, s = (B * a - A * b) / D2; Y.setTransform(c, s, -s, c, E - c * e + s * f, F - s * e - c * f); Y.drawImage(largo1, -ORLO, -ORLO); } Y.setTransform(1, 0, 0, 1, 0, 0); Y.globalAlpha = 1;
   };
   const medie = (n, t, f, posa = POSA) => { Y.clearRect(0, 0, W, H); Y.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { Z.setTransform(1, 0, 0, 1, 0, 0); Z.globalAlpha = 1; Z.globalCompositeOperation = 'source-over'; Z.clearRect(0, 0, W, H); f(Z, t - posa * (n > 1 ? i / (n - 1) : 0)); Y.globalAlpha = quota(i, n); Y.drawImage(una, 0, 0); } Y.globalAlpha = 1; X.drawImage(som, 0, 0); };
+  // dopo il rimbalzo il cielo si muove anche senza girare la testa: il cerchio si allarga, e poi le stelle si stringono a mano a mano che si rallenta. Di quanti pixel, fra la prima posa e l'ultima
+  const allarga = (p, t) => {
+    if (t < p.volta || t - POSA >= p.fuori) return 0; const v = st.v, r1 = p.dopo(t), r0 = p.dopo(Math.max(p.volta, t - POSA)), bordo = (r) => (r <= 1 ? 0 : v.bordi(r)[r > 1.5 ? 1 : 0]), px = (a) => Math.tan(a / 2) / K0, R1 = px(bordo(r1)); if (r0 <= 1.0005) return R1;
+    let m = R1 < 1120 ? R1 - px(bordo(r0)) : 0; for (const q of [300, 600, 900]) { if (q > R1 * 0.85) break; const f = v.giro(r1, 2 * Math.atan(q * K0), true, 2); let a = 0, b = bordo(r0); for (let i = 0; i < 30; i++) { const c = (a + b) / 2; v.giro(r0, c, true, 2) < f ? (a = c) : (b = c); } m = Math.max(m, Math.abs(q - px(a))); } return m;      // la stessa stella, un attimo prima: a che distanza dal centro stava
+  };
   return {
     senzaRincorsa: true,
     prepara: async (K) => {
       [fin, X] = tela({ alpha: false, colorType: 'float16' }); [som, Y] = tela({ colorType: 'float16' }); [una, Z] = tela(); largo1 = Object.assign(document.createElement('canvas'), { width: W + 2 * ORLO, height: H + 2 * ORLO }); V = largo1.getContext('2d'); if (K.soloTesti) return base.prepara(K);
       const [eq, im, font] = await Promise.all([orienta(), (async () => { const i = new Image(); i.src = FOTO + 'dante-dore.webp'; await i.decode(); return i; })(), new FontFace('Garamond di Dante', `url(${FOTO}EBGaramond-dante.ttf)`, { style: 'italic', weight: '500' }).load()]); document.fonts.add(font);
       dore = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }); { const x = dore.getContext('2d'), w = im.width, h = im.height; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'destination-in'; for (const [a, b, c, d] of [[0, 0, 215, 0], [w, 0, w - 265, 0], [0, h, 0, h - 480]]) { const g = x.createLinearGradient(a, b, c, d); for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, `rgba(0,0,0,${dolce(i / 10)})`); x.fillStyle = g; x.fillRect(0, 0, w, h); } }      // i bordi della carta sfumano: quando ci si allontana non si vede un foglio
-      await base.prepara(K); st.f = stato(await import('/kosmico/js/cadutadati.js')); stellato(K.app.inizio.s.cad, await catalogo(eq)); const p = tempi(K); p.scende0 = K.quando('sono scesi') - 0.45;
+      poggio = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }); { const x = poggio.getContext('2d'); x.drawImage(dore, 0, 0); x.globalCompositeOperation = 'destination-in'; for (const [a, b, c, d] of [[790, 0, 930, 0], [1830, 0, 1470, 0], [0, 950, 0, 790]]) { const g = x.createLinearGradient(a, b, c, d); for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, `rgba(0,0,0,${dolce(i / 10)})`); x.fillStyle = g; x.fillRect(0, 0, im.width, im.height); } }
+      await base.prepara(K); st.v = await import('/kosmico/js/cadutadati.js'); st.f = stato(st.v); stellato(K.app.inizio.s.cad, await catalogo(eq)); const p = tempi(K); p.scende0 = K.quando('sono scesi') - 0.45;
     },
     disegna: (K, t, dt) => {
       if (K.soloTesti) return fin; const p = tempi(K), D = p.D; st.f(t, K);
@@ -226,8 +245,9 @@ const dante = () => {
         const g = base.disegna(K, t, dt), f = g.width / W; if (!cop || cop.width !== g.width) cop = Object.assign(document.createElement('canvas'), { width: g.width, height: g.height }); const x = cop.getContext('2d', { alpha: false }); x.imageSmoothingQuality = 'high'; x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(g, 0, 0); x.setTransform(f, 0, 0, f, 0, f * K.posa.giu * H); tavola(x, 1, 600, MARE, 1); return cop;
       }
       // il cielo: dove sta fermo si disegna una volta sola (e di nuovo se cambia la misura: la fabbrica scalda la scena in formato francobollo, e quel cielo lì è una macchia)
-      const zona = t <= p.invece - 0.35 || t >= Math.max(p.alza[1], p.fuori) + 0.05 ? 'rupe' : t > p.invece - 0.35 && t < p.china[0] ? 'tana' : null, [az1, al1] = p.guarda(t), [az0, al0] = zona ? [az1, al1] : p.guarda(t - POSA), vola = Math.hypot(al1 - al0, (az1 - az0) * Math.cos(al1 * DEG)) * 29, n = clamp(Math.ceil(vola / 2.2), 1, 10);
-      X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; if (!zona) { if (n === 1) X.drawImage(base.disegna(K, t, dt), 0, 0, W, H); else { X.fillStyle = '#000'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { const z = base.disegna(K, t - POSA * i / (n - 1), 1 / 300); X.globalAlpha = quota(i, n); X.drawImage(z, 0, 0, W, H); } X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; } }
+      const zona = t <= p.invece - 0.35 || t >= Math.max(p.alza[1], p.fuori) + 0.05 ? 'rupe' : t > p.invece - 0.35 && t < p.china[0] ? 'tana' : null, [az1, al1] = p.guarda(t), [az0, al0] = zona ? [az1, al1] : p.guarda(t - POSA), vola = Math.hypot(al1 - al0, (az1 - az0) * Math.cos(al1 * DEG)) * 29 + allarga(p, t), breve = POSA * Math.min(1, 28 / Math.max(vola, 1)), n = vola < 0.25 ? 1 : clamp(1 + Math.ceil(Math.min(vola, 28) / 1.5), 2, 20);      // una posa ogni pixel e mezzo: con meno, ogni stella diventa una fila di puntini. Dove si corre di più la posa si accorcia
+     
+      X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; if (!zona) { if (n === 1) X.drawImage(base.disegna(K, t, dt), 0, 0, W, H); else { X.fillStyle = '#000'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { const z = base.disegna(K, t - breve * i / (n - 1), 1 / 300); X.globalAlpha = quota(i, n); X.drawImage(z, 0, 0, W, H); } X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; } }
       else { const px = K.app.R.canvas.width; if (!fermi[zona] || fermi[zona].px !== px) { const [c, x] = tela({ alpha: false, colorType: 'float16' }); x.drawImage(base.disegna(K, zona === 'rupe' ? 0 : p.invece + 1, 1 / 30), 0, 0, W, H); fermi[zona] = Object.assign(c, { px }); } X.drawImage(fermi[zona], 0, 0); if (zona === 'rupe' && t < p.invece) { const b = 0.45 * liscio(2.2, 4.6, t); if (b > 0) { X.globalAlpha = b; X.fillStyle = '#02030a'; X.fillRect(0, 0, W, H); X.globalAlpha = 1; } } }
       if (t > p.alza[0]) {      // la rupe torna su dal basso mentre si abbassa lo sguardo
         const y = (s) => CY + giu(p.guarda(s)[1]), z = (s) => p.R(s - D) / 20000, va = Math.abs(y(t) - y(t - 1 / 30)), posa = otturatore(va), m = clamp(Math.ceil(va * posa * 30 / 0.9), 1, 40); if (y(t) < H + 640) medie(m, t, (x, s) => tavola(x, z(s), 600, y(s), 1), posa); return fin;
@@ -236,12 +256,14 @@ const dante = () => {
         const g = posto(p, t), g0 = posto(p, t - 1 / 30), zo = g.R / 20000, va = Math.max(Math.abs(Math.log(g.R / g0.R)) * 1000, Math.abs(g.giro - g0.giro) % TAU * Math.min(g.R, 980)), posa = otturatore(va), m = clamp(Math.ceil(va * posa * 30 / 1.1), 1, 40); let dis = null;
         if (t > 4 || zo < 0.985) {
           const tm = m > 1 ? t - posa / 2 : t, c = posto(p, tm), C = Math.cos(c.giro), S = Math.sin(c.giro), vx = CX - c.cx, vy = H / 2 - c.cy, mx = C * vx + S * vy, my = -S * vx + C * vy, mr = Math.hypot(W, H) / 2 * (m > 1 ? 1.09 : 1.02) + 30, R = c.R, v = t > p.scende0 ? dove(c.s) : null, lu = v ? liscio(p.scende0, p.scende0 + 0.6, t) * (1 - liscio(p.sembra + 0.8, p.sembra + 1.5, t)) : 0;
-          const giuH = R < 2600, su = R < 2600; dis = { R, roccia: roccia(R, mx, my, mr, lu > 0 ? [[v[0], v[1], 0.34 * lu]] : []), imbuto: giuH ? imbuto(R) : null, falce: giuH ? falce(R) : null, monte: su ? monte(R) : null, sorge: 1 - liscio(Math.log(900), Math.log(2600), Math.log(R)), tana: galleriaPiana(R, R > 3000 ? Math.max(0, c.s - 1 - 1500 / R) : 0, R > 3000 ? Math.min(1, Math.max(c.s, 1) - 1 + 1500 / R) : 1), cart: liscio(p.basso - 0.15, p.basso + 0.35, t) * (1 - liscio(p.quella - 0.5, p.quella + 0.15, t)), pesi: t > p.basso - 0.5 && t < p.girano + 1.2 ? 1 : null };
+          const giuH = R < 2600; dis = { R, roccia: roccia(R, mx, my, mr, lu > 0 ? [[v[0], v[1], 0.34 * lu]] : []), imbuto: giuH ? imbuto(R) : null, falce: giuH ? falce(R) : null, monte: t > 3.7 ? monte(R) : null, tana: galleriaPiana(R, R > 3000 ? Math.max(0, c.s - 1 - 1500 / R) : 0, R > 3000 ? Math.min(1, Math.max(c.s, 1) - 1 + 1500 / R) : 1), cart: liscio(p.basso - 0.15, p.basso + 0.35, t) * (1 - liscio(p.quella - 0.5, p.quella + 0.15, t)), pesi: t > p.basso - 0.5 && t < p.girano + 1.2 ? 1 : null };
           if (R > 3000 && c.s <= 1) dis.tana = galleriaPiana(R, Math.max(0, 1 - 2100 / R), 1, TANA * Math.pow(3000 / R, 0.6) * 0.62); else if (c.s <= 1) dis.tana = galleriaPiana(R, 0, 1, TANA * (1 - 0.38 * liscio(1000, 3000, R)));
         }
-        const fine = liscio(0.34, 0.09, zo); if (dis && fine >= 1 && m > 6) { corsa(m, t, p, dis, posa); X.drawImage(som, 0, 0); } else medie(m, t, (x, s) => { if (dis) terra(x, p, s, dis); if (fine < 1) { const q = posto(p, s), yy = q.cy - q.R; tavola(x, q.R / 20000, q.cx, yy, 1 - fine); } }, posa); macchia(X, 0.62 * liscio(2.6, 4, t), 385, 283, 420, 66); return fin;
+        if (dis && zo < 0.48 && m > 6) { corsa(m, t, p, dis, posa); X.drawImage(som, 0, 0); } else medie(m, t, (x, s) => { if (dis) terra(x, p, s, dis); sopra(x, p, s); }, posa);
+        macchia(X, 0.62 * liscio(2.6, 4, t), 385, 283, 420, 66); macchia(X, (0.32 + 0.3 * Math.max(liscio(3.3, 2.9, t), fra(t, 7.1, 7.4, 8.1, 8.5))) * liscio(1.9, 2.3, t) * (1 - liscio(p.invece - 0.9, p.invece - 0.5, t)), CX, 1422, 430, 92); return fin;      // dietro alla riga in alto e ai sottotitoli un'ombra morbida: le righe dell'incisione non si confondono con le lettere
       }
-      const d = (s) => p.sale(s - p.rotondo), passo = (d(t - 1 / 30) - d(t + 1 / 30)) / 2, blu = liscio(1, 12, d(t)); if (blu > 0.003 && t < p.cade) { X.globalCompositeOperation = 'lighter'; X.globalAlpha = blu; X.fillStyle = 'rgb(14,23,54)'; X.fillRect(0, 0, W, H); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; } if (t < p.cade && FUOCO / d(t) < LARGO * 1.12) { const m = clamp(Math.ceil(Math.abs(FUOCO / d(t) - FUOCO / d(t - POSA)) / 1.2), 2, 18), nasce = liscio(p.invece - 0.35, p.invece + 0.35, t); medie(m, t, (x, s) => { const q = d(s), L = []; for (const [av, g] of [[2.3, 0.5], [3.0, 0.32]]) { const e = q - av; L.push([av, 0, 0, g * liscio(0, 0.6, e)]); } galleria(x, q, L, passo); if (nasce < 1) { x.globalAlpha = 1 - nasce; x.fillStyle = NERO; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } [[2.3, -0.3, 0.2, '255,206,120', 34], [3.0, 0.34, 0.1, '214,228,255', 26]].forEach(([av, a, b, c, r]) => { const f = nasce * liscio(0.05, 0.75, q - av), k = FUOCO / av, o = Math.sin(s * 5 + a * 9) * 0.02; lume(x, 0.9 * f, CX + a * k, CY + (b + o) * k, r, c); lume(x, 0.28 * f, CX + a * k, CY + (b + o) * k, r * 3.4, c); }); }); }
+      // da lontano, a chi viene dal buio, il cielo sembra più chiaro: più verso il basso che in alto, e con le stelle più accese. Avvicinandosi torna com'è
+      const d = (s) => p.sale(s - p.rotondo), passo = (d(t - 1 / 30) - d(t + 1 / 30)) / 2, blu = liscio(1, 12, d(t)); if (blu > 0.003 && t < p.cade) { const r = Math.min(600, FUOCO / d(t)), v = X.createLinearGradient(0, CY - r, 0, CY + r); v.addColorStop(0, 'rgb(5,8,22)'); v.addColorStop(1, 'rgb(17,27,55)'); X.globalCompositeOperation = 'lighter'; X.globalAlpha = blu; X.drawImage(fermi[zona], 0, 0); X.fillStyle = v; X.fillRect(0, 0, W, H); X.globalAlpha = 0.8 * blu; X.drawImage(fermi[zona], 0, 0); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; } if (t < p.cade && FUOCO / d(t) < LARGO * 1.12) { const m = clamp(Math.ceil(Math.abs(FUOCO / d(t) - FUOCO / d(t - POSA)) / 1.2), 2, 18), nasce = liscio(p.invece - 0.35, p.invece + 0.35, t); medie(m, t, (x, s) => { const q = d(s), L = DUE.map(([av, , , , , , g]) => [fin_(av, q), 0, 0, g * lerp(0.3, 1, liscio(0, 0.6, q - av))]); galleria(x, q, L, passo); if (nasce < 1) { x.globalAlpha = 1 - nasce; x.fillStyle = NERO; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } for (const [av, a0, b0, c, r0, a1] of DUE) { const z = fin_(av, q), k = FUOCO / z, e = liscio(1.0, -0.15, q - av), a = lerp(a0, a1, e), b = lerp(b0, 0.25, e) + Math.sin(s * 5 + a0 * 9) * 0.02 * (1 - e), r = r0 * clamp(av / z, 1, 1.7); lume(x, 0.9 * nasce, CX + a * k, CY + b * k, r, c); lume(x, 0.28 * nasce, CX + a * k, CY + b * k, r * 3.4, c); } }); macchia(X, 0.6 * nasce * (1 - liscio(0.82, 1.06, FUOCO / d(t) / (CY - 283))), 385, 283, 420, 66); }
       return fin;
     },
   };
@@ -250,6 +272,6 @@ const dante = () => {
 export const DANTE = [
   { id: 'dante', giro: true, rubrica: 'Buchi bianchi', nota: 'un’idea, per ora senza prove', titolo: 'Come si esce|dall’Inferno', titoloFine: 3.3, colonna: 'dante', invito: ['Il film è nell’app', 'kosmico.app', 'È gratis: il link è nel profilo'], invitoDa: 'Per ora',
     voci: [{ k: 'dante4', taglia: [6.3, 7.69], dopo: 0.7 }, { k: 'dante1', dopo: 0.79 }, { k: 'dante2', dopo: 0.91 }, { k: 'dante3', dopo: 0.65 }, { k: 'dante4', taglia: [0, 6.3] }], oro: ['testa in giù', 'buco rotondo', 'Rovelli', 'cerchio di stelle', 'a riveder le stelle'],
-    grandi: [{ a: 'per raccontare', testo: '«Buchi bianchi»', sotto: 'il libro di Carlo Rovelli, 2023', dura: 3.1, px: 92, y: 470 }], velo: 0.5,
+    grandi: [{ a: 'per raccontare', testo: '«Buchi bianchi»', sotto: 'il libro di Carlo Rovelli, 2023', dura: 2.6, px: 92, y: 470 }], velo: 0.5,
     scena: dante },
 ];
