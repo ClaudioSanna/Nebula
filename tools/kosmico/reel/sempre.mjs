@@ -8,8 +8,8 @@ export const SCENE = ['quadro', 'cinema', 'nuclei', 'bolle'];
 // Una scena con `app` la disegna l'app (`prepara`, `posa`): arriva in dissolvenza sopra la fine di quella prima.
 export const fila = ({ cartella, scene, apre = null, nero = 1e9 }) => () => {
   let M, fatto = null, tela, x, ultima; const parti = [], scena = (t) => parti.find((p) => t >= p.da && t < p.a) || parti[t < parti[0].a ? 0 : parti.length - 1];
-  const nostra = (s, t) => {      // l'otturatore sta aperto per sei decimi del fotogramma; una posa ogni pixel e mezzo di strada
-    const n = clamp(Math.ceil(0.6 * s.corsa(t) / 1.5), 1, 24); M.scatta(n, (j, q) => s.disegna(M, t + q * 0.6 / 30)); M.sviluppa({ alone: s.alone, buio: apre ? 1 - dolce((t - apre[0]) / apre[1]) : 0 }); return M.tela;      // si parte dal nero
+  const nostra = (s, t) => {      // l'otturatore sta aperto per sei decimi del fotogramma; una posa ogni pixel e mezzo di strada. Una scena `morbida` si apre e si chiude piano, e le scie finiscono sfumate; con `tinta` la grana toglie i gradini anche dal colore
+    const o = s.morbida ? 0.96 : 0.6, n = clamp(Math.ceil(o * s.corsa(t) / 1.5), 1, 24); M.scatta(n, (j, q) => s.disegna(M, t + q * o / 30), s.morbida && n > 3); M.sviluppa({ alone: s.alone, tinta: s.tinta || 0, buio: apre ? 1 - dolce((t - apre[0]) / apre[1]) : 0 }); return M.tela;      // si parte dal nero
   };
   return {
     senzaRincorsa: true,

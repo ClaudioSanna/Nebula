@@ -17,11 +17,13 @@ const forte = (t) => { const k = (t - SUONA) / 0.04, i = Math.floor(k), v = (j) 
 const CORRE = 560, BOTTO = 73.96, LAMENTO = 75.36;
 function onda(x, t) {
   const r = Math.hypot(x - 960, 46), s = t - (r - 46) / CORRE; if (s < SUONA) return 0; const via = Math.exp(-r / 1100); let y = 0;
-  y += 30 * forte(s) * (1 - liscio(73.1, 73.7, s)) * via * Math.sin(2 * Math.PI * 2.1 * (s - SUONA));
+  y += 42 * forte(s) * (1 - liscio(73.1, 73.7, s)) * via * Math.sin(2 * Math.PI * 2.1 * (s - SUONA));
   const b = s - BOTTO; if (b > -0.4) y += 150 * Math.exp(-r / 2400) * Math.exp(-(((b - 0.1) / 0.13) ** 2)) - 34 * Math.exp(-r / 2400) * Math.exp(-(((b - 0.42) / 0.15) ** 2));      // un colpo solo, e il suo rimbalzo
   const l = s - LAMENTO; if (l > 0) y += 30 * via * liscio(0, 0.25, l) * Math.exp(-l / 1.05) * Math.sin(2 * Math.PI * (3.4 * l + 0.5 * l * l));      // la coda: trema, e si assottiglia
   return y;
 }
+// che cos'è l'entropia, detto dalla riga: il calore parte da un capo, si sparge, e non torna più a raccogliersi. È la legge del calore in una sbarra (le due immagini in più sono i capi, che lo rimandano indietro); alla fine è tiepida tutta uguale
+function calore(t) { const a = dolce((t - 55.5) / 0.7) * (1 - dolce((t - 61) / 1.5)); if (a <= 0.002) return null; const S0 = 36, s = Math.sqrt(S0 * S0 + 43800 * Math.max(0, t - 56.1)), g = (x, c) => Math.exp(-(((x - c) / s) ** 2) / 2); return (x) => a * 1.6 * S0 / s * (g(x, 572) + g(x, 508) + g(x, 2188) + g(x, 2252)); }
 // la riga, a ogni istante: N punti, con lo spessore e la luce
 const RADIO = (i) => lerp(-40, 1960, i / (N - 1));
 export function riga(t) {
@@ -39,8 +41,8 @@ function parola(c, t) {
   const g = dolce((t - 60.8) / 0.5) * (1 - dolce((t - 62.8) / 0.5)), h = dolce((t - 61.75) / 0.4); if (g > 0.004) { c.save(); ombra(c); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.globalAlpha = g; c.fillStyle = ORO; c.font = '600 62px Inter, sans-serif'; c.fillText('τροπή', X + 4, 756); const w = c.measureText('τροπή').width; c.globalAlpha = g * h; c.fillStyle = BIANCO; c.font = '500 58px Manrope, sans-serif'; c.fillText('  ·  svolta', X + 4 + w, 756); c.restore(); }
 }
 // il verso di Eliot: su «bang» la parola si accende; su «Hoyle» le altre se ne vanno, e davanti a «bang» torna «Big»
-function verso(c, t) {
-  const a = dolce((t - 76.5) / 0.7) * (1 - dolce((t - 82.2) / 0.7)); if (a <= 0.004) return; c.save(); const px = 104, Y = 470; c.font = `italic 500 ${px}px "${CORSIVO}"`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; ombra(c, 18, 0.85); const l = (s) => c.measureText(s).width, X = 960 - l('Not with a bang but a whimper') / 2, oro = dolce((t - 78.65) / 0.4), via = 1 - dolce((t - 79.9) / 0.6), big = dolce((t - 80.55) / 0.5), xb = X + l('Not with a ');
+export function verso(c, t) {
+  const a = dolce((t - 76.5) / 0.7) * (1 - dolce((t - 81.95) / 0.55)); if (a <= 0.004) return; c.save(); const px = 104, Y = 470; c.font = `italic 500 ${px}px "${CORSIVO}"`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; ombra(c, 18, 0.85); const l = (s) => c.measureText(s).width, X = 960 - l('Not with a bang but a whimper') / 2, oro = dolce((t - 78.65) / 0.4), via = 1 - dolce((t - 79.9) / 0.6), big = dolce((t - 80.55) / 0.5), xb = X + l('Not with a ');
   const scrivi = (s, x, q, col) => { if (q <= 0.004) return; c.globalAlpha = a * q; c.fillStyle = col; c.fillText(s, x, Y); }; scrivi('Not with a ', X, via, BIANCO); scrivi('bang', xb, 1, BIANCO); scrivi(' but a whimper', xb + l('bang'), via, BIANCO); scrivi('Big ', xb - l('Big '), big, ORO); if (oro > 0) { c.shadowColor = 'rgba(232,196,106,0.5)'; c.shadowBlur = 30; scrivi('bang', xb, oro, ORO); } c.restore();
 }
 export default () => ({
@@ -50,8 +52,11 @@ export default () => ({
   disegna(M, t) {
     M.fondo(lerp(0.62, 1, dolce((t - 52.2) / 3))); const n = dolce((t - 52.6) / 0.6), cielo = dolce((t - 63.6) / 0.6) * (1 - dolce((t - 66.3) / 0.8));
     if (cielo > 0) { M.fili([{ P: [[-40, TERRA, 2, cielo], [1960, TERRA, 2, cielo]], colore: [0.2, 0.22, 0.3], alone: 0 }], { unito: false }); for (const z of TRACCE) { const q = cielo * dolce((t - Math.max(63.85, z.da)) / 0.35); if (q > 0.003) M.fili([{ P: z.P.map(([x, y]) => [x, y, 1.6, q]), colore: [0.17, 0.12, 0.045], alone: 0 }]); } }
-    if (n > 0) M.fili([{ P: riga(t).map(([x, y, s, l]) => [x, y, s, l * n]), alone: 0.11 }]);
-    const s = dolce((t - 63.75) / 0.5) * (1 - dolce((t - 66.3) / 0.7)); if (s > 0) { const P = riga(t), p = P[N / 2], q = P[N / 2 - 1], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; M.lume(x, y, 190, { colore: [1, 0.7, 0.34], quanto: 0.85 * s, cuore: 0.9, alone: 0.5, velo: 0.1 }); M.disco(x, y, 19, [1.5, 1.05, 0.5], s); }
+    const caldo = calore(t); if (n > 0) M.fili([{ P: riga(t).map(([x, y, s, l]) => { const h = caldo ? caldo(x) : 0; return [x, y, s + 2.4 * h, l * n * (1 + 0.9 * h), Math.min(1, h)]; }), colore2: [1.25, 0.86, 0.45], alone: 0.11 }]);
+    const s = dolce((t - 63.75) / 0.5) * (1 - dolce((t - 66.3) / 0.7)); if (s > 0) { const P = riga(t), p = P[N / 2], q = P[N / 2 - 1], x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2; M.lume(x, y, 190, { colore: [1, 0.7, 0.34], quanto: 0.85 * s, cuore: 0.9, alone: 0.5, velo: 0.1 }); M.disco(x, y, 19, [1.5, 1.08, 0.52], s, 1); }
   },
-  sopra(c, t) { parola(c, t); nota(c, dolce((t - 68.6) / 0.7) * (1 - dolce((t - 75.8) / 0.6)), 960, 812, 'T. S. Eliot, 1925', { px: 46, peso: 500, lato: 'center' }); verso(c, t); },
+  sopra(c, t) {
+    parola(c, t); const g = 1 - dolce((t - 66.2) / 0.6); nota(c, dolce((t - 63.9) / 0.4) * g, 960, 852, 'inverno', { px: 42, peso: 500, lato: 'center' }); nota(c, dolce((t - 64.55) / 0.4) * g, 960, 424, 'estate', { px: 42, peso: 500, lato: 'center' });      // ogni arco è il cammino di un giorno: in basso il più corto dell'anno, in alto il più lungo
+    nota(c, dolce((t - 68.6) / 0.7) * (1 - dolce((t - 75.8) / 0.6)), 960, 812, 'T. S. Eliot, 1925', { px: 46, peso: 500, lato: 'center' }); verso(c, t);
+  },
 });

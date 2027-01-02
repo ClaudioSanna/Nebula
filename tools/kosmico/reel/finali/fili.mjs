@@ -35,7 +35,7 @@ const SOLE = [1.5, 1.08, 0.52], LAMPADE = [[0.6, 0.78, 1.2], [1.15, 0.86, 0.55],
 export default () => {
   let grande; const P12 = grappolo(12, 31.5, 0.4);
   return {
-    nome: 'fili', da: 93.9, a: 104.7, alone: 0.1,
+    nome: 'fili', da: 93.9, a: 104.7, alone: 0.1, morbida: true,      // i fili girano in fretta: con l'otturatore di sempre la scia sarebbe uno spicchio dai bordi netti
     async carica(M) { grande = M.carta(TIPI[1], 1536); },
     corsa(t) { let m = 0.4; const d = 1 / 60; TEMPI.forEach((T, k) => { if (t < T.nasce - 0.05 || t > Math.max(...T.rompe) + 0.7) return; for (let i = 0; i < 6; i++) { const a = sei(k, i, t - d), b = sei(k, i, t + d); if (Math.abs(a.x - CX) > 1150 || Math.abs(a.y - CY) > 720) continue; m = Math.max(m, Math.hypot(a.x - b.x, a.y - b.y)); } }); return t < 94.9 ? Math.max(m, 500 * (morbido((t + d - 93.9) / 0.95) - morbido((t - d - 93.9) / 0.95))) : m; },
     disegna(M, t) {
@@ -55,6 +55,6 @@ export default () => {
       const T = TEMPI[3], q = dolce((t - T.nasce - 0.1) / 0.4) * (1 - dolce((t - 102.9) / 1.3)); if (q > 0) { const s = grandezza(T, t), w = 0.25 * (t - 100); M.lume(CX, CY, 210 * Math.max(0.1, s), { colore: COLORI.carbonio, quanto: 0.42 * q, cuore: 0, alone: 0.5, velo: 0.35 }); for (const [x, y] of P12) M.disco(CX + s * (x * Math.cos(w) - y * Math.sin(w)), CY + s * (x * Math.sin(w) + y * Math.cos(w)), 16 * s, COLORI.carbonio, q); }
       if (acceso(3)) tutte(3).forEach((z) => { M.lume(z.x, z.y, 74 * Math.max(0.1, z.s), { colore: [0.4, 0.75, 1.25], quanto: 0.85 * z.luce, cuore: 0, alone: 0.5, velo: 0.03 }); M.disco(z.x, z.y, 11 * z.s, [0.5, 0.85, 1.35], z.luce); });
     },
-    sopra(c, t) { indica(c, 1 - dolce((t - 93.9) / 0.6), ...STRAPPANDO, 'strappando'); nota(c, dolce((t - 101.32) / 0.5) * (1 - dolce((t - 103.9) / 0.7)), CX, 724, 'gli atomi, un istante prima', { px: 46, lato: 'center' }); },
+    sopra(c, t) { indica(c, 1 - dolce((t - 93.9) / 0.6), ...STRAPPANDO, 'strappando'); nota(c, dolce((t - 101.4) / 0.45) * (1 - dolce((t - 104.05) / 0.6)), CX, 724, 'un istante prima della fine', { px: 46, lato: 'center' }); },
   };
 };
