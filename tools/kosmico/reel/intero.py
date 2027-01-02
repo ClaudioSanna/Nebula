@@ -2,10 +2,11 @@
 """Il documentario intero: i capitoli già montati («gira.cjs monta») diventano un film solo.
 
   python3 intero.py suono       <elenco.json> <uscita.wav>
-  python3 intero.py unisci      <elenco.json> <suono.wav> <uscita.mp4> [--alto 1440] [--crf 20] [--tetto 20] [--preset medium] [--da s] [--fino s] [--fili n]
+  python3 intero.py comprimi    <elenco.json> <cartella> [--solo 1,2] [--alto 1440] [--crf 20] [--preset fast] [--tetto 20] [--fili n]
+  python3 intero.py cuci        <elenco.json> <cartella> <suono.wav> <uscita.mp4>
   python3 intero.py confronta   <elenco.json> <pezzo.mp4> [--da s]
   python3 intero.py sottotitoli <elenco.json> <uscita.srt>
-  python3 intero.py dividi      <film.mp4> <cartella> [--mega 31]
+  python3 intero.py pezzi       <film.mp4> <cartella> [--mega 31]
 
 L'elenco, nell'ordine del film:
   [{"video": "/…/origini-1.mp4", "mix": "/…/lavoro/origini-1/mix.wav32", "srt": "/…/origini-1.srt", "toppa": {"video": "/…/rigirato.mp4", "dove": [[763, 793], …]}}, …]
@@ -13,11 +14,15 @@ Basta "video": "mix" e "srt", se mancano, si cercano accanto al video come li la
 fotogrammi di un capitolo sono stati rigirati: in quelli (compresi i due estremi) l'immagine si prende dall'altro file.
 
 suono        i missaggi uno dopo l'altro, lunghi esattamente quanto le immagini, e li confronta con il suono già dentro ai video.
-unisci       una sola compressione per tutto il film. --tetto è il massimo di megabit al secondo (0 = nessuno); --da e --fino ne fanno un pezzo, per provare.
-confronta    ogni fotogramma del pezzo unito contro quello che dovrebbe essere, e contro i due vicini: nessuno deve somigliare di più a un vicino.
+comprimi     ogni capitolo in un tratto a sé, «tratto-N.mp4», solo immagini: HEVC a 10 bit, come gli altri film per YouTube (nei cieli scuri fa
+             meno gradini). I tratti già fatti si saltano, così i capitoli finiti si comprimono mentre gli altri si stanno ancora girando.
+             --tetto è il massimo di megabit al secondo.
+cuci         i tratti uno dopo l'altro, senza ricomprimerli, e tutto il suono in una volta sola.
+confronta    ogni fotogramma (di un tratto, con --da, o del film) contro quello che dovrebbe essere, e contro i due vicini: nessuno deve somigliare di più a un vicino.
 sottotitoli  un file solo, con i tempi del film intero, scritto come lo leggono tutti i programmi (UTF-8 con intestazione, a capo di Windows).
-dividi       il film in pezzi piccoli, con peso e impronta di ognuno: è così che entra nella pagina privata da cui si scarica."""
-import hashlib, json, os, re, subprocess, sys
+pezzi        il film in filmati di pochi secondi, sotto i 32 MB, che si aprono anche da soli. Tolta a ognuno la sua intestazione e rimessa davanti
+             quella del film («testa.json»), in fila ridanno il film preciso, byte per byte: è così che entra nella pagina privata da cui si scarica."""
+import base64, hashlib, json, os, re, struct, subprocess, sys
 
 FPS, A = 30, sys.argv
 SUONO = 'aresample=192000,alimiter=limit=0.80:attack=4:release=80:level=false,aresample=48000'  # lo stesso limitatore di «monta»
@@ -57,30 +62,34 @@ def suono(E, uscita):
     w.communicate(T.tobytes()); print(f'in tutto {len(T) / 48000:.3f} s, picco {float(abs(T).max()):.3f}')
 
 
-def unisci(E, wav, uscita):
-    alto, da, fino, tetto = arg('alto', 1440), round(arg('da', 0.0) * FPS), arg('fino', 0.0), arg('tetto', 20)
-    I, F, N, t, tutto = [], [], [], 0, sum(e['n'] for e in E)
-    for e in E:
-        a, b = max(0, da - t), min(e['n'], (round(fino * FPS) if fino else 10 ** 9) - t); t += e['n']
-        if b <= a: continue
-        def entra(f):
-            I.extend(['-ss', f'{max(0, a - 0.5) / FPS:.5f}', '-t', f'{(b - a) / FPS:.5f}', '-i', f]); return sum(x == '-i' for x in I) - 1
-        k = entra(e['video']); nome = f'a{k}'; F.append(f'[{k}:v]setpts=PTS-STARTPTS,setsar=1[a{k}]')
+def comprimi(E, cartella):
+    alto, tetto, solo = arg('alto', 1440), arg('tetto', 20), [int(x) for x in arg('solo', '').split(',') if x]
+    os.makedirs(cartella, exist_ok=True)
+    for c, e in enumerate(E, 1):
+        u = f'{cartella}/tratto-{c}.mp4'
+        if solo and c not in solo: continue
+        if os.path.exists(u): print(f'tratto {c}: c\'è già', flush=True); continue
+        I, F, k = ['-i', e['video']], '[0:v]setsar=1[a]', 'a'
         if 'toppa' in e:
-            d = entra(e['toppa']['video']); dove = '+'.join(f'between(n+{a},{x},{y})' for x, y in e['toppa']['dove'])
-            F.append(f'[{d}:v]setpts=PTS-STARTPTS,setsar=1[a{d}]'); F.append(f"[a{k}][a{d}]overlay=enable='{dove}',format=yuv420p[b{k}]"); nome = f'b{k}'
-        N.append(nome)
-    tot = (min(t, round(fino * FPS)) if fino else t) - da; k = sum(x == '-i' for x in I)
-    F.append(''.join(f'[{n}]' for n in N) + f'concat=n={len(N)}:v=1:a=0[v]')
-    F.append(f'[v]scale=-2:{alto}:flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p[o]' if alto != 1080 else '[v]null[o]')
-    c = ['nice', '-n', '10', 'ffmpeg', '-v', 'error', '-stats', '-y', *I, '-ss', f'{da / FPS:.5f}', '-t', f'{tot / FPS:.5f}', '-i', wav,
-         '-filter_complex', ';'.join(F), '-map', '[o]', '-map', f'{k}:a', '-frames:v', str(tot),
-         '-c:v', 'libx264', '-preset', arg('preset', 'medium'), '-crf', str(arg('crf', 20.0)), *(['-maxrate', f'{tetto}M', '-bufsize', f'{2 * tetto}M'] if tetto else []),
-         '-profile:v', 'high', '-aq-mode', '3', '-g', str(2 * FPS), '-bf', '2', '-threads', str(arg('fili', 0)),
-         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', uscita]
-    print(f'{tot} fotogrammi, {tot / FPS:.2f} s, {len(N)} capitoli', flush=True); r = subprocess.run(c, stderr=subprocess.PIPE)
-    print(r.stderr.decode().replace('\r', '\n').strip().split('\n')[-1][:300]); assert r.returncode == 0 and foto(uscita) == tot
-    p = os.path.getsize(uscita); print(f'{p / 1e6:.1f} MB, {p * 8 / (tot / FPS) / 1e6:.1f} megabit al secondo; a questo passo il film intero peserebbe {p / tot * tutto / 1e9:.2f} GB')
+            I += ['-i', e['toppa']['video']]; dove = '+'.join(f'between(n,{x},{y})' for x, y in e['toppa']['dove'])
+            F += f";[1:v]setsar=1[t];[a][t]overlay=enable='{dove}',format=yuv420p[b]"; k = 'b'
+        F += f'; [{k}]' + (f'scale=-2:{alto}:flags=lanczos+accurate_rnd+full_chroma_int,' if alto != 1080 else '') + 'format=yuv420p10le[o]'
+        x = f'log-level=error:aq-mode=3:deblock=-1,-1:keyint={4 * FPS}:open-gop=0:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited:vbv-maxrate={tetto}000:vbv-bufsize={2 * tetto}000' + (f":pools={arg('fili', 0)}" if arg('fili', 0) else '')
+        r = subprocess.run(['nice', '-n', str(arg('calma', 10)), 'ffmpeg', '-v', 'error', '-y', *I, '-filter_complex', F, '-map', '[o]', '-frames:v', str(e['n']), '-c:v', 'libx265', '-preset', arg('preset', 'fast'), '-crf', str(arg('crf', 20.0)), '-tag:v', 'hvc1', '-x265-params', x,
+                            '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-video_track_timescale', '15360', u + '.parte.mp4'])
+        assert r.returncode == 0 and foto(u + '.parte.mp4') == e['n'], (c, foto(u + '.parte.mp4'), e['n'])
+        os.rename(u + '.parte.mp4', u); p = os.path.getsize(u); print(f"tratto {c}: {e['n']} fotogrammi, {p / 1e6:.1f} MB, {p * 8 / (e['n'] / FPS) / 1e6:.1f} megabit al secondo", flush=True)
+
+
+def cuci(E, cartella, wav, uscita):
+    T, tot = [f'{cartella}/tratto-{c}.mp4' for c in range(1, len(E) + 1)], sum(e['n'] for e in E); assert [foto(t) for t in T] == [e['n'] for e in E]
+    teste = {subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_data_hash', 'sha256', '-show_entries', 'stream=extradata_hash,width,height,pix_fmt,time_base', '-of', 'csv=p=0', t]).decode().strip() for t in T}
+    assert len(teste) == 1, ('i tratti non sono compressi allo stesso modo', teste); open(cartella + '/tratti.txt', 'w').write(''.join(f"file '{os.path.abspath(t)}'\n" for t in T))
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', cartella + '/tratti.txt', '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-tag:v', 'hvc1', '-c:a', 'aac', '-b:a', '320k', '-movflags', '+faststart', uscita])
+    assert r.returncode == 0 and foto(uscita) == tot
+    P = sorted(round(float(x.strip().strip(',')) * FPS, 3) for x in subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', uscita]).decode().split())
+    male = [i for i, x in enumerate(P) if abs(x - i) > 0.02]; assert not male, ('fotogrammi fuori posto', male[:5])
+    p = os.path.getsize(uscita); print(f'{tot} fotogrammi, tutti al loro posto; {tot / FPS:.2f} s, {p / 1e6:.1f} MB, {p * 8 / (tot / FPS) / 1e6:.1f} megabit al secondo')
 
 
 def confronta(E, pezzo):
@@ -120,22 +129,95 @@ def sottotitoli(E, uscita):
     print(f'{len(V)} sottotitoli, da {f(V[0][0])} a {f(V[-1][1])}, film lungo {f(t)}')
 
 
-def dividi(film, cartella):
-    os.makedirs(cartella + '/film', exist_ok=True); N, pezzi, tutto = arg('mega', 31) * 1024 * 1024, [], hashlib.sha256()
+def atomi(b, a, z):
+    """gli atomi di un MP4 fra a e z: {tipo: [(inizio del contenuto, fine)]}"""
+    R = {}
+    while a < z:
+        n, t = struct.unpack('>I4s', b[a:a + 8]); h = 8
+        if n == 1: n, h = struct.unpack('>Q', b[a + 8:a + 16])[0], 16
+        R.setdefault(t.decode('latin1'), []).append((a + h, a + (n or z - a))); a += n or z - a
+    return R
+
+
+def tracce(m):
+    """le tabelle di «moov», un campione per riga: dove sta, quanto pesa, quando si decodifica, di quanto si sposta, se è un fotogramma chiave"""
+    R = []
+    for a, z in atomi(m, 0, len(m))['trak']:
+        t = atomi(m, a, z); me = atomi(m, *t['mdia'][0]); mi = atomi(m, *me['minf'][0]); st = atomi(m, *mi['stbl'][0])
+        def num(k, f='I', salta=4): x, y = st[k][0]; x += salta; return struct.unpack(f">{(y - x) // struct.calcsize('>' + f)}{f}", m[x:y])
+        q = num('stsz'); pesi = list(q[2:]) if not q[0] else [q[0]] * q[1]; dove = num('stco')[1:] if 'stco' in st else struct.unpack(f">{(st['co64'][0][1] - st['co64'][0][0] - 8) // 8}Q", m[st['co64'][0][0] + 8:st['co64'][0][1]])
+        sc = num('stsc')[1:]; sc = [sc[i:i + 3] for i in range(0, len(sc), 3)]; O, i = [], 0
+        for k, x in enumerate(sc):
+            for c in range(x[0], sc[k + 1][0] if k + 1 < len(sc) else len(dove) + 1):
+                o = dove[c - 1]
+                for _ in range(x[1]): O.append(o); o += pesi[i]; i += 1
+        assert i == len(pesi)
+        q = num('stts')[1:]; D = [d for k in range(0, len(q), 2) for d in [q[k + 1]] * q[k]]; q = num('ctts', 'i')[1:] if 'ctts' in st else (); C = [d for k in range(0, len(q), 2) for d in [q[k + 1]] * q[k]] or [0] * i
+        chiavi = set(num('stss')[1:]) if 'stss' in st else None; assert len(D) == len(C) == i
+        x = me['mdhd'][0][0]; assert m[x] == 0; T = [0]
+        for d in D: T.append(T[-1] + d)
+        R.append({'video': m[me['hdlr'][0][0] + 8:me['hdlr'][0][0] + 12] == b'vide', 'passo': struct.unpack('>I', m[x + 12:x + 16])[0], 'dove': O, 'pesi': pesi, 'dura': D, 'quando': T, 'sposta': C, 'chiave': [chiavi is None or k + 1 in chiavi for k in range(i)],
+                  'capo': {k: m[v[0][0]:v[0][1]] for k, v in [('tkhd', t['tkhd']), ('mdhd', me['mdhd']), ('hdlr', me['hdlr']), ('dinf', mi['dinf']), ('stsd', st['stsd']), *[(k, mi[k]) for k in ('vmhd', 'smhd') if k in mi]]}, 'inizio': struct.unpack('>i', m[(e := atomi(m, *t['edts'][0])['elst'][0][1]) - 8:e - 4])[0] if 'edts' in t else 0})
+    return R
+
+
+def scatola(t, *x): x = b''.join(x); return struct.pack('>I4s', len(x) + 8, t.encode()) + x
+
+
+def moov(m, R, a, z, salta):
+    """l'intestazione di un filmato fatto con i soli campioni che nel film stanno fra a e z; «salta»: dove comincia il suo contenuto"""
+    def corre(L): r = []; [r.append([x, 1]) if not r or r[-1][0] != x else r[-1].__setitem__(1, r[-1][1] + 1) for x in L]; return r
+    def metti(b, k, v): return b[:k] + struct.pack('>I', v) + b[k + 4:]
+    mille = struct.unpack('>I', m[(h := atomi(m, 0, len(m))['mvhd'][0])[0] + 12:h[0] + 16])[0]; assert m[h[0]] == 0
+    V = next(t for t in R if t['video']); k0 = next(i for i, o in enumerate(V['dove']) if a <= o < z); via = (V['quando'][k0] + V['sposta'][k0] - V['inizio']) / V['passo']; U, lungo = [], 0
+    for t in R:
+        I = [i for i, o in enumerate(t['dove']) if a <= o < z]
+        if not I: continue
+        i, j = I[0], I[-1] + 1; assert I == list(range(i, j)); dura = t['quando'][j] - t['quando'][i]; L = t['sposta'][i:j]; primo = t['sposta'][i] if t['video'] else 0
+        ritardo = (t['quando'][i] + primo - t['inizio']) / t['passo'] - via; taglia = primo + (round(-ritardo * t['passo']) if ritardo < 0 else 0); vuoto = round(max(0, ritardo) * mille); resta = round((dura + primo - taglia) / t['passo'] * mille); lungo = max(lungo, vuoto + resta); c = t['capo']
+        elst = ([struct.pack('>IiI', vuoto, -1, 65536)] if vuoto else []) + [struct.pack('>IiI', resta, taglia, 65536)]; stts, ctts = corre(t['dura'][i:j]), corre(L)
+        stbl = [scatola('stsd', c['stsd']), scatola('stts', struct.pack('>II', 0, len(stts)), *[struct.pack('>II', n, d) for d, n in stts])]
+        if any(L): stbl.append(scatola('ctts', struct.pack('>II', 0, len(ctts)), *[struct.pack('>Ii', n, d) for d, n in ctts]))
+        if t['video']: ch = [n + 1 for n in range(j - i) if t['chiave'][i + n]]; stbl.append(scatola('stss', struct.pack(f'>II{len(ch)}I', 0, len(ch), *ch)))
+        stbl += [scatola('stsc', struct.pack('>5I', 0, 1, 1, 1, 1)), scatola('stsz', struct.pack(f'>III{j - i}I', 0, 0, j - i, *t['pesi'][i:j])), scatola('stco', struct.pack(f'>II{j - i}I', 0, j - i, *[o - a + salta for o in t['dove'][i:j]]))]
+        g = 'vmhd' if t['video'] else 'smhd'
+        U.append(scatola('trak', scatola('tkhd', metti(c['tkhd'], 20, vuoto + resta)), scatola('edts', scatola('elst', struct.pack('>II', 0, len(elst)), *elst)), scatola('mdia', scatola('mdhd', metti(c['mdhd'], 16, dura)), scatola('hdlr', c['hdlr']), scatola('minf', scatola(g, c[g]), scatola('dinf', c['dinf']), scatola('stbl', *stbl)))))
+    return scatola('moov', scatola('mvhd', metti(m[h[0]:h[1]], 16, lungo)), *U)
+
+
+def pezzi(film, cartella):
+    os.makedirs(cartella, exist_ok=True); massimo, peso = arg('mega', 31) * 1024 * 1024, os.path.getsize(film)
     with open(film, 'rb') as h:
-        while b := h.read(N):
-            n = f'film/{len(pezzi) + 1:02d}.bin'; open(f'{cartella}/{n}', 'wb').write(b); tutto.update(b); pezzi.append([n, len(b), hashlib.sha256(b).hexdigest()])
-    peso = os.path.getsize(film); assert sum(p[1] for p in pezzi) == peso
-    json.dump({'peso': peso, 'impronta': tutto.hexdigest(), 'pezzi': pezzi}, open(cartella + '/film.json', 'w')); print(f'{len(pezzi)} pezzi, {peso} byte')
+        def leggi(a, z): h.seek(a); return h.read(z - a)
+        su, t = 0, {}
+        while su < peso:
+            x = leggi(su, su + 16); n = struct.unpack('>I', x[:4])[0]; c = 8
+            if n == 1: n, c = struct.unpack('>Q', x[8:16])[0], 16
+            t[x[4:8].decode()] = (su, su + c, su + n); su += n
+        assert su == peso and t['moov'][0] < t['mdat'][0] and t['mdat'][2] == peso, 'serve un film con «faststart»'
+        ftyp, m, da = leggi(t['ftyp'][0], t['ftyp'][2]), leggi(t['moov'][1], t['moov'][2]), t['mdat'][1]; R = tracce(m); V = next(r for r in R if r['video'])
+        assert sum(sum(r['pesi']) for r in R) == peso - da, 'fra un campione e l\'altro c\'è qualcosa che non conosco'
+        buoni = [o for o, k in zip(V['dove'], V['chiave']) if k and o > da] + [peso]; tagli = [da]
+        while tagli[-1] < peso: tagli.append(max(o for o in buoni if tagli[-1] < o <= tagli[-1] + massimo - 300000))
+        tutto, P = hashlib.sha256(), []; testa = leggi(0, da); tutto.update(testa)
+        for i, (a, z) in enumerate(zip(tagli, tagli[1:]), 1):
+            capo = scatola('moov', b'')
+            for _ in range(2): salta = len(ftyp) + len(capo) + 8; capo = moov(m, R, a, z, salta)
+            salta = len(ftyp) + len(capo) + 8; corpo = leggi(a, z); tutto.update(corpo); b = ftyp + capo + struct.pack('>I4s', len(corpo) + 8, b'mdat') + corpo; assert len(b) <= massimo and b[salta:] == corpo
+            n = f'{i:02d}.mp4'; open(f'{cartella}/{n}', 'wb').write(b); P.append({'nome': n, 'salta': salta, 'peso': len(b), 'impronta': hashlib.sha256(b).hexdigest()})
+    json.dump({'peso': peso, 'impronta': tutto.hexdigest(), 'testa': base64.b64encode(testa).decode(), 'pezzi': P}, open(cartella + '/testa.json', 'w'))
+    fa = [foto(f"{cartella}/{p['nome']}") for p in P]; assert sum(fa) == foto(film), (sum(fa), foto(film))
+    print(f"{len(P)} pezzi, {sum(p['peso'] for p in P) / 1e6:.1f} MB in tutto, il più grande {max(p['peso'] for p in P) / 1e6:.1f}; l'intestazione del film {len(testa) / 1e6:.2f} MB; {sum(fa)} fotogrammi; impronta {tutto.hexdigest()[:16]}…")
 
 
 if __name__ == '__main__':
     if len(A) < 4: sys.exit(__doc__)
-    if A[1] == 'dividi': dividi(A[2], A[3])
+    if A[1] == 'pezzi': pezzi(A[2], A[3])
     else:
         E = elenco(A[2])
         if A[1] == 'suono': suono(E, A[3])
-        elif A[1] == 'unisci': unisci(E, A[3], A[4])
+        elif A[1] == 'comprimi': comprimi(E, A[3])
+        elif A[1] == 'cuci': cuci(E, A[3], A[4], A[5])
         elif A[1] == 'confronta': sys.exit(0 if confronta(E, A[3]) else 1)
         elif A[1] == 'sottotitoli': sottotitoli(E, A[3])
         else: sys.exit(__doc__)
