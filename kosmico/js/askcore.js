@@ -30,7 +30,7 @@ export function intentOf(q) {
 
 // concetti generali che non hanno una scheda a nome loro: Rigel li racconta con la scheda di un esempio.
 // [parole, schede, come si chiama, sezione]: con la sezione, la risposta sta lì (e queste espressioni si cercano prima dei nomi: «l'anello di Einstein» non è la nebulosa Anello)
-const BN = "buc[oh]i? ner[oi]";
+const BN = "buc[oh]i? ner[oi]", BB = "buc[oh]i? bianc[oh]i?";
 const VL = '\\b(?:via lattea|galassia|milky way)\\b', STORTA = '\\b(?:stort|pieg|deforma|piatt|incurvat|flat|warp|bent)\\w*', PIEGA = `(?:${VL}.*${STORTA}|${STORTA}.*${VL})`;
 export const CONCETTI = [
   [/\borizzonte degli eventi\b/, ['cygx1'], 'l’orizzonte degli eventi', 'etym'], [/\banell\w* di fotoni\b/, ['sgra'], 'l’anello di fotoni', 'vista'], [/\bdisc\w* di accrescimento\b|\bdisco\b.*\bombra\b/, ['sgra'], 'il disco di accrescimento', 'vista'],
@@ -49,14 +49,19 @@ export const CONCETTI = [
 
 // La nascita dell'universo: a queste domande non risponde una scheda ma una teoria della sezione «Come è nato l'universo?» (iniziodati.js).
 // [parole, teoria, da dove risponde, altre teorie da guardare]. Prima i casi precisi, in fondo quelli larghi; le domande su nome, età e grandezza dell'universo restano alla sua scheda.
-// «da dove risponde»: una risposta di RISPOSTE, un paragrafo ('dice:1'), 'film' (il capitolo che ne parla); se manca si sceglie dalla domanda (pickNascita)
+// «da dove risponde»: una risposta di RISPOSTE, un paragrafo ('dice:1'), un capitolo ('film:9'), 'film' (il capitolo che ne parla); se manca si sceglie dalla domanda (pickNascita)
 const UNI = "(?:universo|cosmo)";
 export const NASCITA = [
   [/\bprima (?:del|di) (?:big ?bang|tutto)\b|\bprima (?:dell'|del )(?:universo|cosmo|inizio)/, 'nulla', 'prima', ['rimbalzo', 'ciclico', 'eoni', 'bucomadre']],
   [new RegExp(`\\bqualcosa\\b.*\\b(?:nulla|niente)\\b|\\b(?:chi|perche)\\b.*\\b(?:creat\\w*|esiste|fatto|c'e)\\b.*\\b${UNI}\\b`), 'bigbang', 'perche', ['nulla', 'multi']],
   [/\bbig ?bang\b.*\b(?:esplosione|esplos[ao]|scoppi\w*)\b/, 'bigbang', 'scoppio'], [/\bdove\b.*\bbig ?bang\b/, 'bigbang', 'dove'], [new RegExp(`\\bcentro (?:dell'|del )${UNI}\\b|\\b${UNI}\\b.*\\bcentro\\b`), 'bigbang', 'centro'],
   [new RegExp(`\\b(?:dove|in (?:che )?cosa|dentro (?:che )?cosa|verso (?:che )?cosa)\\b.*\\b(?:espand|allarg)\\w*`), 'bigbang', 'incosa'],
-  [new RegExp(`\\bquando\\b.*\\b(?:nat[oa]|iniziat\\w*|cominciat\\w*|avvenut\\w*|succ\\w*)\\b.*\\b(?:${UNI}|big ?bang|tutto)\\b|\\bquando\\b.*\\b(?:${UNI}|big ?bang)\\b.*\\b(?:nat[oa]|iniziat\\w*|cominciat\\w*|avvenut\\w*)\\b`), 'bigbang', 'quando'],
+  [new RegExp(`^(?!.*\\bbuc[oh]).*(?:\\bquando\\b.*\\b(?:nat[oa]|iniziat\\w*|cominciat\\w*|avvenut\\w*|succ\\w*)\\b.*\\b(?:${UNI}|big ?bang|tutto)\\b|\\bquando\\b.*\\b(?:${UNI}|big ?bang)\\b.*\\b(?:nat[oa]|iniziat\\w*|cominciat\\w*|avvenut\\w*)\\b)`), 'bigbang', 'quando'],
+  // i buchi bianchi, e che cosa succede a chi cade in un buco nero (la Terra, le stelle e la luce che ci cadono hanno la loro risposta nelle schede)
+  [new RegExp(`\\b(?:esist\\w*|ver[oi]|real[ei]|vist[oi]?|osservat\\w*|trovat\\w*)\\b.*\\b${BB}\\b|\\b${BB}\\b.*\\b(?:esist\\w*|ver[oi]|real[ei]|vist[oi]?|osservat\\w*|trovat\\w*)\\b`), 'bianco', 'film:9'],
+  [new RegExp(`\\bcos(?:a|')?[^?]{0,12}\\b${BB}\\b`), 'bianco', 'dice:0', ['bucomadre', 'rimbalzo']], [new RegExp(`\\b${BB}\\b|\\bwhite holes?\\b`), 'bianco', '', ['bucomadre', 'rimbalzo']],
+  [new RegExp(`\\b${BN}\\b.*\\b(?:nasc\\w*|crea\\w*|genera\\w*|form\\w*|port\\w*|finisc\\w*|sbuc\\w*|arriv\\w*|and\\w*|c'e)\\b.* univers[oi]\\b|\\b(?:altra parte|oltre) d?(?:un|il|i|l|di|dei|del|el|ei|ello|egli)?(?: un)? ?${BN}\\b|\\bdove (?:finisc\\w*|esc\\w*|sbuc\\w*|port\\w*|v(?:a|ado|anno) (?:a finire|quell\\w*|chi|cio|le cose|la (?:materia|luce)))\\b.*\\b${BN}\\b|\\b${BN}\\b.*\\bdove (?:finisc\\w*|port\\w*|si (?:va|finisce|esce)|vado|esco)\\b`), 'bianco', '', ['bucomadre', 'multi']],
+  [new RegExp(`^(?!.*\\b(?:terra|sole|luna|pianet\\w*|stell\\w*|luce|nebul\\w*|gas|materia)\\b).*(?:\\b(?:cado|cadi|cadiamo|cadess\\w*|cadere|cadendo|cadrei|casc\\w*|entrare|entrando|entriamo|entrass\\w*|finiamo|finiss\\w*|buttar\\w*|tuffar\\w*|(?:chi|si|ci|uno|qualcuno|persona|astronaut\\w*|spaziale|navicella|sonda|razzo)(?: che)? (?:cade|entra|butta|tuffa|finisce)|(?:se|io|mi|ci) (?:entro|entri|butto|butti|tuffo|tuffi|passo)|passare (?:attraverso|dentro|oltre)|attraversa(?:re|ndo|ss\\w*)|caduta|sopravviv\\w*|morire[im]\\w*|ultimi (?:secondi|istanti|attimi))\\b.*\\b${BN}\\b|\\bspaghett\\w*)`), 'bianco', 'cado'],
   [new RegExp(`\\b(?:viviamo|siamo|stiamo|${UNI}|nati)\\b.*\\b(?:dentro|in|da)\\b.*\\b${BN}\\b`), 'bucomadre'],
   [/\binflazion\w* etern\w*|\bunivers[oi] (?:parallel\w*|a bolle|bolla|figli[oa]?)\b|\b(?:altri|piu|molti|infiniti) universi\b/, 'multi'],
   [/\binflazion\w*\b/, 'bigbang', 'dice:1', ['multi']],
@@ -71,9 +76,10 @@ export const NASCITA = [
   [/\bsenza bordo\b|\bhartle\b|\bhawking\b.*\b(?:universo|inizio|big ?bang)\b|\b(?:universo|nato|nasce\w*)\b.*\bdal nulla\b/, 'nulla'], [new RegExp(`\\b${UNI} (?:specchio|gemello)\\b|\\bantiuniverso\\b`), 'specchio'],
   [/\b(?:quark|nucleosintesi|primi (?:atomi|nuclei)|prime (?:stelle|galassie)|eta oscura)\b/, 'bigbang', 'film'], [/\bbig ?bang\b/, 'bigbang'],
   [new RegExp(`\\b${UNI}\\b.*\\b(?:espand\\w*|espansione|allarg\\w*|gonfi\\w*|acceler\\w*)\\b|\\b(?:espansione|allargamento) (?:dell'|del )${UNI}\\b`), 'bigbang', 'dice:0', ['strappo', 'crollo']],
-  [new RegExp(`^(?!.*\\b(?:parola|nome|significa|etimologia)\\b).*(?:\\b(?:nat[oa]|nasc\\w*|origin\\w*|inizi\\w*|cominci\\w*|format[oa]|da dove viene)\\b.*\\b(?:${UNI}|tutto quanto)\\b|\\b${UNI}\\b.*\\b(?:nat[oa]|nasc\\w*|inizi\\w*|cominci\\w*|format[oa])\\b)|\\bcome\\b.*\\b(?:iniziat[oa]|cominciat[oa])\\b.*\\btutto\\b`), 'bigbang', '', ['nulla', 'rimbalzo', 'multi']],
+  [new RegExp(`^(?!.*\\b(?:parola|nome|significa|etimologia|buc[oh]i?)\\b).*(?:\\b(?:nat[oa]|nasc\\w*|origin\\w*|inizi\\w*|cominci\\w*|format[oa]|da dove viene)\\b.*\\b(?:${UNI}|tutto quanto)\\b|\\b${UNI}\\b.*\\b(?:nat[oa]|nasc\\w*|inizi\\w*|cominci\\w*|format[oa])\\b)|\\bcome\\b.*\\b(?:iniziat[oa]|cominciat[oa])\\b.*\\btutto\\b`), 'bigbang', '', ['nulla', 'rimbalzo', 'multi']],
 ];
 const RISPOSTE = {
+  cado: ['Se il buco nero è grande, all’inizio non succede niente. Passi l’orizzonte senza accorgertene, ma da lì non si torna più. Nel buco nero al centro della nostra galassia avresti ancora ventotto secondi, sul tuo orologio, prima di arrivare in fondo.', 'Intanto la gravità ti tira i piedi un po’ più della testa. A un secondo dal fondo è come averci appeso un libro, nell’ultimo decimo di secondo il peso arriva alle tonnellate, e nessun corpo resiste. I fisici la chiamano spaghettificazione. In un buco nero piccolo comincia prima ancora dell’orizzonte.'],
   prima: ['Nessuno lo sa.', 'C’è chi pensa che la domanda non abbia senso, perché anche il tempo sarebbe cominciato lì: come chiedere che cosa c’è a nord del Polo Nord. E c’è chi pensa che un prima ci fosse: un universo che si contraeva, un mondo accanto al nostro, un buco nero di un universo più grande.'],
   perche: ['La fisica racconta come l’universo è cambiato da un istante caldissimo in poi, non perché ci sia. Del primo istante non sappiamo ancora nulla.', 'Leibniz mise la domanda per iscritto nel 1714: perché c’è qualcosa, invece di niente? È ancora aperta, e non è soltanto dei fisici.'],
   dove: ['Dappertutto. Era lo spazio intero a essere caldo e denso, anche quello in cui sei adesso.', 'Per questo l’universo non ha un centro, e la prima luce ci arriva da ogni direzione.'],
@@ -90,7 +96,7 @@ export const paragrafiNascita = (T) => [...Object.entries(RISPOSTE).flatMap(([k,
 export function pickNascita(t, q, da = '') {
   const n = norm(q).replace(/'/g, ' '), kws = keywords(q), par = (...v) => v.filter(Boolean).map((text) => ({ text })), it = (x) => x.it, tipo = intentOf(q), voti = (v) => v.map((text, k) => ({ text, s: VOTE(text, kws) - k * 0.01 })).sort((a, b) => b.s - a.s);
   if (RISPOSTE[da]) return par(...RISPOSTE[da]);
-  if (/:/.test(da)) { const [k, i] = da.split(':'); return par(it(t[k][+i])); }
+  if (/:/.test(da)) { const [k, i] = da.split(':'); return k === 'film' ? [{ text: t.film[+i].tit, i: +i }] : par(it(t[k][+i])); }
   if (da === 'film') { const kws = keywords(q).filter((x) => !/^prim[ie]$/.test(x)), c = t.film.map((x, i) => ({ text: x.tit, i, s: VOTE(`${x.it} ${x.it} ${x.tit}`, kws) + VOTE(x.it, kws) - i * 0.01 })).sort((a, b) => b.s - a.s)[0]; return [{ text: c.text, i: c.i }]; }
   if (/\b(prov[ae]|dimostra\w*|ver[oa]|sicur\w*|certezz\w*|conferm\w*|sostien\w*|indizi\w*|come (lo )?sappiamo)\b/.test(n)) return par(it(t.stato), ...t.pro.map(it));
   if (/\b(problem\w*|dubb\w*|critic\w*|smentit\w*|sbagliat\w*|contro)\b/.test(n)) return par(it(t.stato), ...t.contro.map(it));

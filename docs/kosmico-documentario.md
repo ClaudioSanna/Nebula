@@ -167,11 +167,16 @@ Si è scelto così: prima le parole e le stecche, poi la ripresa che somiglia di
 
 ## Le riprese (dal 30 dicembre 2026)
 
-Le immagini dei capitoli nuovi non sono disegnate apposta: sono **il film «Come è nato l'universo» dell'app**, guidato dalle parole di Rigel. Il capitolo dice «qui la voce pronuncia *tremila gradi*: il film deve stare a 380.000 anni», e la fabbrica (`tools/kosmico/reel/origini.mjs`, la scena `nascita`) porta il film in quel punto in quel momento, avanti e indietro, anche di corsa. Ogni fotogramma dipende soltanto dal suo secondo: i pezzi girati in parallelo combaciano, e un tratto si può rigirare da solo.
+Le immagini del secondo capitolo non sono disegnate apposta: sono **il film «Come è nato l'universo» dell'app**, guidato dalle parole di Rigel. (Il terzo ha una storia a parte, più sotto.) Il capitolo dice «qui la voce pronuncia *tremila gradi*: il film deve stare a 380.000 anni», e la fabbrica (`tools/kosmico/reel/origini.mjs`, la scena `nascita`) porta il film in quel punto in quel momento, avanti e indietro, anche di corsa. Ogni fotogramma dipende soltanto dal suo secondo: i pezzi girati in parallelo combaciano, e un tratto si può rigirare da solo.
 
 | Capitolo | Nome in fabbrica | Durata | Stato |
 | --- | --- | --- | --- |
-| Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026; i secondi 184-210 e 225-229 si rigirano con le particelle di Kosmico 42 corrette (prima alcune comparivano e sparivano di colpo) |
+| Il racconto che regge | `origini-2` | 4:26 | girato il 30 dicembre 2026, corretto e consegnato il 31: i secondi 184-210 e 225-229 rigirati con le particelle di Kosmico 42 (prima alcune comparivano e sparivano di colpo). **Approvato il 31 dicembre 2026** («Sì, mi piace») |
+| Un inizio, ma diverso | `origini-3` | 1:58 | girato il 31 dicembre 2026. **La sera stessa è arrivato il sì a girare il quarto** |
+| C'era un prima? | `origini-4` | 4:18 | girato la notte di Capodanno, corretto e consegnato il 1° gennaio 2027. Dopo la consegna è stato ammorbidito lo zoom sulla Scuola di Atene (secondo 101,7: la camera partiva di scatto): il video finale ha la versione nuova |
+| Da sempre? | `origini-5` | 2:52 | girato il 1° gennaio 2027, guardato da sei lettori, corretto e rigirato da capo lo stesso giorno |
+| E come finirà? | `origini-6` | 2:48 | pronto; sedici prove corte a grandezza piena guardate e misurate; da girare quando il quinto è stato visto |
+| Si torna a noi | `origini-7` | 1:55 | pronto; guardato in bozza da tre lettori e uno spettatore, poi corretto in venticinque punti; da girare quando il sesto è stato visto |
 
 **Che cosa si è dovuto cambiare rispetto al film dell'app**, perché a trenta fotogrammi al secondo e a tutto schermo certe cose non reggono:
 
@@ -184,8 +189,175 @@ Le immagini dei capitoli nuovi non sono disegnate apposta: sono **il film «Come
 
 **Le misure della ripresa del 30 dicembre** (`origini-2`, 7.971 fotogrammi): nessun lampo di un fotogramma, nessuno stacco; il passo più grande fra due fotogrammi è 24 (lo zoom dell'inflazione, che corre apposta), e nei tre passaggi di corsa 17-18, come nel resto del capitolo. La luce dei due lampi scende senza gradini: al massimo 5 punti su 255 per fotogramma dopo il lampo di Lemaître, 2 dopo la vampa. Sono misure fatte sul computer che gira i video (Chromium senza scheda grafica): il suono si misura soltanto, non lo si può ascoltare da lì.
 
+**Le frenate della nebbia (1° gennaio 2027).** Nel capitolo consegnato la nebbia si ferma o parte di colpo otto volte, e due si notano, ai secondi 26 e 46. La causa è un limite nello shader dell'app; qui si arrotonda (`bordo`, in `origini.mjs`), l'app resta com'è. Sono già rigirati i soli fotogrammi toccati, 394 su 7.971, e ai due capi combaciano con quelli vecchi: 763-794, 1362-1626, 1877-1893, 2057-2075, 3145-3162, 4776-4789, 6893-6911, 7308-7325. **Entrano nel montaggio finale**: chi rifà il capitolo da capo li ha già dentro.
+
 **La copia da guardare.** Il capitolo montato pesa quasi un gigabyte. `node tools/kosmico/reel/gira.cjs riduci origini-2 --largo --alto 1080 --passo fast --fuori <cartella>` ne fa una copia dentro i 100 MB, che si può mandare e guardare; nel documentario va il file pieno.
 
-**Come si controlla.** Lo sfarfallio non si giudica a occhio su un foglio di provini: `python3 tools/kosmico/reel/salti.py <video>` misura fotogramma per fotogramma quanto cambia l'immagine e segnala i lampi di un fotogramma solo, gli stacchi e i punti dove tutto cambia più in fretta. Il capitolo si gira prima in piccolo (`gira origini-2 --largo --muto --bozza 3`), si misura, si guardano i fotogrammi nei punti segnalati, e solo dopo si gira in grande. Per i lampi si guarda anche la luce media di ogni fotogramma (`ffmpeg … signalstats`): deve scendere senza gradini. È così che sono venuti fuori i due difetti dell'app corretti in Kosmico 42 (le particelle ferme, i fili di gas in ritardo di un fotogramma).
+**Le parole al loro secondo (1° gennaio 2027).** La fabbrica lega immagini, cartelli e sottotitoli alle parole di Rigel, e per farlo deve sapere a che secondo dice ognuna. Fino al quinto capitolo lo stimava: le pause attaccate ai segni di punteggiatura, il resto diviso per sillabe. Dove Rigel prende fiato, però, il respiro passava per voce, e da lì in poi le parole slittavano, anche di due o tre secondi. Adesso i tempi si misurano sul suono: `python3 tools/kosmico/reel/voce/tempi.py` fa leggere lo stesso testo a una voce sintetica, di cui si conosce il secondo di ogni parola, e cerca nella registrazione gli stessi suoni uno dopo l'altro. Il risultato sta in `voce/tempi.json`, e `regia.mjs` lo usa da solo; la durata dei video non cambia. Serve `espeak-ng` (`apt-get install -y espeak-ng`). Dopo una registrazione nuova si rifà per quella chiave sola, e con `--dubbi` si vedono i punti da riguardare. Le voci che stanno nell'app, quelle dei video più vecchi, usano ancora la stima.
 
-**La musica** del capitolo (`colonna.mjs`, `origini-2`) segue le frasi: La maggiore per la prima luce, e di nuovo quando l'antenna la sente; gli armonici del Re uno dopo l'altro per la nebbia che suona; **quasi otto secondi senza un accordo nuovo**, gli ultimi quattro di silenzio vero, mentre i due radioastronomi ascoltano il fruscio; le ottave del Re che si impilano mentre lo spazio raddoppia; un accordo che non si chiude su «una prova diretta ancora non c'è»; e le quinte vuote alla fine, dove la storia si ferma.
+**L'orologio delle scene (2 gennaio 2027).** Il terzo e il quarto capitolo erano stati girati con la stima, e in una trentina di punti l'immagine arrivava prima della sua parola: «Corda, in greco» di quasi tre secondi, «Allora c'è un limite» di due, «una direzione» di uno e mezzo. Ogni movimento era accordato a quei tempi, e rifarli uno per uno voleva dire riprovare tutto. Si è corretto l'orologio: `orologio.mjs` dice alle scene a che secondo sono quando il film è al secondo t, con una curva liscia scritta in `voce/orologi.mjs`. Dove l'immagine correva avanti adesso la scena va più piano, poi recupera; non si ferma e non scatta mai (il suo passo resta fra 0,65 e 1,95 volte quello di prima), e a ogni parola è al posto giusto entro un quarto di secondo. La musica dei due capitoli si è spostata con lo stesso orologio. I cartelli e i sottotitoli seguono le parole da soli. Chi cambia i tagli della voce di questi due capitoli deve rifare anche la curva; gli altri capitoli non ce l'hanno.
+
+**Dove si taglia la voce.** Dentro una pausa vera, a un segno di punteggiatura, e il respiro resta con la frase che viene dopo. Con i tempi stimati cinque tagli su settantasette erano caduti fra due parole che vanno insieme: «fermata del | tutto», «età | ed eterno», «che accelerava | e un presente», «e do | po un tempo», «di tropico | dove il Sole si volta». Quelli del sesto capitolo sono corretti prima di girare; nel quarto e nel quinto, per il montaggio finale, si rifà il suono.
+
+**Come si controlla.** Lo sfarfallio non si giudica a occhio su un foglio di provini: `python3 tools/kosmico/reel/tremiti.py <video> --largo` cerca le partenze e gli arresti bruschi e la luce che trema, e `python3 tools/kosmico/reel/salti.py <video>` misura fotogramma per fotogramma quanto cambia l'immagine e segnala i lampi di un fotogramma solo, gli stacchi e i punti dove tutto cambia più in fretta. Il capitolo si gira prima in piccolo (`gira origini-2 --largo --muto --bozza 3`), si misura, si guardano i fotogrammi nei punti segnalati, e solo dopo si gira in grande. Per i lampi si guarda anche la luce media di ogni fotogramma (`ffmpeg … signalstats`): deve scendere senza gradini. Dal quarto capitolo il programma segnala altre due cose: i **guizzi nel buio** (in un quadro quasi nero un lampo di tre fotogrammi, in numeri assoluti, è niente; ma rispetto a quello che c'è attorno può essere un terzo di luce in più, e l'occhio lo vede) e gli **scatti in una parte del quadro** (uno solo dei dodici riquadri in cui lo si divide cambia luce in un fotogramma). Vanno guardati uno per uno: qualcuno è una cosa vera che entra in scena. È così che sono venuti fuori i due difetti dell'app corretti in Kosmico 42 (le particelle ferme, i fili di gas in ritardo di un fotogramma).
+
+**La musica** del secondo capitolo (`colonna.mjs`, `origini-2`) segue le frasi: La maggiore per la prima luce, e di nuovo quando l'antenna la sente; gli armonici del Re uno dopo l'altro per la nebbia che suona; **quasi otto secondi senza un accordo nuovo**, gli ultimi quattro di silenzio vero, mentre i due radioastronomi ascoltano il fruscio; le ottave del Re che si impilano mentre lo spazio raddoppia; un accordo che non si chiude su «una prova diretta ancora non c'è»; e le quinte vuote alla fine, dove la storia si ferma.
+
+### Il terzo capitolo, «Un inizio, ma diverso»
+
+La scaletta diceva «i film di *Senza bordo* e dell'*Universo specchio*». Provati, non reggevano due minuti di racconto: sono pensati per il telefono, da guardare toccando. Le immagini sono perciò **sculture di luce fatte apposta** (`sculture.mjs` le costruisce e le disegna, `diverso.mjs` è la scena), ma stanno dentro il motore dell'app, con la sua luce e i suoi colori: la campana del Big Bang ha le stesse epoche e le stesse tinte che ha nell'app.
+
+**Un filo solo lega tutto**, senza stacchi. La campana del Big Bang ha in fondo una punta, l'istante zero; la punta si arrotonda; quel fondo tondo è la Terra vista dal Polo Sud; la Terra scola via nel polo, e resta il buio. Dal buio nasce un universo piccolo, che diventa un «1», che si sbriciola («neanche un piccolo uno»). La polvere si raduna nella formula di Wheeler e DeWitt; della formula resta lo zero; lo zero è la cornice di uno specchio. Da lì escono i due universi; ci si gira attorno, e si torna davanti allo specchio, che è quello di Alice. Di là c'è di nuovo la Terra, attraversata dai neutrini.
+
+**Che cosa è vero e che cosa è un disegno.**
+
+- La forma a campana arrotondata è quella con cui si disegna di solito la proposta di Hartle e Hawking (*Physical Review D* 28, 2960, 1983): in basso il tempo si comporta come una direzione dello spazio. Le due frecce dicono questo: quella del tempo scende, e sul fondo tondo diventa «spazio».
+- «Una formula senza il tempo»: nell'equazione di Wheeler e DeWitt, ĤΨ = 0 (DeWitt, *Physical Review* 160, 1113, 1967), la variabile tempo non compare. È un problema aperto, non una prova che il tempo non esista: perciò la scritta parla della formula e di nient'altro. (La prima versione diceva «Dentro, il tempo non c'è», e si poteva intendere «dentro il nulla».)
+- «Dei tre neutrini conosciuti, il più leggero non pesa nulla» è la previsione dell'universo specchio (Boyle, Finn e Turok, *Physical Review Letters* 121, 251301, 2018): il più leggero dei tre ha massa esattamente zero. I tre vanno nominati, se no sembra che non pesi nessuno, e non è così.
+- «nulla» viene dal latino *nullus*, *ne* + *ullus*; *ullus* è un diminutivo di *unus*, «uno».
+- I continenti visti dal Polo Sud sono quelli veri: la mappa è quella della Terra dell'app.
+- I neutrini sono linee immaginate. Non si vedono, e quasi nessuno si ferma: per questo attraversano la Terra senza cambiare strada.
+
+**Le tavole** sono le prime illustrazioni del libro di Carroll (1871): Alice che entra nello specchio vista di qua e di là, e la Regina Bianca. Le ha **disegnate** John Tenniel e le hanno **incise** nel legno i fratelli Dalziel. La provenienza è in `tools/kosmico/reel/foto/LEGGIMI.md`. Alle parole «solo all'indietro» le tavole tornano sui loro passi e si esce dallo specchio da dove si era entrati. Nei crediti del documentario: «disegni di John Tenniel, incisi dai fratelli Dalziel, 1871».
+
+**Che cosa si è dovuto correggere**, e serve per i capitoli che restano:
+
+- **Le onde di luce** che salgono lungo la campana accendevano tutti insieme i punti di un bordo, per due fotogrammi: un lampeggio ogni secondo e un quarto. Ora le onde sono larghe e si spengono prima di arrivare al bordo.
+- **Gli anelli** della campana sono fatti di migliaia di punti che stanno allo stesso istante. Quando la luce ci passava sopra si accendevano in un fotogramma solo, e tutto il quadro faceva uno scatto. Ora ogni anello sale in sette o otto fotogrammi (`largo` 0,06, `onda` 0,055).
+- **L'alone** dell'app ha una soglia netta: comincia di colpo a 0,9. Una riga sottile che ci sta vicino, muovendosi, lo accende e lo spegne più volte al secondo. Nei video la soglia ora è morbida (`threshold` 0,6 e `smoothWidth` 0,6, messi dalla scena): l'app non cambia.
+- **Una forma che diventa un'altra** deve avere i punti accoppiati: quelli dello zero vanno sulla cornice dalla stessa parte in cui già si trovano (`riordina` in `sculture.mjs`). Presi a caso, lo zero si sfaldava in una nuvola e la cornice la facevano le altre lettere.
+- **Lo scintillio.** Migliaia di puntini di un pixel, muovendosi, si accendono e si spengono. In piccolo non si vede: si misura a grandezza piena su un secondo o due (`salti.py <video> --scintilla x,y,larghezza,altezza`). Il mare della Terra stava a 5,7; fatto di punti più larghi e più tenui, che si fondono in una pelle, sta a 1,7. Nessun punto è più piccolo di 1,9 pixel.
+- **Il mezzo giro** attorno allo specchio è veloce. Ogni fotogramma è la media di più pose (fino a sette), come in una ripresa vera, dove l'otturatore resta aperto: senza, le galassie andrebbero a scatti.
+- **Le scie dei neutrini** fatte di punti, vicino alla camera, diventavano file di palline: ora ogni scia è un nastro.
+- **Le scritte dentro la scena** sono di 42–46 pixel su 1080: a 34 sul telefono non si leggevano. Nel mezzo giro lo sguardo si allontana, perché le parole restino dentro il quadro.
+- `salti.py` adesso segnala anche i **picchi di luce** di due o tre fotogrammi, che ai primi due controlli sfuggivano: sulla prima bozza ne trovava diciannove fra il secondo 80 e il 92.
+
+**Due riletture indipendenti** (una sui fatti e le scritte, una sulle immagini), fatte sul capitolo già girato, hanno trovato sedici cose; accolte tutte, e il capitolo è stato rigirato. Conviene farle anche per i prossimi, ma **sulla bozza piccola**, prima della ripresa grande.
+
+**La musica** (`colonna.mjs`, `origini-3`): quinte vuote per la campana; un La sospeso dove il tempo smette di comportarsi da tempo; Re, la casa, per la Terra; note che scendono mentre la Terra scola via; un Si bemolle, un altro paese, per «il nulla che non è proprio nulla»; intervalli uguali sopra e sotto la stessa nota alla parola «specchio». Durante il mezzo giro la melodia è un palindromo: sale, e a metà del giro torna indietro con le stesse note. Il carillon di Alice, alle parole «solo all'indietro», risuona dalla fine. L'ultimo accordo non si chiude: le misure «potranno darle torto».
+
+**Le misure** (`origini-3`): nessun lampo di un fotogramma e nessuno stacco su 3.529 fotogrammi; i picchi di luce sono scesi da 36 a 9, e il più alto è voluto (il polo che si accende mentre la Terra scola via, al secondo 43); le undici giunte fra i pezzi non si vedono; la voce sta a −16,1 LUFS, il film intero a −14,8, la punta più alta a −1,7 dB. Sono misure fatte sul computer che gira i video (Chromium senza scheda grafica): il suono si misura soltanto, non lo si può ascoltare da lì.
+
+### Il quarto capitolo, «C'era un prima?»
+
+Cinque idee di oggi e quattro parole antiche in quattro minuti. Il rischio era un elenco: per questo due fili le tengono insieme.
+
+- **Il cerchio.** Ogni idea passa dentro un anello, e l'anello di una diventa quello della successiva: il collo della clessidra nel rimbalzo, la stella piegata in cerchio dal buco nero, l'anello di sola luce di Penrose, la riga di Eraclito che si chiude su sé stessa, la corda che vibra, il piatto che suona, il disco del buco nero in cui forse siamo.
+- **La stanza.** Le idee di oggi sono sculture di luce; quelle antiche stanno tutte in una stanza vera, la «Scuola di Atene» di Raffaello, che resta al buio e si accende soltanto su chi parla. È lo stesso dipinto a portarci dal fuoco degli Stoici a Eraclito e a Pitagora.
+
+Ogni scena sta in un suo file nella cartella `tools/kosmico/reel/prima/`, e `prima.mjs` le mette in fila. `--parti eoni,corde` gira soltanto quelle, per provarle in fretta.
+
+**Che cosa è vero e che cosa è un disegno.**
+
+- **Il rimbalzo.** Lo spazio fatto di grani viene dalla gravità quantistica a loop (Bojowald, 2001; Ashtekar, Pawłowski e Singh, 2006). La maglia che ferma la caduta è un'immagine nostra: nessuno sa che aspetto abbiano i grani, e il video non la attribuisce a nessuno.
+- **Zenone.** I suoi argomenti sono due: la strada divisa a metà («dicotomia», in greco «taglio in due») e Achille con la tartaruga. Il cartello dice «dicotomia» solo finché si divide la strada, e se ne va prima che arrivi Achille. Il corridore porta un elmo greco con il cimiero: senza, sembrava una persona qualsiasi che fa jogging.
+- **Le membrane.** Quanto distano è una distanza in una dimensione che non vediamo, e i colori sono scelti. È del modello, invece, che si tocchino a chiazze, con piccoli ritardi da un punto all'altro: sono quei ritardi a lasciare i semi delle galassie. Una licenza, invece, c'è: nel modello i due fogli arrivano all'urto già vuoti, mentre il nostro qui ha ancora le sue galassie, perché si capisca che quello è il nostro spazio.
+- **Ecpirosi.** Il fuoco è un piccolo calcolo dell'aria calda che sale, non un effetto già pronto. L'affresco brucia e poi torna: la differenza fra prima e dopo è di 0,8 punti su 255. Gli Stoici dicevano proprio questo, che sarebbe tornato tutto identico (lo racconta Nemesio di Emesa).
+- **Penrose.** Il buco nero non ha il disco luminoso, perché attorno non c'è più niente da mangiare; le stelle dietro sono piegate dal calcolo della lente, e una, che gli sta proprio alle spalle, diventa un anello intero. Le stelle si spengono nell'ordine giusto, le azzurre per prime e le nane rosse per ultime. Quando evapora si stringe piano e poi di corsa, come la radice cubica del tempo che resta. La trama dentro l'anello è geometria iperbolica, quella dei «Limiti del cerchio» di Escher: gli angoli restano giusti e le misure si perdono, un infinito che sta dentro un cerchio.
+- **Aión** in Omero è la vita di un uomo (*Iliade* XVI, 453); solo più tardi diventa il tempo lunghissimo.
+- **Eraclito.** La riga è il frammento 103 nella raccolta di Diels e Kranz: ξυνὸν γὰρ ἀρχὴ καὶ πέρας ἐπὶ κύκλου περιφερείας, «comune è il principio e la fine nel giro del cerchio». Che l'uomo appoggiato al marmo sia lui lo dice la tradizione; il video non spiega altro.
+- **La corda di Pitagora.** Le tre vibrazioni stanno fra loro come le tre note: 1, 2 e 3/2. Si sentono solo quelle, perché lì la musica tace.
+- **Le figure di Chladni** sono calcolate per un piatto rotondo, a tre, sei e dieci diametri, con dentro un poco di un modo a cerchi, come succede nei piatti veri.
+- **Il buco nero in cui forse siamo** è disegnato seguendo i raggi di luce uno per uno (le geodetiche di Schwarzschild), disco e stelle comprese.
+- **L'albero.** Il nostro universo è uno dei rami, non il tronco. Alle parole «senza prove» la luce si spegne, e resta un albero vero, di notte, su una collina.
+
+**Che cosa si è corretto.** Prima della ripresa grande il capitolo è stato riletto quattro volte da occhi freschi, due alla volta, su una copia piccola: chi guardava la regia, chi i passaggi da una scena all'altra, chi i fatti, chi la leggibilità; poi un'altra lettura ha provato a smentire ogni difetto. Nessuna scena è stata rifatta. Sono cambiate queste cose:
+
+- in fondo alla clessidra del rimbalzo c'era una palla bianca: centinaia di migliaia di punti guardati lungo l'asse si sommano tutti nello stesso posto. Adesso perdono luce man mano che si avvicinano all'asse (`asse`, in `sculture.mjs`), e si vede una porta che si chiude;
+- i fili sottili, nelle corse veloci, si vedevano doppi e tripli come denti di un pettine. Ogni fotogramma è la media di più istanti, e per le righe ne servono più che per le nuvole: fino a 32. In piccolo non si nota, va guardato a grandezza piena;
+- il nero saliva di un gradino a ogni passaggio da una scena all'altra, perché le due immagini si sommavano con 256 livelli. Ora si sommano con 65.536 (`float16`, in `prima.mjs`);
+- la trama dentro l'anello di Penrose stava ferma: adesso scorre di un passo intero, e alla fine torna com'era all'inizio;
+- le galassie azzurre, quando il tempo si volta, si sciolgono e rinascono dorate, invece di correre via a pezzi;
+- le corde della lira arrivano una per una su quelle dipinte, senza il piccolo lampo di prima;
+- i cartelli dicono meno nomi. Quelli tolti (Ashtekar, Pawłowski e Singh per il rimbalzo; Pathria, 1972, per l'universo dentro un buco nero) vanno nella descrizione del video, insieme ai due nomi tecnici «universo ecpirotico» e «pre-Big Bang».
+
+**Che cosa si vedeva soltanto a grandezza piena.** La copia piccola inganna. Girato il capitolo a 1080 (ventiquattro pezzi, mezz'ora), altri tre lettori l'hanno guardato fotogramma per fotogramma, e sono venute fuori dodici cose che in piccolo sparivano. Nessuna scena è stata rifatta, ma tredici pezzi su ventiquattro sono stati rigirati:
+
+- **i cerchi erano poligoni.** Venticinque punti per mezzo giro bastano per un anello piccolo, non per uno largo metà schermo: ora sono 97, e 241 per gli universi figli;
+- **gli anelli degli eoni perdevano il lato sinistro in un fotogramma solo**, perché c'era una soglia («oltre questo raggio è buio»). Adesso il buio dipende da dove sta ogni punto, e arriva piano;
+- **le righe appoggiate una sull'altra si sommano.** La clessidra guardata di taglio, la fune che si apre, la corda che comincia a vibrare accendevano l'alone per due o tre fotogrammi. Ora la luce di ogni riga scende quanto più le altre le stanno vicine. Vale anche per un anello solo: visto proprio di taglio ha la metà davanti sopra quella dietro, e la bocca della clessidra si accendeva per un fotogramma; lì ogni metà tiene metà della luce;
+- **davanti al buco nero si vedeva quello che sta dietro**: le stelle sopra l'ombra, e il disco trasparente come un vetro. Il disco adesso copre, e `sculture.mjs` ha un'opzione nuova (`lente`) che piega la luce dei punti che stanno dietro e spegne quelli coperti;
+- **i rametti finivano tagliati di netto**, come strisce di carta: ora si assottigliano e si spengono in punta;
+- **nel volo dentro l'affresco restava un filo nero appeso in aria.** La parete in fondo, dal posto del pittore, è coperta in parte dalla volta che le sta davanti: avvicinandosi si scopre, e lì la pittura non c'è. Si continua con quello che c'è, come in uno specchio: il cielo attorno alla lunetta, il cornicione di lato. Stirare il bordo, che era la prima idea, faceva dei raggi nel cielo. Finché la camera è ferma, però, si vede la pittura com'è.
+
+Prima di rigirare solo alcuni pezzi si controlla che quelli lasciati combacino: si girano mezzo secondo a cavallo della giunta e si confronta la luce a riquadri (se cambia meno di un livello è soltanto la grana della compressione). È così che si è visto che anche il pezzo 12 andava rifatto.
+
+**Le parole greche** sono scritte in Inter, perché il carattere di Kosmico (Manrope) non ha gli spiriti e la sua χ sembra una x. La riga di Eraclito è in EB Garamond. Da dove vengono le fotografie dell'affresco: `tools/kosmico/reel/foto/LEGGIMI.md`.
+
+**La musica** (`colonna.mjs`, `origini-4`): le idee di oggi stanno in Re maggiore e lì attorno, le parole antiche e l'affresco in Re minore. A ogni metà di Zenone l'arpa sale di un'ottava. L'affresco che torna identico ha lo stesso accordo e le stesse quattro note di quando è comparso. Durante Pitagora c'è solo la corda: Re, il Re un'ottava sopra, La, e poi tutte e tre insieme. È una corda pizzicata, non l'arpa (il timbro `'m'`, da «monocordo», lo strumento con cui la tradizione gli fa scoprire gli intervalli). In otto momenti senza parole la musica sale un poco e poi torna sotto la voce (`risalti`, in `missaggio.mjs`).
+
+**Le misure** (`origini-4`): nessun lampo di un fotogramma e nessuno stacco su 7.740 fotogrammi; i guizzi e gli scatti più forti che `salti.py` segnala sono stati guardati a uno a uno e sono cose vere che passano (la galassia che si spegne mentre si entra nel buco nero, la corda che vibra, le corde che si srotolano in quelle della lira); il film intero sta a −14,6 LUFS con 6,2 di escursione, la punta più alta a −1,6 dB, e mentre Rigel parla la musica sta circa 20 dB sotto la voce. Sono misure fatte sul computer che gira i video, non su un telefono.
+
+### Il quinto capitolo, «Da sempre?»
+
+Quattro idee senza un primo giorno, e due filosofi che l'avevano pensato prima. Le tiene insieme una cosa sola, un **quadro**: è appeso a una cordicella (Einstein), è un fermo immagine (Parmenide), è un'inquadratura dove il conto torna sempre (Hoyle), è lo schermo di un cinema (Gold), è una stanza fra le altre (Leibniz). La prima e l'ultima immagine sono uguali, e nessuno lo dice. Che cosa si vede, secondo per secondo, è in [`kosmico-documentario-fogli.md`](kosmico-documentario-fogli.md).
+
+**Che cosa è vero e che cosa è un disegno.**
+
+- **Le dodici galassie** non esistono: sono disegnate stella per stella, ognuna con la sua inclinazione e con le braccia che restano indietro mentre gira, come succede davvero. Quella d'oro è la nostra.
+- **La cordicella** che tiene fermo il quadro ha la forma della Λ, la lettera della costante cosmologica. È un'immagine nostra; nel 1917 Einstein scriveva una λ minuscola, e per questo la scritta dice «oggi si scrive così».
+- **Lo stato stazionario.** Escono undici galassie e ne nascono undici, nel vuoto che si è aperto. Nella teoria la materia nuova è pochissima, circa un atomo per metro cubo ogni miliardo di anni: qui miliardi di anni passano in diciotto secondi.
+- **Il cinema.** Le tre persone di spalle sono tre persone qualunque, non tre ritratti. Di «Incubi notturni» non c'è nessuna immagine: la strada e la casa sono immaginate da noi, e sullo schermo è scritto. Nel film vero la storia ricomincia dall'inizio, e qui ricomincia dentro la finestra.
+- **I nuclei.** I punti si possono contare: dodici, sedici, cinquantasei. Arrivano a quattro per volta perché quattro punti sono un nucleo di elio, e tre nuclei di elio fanno un carbonio. Le grandezze, invece, sono scelte perché si vedano: un nucleo vero, accanto a una stella, non è neanche un puntino. Il ferro nasce come nichel, e diventa ferro in qualche mese (nella descrizione del video c'è scritto).
+- **Le altre bolle.** Nessuno ne ha mai vista una. Dentro ce ne sono nove diverse, tutte inventate; la trama viola è la stessa funzione matematica del film dell'app.
+- **Il palazzo di Leibniz** è davvero una piramide che ha una cima e non ha una base: lo racconta nella *Teodicea*. Le stanze diventano sempre più piccole e si perdono nel buio.
+
+**Che cosa si è corretto.** La prima versione è stata girata, montata e guardata da sei lettori che non ne sapevano niente, poi un settimo ha provato a smentirli: di venticinque osservazioni ne sono rimaste ventiquattro. Il capitolo è stato rigirato da capo. Le cose più importanti:
+
+- dopo la stella c'erano due secondi e mezzo di schermo vuoto: adesso la trama dell'inflazione comincia insieme alla voce;
+- il quadro di Hoyle restava fermo sei secondi, mentre la voce parlava già di un universo che si allarga: adesso le galassie si muovono appena si sente «Hoyle», e ogni nascita cade su una nota della scala che sale sempre;
+- i gruppi di quattro palline uscivano dalla stella senza che nessuno dicesse che cosa fossero: i primi tre adesso si fermano, con la scritta «tre nuclei di elio», e si stringono sulla parola «carbonio»;
+- «quasi il 70% di tutto» restava sullo schermo anche dopo che Rigel era passato a Parmenide;
+- una bolla che cresceva stirava le galassie che aveva dentro; un universo sembrava un pianeta, e un altro un'immagine non caricata;
+- le galassie quasi di taglio avevano una fila di puntini, il «pettine» (si veda la nota nell'altro foglio);
+- la casa del film aveva un muro liscio, un rametto davanti al vetro che spariva nell'ingrandimento, e dietro un albero tagliato dritto sotto la gronda.
+
+**La musica.** Sotto tutto il capitolo c'è un Re tenuto, con il timbro di una canna ad ancia, come il *tumbu* delle launeddas; tace soltanto mentre si parla dell'inflazione, e torna quando si ferma in un punto e nasce un universo come il nostro. Con Hoyle sale una scala che non arriva mai in cima (ogni nota entra piano dal basso mentre un'altra sparisce in alto): un suono che si muove sempre e resta sempre uguale.
+
+**La terza stesura (1° gennaio 2027), quella del montaggio finale.** Il capitolo consegnato è stato riguardato da altri cinque lettori, e di quello che hanno trovato si è corretto ancora: il quadro di Hoyle non si svuota più (delle dodici galassie se ne vedono sempre almeno dieci), e mentre Rigel dice che tutto si allontana, intorno se ne vedono andare via altre ventiquattro, piccole e lontane; i nuclei nascono dentro una finestra con scritto «dentro la stella», perché sembravano nascere fuori; la prima bolla nuova ha dentro un pezzo di cielo, e non sembra più un pianeta; il viola cresce alla stessa velocità dall'inizio alla fine. Misure: 5.172 fotogrammi, nessun lampo e nessuno stacco, volume −14,8 LUFS.
+
+### Il sesto capitolo, «E come finirà?»
+
+Il segno di questo capitolo è una **riga d'oro**: la grandezza dell'universo, da sinistra (l'inizio) a destra. Nasce dal quadro del capitolo prima, e a ogni finale fa una cosa diversa: si stende e diventa un orizzonte (il grande gelo), si impenna e si spezza (il grande strappo), si piega e torna giù (il grande crollo). In mezzo sta sotto la parola «entropia», diventa il cammino del Sole e poi la riga di una radio. Nell'ultimo finale non c'è: c'è un campo di trattini in piedi, e uno si corica. Alla fine il cielo di Monte d'Accoddi, fermo, e il nero. Il codice è nella cartella `finali/`; che cosa si vede, secondo per secondo, è in [`kosmico-documentario-fogli.md`](kosmico-documentario-fogli.md).
+
+**Che cosa è vero e che cosa è un disegno.**
+
+- **Le curve sono calcolate** (`finali/curve.mjs`), tutte sulla stessa scala. La storia e il gelo sono una formula sola, con le misure di oggi. Lo strappo è l'esempio di chi l'ha proposto, e finisce fra ventidue miliardi di anni; il crollo segue i numeri dello studio del 2025, e finisce fra diciannove e mezzo. Sono esempi: nessuno sa se uno di questi è quello giusto.
+- **Una sola galassia.** Fra cento miliardi di anni, da qui, non se ne vedrebbero altre: è un conto pubblicato. Le quarantaquattro che se ne vanno sono disegnate, e diventano rosse perché la loro luce si allunga davvero.
+- **L'uno con cento zeri** è, in anni, all'incirca il tempo che impiegano a svanire i buchi neri più grandi.
+- **Il cammino del Sole** è quello vero sull'orizzonte di Monte d'Accoddi: a giugno arriva in alto, si ferma e torna indietro. «Solstizio», «tropico» ed «entropia» raccontano lo stesso gesto, voltarsi.
+- **La riga della radio** si muove con il volume vero della voce di Rigel mentre dice la frase di Eliot.
+- **I fili dello strappo** sono un'immagine: niente tiene insieme le cose con un filo. Le sei cose attorno a ogni centro sono contate, e nel caso dell'atomo sono i sei elettroni del carbonio.
+- **DESI.** Le due strade sono i due conti veri, quello del gelo e quello del crollo, guardati da vicino attorno a oggi: per miliardi di anni quasi non si distinguono, e per questo bisogna misurare così bene. La scritta dice «un indizio, non una prova».
+- **Il vuoto che cambia.** I trattini non sono particelle: dicono che una cosa può stare ferma a lungo e stare meglio in un altro modo. Il cerchio si allarga con la formula di Coleman, prima piano e poi quasi alla velocità della luce.
+
+**La musica** fa quello che fanno gli universi, e lo dice con le parole degli spartiti: *morendo* nel gelo, *strappando* nello strappo, *da capo* nel crollo, che riprende le prime note dell'apertura. Sotto «un lamento» il basso scende di quattro gradi, come nel lamento di Monteverdi. In fondo la melodia dell'apertura si ferma a una nota dalla fine, nel nero: quella nota suona sul titolo del capitolo dopo.
+
+**A che punto è.** Il codice è pronto. Sedici prove corte, girate a grandezza piena, sono state guardate e misurate: nessun lampo e nessuno stacco. Il 1° gennaio due tagli della voce e le immagini di «entropia», «tropico» e del Sole che si volta sono stati rimessi sulle parole vere, e quel pezzo è stato girato e misurato di nuovo. La ripresa intera parte quando chi ha creato Kosmico dice di sì.
+
+### Il settimo capitolo, «Si torna a noi»
+
+Si torna a Monte d'Accoddi, sotto lo stesso cielo che chiude il capitolo prima. Ci si allontana, e quel cielo è il sedicesimo di sedici riquadri: negli altri quindici c'è un'immagine per ogni idea del racconto. Uno solo si muove. Dentro nasce una riga d'oro, la storia dell'universo; la luce la percorre all'indietro e si ferma un poco prima dell'inizio. La riga diventa il bordo della rampa dell'altare, e sulla rampa sale qualcuno con una fiammella. Poi chi guarda il video, fatto di stelle. Alla fine la sera vera in cui il documentario esce. Il codice è in `noi.mjs` e nella cartella `noi/`.
+
+**Che cosa è vero e che cosa è un disegno.**
+
+- **I quindici riquadri** sono fotogrammi dei capitoli già girati; quello che si muove è il film dell'app.
+- **Il cerchietto vuoto** davanti alla riga è l'inizio, che nessuno ha misurato. La distanza è scelta perché si veda: in scala sarebbe molto più piccola di un punto.
+- **L'altare** è quello dell'app: prima com'era verso il 2800 avanti Cristo, poi com'è oggi. Anche il cielo è calcolato per le due epoche, e per questo le stelle di prima non sono nello stesso posto di quelle di dopo. Chi sale li abbiamo immaginati noi, con la luce che ha in mano: una fiamma finché l'altare è quello antico, una lampada quando è quello di oggi.
+- **La prima luce** sul cielo è la mappa vera del satellite WMAP, messa dove sta davvero quella notte, con gli stessi colori che aveva nel secondo capitolo: chi guarda la deve riconoscere. A occhio non si vede, e le differenze sono ingrandite moltissimo.
+- **Il profilo** non è di nessuno. Le stelle che ha dentro rispettano i conti veri: su cento atomi del corpo 62 sono di idrogeno (bianche), 24 di ossigeno (azzurre), 12 di carbonio (dorate). Quella rossa è il ferro, che in proporzione è molto meno di una stella su mille.
+- **L'ultima sera** è quella del 24 gennaio 2027, vista da novanta metri dall'altare: la Luna (illuminata al 92 per cento) e Marte sono dove saranno, controllati con i calcoli del JPL della NASA, e la Luna è grande giusta rispetto all'altare. Il tempo corre quarantacinque volte più in fretta del vero.
+
+**Che cosa si è corretto dopo la bozza.** L'hanno guardata tre lettori e uno spettatore che non ne sapevano niente (altre istanze di Claude, non persone), e un quinto ha provato a smentirli: venticinque osservazioni vere.
+
+- *La strada di chi sale.* In alto camminava per aria, perché la rampa di oggi è più bassa di quella antica: adesso si ferma a piedi uniti prima dell'ultimo gradone, mentre Rigel dice «conoscere sé stesso».
+- *La riga d'oro* segue i gradoni con i loro spigoli, comincia dal piede della rampa e passa dietro chi sale. I punti sono misurati su un fotogramma senza stelle.
+- *«A un passo dall'inizio».* Il cerchietto dell'inizio c'è già quando la luce arriva, e i due tentativi fanno quasi metà della strada: prima non si vedevano.
+- *Il film nel primo riquadro* andava troppo in fretta: ogni cosa adesso resta il tempo che serve a riconoscerla.
+- *«Un modo che il cosmo ha per conoscere sé stesso».* Dentro il profilo viene su la Via Lattea. Prima il profilo diventava appena più trasparente, e non se ne accorgeva nessuno. Poi se ne va, e resta la persona piccola in cima alla rampa.
+- *«Esci a guardarlo».* Era il momento più vuoto del capitolo. Adesso si comincia larghi, con l'altare intero e sopra il cielo vero di quella sera (Giove e, più in basso, Regolo), e ci si stringe piano sulla Luna che spunta.
+- *Le scritte.* Ogni elemento ha il colore delle sue stelle e arriva con loro. Dietro le parole le stelle si velano: una stella sopra una lettera sembra un accento. L'orologio non entra più in mezzo all'ultima frase.
+- *I titoli di coda* sono frasi intere e corte; le licenze, una per una, sono nella descrizione del video.
+
+**La copertina** (`noi/copertina.mjs`) non è un fotogramma: è la stessa figura di profilo, con il contorno d'oro, messa sotto la Via Lattea accanto alla rampa. Il titolo è quello pubblicato, intero. Le due strade provate, il profilo e la volta colorata della prima luce, sono state guardate anche grandi come un francobollo, perché è così che si vedono nell'elenco di YouTube: il profilo si riconosce, la volta no. In basso a destra non c'è niente da leggere, perché lì YouTube scrive la durata.
+

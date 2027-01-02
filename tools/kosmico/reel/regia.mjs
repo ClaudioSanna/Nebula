@@ -5,6 +5,9 @@ import { REEL } from './reel.mjs';
 import { LUNGHI, Largo, srt, srtAltra, posto } from './lunghi.mjs';
 import { TRAILER, isola } from './trailer.mjs';
 import { GIRI } from './giri.mjs';
+import { BIANCHI } from './bianchi.mjs';
+import { DANTE } from './dante.mjs';
+import { ATOMI } from './atomi.mjs';
 import { ORIGINI } from './origini.mjs';
 import { COPERTINE } from './copertine.mjs';
 import { scie } from './scie.mjs';
@@ -14,19 +17,21 @@ export const FPS = 30, FIRMA = 3.1; const SR = 48000, PRE = 5, GIORNO = Date.UTC
 const app = window.__app, k = window.__k, vero = performance.now.bind(performance), oggi = Date.now.bind(Date); let finto = null; performance.now = () => (finto === null ? vero() : finto); Date.now = () => (finto === null ? oggi() : GIORNO + finto);
 const attesa = (ms = 0) => new Promise((y) => setTimeout(y, ms)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const manda = async (dove, corpo) => { const r = await fetch('/__reel/' + dove, { method: 'POST', body: corpo }); if (!r.ok) throw new Error(dove + ' ' + r.status); return r.text(); };
-export const trova = (id) => { const r = [...LUNGHI, ...ORIGINI].find((q) => q.id === id && location.search.includes('largo')) || [...REEL, ...GIRI, ...TRAILER, ...ORIGINI.filter((q) => !q.largo)].find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
+export const trova = (id) => { const r = [...LUNGHI, ...ORIGINI].find((q) => q.id === id && location.search.includes('largo')) || [...REEL, ...GIRI, ...BIANCHI, ...DANTE, ...ATOMI, ...TRAILER, ...ORIGINI.filter((q) => !q.largo)].find((q) => q.id === id); if (!r) throw new Error('reel sconosciuto: ' + id); formato(...(r.largo ? [1920, 1080] : [1080, 1920])); return r; };
 
 const scritte = (r, q) => new (r.testi || (r.largo ? Largo : Testi))(r, q);      // un reel può portarsi le sue: vedi trailer.mjs
 
 // ------------------------------------------------------------------------------------------- i tempi
 const semplice = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const misurati = fetch('/tools/kosmico/reel/voce/tempi.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));      // a che secondo cade ogni parola, misurato sul suono: voce/tempi.py
 export async function tempi(r) {
   const V = await (await fetch('/__reel/voci.json')).json(), ctx = new OfflineAudioContext(1, 1, SR), voci = []; let t = r.inizio ?? (r.giro ? 0 : 0.5);
   for (const v of r.voci) {      // il carattere dell'app non ha la «a» lunga: nei sottotitoli diventa una a. I numeri lunghi prendono i punti: 450.000
-    const q = typeof v === 'string' ? { k: v } : v, testo = unisci(q.testo || V[q.k] || '').replace(/ā/g, 'a'); if (!testo) throw new Error('voce sconosciuta: ' + q.k); const f = await fetch(`/kosmico/voce/it/${q.k}.mp3`), a = await ctx.decodeAudioData(await f.arrayBuffer()), pcm = a.getChannelData(0), m = parole(V[q.k], pcm, a.sampleRate);
+    const q = typeof v === 'string' ? { k: v } : v, testo = unisci(q.testo || V[q.k] || '').replace(/ā/g, 'a'); if (!testo) throw new Error('voce sconosciuta: ' + q.k); const f = await fetch(`/kosmico/voce/it/${q.k}.mp3`), a = await ctx.decodeAudioData(await f.arrayBuffer()), pcm = a.getChannelData(0), m = parole(V[q.k], pcm, a.sampleRate), E = (await misurati)[q.k];
+    if (E && E.length === m.parole.length) m.parole.forEach((p, i) => { p.t0 = i ? E[i][0] : m.da; p.t1 = i < E.length - 1 ? E[i][1] : m.a; });      // se no resta la stima di parole(), che sbaglia dove Rigel prende fiato
     t = q.a ?? t + (q.prima || 0); const da = t - m.da, mostra = testo.replace(/(?<![\d.,])\d{5,}(?![\d.,]*\d)/g, (n) => n.replace(/\B(?=(\d{3})+$)/g, '.')).trim().split(/\s+/); if (mostra.length !== m.parole.length) throw new Error(`«${q.k}»: ${mostra.length} parole scritte, ${m.parole.length} dette`);
     if (q.taglia) {      // solo un pezzo della registrazione, da un secondo all'altro: i due tagli stanno dentro una pausa, che resta com'è
-      const [x, y] = q.taglia, P = m.parole.map((p, i) => ({ p: mostra[i], t0: p.t0 - x + t, t1: p.t1 - x + t, m: (p.t0 + p.t1) / 2 })).filter((p) => p.m > x && p.m < y); voci.push({ k: q.k, pcm: pcm.slice(Math.round(x * SR), Math.round(y * SR)), da: t, t0: P[0].t0, t1: P[P.length - 1].t1, P, muta: q.muta }); t += y - x + (q.dopo ?? 0); continue;
+      const [x, y] = q.taglia, P = m.parole.map((p, i) => ({ p: mostra[i], t0: p.t0 - x + t, t1: p.t1 - x + t, m: (p.t0 + p.t1) / 2 })).filter((p) => p.m > x && p.m < y); voci.push({ k: q.k, pcm: pcm.slice(Math.round(x * SR), Math.round(y * SR)), da: t, t0: P[0].t0, t1: P[P.length - 1].t1, P, muta: q.muta, giu: q.giu }); t += y - x + (q.dopo ?? 0); continue;
     }
     const P = m.parole.map((p, i) => ({ p: mostra[i], t0: p.t0 + da, t1: p.t1 + da })); voci.push({ k: q.k, pcm, da, t0: t, t1: m.a + da, P, muta: q.muta }); t = m.a + da + (q.dopo ?? 0.5);
   }
@@ -36,7 +41,7 @@ export async function tempi(r) {
   const quando = (s, bordo = 0) => (typeof s === 'number' ? s : bordo ? tutte[cerca(s) + s.split(/\s+/).length - 1].t1 : tutte[cerca(s)].t0);
   for (const s of r.oro || []) { const i = cerca(s); for (let j = 0; j < s.split(/\s+/).length; j++) tutte[i + j].oro = true; }
   const grandi = (r.grandi || []).map((g) => { const t0 = quando(g.a) + (g.piu || 0); return { ...g, t0, t1: g.fino !== undefined ? quando(g.fino, 1) + 0.3 : t0 + (g.dura || 3) }; });
-  const B = voci.filter((v) => !v.muta).flatMap((v) => battute(v.P)); if (r.giro) B.forEach((b, i) => { b.t1 = Math.min(b.t1, i + 1 < B.length ? B[i + 1].t0 : B[0].t0 + D); });      // i pezzi di un giro sono attaccati: un sottotitolo finisce dove comincia il prossimo, anche fra la fine e l'inizio
+  const B = voci.filter((v) => !v.muta).flatMap((v) => battute(v.P).map((b) => (v.giu ? { ...b, giu: v.giu } : b))); if (r.giro) B.forEach((b, i) => { b.t1 = Math.min(b.t1, i + 1 < B.length ? B[i + 1].t0 : B[0].t0 + D); });      // i pezzi di un giro sono attaccati: un sottotitolo finisce dove comincia il prossimo, anche fra la fine e l'inizio
   return { voci, D, firma, fineVoce, titoloFine: r.titoloFine === undefined ? 3.6 : quando(r.titoloFine), battute: B, grandi, quando, invito: r.giro && r.invito ? [quando(r.invitoDa), D - 1.6] : null };
 }
 
@@ -95,9 +100,9 @@ function sopra(K, x, t) {
 }
 
 // provini: n fotogrammi piccoli con le scritte sopra, tutti in un foglio
-export async function provini(id, { n = 12, passi = 3, tempiFissi = null, pulito = false } = {}) {
-  const r = trova(id), q = await tempi(r), T = scritte(r, q), [w, h] = r.largo ? [960, 540] : [360, 640]; await T.pronto; await allestisci(r, w, h); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
-  const S = tempiFissi || Array.from({ length: n }, (_, i) => (i === 0 ? 0.1 : (q.D - 0.4) * i / (n - 1))), col = Math.min(r.largo ? 3 : 4, S.length), rig = Math.ceil(S.length / col), [pw, ph] = r.largo ? [640, 360] : [360, 640], foglio = document.createElement('canvas'); foglio.width = col * pw; foglio.height = rig * ph; const x = foglio.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, foglio.width, foglio.height);
+export async function provini(id, { n = 12, passi = 3, tempiFissi = null, pulito = false, lato = 0 } = {}) {
+  const r = trova(id), q = await tempi(r), T = scritte(r, q), [w, h] = lato ? [lato, lato * H / W] : r.largo ? [960, 540] : [360, 640]; await T.pronto; await allestisci(r, w, h); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
+  const S = tempiFissi || Array.from({ length: n }, (_, i) => (i === 0 ? 0.1 : (q.D - 0.4) * i / (n - 1))), col = Math.min(r.largo ? 3 : 4, S.length), rig = Math.ceil(S.length / col), [pw, ph] = lato ? [w, h] : r.largo ? [640, 360] : [360, 640], foglio = document.createElement('canvas'); foglio.width = col * pw; foglio.height = rig * ph; const x = foglio.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, foglio.width, foglio.height);
   finto = BASE; const base = finto; let i = 0; for (let t = 0, dt = 1 / passi; i < S.length; ) { const s = S[i]; if (K.scena.senzaRincorsa && t < s) { t = s; K.ultimo = s; } const ora = Math.min(t, s); finto = base + ora * 1000; const tela = scatto(K, ora, Math.max(1e-4, ora - (K.ultimo ?? 0))); K.ultimo = ora; if (ora >= s - 1e-6) { const X = (i % col) * pw, Y = (i / col | 0) * ph; x.filter = r.grado || 'none'; x.drawImage(tela, X, Y, pw, ph); x.filter = 'none'; if (K.scena.sopra) { x.save(); x.beginPath(); x.rect(X, Y, pw, ph); x.clip(); x.translate(X, Y); x.scale(pw / W, ph / H); sopra(K, x, s); x.restore(); } if (!pulito) { T.disegna(s, K); x.drawImage(T.tela, X, Y, pw, ph); } x.font = '600 15px sans-serif'; x.fillStyle = '#7fd'; x.fillText(s.toFixed(1) + 's', X + 8, Y + 20); i++; if (t < s) continue; } t += dt; await attesa(0); }
   finto = null; const b = await new Promise((y) => foglio.toBlob(y, 'image/jpeg', 0.88)); await manda('foto?nome=provini-' + id + '.jpg', b); return { D: +q.D.toFixed(2), battute: q.battute.map((z) => `${z.t0.toFixed(1)}–${z.t1.toFixed(1)} ${z.righe.map((R) => R.map((p) => p.p).join(' ')).join(' / ')}`) };
 }
@@ -121,14 +126,14 @@ export async function gira(id, { p = 0, pezzi = 1, da = 0, a = 0, bozza = 1, sve
 // la copertina di uno Short (`copertine.mjs`): lo stesso istante del video, senza sottotitoli e con il soggetto un poco più in basso, e il titolo pubblicato. Fin lì si corre in formato francobollo, poi si disegna in grande: 2160×3840. All'altare un passo vale al massimo sei centesimi di secondo: dove le pietre si trasformano (`K.poi`) o le stelle corrono la rincorsa va a passi corti, se no resta a metà
 async function verticale(r, { titolo, a = null, bozza = 1 }) {
   const C = COPERTINE[r.id]; if (!C) throw new Error('nessuna copertina per ' + r.id); if (C.righe.join(' ') !== titolo) throw new Error(`il titolo pubblicato è «${titolo}», qui c’è scritto «${C.righe.join(' ')}»`);
-  const q = await tempi(r), T = new Testi(r, q), S = a || [C.t], k = 2 / bozza; await T.pronto; await document.fonts.load('800 200px Manrope', 'Àèìòù «»’?'); await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
-  const n = app.nav, al = app.altare, z = C.zoom || 1, giu = C.giu || 0, lato = C.lato || 0, passo = K.scena.passo, segui = K.segui.bind(K); K.fascia = C.fascia; K.corpo = C.corpo;
+  const q = await tempi(r), T = new Testi(r, q), S = a || [C.t], k = 2 / bozza; await T.pronto; await document.fonts.load('800 200px Manrope', 'Àèìòù «»’?'); await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.grande = k; K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K);
+  const n = app.nav, al = app.altare, z = C.zoom || 1, giu = C.giu || 0, lato = C.lato || 0, passo = K.scena.passo, segui = K.segui.bind(K); K.fascia = C.fascia; K.corpo = C.corpo; K.posa = C;
   if (K.s) { const s0 = K.s; K.s = (t) => s0(t).map((v, i) => v + 2 * [lato, -giu][i]); } if (K.v && typeof K.v === 'function') { const v0 = K.v; K.v = (t) => { const [w, h] = v0(t); return [w / z, h + giu]; }; }      // i film e il cielo hanno una camera loro
   if (al && al.attivo) { al._misura = () => {}; al.fine = al.cen = [2 * lato, -2 * giu]; al.quanto = al.tanK = al.tanK / z; al._vc = [0, 0, 0]; }
   K.scena.passo = (Q, t, dt) => { if (passo) passo(Q, t, dt); }; K.segui = (t) => { segui(t); n.shift = [-lato, -giu]; n.shiftT = [-lato, -giu]; n.fovScale = 2 * Math.atan(Math.tan(n.fovBase / 2) / z) / n.fovBase; };
   const out = []; let t = 0; K.ultimo = 0; for (const s of S) {
     misura(W / 10, H / 10); for (; s - t > 1e-6; ) { const passo = (al && al.corre) || (K.poi && t > K.poi - 0.3 && t < K.poi + 6) ? 0.06 : 0.25; t = Math.min(s, t + (s - t > passo ? passo : 1 / FPS)); if (s - t < 1e-6) misura(W * k, H * k); finto = BASE + t * 1000; scatto(K, t, Math.max(1e-4, t - K.ultimo)); K.ultimo = t; await attesa(0); }
-    for (let i = 0; i < 2; i++) { scatto(K, t, 1e-4); await attesa(0); } const foto = Object.assign(document.createElement('canvas'), { width: W * k, height: H * k }); const y = foto.getContext('2d'); y.drawImage(scatto(K, t, 1e-4), 0, 0);      // si copia subito: dopo un'attesa la tela è già vuota
+    for (let i = 0; i < 2; i++) { scatto(K, t, 1e-4); await attesa(0); } const foto = Object.assign(document.createElement('canvas'), { width: W * k, height: H * k }); const y = foto.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(scatto(K, t, 1e-4), 0, 0, W * k, H * k);      // si copia subito: dopo un'attesa la tela è già vuota. Chi disegna con una tela sua può farla grande quanto la copertina (`K.grande`)
     if (C.fili) { misura(W, H); scatto(K, t, 1e-4); y.globalCompositeOperation = 'lighten'; y.imageSmoothingQuality = 'high'; y.drawImage(scatto(K, t, 1e-4), 0, 0, W * k, H * k); }      // le scie sono linee larghe un pixel, a qualunque misura: qui tornano larghe come nel video
     const sopra_ = (x) => { if (C.nomi !== false && K.scena.sopra) K.scena.sopra(K, x, t); const p = C.cerchio && posto(app.view, isola(app)); if (p) { x.globalAlpha = 1; x.strokeStyle = x.fillStyle = '#e8c46a'; x.shadowColor = 'rgba(2,3,10,.9)'; x.shadowBlur = 12 * k; x.lineWidth = 5; x.beginPath(); x.arc(p.X, p.Y, 42, 0, 7); x.stroke(); x.textAlign = 'left'; x.font = '700 46px Manrope, sans-serif'; x.fillText(C.cerchio, p.X + 60, p.Y + 16); } };
     const c = T.copertina(foto, C, r.grado, sopra_); let g = 0.92, b; do { b = await new Promise((y) => c.tela.toBlob(y, 'image/jpeg', g)); g -= 0.04; } while (b.size > 1.95e6 && g > 0.5); await manda(`foto?nome=copertina-${r.id}${S.length > 1 ? '-' + s : ''}.jpg`, b); out.push({ s, px: c.px, fine: Math.round(c.fine), KB: Math.round(b.size / 1e3), qualita: +(g + 0.04).toFixed(2) });
@@ -154,6 +159,11 @@ export async function monta(id, { invito } = {}) {
   for (let i = 0; i < N; i++) { if (K) { finto = BASE + i * 1000 / FPS; scatto(K, i / FPS, i ? 1 / FPS : 1e-4); } T.disegna(i / FPS, K); const d = T.x.getImageData(0, 0, W, H).data; await coda; coda = manda('f?p=0', d); if (i % 30 === 0) { window.__passo = `${i}/${N}`; await attesa(0); } } await coda; finto = null;
   return { D: q.D, titoloFine: q.titoloFine, firma: q.firma };
 }
+// le sole scritte ai secondi chiesti, trasparenti: si guardano sopra un fotogramma già girato, senza rifare il montaggio
+export async function soloScritte(id, { secondi }) {
+  const r = trova(id), q = await tempi(r), T = scritte(r, q); await T.pronto; await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.soloTesti = true; K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K, 2); app.draw = () => {};
+  for (const s of secondi) { finto = BASE + s * 1000; scatto(K, s, 1 / FPS); T.disegna(s, K); await manda(`foto?nome=scritte-${id}-${s}.png`, await new Promise((y) => T.x.canvas.toBlob(y, 'image/png'))); } finto = null; return { secondi };
+}
 // il suono finito: la voce, e sotto la musica che l'app suonava durante le riprese oppure una colonna scritta apposta (`colonna` nel copione). Come si dosano lo dice missaggio.mjs
 export async function suono(id) {
   const r = trova(id), q = await tempi(r), n = Math.round(q.D * SR), voce = new Float32Array(n); for (const v of q.voci) { const s = Math.round(v.da * SR); for (let i = 0; i < v.pcm.length; i++) if (s + i >= 0 && s + i < n) voce[s + i] += v.pcm[i]; }
@@ -162,4 +172,4 @@ export async function suono(id) {
   if (r.colonna) await manda('wav?nome=musica', onda(await (await import('./colonna.mjs')).suona(r.colonna, q.D)));
   const m = missa(new Float32Array(await (await fetch('/__reel/musica.wav32')).arrayBuffer()), voce, r.missaggio); await manda('wav?nome=mix', onda([m.L, m.R])); return m.misure;
 }
-window.__reel = { provini, gira, copertina, monta, suono, corsa, REEL, LUNGHI };
+window.__reel = { provini, gira, copertina, monta, soloScritte, suono, corsa, REEL, LUNGHI };

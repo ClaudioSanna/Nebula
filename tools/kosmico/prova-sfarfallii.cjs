@@ -18,7 +18,7 @@ const zoom = (id, a, b, n = 200) => [`k.goto(${JSON.stringify(id)}, ${a}, 0.7, 0
 const volo = (da, d, a, n = 330) => [`k.goto(${JSON.stringify(da)}, ${d}, 0.6, 0.3)`, n, `if (i === 2) k.fly(${JSON.stringify(a)})`];
 // dalla Terra, seguendo un corpo mentre il tempo corre di «passo» secondi a fotogramma
 const cielo = (t, lat, lon, chi, fit, passo, n) => { const guarda = `const p = a.find('${chi}').tpos, v = p.map((x, i) => x - T.tpos[i]), l = Math.hypot(...v); a.sky.lookAtDir(v.map((x) => x / l), { jd: a.jd, fitRadius: ${fit} })`; return [`const a = k.app, T = a.find('earth'); a.jd = Date.parse('${t}') / 864e5 + 2440587.5; a.step(1e-3); if (!a.sky.active) a.sky.enter(T); a.sky.setPlace({ lat: ${lat}, lon: ${lon}, name: { it: 'x', en: 'x' }, tz: 'UTC' }, true); a.step(1e-3); ${guarda}`, n, `const a = k.app, T = a.find('earth'); a.jd += ${passo} / 86400; ${guarda}`]; };
-const VD = (id) => `k.app.find(${JSON.stringify(id)}).viewDist`;
+const VD = (id) => `k.app.ui.cat.viewDistFor(k.app.find(${JSON.stringify(id)}))`;      // non «.viewDist»: il Sole e le stelle non ce l'hanno, e fino alla versione 42 i loro zoom partivano da una distanza che non era un numero (non provavano niente, e guastavano i voli dopo)
 const piega = (n, passo) => [`k.goto('piega', 1.6e18, k.app.piega.vista().yaw, 0.09); k.app.ui.select(k.app.find('piega')); k.app.rigel.cfg.auto = false; k.app.piega.u = 1`, n, passo];
 const PROVE = {
   'giro-terra': giro('earth', 25000), 'giro-saturno': giro('saturn', 400000), 'giro-luna': giro('moon', 7000), 'giro-sole': giro('sun', 4e6), 'giro-sistema': giro('sun', 4e9), 'giro-galassia': giro('sun', 9e17, 0.012, 0.6),
@@ -140,7 +140,7 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
       const leggi = (m) => { m.clear(); for (const [id, x] of app.ui._lb || []) { const c = String(id).replace(/~\d*$/, ''); m.set(c, Math.max(m.get(c) || 0, x.a * x.a)); } return m; };      // quanto si vede ogni nome (la copia che si spegne dopo un cambio di lato ha la chiave con ~)
       for (let i = 0; i < n; i++) {
         if (tra.length) { if (i > Math.max(...tra.map((t) => t[1]))) break; const si = tra.some(([u, v]) => i >= u - 6 && i <= v); G.render = si ? disegna : () => {}; if (!si) { F(k, i, n); app.step(1 / 60); q.length = hi.length = 0; leggi(nomi); if (i % 15 === 14) await new Promise((y) => setTimeout(y, 0)); continue; } }
-        F(k, i, n); app.step(1 / 60); const a = grid(); if (foto) keep(i); q.push(a);
+        F(k, i, n); app.step(1 / 60); if (![app.nav.dist, app.stars.uniforms.uStep.value, app.R.bloom.strength].every(Number.isFinite)) return { out: [{ f: i, rotto: `la distanza, il passo o il bagliore non sono numeri: ${app.nav.dist}, ${app.stars.uniforms.uStep.value}, ${app.R.bloom.strength}` }], corre: [], sbalzi: 0, salti: [] }; const a = grid(); if (foto) keep(i); q.push(a);
         const ora = leggi(new Map());                                // un nome che appare o sparisce di colpo
         if (i > 3) for (const id of new Set([...ora.keys(), ...nomi.keys()])) if (Math.abs((ora.get(id) || 0) - (nomi.get(id) || 0)) > 0.35) { sbalzi++; salti.push(id + '@' + app.nav.dist.toExponential(1)); }
         nomi.clear(); for (const [id, v] of ora) nomi.set(id, v);

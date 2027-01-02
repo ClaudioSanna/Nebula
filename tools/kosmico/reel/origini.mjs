@@ -6,6 +6,12 @@
 import { linea, Largo, BORDO, quanto, luce } from './lunghi.mjs';
 import { curva } from './regia.mjs';
 import { Testi, W, H, lunga, scrivi } from './testi.mjs';
+import { diverso } from './diverso.mjs';
+import { prima } from './prima.mjs';
+import { sempre } from './sempre.mjs';
+import { finali } from './finali.mjs';
+import { noi } from './noi.mjs';
+import { minuto } from './noi/orologio.mjs';
 const ORO = '#e8c46a', BIANCO = '#f6f4ee', NERO = '#03040a', DEG = Math.PI / 180, AU = 1.495978707e8;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dolce = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 // si cammina a passo uguale e ci si ferma piano: fino a `c` la velocità è costante, poi cala fino a zero senza scatti
@@ -89,11 +95,13 @@ const nascita = ({ film, per = {}, metti = {}, vista = {}, fermo = [], strati = 
   // Perciò ogni valore è la media di sei decimi di secondo, un campione per fotogramma (con sette campioni soltanto, a ogni stacco la media saliva a gradini di tre fotogrammi).
   // Dove il film va piano non cambia niente; dove corre, le immagini si sciolgono una nell'altra.
   const MEDIA = Array.from({ length: 19 }, (_, i) => [(i - 9) / FPS, 1 + Math.cos(Math.PI * (i - 9) / 10)]);
+  // Il bordo della nebbia (`muro`) si allontana o ci viene incontro; quando arriva a noi (1) l'app lo ferma lì, di colpo: la nebbia correva e, un fotogramma dopo, stava ferma. Qui ci arriva rallentando, e riparte piano
+  const bordo = (z) => { const u = z - 1, w = 0.8; return u <= -w || u >= w ? z : 1 + (u + w) ** 2 / (4 * w); };
   const stato = (t) => {
     const q = grezzo(t), s = {}; let tot = 0, neb = 0, T = 0, wT = 0, wP = 0, lq = 0, ln = 0; for (const n in q.s) s[n] = 0;
     for (const [d, w] of MEDIA) { const a = grezzo(t + d).s; tot += w; for (const n in s) if (n !== 'T' && n !== 'neb') s[n] += w * a[n]; neb += w * Math.log(a.neb + 0.004); if (tinge(a)) { T += w * Math.log(a.T); wT += w; } wP += w * a.part; lq += w * a.part * a.legq; ln += w * a.part * a.legn; }
     for (const n in s) s[n] /= tot; s.neb = Math.max(0, Math.exp(neb / tot) - 0.004); s.T = wT ? Math.exp(T / wT) : q.s.T; if (wP > 1e-3) { s.legq = lq / wP; s.legn = ln / wP; }      // quanto sono legate lo dicono i fotogrammi in cui si vedono
-    for (const k in PER) s[k] *= PER[k](t); for (const k in METTI) s[k] = METTI[k](t); return { s, eta: q.eta, i: q.i, u: q.u };
+    s.muro = bordo(s.muro); for (const k in PER) s[k] *= PER[k](t); for (const k in METTI) s[k] = METTI[k](t); return { s, eta: q.eta, i: q.i, u: q.u };
   };
   // `lente`: di quante volte si è raddoppiato l'ingrandimento (uno zoom vero: l'immagine cresce dal centro, e resta la stessa). `fermo`: i tratti in cui la camera smette di girare, perché a forte ingrandimento anche un giro lento farebbe scappare tutto di lato.
   // `strati`: dopo tre raddoppi in una trama non resta più niente da vedere; perciò ogni due raddoppi e mezzo ne affiora un'altra, fine, che prende il suo posto (fino a `strati` trame). Ogni trama resta rigida: cresce soltanto.
@@ -110,10 +118,13 @@ const nascita = ({ film, per = {}, metti = {}, vista = {}, fermo = [], strati = 
       const a = K.app, ini = a.inizio; await ini._moduli(); da = ini.da; m = da.montaggio(da.teoria('bigbang').film); strada(); if (K.soloTesti) return;      // nel montaggio servono solo i numeri del contatore: il film non si apre nemmeno
       tela = Object.assign(document.createElement('canvas'), { width: W, height: H }); x = tela.getContext('2d', { alpha: false }); tela2 = Object.assign(document.createElement('canvas'), { width: W, height: H }); y = tela2.getContext('2d', { alpha: false }); if (foto) { img = new Image(); img.src = foto.file; await img.decode(); }
       a.paused = false; await ini.apri('bigbang', false); for (let i = 0; i < 300 && !(ini.attivo && ini.s); i++) await new Promise((y) => setTimeout(y, 100)); if (!ini.attivo) throw new Error('il film del Big Bang non si apre');
-      await ini.pronto; if (ini.povera) throw new Error('la rete delle galassie o la mappa della prima luce non si sono caricate'); a.paused = true; ini.ripresa = true; a.rigel.stop(); ini.root.style.display = 'none'; document.getElementById('app').style.visibility = 'hidden';
+      await ini.pronto; if (ini.povera) throw new Error('la rete delle galassie o la mappa della prima luce non si sono caricate'); a.paused = true; ini.ripresa = true; a.rigel.stop();
+      // nella mappa della prima luce le zone più fredde sono tagliate di netto, tutte a zero: nell'azzurro non si nota, nel color brace erano chiazze marroni piatte col bordo duro. Qui il fondo della scala sale piano, e si perdono nel resto
+      { const q = ini.s.F.children[0].material, c = 'uCaldo * (0.45 + 1.1 * x)'; if (!q.fragmentShader.includes(c)) throw new Error('la mappa della prima luce è cambiata nell\'app'); q.fragmentShader = q.fragmentShader.replace(c, 'uCaldo * (0.45 + 0.55 * (x + 0.16 + sqrt((x - 0.16) * (x - 0.16) + 0.004)))'); q.needsUpdate = true; }
+      ini.root.style.display = 'none'; document.getElementById('app').style.visibility = 'hidden';
     },
     disegna: (K, t, dt) => {
-      const a = K.app, q = stato(t), e = q.eta; K.nascita = { eta: da.scriviEta(e), gradi: e >= 1e-32 ? da.scriviT(da.storia(e).T) : '', raddoppi: q.i === 1 && avanti(t) && q.u >= 1 / 170 ? Math.round(85 * q.u) : null, p: q.i + q.u }; if (K.soloTesti) return a.R.canvas;
+      const a = K.app, q = stato(t), e = q.eta; K.nascita = { eta: da.scriviEta(e), gradi: e >= 1e-32 ? da.scriviT(da.storia(e).T).replace(/^(\d{3} gradi)$/, '$1 sopra lo zero assoluto') : '', raddoppi: q.i === 1 && avanti(t) && q.u >= 1 / 170 ? Math.round(85 * q.u) : null, p: q.i + q.u }; if (K.soloTesti) return a.R.canvas;
       const R = a.R, s = a.inizio.s, c = [0, 1, 2].map((k) => tab(via, t, 3, k)), st = { ...q.s, vel: 0 };
       const posa = (v, L, piu) => {
         const py = 2 ** L / Math.tan(0.475 * v.fz), px = py * R.cssH / R.cssW; s.via = c; s.cam = c.map((z) => ((z % 1) + 1) % 1); s.fase = tab(fase, t) - dt * 0.05 * st.pvel; s.giro = tab(giro, t) - dt * Math.min(2, st.pvel); s.u.uT.value = (((t - dt) % 3600) + 3600) % 3600; s.scultura.luce = 0;
@@ -146,8 +157,8 @@ const nascita = ({ film, per = {}, metti = {}, vista = {}, fermo = [], strati = 
 // `uscita` (solo nel trailer): { sopra, testo, dopo } = sotto al titolo, dopo `dopo` secondi, che cos'è e da quando si vede; e in alto il marchio. Così l'ultima immagine è una locandina.
 class Racconto extends Largo {
   constructor(r, q) {
-    const f = momento(q.quando); super({ ...r, conta: (r.conta || []).map((z) => ({ ...z, da: f(z.da), a: f(z.a) })) }, q); this.parole = (r.parole || []).map((p) => ({ ...p, da: f(p.da), a: f(p.a), poi: p.sotto.map(([s, z]) => [s, z === undefined ? null : f(z)]) }));
-    const [a, b] = r.quandoTitolo; this.col = Object.create(this, { r: { value: { ...r, quandoTitolo: [q.fineVoce + a, q.D - b] } } }); this.pronto = Promise.all([this.pronto, document.fonts.load(`700 100px Manrope`, 'κόσμος')]);
+    const f = momento(q.quando); super({ ...r, conta: (r.conta || []).map((z) => ({ ...z, da: f(z.da), a: f(z.a) })) }, q); this.parole = (r.parole || []).map((p) => ({ ...p, da: f(p.da), a: f(p.a), dentro: p.dentro && [p.dentro[0], f(p.dentro[1])], viaSotto: p.viaSotto && f(p.viaSotto), poi: p.sotto.map(([s, z, bianco]) => [s, z === undefined ? null : f(z), bianco]) }));
+    const [a, b] = r.quandoTitolo; this.col = Object.create(this, { r: { value: { ...r, quandoTitolo: [q.fineVoce + a, q.D - b] } } }); this.pronto = Promise.all([this.pronto, document.fonts.load(`700 100px Manrope`, 'κόσμος'), ...this.parole.filter((p) => p.font).map((p) => document.fonts.load(`600 100px ${p.font}`, p.greco))]);
   }
   disegna(t, K) {
     const { x, r, q } = this, V = K && K.app.view; x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.textAlign = 'left';
@@ -163,12 +174,15 @@ class Racconto extends Largo {
     this._f(600, 32, 7); this._ombra(14, 0.85); x.globalAlpha = 0.86 * b; x.fillStyle = BIANCO; x.fillText(u.sopra.toUpperCase(), X + 4, y + 200); this._f(700, 58, -0.6); x.globalAlpha = b; x.fillStyle = ORO; x.fillText(u.testo, X + 2, y + 270);
     x.shadowBlur = 0; x.drawImage(this.logo, X, 84, 76, 76); this._f(700, 50, -1); this._ombra(14, 0.85); x.fillStyle = BIANCO; x.fillText('Kosmico', X + 96, 140);
   }
-  // una parola antica, grande, e sotto come si legge e che cosa vuol dire: il significato arriva quando Rigel lo dice
+  // una parola antica, grande, e sotto come si legge e che cosa vuol dire: il significato arriva quando Rigel lo dice.
+  // `font`: un altro carattere (il chi di Manrope sembra una ics, e gli spiriti del greco antico non ce li ha). `dentro`: [quante lettere, da quando] = la parola che sta dentro la parola: quelle lettere restano accese e le altre se ne vanno
+  // la riga sotto non resta mai a metà: niente virgole o due punti in attesa del seguito (un «in spagnolo» rimasto solo, mentre Rigel diceva «in latino», faceva capire il contrario). `viaSotto`: quando la riga se ne va prima della parola
   _parole(t) {
     const { x } = this; for (const p of this.parole) {
-      const a = dolce((t - p.da) / 0.8) * (1 - dolce((t - p.a) / 0.9)); if (a <= 0) continue; const [X, Y] = p.dove || [150, 420], px = p.corpo || 170; this._f(700, px, -px * 0.01); const l = x.measureText(p.greco).width;
-      this._macchia(X + l / 2, Y - px * 0.1, l * 0.95, px * 1.7, 0.62 * a); this._f(700, px, -px * 0.01); this._ombra(24, 0.75); x.globalAlpha = a; x.fillStyle = ORO; x.fillText(p.greco, X, Y);
-      this._f(500, 50, 0); this._ombra(14, 0.85); let cx = X + 6; for (const [s, z] of p.poi) { x.globalAlpha = a * (z === null ? 0.92 : dolce((t - z) / 0.7)); x.fillStyle = z === null ? BIANCO : ORO; x.fillText(s, cx, Y + 84); cx += x.measureText(s).width; }
+      const a = dolce((t - p.da) / 0.8) * (1 - dolce((t - p.a) / 0.9)); if (a <= 0) continue; const [X, Y] = p.dove || [150, 420], px = p.corpo || 170, f = () => { this._f(700, px, -px * 0.01); if (p.font) x.font = `600 ${px}px ${p.font}`; }; f(); const l = x.measureText(p.greco).width;
+      this._macchia(X + l / 2, Y - px * 0.1, l * 0.95, px * 1.7, 0.62 * a); f(); this._ombra(24, 0.75); x.globalAlpha = a; x.fillStyle = ORO;
+      if (p.dentro) { const [n, z] = p.dentro, w = p.greco.slice(0, n), d = x.measureText(w).width; x.fillText(w, X, Y); x.globalAlpha = a * (1 - dolce((t - z) / 0.6)); x.fillText(p.greco.slice(n), X + d, Y); } else x.fillText(p.greco, X, Y);
+      this._f(500, 50, 0); this._ombra(14, 0.85); const as = a * (p.viaSotto ? 1 - dolce((t - p.viaSotto) / 0.5) : 1); let cx = X + 6; for (const [s, z, bianco] of p.poi) { x.globalAlpha = as * (z === null ? 0.92 : dolce((t - z) / 0.7)); x.fillStyle = z === null || bianco ? BIANCO : ORO; x.fillText(s, cx, Y + 84); cx += x.measureText(s).width; }
     }
   }
 }
@@ -213,25 +227,47 @@ RaccontoAlto.prototype._macchia = Largo.prototype._macchia;
 
 // Le scritte di un capitolo del racconto. Il titolo sta all'inizio (`quandoTitolo`: [da, a], momenti). In basso a sinistra, un posto solo per due cose che non si vedono mai insieme:
 // il contatore del film (`eta`: [[da, a], …] = quando si vede), cioè l'età dell'universo e i gradi di quel punto del film, calcolati come nell'app con i dati di Planck; dentro l'inflazione conta invece i raddoppi dello spazio;
-// e i cartelli (`cartelli`: [{ da, a, sopra, testo, sotto }]): un nome e un anno, o un numero. In più le parole grandi di `Racconto`.
+// e i cartelli (`cartelli`: [{ da, a, sopra, testo, sotto }]; `alto`: in cima invece che in fondo; `y`: a un'altezza scelta): un nome e un anno, o un numero. In più le parole grandi di `Racconto`.
+// Gli esponenti: in Manrope ¹²³ hanno il loro disegno e gli altri mancano (li presta un altro carattere), e in «10⁻⁴⁰» le cifre ballavano. Si scrivono con le cifre normali, più piccole e alzate tutte uguali (`_riga`).
+const ALTI = '⁰¹²³⁴⁵⁶⁷⁸⁹⁻', BASSI = '0123456789−';
 class Capitolo extends Racconto {
   constructor(r, q) {
     super(r, q); const f = momento(q.quando); this.col = Object.create(this, { r: { value: { ...r, quandoTitolo: r.quandoTitolo.map(f) } } }); this.eta = (r.eta || []).map((z) => z.map(f)); this.cartelli = (r.cartelli || []).map((c) => ({ ...c, da: f(c.da), a: f(c.a) }));
-    this.pronto = Promise.all([this.pronto, document.fonts.load('700 80px Manrope', '10⁻⁴³ 0123456789')]);
+    this.pronto = Promise.all([this.pronto, document.fonts.load('700 80px Manrope', '0123456789−')]);
   }
   disegna(t, K) {
-    const { x, r, q } = this; x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; this._eta(t, K); for (const c of this.cartelli) this._blocco(dolce((t - c.da) / 0.7) * (1 - dolce((t - c.a) / 0.6)), c.sopra, c.testo, c.sotto, c.px || 66); this._parole(t); this._titolo.call(this.col, t);
+    const { x, r, q } = this; x.clearRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; this._eta(t, K); for (const c of this.cartelli) this._blocco(dolce((t - c.da) / 0.7) * (1 - dolce((t - c.a) / 0.6)), c.sopra, c.testo, c.sotto, c.px || 66, 0, c.y ?? (c.alto ? 226 : H - 170), c.nudo); this._parole(t); this._titolo.call(this.col, t);
     const b = r.buioFine ? dolce((t - (q.D - r.buioFine - 0.15)) / r.buioFine) : 0; if (b > 0) { x.globalAlpha = b; x.shadowBlur = 0; x.fillStyle = NERO; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
   }
   _eta(t, K) {
     const n = K && K.nascita; if (!n) return; let a = 0; for (const [da, fino] of this.eta) a = Math.max(a, dolce((t - da) / 0.6) * (1 - dolce((t - fino) / 0.5)));
     if (n.raddoppi !== null) this._blocco(a, 'Lo spazio è raddoppiato', n.raddoppi === 1 ? '1 volta' : `${n.raddoppi} volte`, `quando l’universo aveva ${n.eta}`, 80, 760); else this._blocco(a, 'Età dell’universo', n.eta, n.gradi, 80, 760);
   }
+  _riga(s, X, Y, peso, px, sp) {
+    const { x } = this; for (const z of s.split(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/)) { if (!z) continue; const su = ALTI.includes(z[0]), q = su ? [...z].map((c) => BASSI[ALTI.indexOf(c)]).join('') : z; this._f(su ? Math.min(800, peso + 100) : peso, su ? px * 0.6 : px, su ? 0 : sp); if (su) X += px * 0.03; x.fillText(q, X, su ? Y - px * 0.36 : Y); X += x.measureText(q).width; }
+  }
   // tre righe: che cos'è, il numero o il nome, e sotto una cosa in più, in oro. `l`: quanto è larga l'ombra dietro (se no si misura il testo; il contatore cambia a ogni fotogramma, e l'ombra deve stare ferma)
-  _blocco(a, sopra, testo, sotto, px, l) {
-    if (a <= 0) return; const { x } = this, X = 96, Y = H - 170; this._f(700, px, -px * 0.018); if (!l) l = Math.max(480, x.measureText(testo).width); this._macchia(X + l * 0.4, Y + 10, l * 0.85 + 340, 400, 0.72 * a); this._ombra(14, 0.85);
-    if (sopra) { x.globalAlpha = a * 0.88; this._f(500, 38, 0); x.fillStyle = BIANCO; x.fillText(sopra, X, Y - px - 8); } x.globalAlpha = a; this._f(700, px, -px * 0.018); x.fillStyle = BIANCO; x.fillText(testo, X - 3, Y);
-    if (sotto) { x.globalAlpha = a * 0.95; this._f(500, 40, 0); x.fillStyle = ORO; x.fillText(sotto, X, Y + 62); }
+  _blocco(a, sopra, testo, sotto, px, l, Y = H - 170, nudo = false) {
+    if (a <= 0) return; const { x } = this, X = 96, R = testo.split('|'), su = (R.length - 1) * px * 1.1; this._f(700, px, -px * 0.018); if (!l) l = Math.max(480, ...R.map((z) => x.measureText(z).width)); if (!nudo) this._macchia(X + l * 0.4, Y + 10 - su / 2, l * 0.85 + 340, 400 + su, 0.72 * a); this._ombra(14, 0.85);
+    if (sopra) { x.globalAlpha = a * 0.88; this._f(500, 38, 0); x.fillStyle = BIANCO; x.fillText(sopra, X, Y - su - px - 8); } x.globalAlpha = a; x.fillStyle = BIANCO; R.forEach((z, i) => this._riga(z, X - 3, Y - su + i * px * 1.1, 700, px, -px * 0.018));
+    if (sotto) { x.globalAlpha = a * 0.95; x.fillStyle = ORO; this._riga(sotto, X, Y + 62, 500, 40, 0); }
+  }
+}
+
+// Le scritte del quinto capitolo (e una del sesto). In latino «stare» vuol dire restare in piedi, fermi: la stessa sillaba, «sta», è dentro «costante», «resta» e «stanza» (`fermi`). Qui è scritta in oro, sempre nello stesso punto dello schermo, e le altre lettere le crescono attorno.
+// `note`: una o due righe piccole vicino a un disegno.
+const STA = [221, 566], CORPO = 104;
+class Fermo extends Capitolo {
+  constructor(r, q) { super(r, q); const f = momento(q.quando), m = (L) => (L || []).map((c) => ({ ...c, da: f(c.da), a: f(c.a) })); this.fermi = m(r.fermi); this.note = m(r.note); this.pronto = Promise.all([this.pronto, document.fonts.load('500 46px Inter', 'νῦν ἔστιν ὁμοῦ πᾶν')]); }
+  disegna(t, K) {
+    super.disegna(t, K); const { x } = this, [X, Y] = STA, e = (c, da, a) => dolce((t - da) / 0.7) * (1 - dolce((t - a) / 0.6));
+    for (const c of this.fermi) {
+      const a = e(c, c.da, c.a); if (a <= 0) continue; if (c.ombra) this._macchia(X + 90, Y - 10, 900, 460, 0.6 * a); this._f(700, CORPO, -CORPO * 0.018); this._ombra(18, 0.8); const l = (z) => x.measureText(z).width; x.globalAlpha = a; x.fillStyle = ORO; x.fillText('sta', X, Y); x.fillStyle = BIANCO; if (c.prima) x.fillText(c.prima, X - l(c.prima), Y); if (c.dopo) x.fillText(c.dopo, X + l('sta'), Y);
+      if (c.sopra) { this._f(500, 38, 0); x.globalAlpha = 0.88 * a; x.fillStyle = BIANCO; x.fillText(c.sopra, 96, Y - CORPO - 4); } (c.sotto || []).forEach(([s, oro, greco], i) => { this._f(500, 40, 0); if (greco) x.font = '500 44px Inter, sans-serif'; x.globalAlpha = 0.95 * a; x.fillStyle = oro ? ORO : BIANCO; x.fillText(s, 96, Y + 78 + i * 62); });
+    }
+    // `parti`: una parola per volta, ognuna con il suo colore e il suo secondo
+    for (const c of this.note) { const a = e(c, c.da, c.a); if (a <= 0) continue; this._ombra(14, 0.85); this._f(600, c.px || 46, 0); let X = c.dove[0]; for (const [z, colore = ORO, da = c.da] of c.parti || [[c.testo]]) { x.globalAlpha = e(c, da, c.a); x.fillStyle = colore; x.fillText(z, X, c.dove[1]); X += x.measureText(z).width; } this._f(500, 40, 0); x.globalAlpha = 0.9 * e(c, c.poi ?? c.da, c.a); x.fillStyle = BIANCO; if (c.sotto) x.fillText(c.sotto, c.dove[0], c.dove[1] + 54); }      // `poi`: la riga sotto arriva dopo
+    x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
   }
 }
 
@@ -288,18 +324,20 @@ const vampa = (m, piu) => [[-0.35, 0], [-0.05, 0.5], [0.15, 0.85], [0.3, 1], [0.
 const regge = () => ({ id: 'origini-2', largo: true, testi: Capitolo, colonna: 'origini-2', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 1, chiusa: 3.4, buioFine: 1.8,
   titolo: 'Il racconto|che regge', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112,
   voci: [['1iavgf7l7yh', { a: 6.8 }], ['1rnw66ed297', { prima: 0.9 }], ['20ady63vubl', { prima: 3.1 }], ['j70j42225j', { prima: 2.5 }], ['3b57fbx0iy', { prima: 1.3 }], ['ejulna872e', { prima: 2.1 }], ['15i0atfdh6a', { prima: 2.1 }], ['dzzkn2cveh', { prima: 2.7 }], ['36dfcy334y', { prima: 1.9 }], ['7elp5ilff5', { prima: 2.1 }]].map(([k, o]) => ({ k, ...o })),
-  parole: [{ da: 'big bang', a: ['>è rimasto.', 1.2], greco: 'Big Bang', sotto: [['il grande botto', 'il grande botto.']], dove: [150, 470] }],
-  // il contatore si vede quando il film scorre; dove si guarda la mappa com'è oggi, o una fotografia, tace
-  eta: [[['perché prima', 0.2], ['Le macchie', 1.2]], [['Che le cose', -1], ['Georges Lemaître', -0.4]], [['provò a riavvolgere', 0], ['>immaginò un inizio.', -0.6]], [['Per una ventina', -0.6], ['>di fila.', -0.45]], [['Questa storia regge', 0.3], ['>non vuol dire niente.', 0.4]]],
+  parole: [{ da: 'big bang', a: ['>è rimasto.', 1.2], greco: 'Big Bang', sotto: [['il grande botto', 'il grande botto.', true]], dove: [150, 470] }],
+  // il contatore si vede quando il film scorre; dove si guarda la mappa com'è oggi, o una fotografia, tace. E tace anche dopo «trecentottantamila anni»: lì la voce torna indietro a raccontare le onde, e l'orologio che correva all'indietro sembrava un errore
+  eta: [[['perché prima', 0.2], ['>tremila gradi,', 0.9]], [['Che le cose', -1], ['Georges Lemaître', -0.4]], [['provò a riavvolgere', 0], ['>immaginò un inizio.', -0.6]], [['Per una ventina', -0.6], ['>di fila.', -0.45]], [['Questa storia regge', 0.3], ['>non vuol dire niente.', 0.4]]],
   cartelli: [
     { da: ['È partita', -0.2], a: ['Più in là', -0.2], sopra: 'La mappa vera della prima luce', testo: '13,8 miliardi di anni fa', sotto: 'misurata dal satellite WMAP della NASA' },
+    { da: ['si è diradata,', 0.7], a: ['>dappertutto insieme.', 1.4], testo: 'Da qui la luce viaggia libera', px: 60 },
     { da: ['Georges Lemaître', 0.1], a: ['provò a riavvolgere', -0.5], testo: 'Georges Lemaître', sotto: '1931 · l’ipotesi dell’atomo primitivo' },
     { da: ['Fred Hoyle', 0], a: ['big bang', -0.5], testo: 'Fred Hoyle', sotto: '1949, alla radio della BBC' },
-    { da: ['Arno Penzias', -0.3], a: ['Pensarono a un guasto', 2.4], testo: 'Arno Penzias e Robert Wilson', sotto: 'la loro antenna, a Holmdel nel New Jersey · foto NASA, 1962' },
+    { da: ['Arno Penzias', -0.3], a: ['Sentivano un fruscio', 2.2], y: 150, px: 50, sopra: 'L’antenna di', testo: 'Arno Penzias e Robert Wilson', sotto: 'Holmdel, 1962 · foto NASA' },      // nel cielo sopra l'antenna: in basso i nomi finivano addosso ai due uomini della foto, che forse non sono loro
     { da: ['a meno di tre gradi', 0], a: ['>zero assoluto.', 2.3], sopra: 'La prima luce, oggi', testo: '2,7 gradi', sotto: 'sopra lo zero assoluto' },
+    { da: ['>è diventato elio.', -0.5], a: ['>dovunque guardiamo.', 0], alto: true, testo: 'Elio', sotto: 'due protoni (arancio) e due neutroni (azzurri)' },
   ],
   scena: nascita({
-    film: [[0, 8.25], ['Più in là', 8.25], ['perché prima', 8.02], ['>era una nebbia.', 7],      // la mappa di oggi; poi prende il colore della brace, e la nebbia torna
+    film: [[0, 8], [3.5, 8], [6.4, 8.25], ['Più in là', 8.25], ['perché prima', 8.02], ['>era una nebbia.', 7],      // all'inizio color brace, come la sfera che chiude l'apertura; sotto il titolo diventa la mappa di oggi; poi torna brace, e torna la nebbia
       ['Era tutto più vicino', 7], ['>non andava lontano.', 6.5], ['È rimasta prigioniera', 6.5], ['>trecentottantamila anni.', 7.23], ['>tremila gradi,', 7.23], ['>dappertutto insieme.', 8],      // più indietro è più caldo; poi avanti fino a 7,23, dove il contatore dice «380.000 anni» e «3.000 gradi» come la voce; e la nebbia si dirada
       [['In quella nebbia', -1.9], 8], [['In quella nebbia', -0.2], 6.3], ['>canna d’organo.', 6.95], ['Le macchie', 7.3], ['nella prima luce', 8], ['>hanno lasciato.', 8.25],      // di nuovo dentro, con le onde; e la mappa con le sue macchie
       [['Che le cose', -1.2], 8.25], ['Per prima cosa', 12], ['>che lievita.', 13], [['provò a riavvolgere', -0.5], 13], [['provò a riavvolgere', 0.1], 12.5], [['provò a riavvolgere', 0.7], 10.4], [['provò a riavvolgere', 1.3], 9.5], [['provò a riavvolgere', 1.9], 8.7], [['provò a riavvolgere', 2.5], 7.9], [['provò a riavvolgere', 3.1], 7], [['>immaginò un inizio.', 0.2], 6.4],
@@ -336,4 +374,111 @@ const regge = () => ({ id: 'origini-2', largo: true, testi: Capitolo, colonna: '
     buio: [1.4, 6.4],
     foto: { file: '/tools/kosmico/reel/foto/holmdel.jpg', da: ['La prova è arrivata', 0.9], a: ['Era la prima luce,', -0.6], entra: 1.8, esce: 1.8, taglio: [[0, 250, 2793], [1050, 240, 1743]], grado: 'brightness(0.92) contrast(1.06)' },      // dall'antenna intera, piano, fino alla bocca della tromba. Non verso i due uomini sulla piattaforma: la foto è del 1962, e non è detto che siano loro
   }) });
-export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge()];
+// 3 · «Un inizio, ma diverso». Le immagini non vengono dal film dell'app: sono sculture fatte apposta (diverso.mjs). Le tre registrazioni si tagliano dentro le pause, che si allungano dove l'immagine ha bisogno di tempo:
+// la luce che passa sopra il Polo Sud, l'universo che nasce dal nulla, il giro attorno allo specchio.
+const altro = () => ({ id: 'origini-3', largo: true, testi: Capitolo, colonna: 'origini-3', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 1, chiusa: 3.4, buioFine: 1.8,
+  titolo: 'Un inizio,|ma diverso', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112,
+  voci: [{ k: 'nba8sya0rd', taglia: [0, 19.8], a: 6.8, dopo: 0.5 }, { k: 'nba8sya0rd', taglia: [19.8, 26.6], dopo: 0.9 }, { k: 'nba8sya0rd', taglia: [26.6, 33.81] },
+    { k: 'wh4v7huq2n', taglia: [0, 3.57], prima: 2.8, dopo: 1.4 }, { k: 'wh4v7huq2n', taglia: [3.57, 10.09], dopo: 0.5 }, { k: 'wh4v7huq2n', taglia: [10.09, 18.71] },
+    { k: '11dfoohoky4', taglia: [0, 4.3], prima: 2.6, dopo: 0.5 }, { k: '11dfoohoky4', taglia: [4.3, 6.97], dopo: 0.5 }, { k: '11dfoohoky4', taglia: [6.97, 15.6], dopo: 1.3 }, { k: '11dfoohoky4', taglia: [15.6, 19.57], dopo: 2.2 }, { k: '11dfoohoky4', taglia: [19.57, 30.67], dopo: 0.9 }, { k: '11dfoohoky4', taglia: [30.67, 39.95] }],
+  cartelli: [
+    { da: ['Stephen', -0.1], a: ['>da tempo', 0.3], sopra: 'Stephen Hawking e James Hartle, 1983', testo: 'L’universo senza bordo' },
+    { da: ['le leggi', 0.1], a: ['>lo sa dire.', 0.5], sopra: 'John Wheeler e Bryce DeWitt, 1967', testo: 'Una formula senza il tempo' },
+    { da: ['di Lewis Carroll,', 0.5], a: ['che funziona', 0.2], sopra: 'Lewis Carroll, 1871', testo: 'Attraverso lo specchio', sotto: 'disegni di John Tenniel', px: 56 },
+    { da: ['previsione precisa', 0.1], a: ['>darle torto.', 1.2], sopra: 'L’universo specchio prevede:', testo: 'il neutrino più leggero non pesa nulla', sotto: 'Boyle, Finn e Turok, 2018', px: 60 },
+  ],
+  parole: [{ da: ['Nulla è', -0.1], a: ['>piccolo uno»', 0.9], greco: 'nulla', sotto: [['dal latino ne, «non», e ullus, '], ['«un piccolo uno»', 'un piccolo']], dove: [150, 520], corpo: 190 }],
+  scena: diverso() });
+// 4 · «C'era un prima?». Sei registrazioni, tagliate dentro le pause: ogni idea ha bisogno del tempo che ci mette l'immagine a cambiare. Le scene sono in prima.mjs e nella cartella prima/.
+const pezzi = (k, ...T) => T.map(([da, a, dopo = 0]) => ({ k, taglia: [da, a], dopo }));
+const cera = () => { const voci = [...pezzi('1dl6px05zbv', [0, 4.55, 0.6], [4.55, 6.81, 1.1]),
+    ...pezzi('207n1cwu7mu', [0, 2.75, 0.5], [2.75, 9.4, 0.9], [9.4, 26.6, 1.6], [26.6, 34.8, 0.9], [34.8, 40.37, 1.4]),
+    ...pezzi('2177ho1ps2o', [0, 7.25, 0.8], [7.25, 17.85, 1.0], [17.85, 27.5, 1.8], [27.5, 43.35, 1.8]),
+    ...pezzi('dspf61ylzg', [0, 6.25, 0.7], [6.25, 15.0, 1.1], [15.0, 21.95, 0.9], [21.95, 28.85, 0.7], [28.85, 32.7, 0.9], [32.7, 41.6, 1.2], [41.6, 48.63, 1.8]),
+    ...pezzi('e9vojnzh2y', [0, 4.85, 0.6], [4.85, 15.95, 0.9], [15.95, 24.1, 1.3], [24.1, 30.1, 0.9], [30.1, 37.35, 1.6], [37.35, 42.91, 1.5]),
+    ...pezzi('136478h20k0', [0, 2.1, 0.8], [2.1, 8.75, 0.7], [8.75, 13.45, 0.7], [13.45, 17.5, 1.0], [17.5, 29.0, 1.4], [29.0, 33.71])]; voci[0].a = 6.8; return { id: 'origini-4', largo: true, testi: Capitolo, colonna: 'origini-4', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1, risalti: [[42.7, 44.5, 6], [90.2, 91.6, 7], [107.95, 109.3, 7], [163.85, 165.2, 6], [197.95, 199.5, 9], [201.3, 208.2, 10], [234.75, 236.0, 6], [247.25, 249.0, 6]] }, coda: 1, chiusa: 3.4, buioFine: 1.8,      // risalti: dove Rigel tace e qualcosa nasce; e la corda di Pitagora, che qui è il soggetto
+  titolo: 'C’era|un prima?', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112, voci,
+  cartelli: [
+    { da: ['>rimbalzato,', 0], a: ['Zenone', -1.4], sopra: 'Martin Bojowald, 2001', testo: 'Il grande rimbalzo' },
+    { da: ['Zenone', 0.3], a: ['e Achille', -0.4], alto: true, sopra: 'Zenone di Elea, V secolo a.C.', testo: 'La dicotomia', sotto: 'in greco, «taglio in due»' },
+    { da: ['>si allontanano,', 0.1], a: ['>ricominciano.', 0.4], sopra: 'Khoury, Ovrut, Steinhardt e Turok, 2001–2002', testo: 'Due mondi che si urtano' },
+    { da: ['>pirotecnico,', 0.3], a: ['ed era la parola', 1.0], sopra: 'Raffaello, 1509–1511', testo: 'La Scuola di Atene' },
+    { da: ['>sui buchi neri,', -0.4], a: ['>per un’altra strada.', 1.3], sopra: 'Roger Penrose, 2006', testo: 'Eone dopo eone', sotto: 'la cosmologia ciclica conforme' },
+    { da: ['Gabriele Veneziano,', -0.2], a: ['>dalle corde.', 1.3], sopra: 'Veneziano 1991 · con Maurizio Gasperini 1993', testo: 'Prima, le corde' },
+    { da: ['presente che rallenta.', 0.2], a: ['Corda, in greco,', -0.5], testo: 'ha rallentato per quasi otto miliardi di anni', px: 46 },      // poi ha ripreso a correre: lo racconta il capitolo dopo
+    { da: ['Pensare il mondo', 0.3], a: ['molto antica.', 0.9], testo: 'Le figure di Chladni', sotto: 'sabbia su una lastra che suona, 1787' },
+    { da: ['Universi che nascono', -0.2], a: ['>come figli.', 1.2], sopra: 'Lee Smolin 1992 · Nikodem Popławski 2010', testo: 'Nato in un buco nero' },
+  ],
+  // sotto ogni parola c'è una cosa che la voce non dice: in Omero aión è la vita (Iliade XVI, 453); i liutai chiamano minugia le corde di budello; in spagnolo il legno è rimasto madera
+  parole: [
+    { da: ['ecpirosi,', -0.1], a: ['pirotecnico,', -0.95], greco: 'ἐκπύρωσις', font: 'Inter', sotto: [['ekpýrosis'], ['  ·  da pyr, «fuoco»', ['incendio.', 0.1]]], dove: [150, 450], corpo: 150 },
+    { da: ['eoni,', -0.1], a: ['>ed eterno.', 0.1], greco: 'αἰών', font: 'Inter', sotto: [['aión'], ['  ·  in Omero era la vita', 'il tempo lunghissimo,']], dove: [150, 450], corpo: 190 },
+    { da: ['Corda, in greco,', 0.1], a: ['si facevano le lire.', -0.1], greco: 'χορδή', font: 'Inter', sotto: [['chordé'], ['  ·  per i liutai è «minugia»', ['Corda, in greco,', 0.9]]], dove: [150, 450], corpo: 180 },
+    { da: ['materia,', -0.1], a: ['>madre.', 1.0], greco: 'materia', dentro: [5, ['mater,', -0.1]], viaSotto: ['mater,', -0.35], sotto: [['in spagnolo il legno è ancora ', 'il legno vivo', true], ['madera', ['il legno vivo', 0.45]]], dove: [150, 450], corpo: 170 },
+  ],
+  scena: prima() }; };
+// 5 · «Da sempre?». Quattro registrazioni; ogni pezzo ha il suo secondo (`a`), perché qui le immagini hanno un ritmo loro. I tagli cadono a metà delle pause. Le scene sono in sempre.mjs e nella cartella sempre/.
+const daSempre = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-5', largo: true, testi: Fermo, colonna: 'origini-5', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1, risalti: [[56.7, 60.3, 5]] }, coda: 1, chiusa: 5.32,      // dopo «adesso» resta una nota sola: sale un poco, perché si senta che c'è
+ 
+  titolo: 'Da|sempre?', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112,
+  voci: [...P('fl5ifmzypj', [0, 2.73, 6.4]), ...P('thf1868w7e', [0, 17.95, 11.4], [17.95, 21.3, 30.35], [21.3, 31.9, 34.5], [31.9, 42.24, 46.1]), ...P('sqg503sprd', [0, 18.75, 61.3], [18.75, 21.0, 79.7], [21.0, 29.8, 83.1], [29.8, 37.5, 93.1], [37.5, 48.21, 101.6]), ...P('11olu7jmerm', [0, 9.95, 116.7], [9.95, 14.2, 126.55], [14.2, 19.0, 131.3], [19.0, 23.05, 136.3], [23.05, 32.5, 141.15], [32.5, 35.25, 151.0], [35.25, 46.68, 154.75])],
+  cartelli: [
+    { da: 12.0, a: 16.6, nudo: true, sopra: 'Albert Einstein, 1917', testo: 'L’universo|immobile' },
+    { da: 43.5, a: 46.1, nudo: true, sopra: 'energia oscura', testo: 'quasi il 70%|di tutto' },
+    { da: 66.5, a: 71.4, nudo: true, sopra: 'Bondi, Gold e Hoyle, 1948', testo: 'Lo stato|stazionario' },
+    { da: 83.3, a: 88.3, sopra: 'un film del 1945', testo: 'Incubi notturni', sotto: 'qui la scena è immaginata' },
+    { da: 120.0, a: 126.9, sopra: 'Vilenkin 1983 · Linde 1986', testo: 'L’inflazione|eterna', sotto: 'inflare, in latino: soffiare dentro' },
+  ],
+  // νῦν ἔστιν ὁμοῦ πᾶν: Parmenide, frammento 8, verso 5
+  fermi: [
+    { da: 27.6, a: 30.5, prima: 'co', dopo: 'nte' },
+    { da: 53.4, a: 60.4, sopra: 'Parmenide, V secolo a.C.', sotto: [['νῦν ἔστιν ὁμοῦ πᾶν', false, true], ['adesso è, tutto insieme', true]] },
+    { da: 72.1, a: 78.0, prima: 're' },
+    { da: 144.5, a: 150.6, dopo: 'nza', sopra: 'Leibniz, 1710', sotto: [['il posto dove si sta', true]] },
+  ],
+  note: [{ da: 28.4, a: 32.4, testo: 'Λ, lambda', sotto: 'oggi si scrive così', dove: [1420, 152] }],
+  scena: sempre() }; };
+// 6 · «E come finirà?». I finali dell'universo sono i modi in cui finisce una musica: si spegne (morendo), si rompe (strappando), ricomincia (da capo); il quarto non avverte. Una riga sola per tutto il capitolo. Le scene sono in finali.mjs e nella cartella finali/.
+// Le scritte che stanno sul disegno (oggi, le indicazioni della musica, entropia, il verso di Eliot) le mettono le scene; qui ci sono il titolo, «finis», i nomi dei quattro finali e «stabile».
+const comeFinira = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-6', largo: true, testi: Fermo, colonna: 'origini-6', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1, risalti: [[74.7, 78.2, 4]] }, coda: 1, chiusa: 4.09,      // su «un lamento» il basso scende di una quarta: lì la musica è ciò di cui si parla
+  titolo: 'E come|finirà?', quandoTitolo: [0.7, 5.2], doveTitolo: [120, 250], corpo: 112,
+  voci: [...P('2iyrfg4zhw', [0, 6.46, 5.6]), ...P('1jz0fxo9a4u', [0, 3.65, 14.6], [3.65, 11.9, 18.65], [11.9, 17.9, 30.1], [17.9, 26.1, 38.3], [26.1, 29.45, 48.0], [29.45, 42.2, 52.85], [42.2, 50.9, 67.6], [50.9, 55.6, 76.5]), ...P('d86k5blf1l', [0, 3.15, 83.5], [3.15, 9.4, 87.15], [9.4, 17.25, 94.3], [17.25, 29.65, 105.05], [29.65, 34.5, 118.05], [34.5, 42.49, 123.7]), ...P('22r877onrlr', [0, 2.9, 134.6], [2.9, 6.85, 137.9], [6.85, 17.25, 142.35], [17.25, 26.3, 153.45])],
+  parole: [{ da: 11.7, a: 14.3, greco: 'finis', sotto: [['il confine', 12.6, true]], dove: [1180, 430], corpo: 150 }],
+  cartelli: [
+    { da: 14.7, a: 18.3, alto: true, nudo: true, sopra: 'Adams e Laughlin, 1997', testo: 'Il grande gelo' },
+    { da: 90.5, a: 94.0, alto: true, nudo: true, sopra: 'Robert Caldwell, 2003', testo: 'Il grande strappo' },
+    { da: 110.0, a: 114.0, alto: true, nudo: true, sopra: 'Aleksandr Friedmann, 1922', testo: 'Il grande crollo' },
+    { da: 135.2, a: 139.0, alto: true, nudo: true, sopra: 'Sidney Coleman, 1977', testo: 'Il vuoto che cambia' },
+    { da: 155.2, a: 160.3, y: 870, px: 50, nudo: true, testo: 'Monte d’Accoddi, oggi', sotto: 'l’altare da cui siamo partiti' },      // le stelle lì dietro le spegne la scena (finali/cielo.mjs)
+  ],
+  note: [{ da: 6.6, a: 11.2, px: 40, testo: 'quanto è grande l’universo', dove: [96, 640] }],      // che cosa misura la linea d'oro: si dice una volta sola
+  fermi: [{ da: 140.9, a: 144.0, dopo: 'bile' }],
+  scena: finali() }; };
+
+// Le scritte dell'ultimo capitolo: la sera vera, con l'orologio che corre (`orologio`: [minuti dopo le 20, secondo del video, quanti minuti passano in un secondo]), i crediti a gruppi (`crediti`: una riga bianca e, sotto, da dove viene) e il marchio, tutto nella colonna di sinistra, sopra le pietre. In basso resta libero per i riquadri finali di YouTube.
+class Coda extends Fermo {
+  disegna(t, K) {
+    super.disegna(t, K); const { x, r } = this, X = 96, e = (da, a, su = 0.8, giu = 0.6) => dolce((t - da) / su) * (1 - dolce((t - a) / giu)), riga = (a, peso, px, colore, testo, y) => { if (a <= 0.003) return; this._ombra(12, 0.8); x.globalAlpha = a; this._f(peso, px, 0); x.fillStyle = colore; x.fillText(testo, X, y); };
+    { const c = r.orologio, a = e(c.da, c.a), m = Math.floor(c.minuto(t)); riga(a, 600, 46, ORO, c.sopra, 190); riga(0.92 * a, 500, 40, BIANCO, `ore 20:${String(m).padStart(2, '0')}`, 246); }
+    for (const g of r.crediti) { const a = e(g.da, g.a, 0.6, 0.5); let y = 150; for (const [su, giu] of g.righe) { for (const z of su.split('|')) { riga(0.95 * a, 600, 40, BIANCO, z, y); y += 52; } if (giu) for (const z of giu.split('|')) { riga(0.92 * a, 500, 34, ORO, z, y - 4); y += 44; } y += 26; } }
+    { const giu = 1 - dolce((t - r.spento) / 1.7), a = dolce((t - r.marchio) / 1.2) * giu, b = dolce((t - r.marchio - 0.9) / 1.0) * giu; if (a > 0) { x.globalAlpha = a; x.shadowBlur = 0; x.drawImage(this.logo, X - 6, 128, 120, 120); this._f(700, 104, -2.2); this._ombra(14, 0.7); x.fillStyle = BIANCO; x.fillText('Kosmico', X + 138, 224); riga(0.92 * a, 500, 44, BIANCO, 'Illùminati d’immenso', 318); riga(b, 650, 44, ORO, 'kosmico.app', 386); } }
+    x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
+  }
+}
+// 7 · «Si torna a noi». Dalle quindici idee si torna sulla rampa di Monte d'Accoddi, poi a chi guarda, e alla fine alla sera vera in cui il documentario esce. Le scene sono in noi.mjs e nella cartella noi/
+const siTorna = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, taglia: [da, fino], a })); return { id: 'origini-7', largo: true, testi: Coda, colonna: 'origini-7', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1 }, coda: 35.0, chiusa: 0.4,
+  titolo: 'Si torna|a noi', quandoTitolo: [1.5, 5.3], doveTitolo: [120, 250], corpo: 112,
+  voci: [...P('1gjlhytxcot', [0, 5.0, 7.0], [5.0, 9.3, 12.5], [9.3, 15.8, 17.2], [15.8, 21.25, 24.9], [21.25, 28.15, 30.45]), ...P('1izer1lckya', [0, 2.6, 39.4], [2.6, 13.1, 42.5], [13.1, 18.6, 54.5], [18.6, 24.48, 61.4]), ...P('18m3uhwg3ch', [0, 4.1, 70.5], [4.1, 7.75, 75.6])],
+  note: [
+    { da: 46.7, a: 53.2, parti: [['idrogeno', '#eef3ff']], sotto: 'sei atomi su dieci', dove: [760, 330] },
+    { da: 55.0, a: 61.0, poi: 58.3, parti: [['ossigeno', '#7cc4ff'], [', ', '#f6f4ee', 55.7], ['carbonio', '#ffc463', 55.7], [', ', '#f6f4ee', 56.5], ['azoto', '#c79dff', 56.5], [', ', '#f6f4ee', 57.8], ['un po’ di ferro', '#ff7d4c', 57.8]], sotto: 'quasi tutti gli altri', dove: [760, 330] },      // ogni parola ha il colore delle sue stelle, e arriva con loro
+  ],
+  orologio: { da: 71.2, a: 88.9, sopra: 'Monte d’Accoddi, 24 gennaio 2027', minuto },
+  crediti: [
+    { da: 89.9, a: 93.7, righe: [['La voce è fatta|con l’intelligenza artificiale.']] },
+    { da: 94.3, a: 101.9, righe: [['Le immagini le ha calcolate Kosmico,|tranne quelle di Raffaello,|di John Tenniel e della NASA.'], ['Le fonti sono nella descrizione.']] },
+    { da: 102.5, a: 107.6, righe: [['Grazie a Ercole Contu e a Santo Tinè,|che hanno riportato alla luce|Monte d’Accoddi.']] },
+  ],
+  marchio: 108.2, spento: 112.3,
+  scena: noi }; };
+export const ORIGINI = [apertura(false), apertura(true), apertura(true, true), regge(), altro(), cera(), daSempre(), comeFinira(), siTorna()];

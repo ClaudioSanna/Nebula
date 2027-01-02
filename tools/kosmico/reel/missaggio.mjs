@@ -20,13 +20,14 @@ export function tratti(pv, soglia = -45) {
 const media = (P, si) => { let s = 0, k = 0; for (let b = 0; b < P.length; b++) if (si(b)) { s += P[b]; k++; } return k ? s / k : 0; };
 const dentro = (T, n) => { const d = new Uint8Array(n); for (const [a, z] of T) d.fill(1, Math.round(a * 100), Math.round(z * 100)); return d; };
 
-// musica (due canali intrecciati) e voce (un canale) → il suono finito. `sotto` e `pause` sono decibel sotto la voce; `cala`, al posto di `sotto`, dice di quanto scende la musica quando si parla (per una colonna che ha già i suoi silenzi)
-export function missa(M, voce, { sotto = 18, pause = 6, cala = null, minima = 3, volume = -14.5, scende = 0.9, sale = 1.6, dopo = 0.25 } = {}) {
+// musica (due canali intrecciati) e voce (un canale) → il suono finito. `sotto` e `pause` sono decibel sotto la voce; `cala`, al posto di `sotto`, dice di quanto scende la musica quando si parla (per una colonna che ha già i suoi silenzi).
+// `risalti`: [da, a, decibel in più], i momenti in cui la musica è ciò di cui si parla (una corda che suona) o ciò che resta da sola fra due scene: sale in mezzo secondo e in mezzo secondo torna al suo posto
+export function missa(M, voce, { sotto = 18, pause = 6, cala = null, minima = 3, volume = -14.5, scende = 0.9, sale = 1.6, dopo = 0.25, risalti = [] } = {}) {
   const n = voce.length, D = n / SR, m = new Float32Array(2 * n); m.set(M.subarray(0, 2 * n)); const pv = potenza(voce).map((p) => 2 * p), l = potenza(m, 2, 0), pm = potenza(m, 2, 1).map((p, i) => p + l[i]), T = tratti(pv), B = [];
   for (const [a, z] of T) { const u = B[B.length - 1]; if (u && a - u[1] < minima) u[1] = z; else B.push([a, z]); }
   const giu = (t) => B.reduce((s, [a, z]) => Math.max(s, Math.min(dolce((t - a + scende + 0.1) / scende), 1 - dolce((t - z - dopo) / sale))), 0), G = Float64Array.from(pv, (_, b) => giu((b + 0.5) / 100)), d = dentro(T, pv.length), liberi = G.reduce((s, x) => s + (x < 0.02), 0);
   const V = lufs(media(pv, (b) => d[b])), db = (x) => 10 ** (x / 20); let gp = liberi > 100 ? db(V - pause - lufs(media(pm, (b) => G[b] < 0.02))) : 0, gs = cala !== null && gp ? gp * db(-cala) : db(V - sotto - lufs(media(pm, (b) => d[b]))); if (!gp) gp = gs * db(sotto - pause);
-  const alza = db(volume - V), forza = (t) => { const k = giu(t); return alza * gp ** (1 - k) * gs ** k * Math.min(1, t / 0.05) * dolce((D - t) / 1.3); }, L = new Float32Array(n), R = new Float32Array(n); let g = 0, passo = 0;
+  const risalta = (t) => risalti.reduce((s, [a, z, d]) => s + d * dolce((t - a) / 0.5) * (1 - dolce((t - z) / 0.5)), 0), alza = db(volume - V), forza = (t) => { const k = giu(t); return alza * db(risalta(t)) * gp ** (1 - k) * gs ** k * Math.min(1, t / 0.05) * dolce((D - t) / 1.3); }, L = new Float32Array(n), R = new Float32Array(n); let g = 0, passo = 0;
   for (let i = 0; i < n; i++) { if (i % 48 === 0) passo = (forza((i + 48) / SR) - g) / 48; g += passo; const v = voce[i] * alza; L[i] = m[2 * i] * g + v; R[i] = m[2 * i + 1] * g + v; }
   return { L, R, misure: { voce: +V.toFixed(1), sotto: +gs.toFixed(3), pause: +gp.toFixed(3), tratti: B.map(([a, z]) => `${a.toFixed(1)}–${z.toFixed(1)}`).join(' ') } };
 }

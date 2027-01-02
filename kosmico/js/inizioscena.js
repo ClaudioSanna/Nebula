@@ -1,4 +1,4 @@
-// La nascita dell'universo, disegnata: gli «attori» che le quindici teorie si dividono. Che cosa si vede in ogni istante lo dice uno stato (iniziostato.js) che iniziodati.js fa cambiare nel tempo.
+// La nascita dell'universo, disegnata: gli «attori» che le sedici teorie si dividono. Che cosa si vede in ogni istante lo dice uno stato (iniziostato.js) che iniziodati.js fa cambiare nel tempo.
 //  · il fondale: le increspature che l'inflazione stira (uno zoom senza fine), la nebbia di plasma con le onde sonore, il muro di luce che si allontana, la mappa vera della radiazione di fondo (WMAP)
 //  · la rete cosmica e le galassie: una simulazione vera, fatta per Kosmico (tools/kosmico/build_rete.py): 16,8 milioni di particelle e la sola gravità; qui se ne vedono 72.000, più 8.000 galassie.
 //    I fili sono la densità di tutte le particelle, in quattro istanti: un volume che lo sguardo attraversa
@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep, mulberry32, gauss, starTint, TAU } from './util.js';
 import { quadro, STRATO, LUCE, nuvole } from './lente.js';
+import { Caduta } from './iniziocaduta.js';
 export { VUOTO } from './iniziostato.js';
 
 const NG = 110, NP = NG * 16 * 4, NL = 140;         // gruppi di sedici nucleoni; punti; lampi
@@ -284,6 +285,8 @@ export class Scena {
     this.scu = this._forma(60000, 8); this.ogg = this._forma(30000, 6); this.scu.o.visible = this.ogg.o.visible = false; yield;
     this.pronta = true;
   }
+  // la caduta nel buco nero e la clessidra: solo per il film che le usa, un pezzetto alla volta
+  *prepara(cielo) { if (this.cad) return; const c = new Caduta(this); yield* c.crea(cielo); this.cad = c; }
   _forma(n, ordine) {
     const g = new THREE.BufferGeometry(), at = (k, c, T, nor) => { const a = new THREE.BufferAttribute(new T(n * c), c, nor); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }, a = { A: at('aA', 4, Float32Array), B: at('aB', 4, Float32Array), Ca: at('aCa', 4, Uint8Array, true), Cb: at('aCb', 4, Uint8Array, true) };
     g.setAttribute('position', a.B); g.setDrawRange(0, n); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
@@ -352,6 +355,7 @@ export class Scena {
     const sc = this.scultura, F = this.scu; F.morf = Math.min(1, F.morf + dt / 1.7); F.u.uMorf.value = F.morf; F.o.visible = !F.vuota && sc.luce > 0.003; F.u.uOra.value = sc.ora; F.u.uFut.value = sc.futuro; F.u.uLuce.value = sc.luce; F.u.uPosto.value.set(...sc.posto); if (sc.R) F.u.uR.value.set(...sc.R);
     F.o.geometry.setDrawRange(0, sc.quanti || F.n);
     const O = this.ogg, lo = s.ogg * lu; O.morf = Math.min(1, O.morf + dt / 1.4); O.u.uMorf.value = O.morf; O.o.visible = !O.vuota && lo > 0.003; O.u.uOra.value = 2; O.u.uImp.value = 0; O.u.uLuce.value = lo; O.u.uStrap.value = s.strap; O.u.uPosto.value.set(0, s.oggy + (v.alto || 0), 1, s.oggd); if (v.Ro) O.u.uR.value.set(...v.Ro);
+    if (this.cad) this.cad.passo(s, v, lu);
     // bolle, membrane, parete
     this.spec.visible = s.bolle > 0.003 || s.brane > 0.003 || s.vuo > 0.003; if (this.spec.visible) this._speciali(s, lu);
   }

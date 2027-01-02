@@ -9,9 +9,11 @@
 //   node tools/kosmico/reel/gira.cjs giri <reel> [--volte 2]      uno Short a giro continuo (giri.mjs) ripetuto di fila in un file solo, <reel>-giri.mp4: per vedere e sentire la giunta
 //   node tools/kosmico/reel/gira.cjs riduci <video> --largo       il file da consegnare: dentro i 100 MB (--mega 98 --alto 1440 --passo medium)
 //   node tools/kosmico/reel/gira.cjs copertina <video> --largo    la copertina per YouTube (--a 18,35: più fotogrammi fra cui scegliere; --pulito: i fotogrammi interi, 1920×1080, senza scritte)
+//   node tools/kosmico/reel/gira.cjs scritte <reel> --a 5,8      le sole scritte a quei secondi, in PNG trasparenti: si posano su un fotogramma già girato (un quarto di minuto)
 //   node tools/kosmico/reel/gira.cjs copertina <reel>            la copertina verticale di uno Short, 2160×3840, con il titolo pubblicato (copertine.mjs; anche con --a 5,8 e --bozza 4)
 //   node tools/kosmico/reel/gira.cjs corsa <video> --largo        di quanti pixel si sposta il bordo dell'immagine in un fotogramma, ogni mezzo secondo: dove si corre servono le `scie`
 // I video lunghi (lunghi.mjs) sono orizzontali: --largo. Con --bozza 3 le immagini si disegnano tre volte più piccole: brutte, ma bastano per vedere tempi e salti
+// Un capitolo fatto di molte scene (prima.mjs) si può provare una scena per volta: --parti rimbalzo,zenone
 // Per provare un'altra copia dell'app prima di metterla nel repository: --radice <cartella che contiene index.html>
 // Dove: --fuori <cartella> (se no, la cartella temporanea del sistema). I video non vanno nel repository: pesano.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn, spawnSync, execFileSync } = require('child_process');
@@ -40,7 +42,8 @@ const chiama = (pg, che, x) => pg.evaluate(([c, i, n]) => window.__reel[c](i, n)
 async function lavora(B, che) {
   const pezzo = (p) => path.join(LAV, `pezzo${p}.mp4`), elenco = path.join(LAV, 'pezzi.txt'), muto = path.join(LAV, YT ? 'muto-youtube.mp4' : 'muto.mp4'), out = path.join(FUORI, YT ? 'youtube' : '', id + '.mp4'), t0 = Date.now(), aperte = new Map(); let r, fatti = 0;
   const t = setInterval(async () => console.log(id, che, ((Date.now() - t0) / 60000).toFixed(0) + ' min', che === 'gira' ? `pezzi finiti ${fatti}` : '', (await Promise.all([...aperte].map(async ([p, pg]) => `${p}: ${await dove(pg)}`))).join('  ')), 180000);
-  if (che === 'provini') r = await chiama(await pagina(B[0]), che, { n: +quanti || 12, passi: +arg('passi', 3), tempiFissi: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito') });
+  if (che === 'provini') r = await chiama(await pagina(B[0]), che, { n: +quanti || 12, passi: +arg('passi', 3), tempiFissi: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito'), lato: +arg('lato', 0) });
+  if (che === 'scritte') r = await chiama(await pagina(B[0]), 'soloScritte', { secondi: arg('a').split(',').map(Number) });
   if (che === 'copertina') r = await chiama(await pagina(B[0]), che, { a: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito'), titolo: (await import('./canale.mjs')).CORTI[id], bozza: +arg('bozza', 1) });
   if (che === 'corsa') r = await chiama(await pagina(B[0]), che, {});
   if (che === 'gira') {
@@ -67,7 +70,7 @@ async function lavora(B, che) {
 }
 async function pagina(b) {
   const pg = await (await b.newContext({ viewport: LARGO ? { width: 960, height: 540 } : { width: 360, height: 640 }, deviceScaleFactor: LARGO ? 2 : 3, locale: 'it-IT', serviceWorkers: 'block' })).newPage(); pg.on('pageerror', (e) => console.log('ERRORE', e.message)); pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GL Driver|GPU stall|swiftshader|KHR_parallel/i.test(m.text())) console.log(m.type(), m.text().slice(0, 300)); });
-  await pg.goto(`http://127.0.0.1:${srv.address().port}/kosmico/?v=earth${LARGO ? '&largo' : ''}`); await pg.waitForFunction(() => window.__k && window.__k.ready, null, { timeout: 90000 }); await pg.addScriptTag({ type: 'module', url: '/tools/kosmico/reel/regia.mjs' }); await pg.waitForFunction(() => window.__reel, null, { timeout: 30000 });
+  await pg.goto(`http://127.0.0.1:${srv.address().port}/kosmico/?v=earth${LARGO ? '&largo' : ''}${arg('parti') ? '&parti=' + arg('parti') : ''}`); await pg.waitForFunction(() => window.__k && window.__k.ready, null, { timeout: 90000 }); await pg.addScriptTag({ type: 'module', url: '/tools/kosmico/reel/regia.mjs' }); await pg.waitForFunction(() => window.__reel, null, { timeout: 30000 });
   // Playwright si terrebbe una copia di ogni fotogramma spedito (otto megabyte l'uno): in un video lungo la memoria finisce. Da qui in poi non deve più guardare la rete
   await Promise.resolve().then(() => pg._connection.toImpl(pg).delegate._mainFrameSession._client.send('Network.disable')).catch((e) => console.log('attenzione: la memoria può non bastare per i video lunghi (' + e.message + ')')); return pg;
 }

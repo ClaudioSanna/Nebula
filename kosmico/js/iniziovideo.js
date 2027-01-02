@@ -25,6 +25,8 @@ export class Pagina {
   }
   _f(peso, px, disp) { this.x.font = `${peso} ${Math.round(px)}px ${disp ? this.fd : this.fu}`; }
   _t(t, x, y, a = 1) { this.x.globalAlpha = a; this.x.fillText(t, x, y); this.x.globalAlpha = 1; }
+  // un numero che corre: ogni cifra sta in una casella larga uguale, se no a ogni «1» si sposterebbe tutto
+  _n(t, x, y, a) { const l = (q) => this.x.measureText(q).width, m = Math.max(...[...'0123456789'].map(l)), c = [...t].map((q) => (/\d/.test(q) ? m : l(q))); let p = x - c.reduce((s, q) => s + q, 0) / 2; [...t].forEach((q, i) => { this._t(q, p + c[i] / 2, y, a); p += c[i]; }); }
   disegna(gl, i, fps) {
     const { x, w, h, u, ini } = this, D = ini.m.durata, st = ini.m.stato(ini.x), cap = ini.m.cap[st.i], fine = clamp(i / fps - D, 0, CODA) / CODA; x.globalAlpha = 1; x.drawImage(gl, 0, 0, w, h); if (!this.testi) return;
     const largo = w > h, [ma, mb, ml] = [this.m[0] * h, this.m[1] * h, this.m[2] * w], a0 = 1 - smoothstep(0, 0.22, fine), max = Math.min(w - 2 * ml, (largo ? 1240 : 960) * u); x.shadowColor = 'rgba(0,0,0,.85)'; x.textBaseline = 'alphabetic';
@@ -33,7 +35,7 @@ export class Pagina {
     if (this.k.i !== st.i) { const N = ini.tuttiDati(st.i), n = Math.max(1, ...N.map((v) => v.length)), lc = Math.min((w - 2 * ml) / n, 400 * u); this._f(650, 31 * u); const rv = Math.max(1, ...N.flatMap((v) => v.map(([, q]) => pari(x, q, lc - 22 * u).length))); this._f(500, 40 * u); this.k = { i: st.i, rv, r: pari(x, getLang() === 'it' ? cap.c.tit : cap.c.ten, max), t: getLang() === 'it' ? cap.c.it : cap.c.en }; }
     if (!this.dati || i % 3 === 0) this.dati = ini._dati(cap.c, st);
     const g = x.createLinearGradient(0, h * (largo ? 0.42 : 0.44), 0, h); g.addColorStop(0, 'rgba(2,3,10,0)'); g.addColorStop(0.5, 'rgba(2,3,10,.56)'); g.addColorStop(1, 'rgba(2,3,10,.86)'); x.globalAlpha = a0; x.shadowBlur = 0; x.fillStyle = g; x.fillRect(0, h * 0.4, w, h * 0.6);
-    x.fillStyle = '#fff'; x.textAlign = 'center'; let y = h - mb;
+    x.fillStyle = '#fff'; x.textAlign = 'center'; let y = h - mb; const conto = ini.secondi(st); if (conto) { const cy = h * 0.5 * (1 - ini._alto), k = u * (h > w * 1.1 ? 1 : 0.78); x.shadowBlur = 0; this._f(300, 226 * k); this._n(conto.t, w / 2, cy + 58 * k, conto.a * a0); this._f(500, 33 * u); this._t(T('secondi', 'seconds'), w / 2, cy + 58 * k + 70 * u, 0.72 * conto.a * a0); }          // i secondi che mancano al centro, dentro il nero
     if (this.dati.length) {                                                                              // età, temperatura, grandezza: una colonna ciascuna
       const n = this.dati.length, lc = Math.min((w - 2 * ml) / n, 400 * u), v = this.dati.map(([k, q]) => { this._f(500, 23 * u); const e = pari(x, k, lc - 26 * u); this._f(650, 31 * u); return [e, pari(x, q, lc - 22 * u)]; }), rv = Math.max(...v.map((q) => q[1].length), 1); x.shadowBlur = 14 * u; this.k.rv = Math.max(this.k.rv, rv); const base = y - (this.k.rv - 1) * 37 * u;
       v.forEach(([e, q], j) => { const cx = w / 2 + (j - (n - 1) / 2) * lc; this._f(500, 23 * u); e.forEach((r, z) => this._t(r, cx, base - 42 * u - (e.length - 1 - z) * 27 * u, 0.74 * a)); this._f(650, 31 * u); q.forEach((r, z) => this._t(r, cx, base + z * 37 * u, a)); }); y = base - (42 + 27 + 58) * u;
@@ -53,10 +55,10 @@ export async function riprendi(ini, { formato = '9:16', testi = true, musica = t
   const app = ini.app, R = app.R, snd = app.sound, F = FORMATI[formato], [w, h] = mis || [F.w, F.h], D = ini.m.durata, tot = secs || D + (testi ? CODA : 0) - da, P = new Pagina(ini, w, h, F.m, testi), era = { x: ini.x, q: R.quality, on: snd.on, v: { ...ini.vista } };
   // la voce: le registrazioni dei capitoli che cadono in questo pezzo, ciascuna al suo secondo; la musica si abbassa mentre Rigel parla, come dal vivo
   const voci = voce ? raccontati(ini).filter((c) => c.t0 + c.aria >= da && c.t0 + c.aria < da + tot).map((c) => ({ t: c.t0 + c.aria - da, fine: c.t0 + c.aria + c.c.voce - da, mp3: app.rigel.registrazione(blocchi(c.c.tit)[0]).catch(() => null) })) : []; let parla = false;
-  await P.pronto; if (vista) vista(P.tela); ini._muto(); if (musica && !snd.on) snd.enable(true); ini.ripresa = true; app.paused = true; if (['essenziale', 'equilibrata'].includes(era.q)) app.setQuality('cinema');
+  await P.pronto; if (ini.t.fermo) await ini._cadi(); if (vista) vista(P.tela); ini._muto(); if (musica && !snd.on) snd.enable(true); ini.ripresa = true; app.paused = true; if (['essenziale', 'equilibrata'].includes(era.q)) app.setQuality('cinema');
   try {
     const v = await filma({ w, h, fps, secs: tot, bitrate: mbit(w, h, tot), tela: P.tela, suono: musica && snd.on ? snd : null, voci, avanza, annullato, aspetta: () => (document.hidden ? new Promise((r) => document.addEventListener('visibilitychange', r, { once: true })) : null),
-      comincia: () => { Object.assign(ini.vista, { fy: 0, fp: 0.06, fz: 1, vy: 0, vp: 0 }); R.forceSize = { w, h }; R.resize(true); ini._cap = -1; ini.va = true; ini.x = da; ini.passo(0); },
+      comincia: () => { Object.assign(ini.vista, { fy: 0, fp: ini.t.fermo ? 0 : 0.06, fz: 1, vy: 0, vp: 0 }); R.forceSize = { w, h }; R.resize(true); ini._cap = -1; ini.va = true; ini.x = da; ini.passo(0); },
       disegna: (i) => { const t = da + i / fps; ini.x = Math.min(D, t); const s = i / fps, p = voci.some((v) => s >= v.t - 0.1 && s < v.fine); if (musica && p !== parla) { parla = p; snd.duck(p); } R.resize(); ini.passo(1 / fps); P.disegna(R.canvas, i + Math.round(da * fps), fps); } });
     return v && { ...v, w, h, mute: voci.length - v.voci };
   } finally { if (parla) snd.duck(false); R.forceSize = null; R.resize(true); if (R.quality !== era.q) app.setQuality(era.q); if (!era.on && snd.on) snd.enable(false); Object.assign(ini.vista, era.v); ini.ripresa = false; ini.va = false; app.paused = false; if (ini.attivo) { ini.vai(era.x); ini._tasti(); } }

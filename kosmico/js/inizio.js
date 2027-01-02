@@ -1,8 +1,8 @@
-// Come è nato l'universo: quindici teorie, ognuna con la sua «forma del tempo» (una scultura di punti che si gira con il dito) e il suo film.
+// Come è nato l'universo: sedici teorie, ognuna con la sua «forma del tempo» (una scultura di punti che si gira con il dito) e il suo film.
 // Il film non è un video: è calcolato mentre lo guardi, si ferma, si scorre avanti e indietro e ci si gira dentro. Testi, conti e montaggio in iniziodati.js,
 // le sculture in inizioforme.js, il disegno in inizioscena.js: si caricano solo quando si apre questa parte.
 import * as THREE from 'three';
-import { el, clamp, lerp, smoothstep } from './util.js';
+import { el, clamp, lerp, smoothstep, TAU } from './util.js';
 import { ICONS } from './icons.js';
 import { getLang, onLang, tr } from './i18n.js';
 import { awake, pill } from './kit.js';
@@ -76,13 +76,13 @@ export class Inizio {
     this.audio = this.app.mixer.tasto(); this.audio.className = 'calm-b au-k'; this.audio.addEventListener('click', () => this.sveglia());
     this.d = { tit: el('h2', { class: 'in-tit' }), nome: el('h3', { class: 'in-nome' }), chi: el('p', { class: 'in-chi' }), st: el('span', { class: 'in-st' }), gr: el('span', { class: 'in-gr' }), testo: el('p', { class: 'in-in' }), ascolta: el('span', { class: 'in-asc' }), aiuto: el('p', { class: 'in-aiuto' }), chips: el('div', { class: 'in-chips' }),
       capN: el('p', { class: 'in-capn' }), capT: el('p', { class: 'in-capt', 'aria-live': 'polite' }), dati: el('dl', { class: 'in-dati' }), fine: el('div', { class: 'in-fine', hidden: true }), tacche: el('div', { class: 'in-tacche', 'aria-hidden': 'true' }), ora: el('span', { class: 'in-ora' }) };
-    this.cielo = el('div', { class: 'in-cielo' }); this.qui = el('div', { class: 'in-qui' }); this.segni = el('div', { class: 'in-segni via', 'aria-hidden': 'true' });
+    this.cielo = el('div', { class: 'in-cielo' }); this.qui = el('div', { class: 'in-qui' }); this.segni = el('div', { class: 'in-segni via', 'aria-hidden': 'true' }); this.conto = el('div', { class: 'in-conto', 'aria-hidden': 'true' }, this.contoN = el('b'), this.contoT = el('span'));
     this.mini = el('button', { class: 'in-mini', onclick: (e) => { e.stopPropagation(); this.sveglia(); this.grande = !this.grande; this.root.classList.toggle('grande', this.grande); this._misura(); } }, this.minicv = el('canvas', { width: 132, height: 132, 'aria-hidden': 'true' }));
     this.barra = el('input', { type: 'range', class: 'sl-range in-barra', min: 0, max: 1, step: 0.01, value: 0 });
     this.barra.addEventListener('input', () => { this.sveglia(); if (this._pr === undefined) this._pr = this.va; this.va = false; this.vai(+this.barra.value); }); for (const e of ['change', 'pointerup', 'pointercancel']) this.barra.addEventListener(e, () => { if (this._pr !== undefined) { this.va = this._pr && this.x < this.m.durata - 0.05; this._pr = undefined; this._tasti(); } });
     this.gal = el('div', { class: 'in-gal' }, el('div', { class: 'in-riga' }, this.b.prima, el('div', { class: 'in-chie' }, this.d.nome, this.d.chi), this.b.dopo), el('div', { class: 'in-sts' }, this.d.st, this.d.gr, this.d.ascolta), this.d.testo, el('div', { class: 'in-az' }, this.b.film, this.b.scheda), this.d.chips);
     this.fil = el('div', { class: 'in-fil' }, el('div', { class: 'in-cap' }, this.d.capN, this.d.capT), this.d.dati, this.d.fine, el('div', { class: 'in-com' }, el('div', { class: 'in-lin' }, this.barra, this.d.tacche), el('div', { class: 'in-tas' }, this.d.ora, el('div', { class: 'in-tre' }, this.b.capP, this.b.va, this.b.capD), el('button', { class: 'lnk in-app', onclick: () => this.scheda() }))));
-    this.root = el('div', { id: 'inizio', hidden: true, role: 'dialog' }, this.cielo, this.segni, el('header', { class: 'in-top' }, this.b.indietro, this.d.tit, this.audio, this.b.esci), this.mini, this.qui, this.d.aiuto, this.gal, this.fil, el('div', { class: 'in-att', 'aria-hidden': 'true' }, el('i')));
+    this.root = el('div', { id: 'inizio', hidden: true, role: 'dialog' }, this.cielo, this.conto, this.segni, el('header', { class: 'in-top' }, this.b.indietro, this.d.tit, this.audio, this.b.esci), this.mini, this.qui, this.d.aiuto, this.gal, this.fil, el('div', { class: 'in-att', 'aria-hidden': 'true' }, el('i')));
     document.getElementById('app').append(this.root); this._dita(); this._chips();
     window.addEventListener('resize', () => { if (this.attivo) this._misura(); });
     document.addEventListener('keydown', (e) => {
@@ -144,8 +144,14 @@ export class Inizio {
   gioca(x = 0) {
     if (Array.isArray(x)) x = this.m.cap[x[0]].t0 + 0.01;
     const app = this.app; if (!this.attivo) return; app.rigel.stop(); const v = this.vista; v.fy = 0; v.fp = 0.06; v.fz = 1; v.gz = 1; v.vy = v.vp = 0; if (!this.inFilm) { this._modo(true); app.panels.push('inizio-film', () => this.galleria()); if (this.cfg.musica && !app.sound.on) { app.sound.enable(true); app.emit('audio'); } }
+    if (this.t.fermo && !this.s.cad) { this._cadi().then(() => { if (this.attivo && this.inFilm && this.t.fermo) this.gioca(x); }); return; } if (this.t.fermo) v.fp = 0;
     this.va = true; this.vai(x); this._prepara(this.m.stato(this.x).i); this._tasti(); const cose = [...new Set(this.t.film.flatMap((c) => c.og || []))]; const una = () => { const k = cose.shift(); if (k) { this._cosa(k); setTimeout(una, 120); } }; setTimeout(una, 500);
     if (this.povera) app.panels.toast(T('Senza rete: la rete delle galassie qui è solo disegnata.', 'Offline: the web of galaxies here is only drawn.'), 4000);
+  }
+  // il film della caduta ha bisogno di uno shader suo: si prepara la prima volta, mentre si vede già la schermata del film
+  async _cadi() {
+    if (this.s.cad) return; if (this._pc) return this._pc; this.root.classList.add('carica'); const R = this.app.R;
+    return this._pc = (async () => { for (const g = this.s.prepara(this.app.galaxy.skyTex); !g.next().done;) await attesa(); const c = this.s.cad; try { const b = R.gl.getRenderTarget(); R.gl.setRenderTarget(R.composer.readBuffer); c.mesh.visible = c.sabbia.visible = true; const p = R.gl.compileAsync(this.s.B, R.camera); R.gl.setRenderTarget(b); await Promise.race([p, new Promise((y) => setTimeout(y, 6000))]); } catch (e) { /* si compila al primo uso */ } c.mesh.visible = c.sabbia.visible = false; this.root.classList.remove('carica'); this._pc = null; })();
   }
   galleria() { if (!this.inFilm) return; this.app.panels.pop('inizio-film'); this.va = false; this.cfg.musica = this.app.sound.on; this._salva(); this._zitto(); this._taci(); this._modo(false); this._testi(); }
   _cosa(k) { return this.cose[k] ||= this.sc.OGGETTI[k](30000); }
@@ -157,7 +163,7 @@ export class Inizio {
   _tondo(icona, nome, on) { return el('button', { class: 'pill in-ico', 'aria-label': nome, title: nome, html: ICONS[icona], onclick: on }); }
   async salva() { if (this.va) this.pausa(); try { (await import('./iniziovideo.js')).salvaVideo(this); } catch (e) { this.app.panels.toast(T('Non riesco ad aprirlo adesso.', 'I cannot open it now.')); } }
   _didascalia(st) {
-    const c = this.m.cap[st.i].c, d = this.d; if (this._cap !== st.i) { const prima = this._cap; this._cap = st.i; const metti = () => { d.capN.textContent = getLang() === 'it' ? c.it : c.en; d.capT.textContent = getLang() === 'it' ? c.tit : c.ten; this._posto(); this.fil.classList.remove('out'); this._misura(); this._dt = 9; }; clearTimeout(this._tc); if (prima < 0) metti(); else { if (!this.fil.classList.contains('out')) this._te = performance.now() + 280; this.fil.classList.add('out'); this._tc = setTimeout(metti, 260); if (this.va) this._accordo(st.i); } }
+    const c = this.m.cap[st.i].c, d = this.d; if (this._cap !== st.i) { const prima = this._cap; this._cap = st.i; if (this.t.fermo) this._torna = 2.8; const metti = () => { d.capN.textContent = getLang() === 'it' ? c.it : c.en; d.capT.textContent = getLang() === 'it' ? c.tit : c.ten; this._posto(); this.fil.classList.remove('out'); this._misura(); this._dt = 9; }; clearTimeout(this._tc); if (prima < 0) metti(); else { if (!this.fil.classList.contains('out')) this._te = performance.now() + 280; this.fil.classList.add('out'); this._tc = setTimeout(metti, 260); if (this.va && !c.num) this._accordo(c.grado ?? st.i); } }
     if (this.fil.classList.contains('out') && performance.now() < this._te) return;                          // i numeri nuovi entrano con la didascalia nuova
     this._dt = (this._dt || 0) + 1; if (this._dt < 6) return; this._dt = 0;                                   // i numeri si riscrivono dieci volte al secondo: bastano
     const v = this._dati(c, st), k = JSON.stringify(v); if (k === this._kd) return; this._kd = k; d.dati.textContent = ''; for (const [a, b] of v) d.dati.append(el('div', {}, el('dt', {}, a), el('dd', {}, b)));
@@ -176,13 +182,20 @@ export class Inizio {
   _dati(c, st) {
     const { scriviEta, scriviT, scriviL, storia, VISIBILE } = this.da, L = getLang(), v = [], ns = T('non si sa', 'unknown');
     if (c.eta) { const e = st.eta, h = storia(e), sa = e >= 1e-32; v.push([T('Età', 'Age'), scriviEta(e, L)]); if (c.conta) v.push([T('Raddoppi dello spazio', 'Doublings of space'), String(Math.round(lerp(...c.conta, st.u)))]); else v.push([T('Temperatura', 'Temperature'), sa ? scriviT(h.T, L) : ns]); v.push([T('Ciò che oggi vediamo era largo', 'What we see today was'), sa ? scriviL(h.a * VISIBILE, L) : ns]); }
-    for (const [a, b, q, w] of c.l || []) v.push([T(a, b), T(q, w)]); return v;
+    if (c.num) v.push(...c.num(st.s, L)); for (const [a, b, q, w] of c.l || []) v.push([T(a, b), T(q, w)]); return v;
+  }
+  // cadendo oltre l'orizzonte: quanti secondi mancano al centro sull'orologio di chi cade. Si contano davvero, dentro il cerchio nero
+  secondi(st) { const t = this.t.fermo && st && st.s.cad > 0.5 && st.s.cadw < 0 ? -st.s.cadw * this.da.SGRA.unita : 99; return t > 28.24 ? null : { t: t.toFixed(1).replace('.', getLang() === 'it' ? ',' : '.'), a: smoothstep(28.24, 27.5, t) * smoothstep(0, 0.3, t) }; }
+  _conta(st, alto) {
+    const v = this.vista, q = this.secondi(st), a = q ? q.a * smoothstep(0.93, 0.985, Math.cos(v.fy) * Math.cos(v.fp)) : 0, e = this.conto; if (a < 0.004) { if (this._co) { this._co = 0; e.style.opacity = 0; } return; }
+    if (Math.abs(a - (this._co || 0)) > 0.003) e.style.opacity = this._co = a; if (this._ct !== q.t) this.contoN.textContent = this._ct = q.t; const y = `${(50 * (1 - alto)).toFixed(2)}%`; if (this._cy !== y) { this._cy = y; e.style.top = y; } const k = T('secondi', 'seconds'); if (this._ck !== k) this.contoT.textContent = this._ck = k;
   }
   _linea() { this.barra.value = this.x; this.d.ora.textContent = `${minuti(this.x)} / ${minuti(this.m.durata)}`; const c = this.m.cap[this.m.stato(this.x).i].c; this.barra.setAttribute('aria-valuetext', (getLang() === 'it' ? c.it : c.en)); }
   // la striscia del film: ogni tratto ha il colore di ciò che si vede in quel momento
   _striscia() {
-    const n = 48, D = this.m.durata, { tinte } = this.sc, q = [], f = (o, ...c) => c.map((x) => x * o), pal = { inf: [0.42, 0.3, 0.95], rete: [0.24, 0.32, 0.66], gal: [0.42, 0.34, 0.2], part: [0.75, 0.42, 0.75], ogg: [0.7, 0.55, 0.32], bolle: [0.3, 0.75, 0.85], brane: [0.45, 0.62, 1], vuo: [0.2, 0.8, 0.62], fondo: [0.04, 0.05, 0.14] };
-    for (let i = 0; i <= n; i++) { const s = this.m.stato(D * i / n).s, c = [0.07, 0.08, 0.15], piu = (v, w) => { for (let k = 0; k < 3; k++) c[k] += v[k] * Math.max(0, w); }; for (const k in pal) piu(pal[k], Math.min(1, s[k])); const [t] = tinte(s.T), M = Math.max(...t); piu(f(0.95 / M, ...t), Math.min(1, s.neb * (s.part ? 4 : 1))); piu(s.cmbr > 0.5 ? [0.95, 0.5, 0.18] : [0.4, 0.62, 0.8], s.cmb); piu([1, 1, 1], s.lampo * 0.6); const m = Math.max(1, ...c); q.push(`rgb(${c.map((x) => Math.round(255 * x / m)).join(' ')}) ${(100 * i / n).toFixed(1)}%`); }
+    const n = 48, D = this.m.durata, { tinte } = this.sc, q = [], f = (o, ...c) => c.map((x) => x * o), pal = { inf: [0.42, 0.3, 0.95], rete: [0.24, 0.32, 0.66], gal: [0.42, 0.34, 0.2], part: [0.75, 0.42, 0.75], ogg: [0.7, 0.55, 0.32], bolle: [0.3, 0.75, 0.85], brane: [0.45, 0.62, 1], vuo: [0.2, 0.8, 0.62], fondo: [0.04, 0.05, 0.14], cle: [0.75, 0.55, 0.3] };
+    // la caduta nel buco nero va verso il nero, l'uscita verso la luce
+    for (let i = 0; i <= n; i++) { const s = this.m.stato(D * i / n).s, c = [0.07, 0.08, 0.15], piu = (v, w) => { for (let k = 0; k < 3; k++) c[k] += v[k] * Math.max(0, w); }; for (const k in pal) piu(pal[k], Math.min(1, s[k])); const [t] = tinte(s.T), M = Math.max(...t); piu(f(0.95 / M, ...t), Math.min(1, s.neb * (s.part ? 4 : 1))); piu(s.cmbr > 0.5 ? [0.95, 0.5, 0.18] : [0.4, 0.62, 0.8], s.cmb); piu([1, 1, 1], s.lampo * 0.6); if (s.cad > 0.01) { const z = Math.min(1, Math.sqrt(this.da.RAGGIO(s.cadw) / 6)); piu(s.cadw < 0 ? [0.66 * z, 0.45 * z, 0.2 * z] : [1.05 * z, 0.9 * z, 0.62 * z], Math.min(1, s.cad)); } const m = Math.max(1, ...c); q.push(`rgb(${c.map((x) => Math.round(255 * x / m)).join(' ')}) ${(100 * i / n).toFixed(1)}%`); }
     this.barra.style.setProperty('--track', `linear-gradient(90deg, ${q.join(', ')})`); this.d.tacche.textContent = ''; for (const c of this.m.cap.slice(1)) this.d.tacche.append(el('i', { style: `left:${(100 * c.t0 / D).toFixed(2)}%` }));
   }
 
@@ -196,7 +209,8 @@ export class Inizio {
       rg.cardsReady().then(() => { if (!b.isConnected) return; const L = letture(t, getLang()).filter((x) => N[x.sec]).map((x) => ({ sec: x.sec, t: x.t, n: N[x.sec][x.i] })); tutta.append(rg.tasto(L, 'in-scheda', true)); for (const k in H) H[k].append(rg.tasto(L.filter((x) => x.sec === k), 'in-' + k)); rg._syncButtons(); });       // «Ascolta» legge tutta la scheda, l'altoparlante accanto a un titolo solo quella parte
       b.append(el('h3', {}, T('Il film, capitolo per capitolo', 'The film, chapter by chapter')), el('ol', { class: 'in-cc' }, ...this.m.cap.map((c) => el('li', {}, el('button', { onclick: () => { p.close(); this.gioca(c.t0 + 0.01); } }, el('b', {}, getLang() === 'it' ? c.c.it : c.c.en), el('span', {}, minuti(c.t0)))))));
       b.append(el('div', { class: 'kp-row in-porta' }, pill(S('Salva il film', 'Save the film'), 'download', () => { p.close(); this.salva(); }), pill(S('Condividi', 'Share'), 'share', () => this.manda())));
-      b.append(el('p', { class: 'kp-note' }, tr(t.id === 'bigbang' ? METODO.film : METODO.idea)), el('p', { class: 'kp-note' }, tr(METODO.forma)), el('h3', {}, T('Per andare alla fonte', 'Go to the source')), el('ul', { class: 'src' }, ...t.fonti.map((f) => el('li', {}, el('a', { href: f.u, target: '_blank', rel: 'noopener' }, f.t)))));
+      if (t.vicine) b.append(el('h3', {}, T('Idee vicine', 'Neighbouring ideas')), el('div', { class: 'kp-row' }, ...t.vicine.map((k) => pill(this.da.teoria(k).nome, 'inizio', () => { p.close(); this.scegli(k); }))));
+      b.append(el('p', { class: 'kp-note' }, tr(t.id === 'bigbang' ? METODO.film : t.fermo ? METODO.caduta : METODO.idea)), el('p', { class: 'kp-note' }, tr(METODO.forma)), el('h3', {}, T('Per andare alla fonte', 'Go to the source')), el('ul', { class: 'src' }, ...t.fonti.map((f) => el('li', {}, el('a', { href: f.u, target: '_blank', rel: 'noopener' }, T(f.t, f.en))))));
     } });
   }
 
@@ -226,16 +240,23 @@ export class Inizio {
   _voce(id, f, g) { const s = this.app.sound, k = 'n' + id; if (s.layers.has(k)) s._set(k, 0, f, g); else if (g > 0.0006) s._start(k, 0, f, g, { alto: 0.1 }); }
   _zitto() { const s = this.app.sound; for (const k of [...s.layers.keys()]) if (k[0] === 'n') s._stop(k); }
   _suona(st, dt) {
-    const s = this.app.sound; if (!s.on) return; this._ts = (this._ts || 0) + dt; if (this._ts < 0.1) return; this._ts = 0; const c = this.m.cap[st.i], q = this.va ? c.c.suono : null, x = this.x - c.t0, busta = q ? smoothstep(0, 1.5, x) * smoothstep(0, 2, c.d - x) : 0;
+    const s = this.app.sound; if (!s.on) return; this._ts = (this._ts || 0) + dt; if (this._ts < 0.1) return; this._ts = 0; const c = this.m.cap[st.i], q = this.va ? c.c.suono : null, x = this.x - c.t0, lega = (j) => !!this.m.cap[j] && this.m.cap[j].c.suono === q, busta = q ? (lega(st.i - 1) ? 1 : smoothstep(0, 1.5, x)) * (lega(st.i + 1) ? 1 : smoothstep(0, 2, c.d - x)) : 0; if (this.t.fermo) this._canto(st.s);
     if (q === 'glissando') for (let k = 0; k < 7; k++) { const o = (k + x * 0.17) % 7; this._voce('g' + k, 41.2 * Math.pow(2, o), 0.05 * busta * Math.exp(-(((o - 3) / 1.45) ** 2))); }         // Shepard e Risset: ogni voce sale, e quando sparisce in alto rinasce in basso
     else if (q === 'armoniche') for (let n = 1; n < 7; n++) this._voce('a' + n, TONICA / 2 * n, 0.075 / n * busta * smoothstep((n - 1) * 0.12, (n - 1) * 0.12 + 0.2, x / c.d) * (0.75 + 0.25 * Math.sin(x * (0.9 + 0.23 * n))));
+    else if (q === 'bordone') { const z = Math.min(1, this.da.RAGGIO(st.s.cadw)); this._voce('b0', TONICA / 2, 0.055 * busta * (1.2 - 0.5 * z)); this._voce('b1', TONICA * 0.75, 0.034 * busta * (0.85 + 0.15 * Math.sin(x * 0.7))); }
     else if ([...s.layers.keys()].some((k) => k[0] === 'n')) this._zitto();
+  }
+  // cadendo nel buco nero si passa per certe distanze, e a ognuna suona una nota (MELODIA); all'uscita le distanze sono le stesse al contrario, e così la melodia. Vale anche scorrendo la barra con il dito, avanti e indietro
+  _canto(q) {
+    const z = Math.sign(q.cadw) * this.da.RAGGIO(q.cadw), p = this._zp; this._zp = z; if (p === undefined || q.cad < 0.4 || z === p) return; let n = 0;
+    for (const [r, k] of this.da.MELODIA) for (const l of [-r, r]) if ((p < l && z >= l || p >= l && z < l) && n < 2) this.app.sound.nota(TONICA * k, 0.13, clamp(l / 12, -0.6, 0.6), 0.09 * n++);
   }
 
   // ------------------------------------------------------------------------------------- un fotogramma (al posto del cielo)
   passo(dt) {
     const app = this.app, R = app.R, s = this.s, v = this.vista, w = R.cssW, h = R.cssH, a = w / h; if (!this.r || !this.rQui) this._misura();
-    if (!this.giu) { this._ruota(v.vy * dt, v.vp * dt); const f = Math.exp(-dt * 2.6); v.vy *= f; v.vp *= f; } v.gy += dt * 0.1 * (this.giu ? 0 : 1); if (!this.giu && this.inFilm) v.fy += dt * 0.012;
+    if (!this.giu) { this._ruota(v.vy * dt, v.vp * dt); const f = Math.exp(-dt * 2.6); v.vy *= f; v.vp *= f; } v.gy += dt * 0.1 * (this.giu ? 0 : 1); if (!this.giu && this.inFilm && !this.t.fermo) v.fy += dt * 0.012;
+    if (this.giu) this._torna = 0; else if (this._torna > 0) { this._torna -= dt; const k = 1 - Math.exp(-dt * 1.9); v.fy -= (v.fy - TAU * Math.round(v.fy / TAU)) * k; v.fp -= v.fp * k; v.fz += (1 - v.fz) * k; }       // nel film della caduta si guarda dove si vuole, e a ogni capitolo lo sguardo torna piano sul racconto
     this.vita += dt; this.g += ((this.inFilm && this.grande ? 1 : 0) - this.g) * (1 - Math.exp(-dt * 5));
     let st = null, q;
     if (this.inFilm) {
@@ -251,8 +272,9 @@ export class Inizio {
       const scala = Math.min(r.h / h * D / (py * alt * 1.08), r.w / w * D / (px * this.forma.raggio * 1.12)) * (this.inFilm && !this.grande ? 1 : v.gz); sc.posto = [2 * r.cx / w - 1, 1 - 2 * r.cy / h, scala, D]; sc.R = gira(v.gy, -v.gp); const onda = (this.vita % 9) / 6.5;
       sc.ora = st ? st.tau : this.vita < 0 ? 1.2 : onda; sc.futuro = st ? 0.16 : this.vita < 0 ? 1 : 0.6; sc.luce = 0.5 * (st ? this.g : 1); this._posaSegni(sc, px, py, w, h, st);
     }
-    s.passo(q, { R: gira(v.fy, v.fp), Ro: gira(v.fy * 1.2 + this.vita * 0.06, -0.52 - v.fp * 0.6), P: [px, py], h: h * R.pix, dt, q: this.ripresa ? 2 : R.quality === 'essenziale' ? 0 : R.quality === 'equilibrata' ? 1 : 2, max: R.maxPointHW, alto: a > 1.25 && h < 520 ? 0.42 : a > 1 ? 0.12 : 0.15, calmo: this.lento, gl: R.gl });
-    app.sound.frame(dt); R.render(0);
+    const alto = this._alto = this.ripresa && this.t.fermo ? (a > 1.25 ? 0.2 : a > 0.9 ? 0.3 : 0.22) : a > 1.25 && h < 520 ? 0.42 : a > 1 ? (this.t.fermo ? clamp(147 / h, 0.12, 0.3) : 0.12) : this.t.fermo ? 0.18 : 0.15; this._conta(st, alto);          // il cerchio nero sta un poco più su, lontano dalle parole; in una finestra bassa sale di più, perché le parole occupano sempre gli stessi punti; nel video salvato non dipende dallo schermo di chi lo salva
+    s.passo(q, { R: gira(v.fy, v.fp), Ro: gira(v.fy * 1.2 + this.vita * 0.06, -0.52 - v.fp * 0.6), P: [px, py], h: h * R.pix, dt, q: this.ripresa ? 2 : R.quality === 'essenziale' ? 0 : R.quality === 'equilibrata' ? 1 : 2, max: R.maxPointHW, alto, calmo: this.lento, gl: R.gl, fy: v.fy, fp: v.fp, corto: Math.min(1, a) * Math.tan((a > 1 ? 0.95 : 1.2) / 2) });
+    app.sound.frame(dt); R.render(0, q.cad && s.cad ? s.cad.spento : 0);
   }
   _posaSegni(sc, px, py, w, h, st) {
     const vis = !this.inFilm || this.g > 0.6, R = sc.R, [X, Y, k, D] = sc.posto; this.segni.classList.toggle('via', !vis || this.vita < 0); if (!vis || !this.S) return;

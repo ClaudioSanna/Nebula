@@ -114,9 +114,9 @@ export class Largo {
   }
 }
 
-// i sottotitoli da caricare a parte: due righe da 42 caratteri al massimo
+// i sottotitoli da caricare a parte: due righe da 42 caratteri al massimo. Quando due pezzi di voce sono vicini, il primo sottotitolo se ne va appena comincia l'altro: accavallati YouTube li mostrerebbe uno sull'altro
 const ora = (s) => { const m = Math.max(0, Math.round(s * 1000)), z = (v, n = 2) => String(v).padStart(n, '0'); return `${z(m / 36e5 | 0)}:${z((m / 6e4 | 0) % 60)}:${z((m / 1e3 | 0) % 60)},${z(m % 1000, 3)}`; };
-export const srt = (q) => q.voci.flatMap((v) => battute(v.P, 42)).map((b, i) => `${i + 1}\n${ora(b.t0)} --> ${ora(b.t1)}\n${b.righe.map((R) => R.map((p) => p.p).join(' ')).join('\n')}\n`).join('\n');
+export const srt = (q) => q.voci.flatMap((v) => battute(v.P, 42)).map((b, i, L) => (L[i + 1] && b.t1 > L[i + 1].t0 ? { ...b, t1: L[i + 1].t0 } : b)).map((b, i) => `${i + 1}\n${ora(b.t0)} --> ${ora(b.t1)}\n${b.righe.map((R) => R.map((p) => p.p).join(' ')).join('\n')}\n`).join('\n');
 
 // gli stessi sottotitoli in un'altra lingua: ogni frase dura quanto quella che Rigel dice, e dentro il tempo si divide secondo la lunghezza
 const aCapo = (s, n) => s.split(/\s+/).reduce((R, p) => { const u = R[R.length - 1]; if (u && (u + ' ' + p).length <= n) R[R.length - 1] = u + ' ' + p; else R.push(p); return R; }, []), pari = (s, n) => { const k = aCapo(s, n).length; let l = Math.ceil(s.length / k); while (l < n && aCapo(s, l).length > k) l++; return aCapo(s, l); };
