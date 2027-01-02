@@ -26,7 +26,9 @@ void main(){ vec3 d = normalize(vDir), c = vec3(0.0); float k = dot(d, uL);
   float a = length(cross(d, uM)) * uPx; if (dot(d, uM) > 0.9) c += uTM * (exp(-a * a / 3.4) * 2.6 + 0.10 * exp(-a / 5.0) + 0.012 * exp(-a / 22.0)) * uQ.z;
   // Giove, solo se lo si chiede (uQ.w)
   if (uQ.w > 0.0 && dot(d, uG) > 0.9) { a = length(cross(d, uG)) * uPx; c += uTG * (exp(-a * a / 4.6) * 3.4 + 0.13 * exp(-a / 5.5) + 0.014 * exp(-a / 24.0)) * uQ.w; }
-  o = vec4(c * libero(d), 0.0); }`;
+  // un pulviscolo fermo, più piccolo di un gradino di colore: senza, l'alone della Luna finiva in anelli viola e verdi
+  vec2 w = gl_FragCoord.xy; vec3 g = fract(sin(vec3(dot(w, vec2(12.9898, 78.233)), dot(w, vec2(39.346, 11.135)), dot(w, vec2(73.156, 52.235)))) * 43758.5453) - 0.5;
+  o = vec4(c * libero(d) + g * 0.0016, 0.0); }`;
 // mette Luna e Marte nel cielo dell'altare. `cielo.metti(minuti, { luna, alone, marte, giove })` li porta al loro posto e dice l'ora solare e la stagione da dare all'altare
 export async function sorgono(K) {
   const s = K.app.altare.s, tex = await new THREE.TextureLoader().loadAsync('/kosmico/assets/tex/moon.jpg'); tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4; const v = () => ({ value: new THREE.Vector3() });

@@ -27,6 +27,7 @@ let ultima = '', prima = -9;
 export function notte(K, nome, t, dt, { p, a, b, fov, ora, st = 304.3, esposta = 1, grandi = 1, forti = 1, via = 0.085, scuro = 1, zitto = null }) {
   stelle.quanto = zitto ? zitto[4] : 0; if (zitto) { const [x, y, w, h, , s] = zitto, c = K.app.R.canvas, [L, A] = c.width < c.height ? [1080, 1920] : [1920, 1080]; stelle.zitto = [(x + w / 2) / (L / 2) - 1, 1 - (y + h / 2) / (A / 2), w / L, h / A]; stelle.sfuma = s ? [s / (L / 2), s / (A / 2)] : [0.09, 0.14]; }      // in pixel: x, y, larghezza, altezza, quanto, e (se c'è) quanto è largo il bordo sfumato
   const s = K.app.altare.s, gl = K.app.R.gl, salto = nome !== ultima || Math.abs(t - prima) > 0.05; stelleLoro(s); ultima = nome; prima = t; stelle.grandi = grandi; stelle.forti = forti; s.u.uVia.value = via; gl.toneMappingExposure = esposta; let tela;
+  for (const q of Object.values(s.stati)) if (q.pe.m.side !== 2) { q.pe.m.side = 2; q.pe.m.needsUpdate = true; }      // le pietre dell'app sono gusci aperti dietro: sul bordo lontano della rampa, che si guarda dal lato di dentro, al posto delle pietre c'erano dei ganci neri. Con tutte e due le facce sono pietre intere
   for (let k = salto ? 0 : 1; k < 2; k++) { s.t = s.tn = t - dt; tela = posaAltare(K, { p, a, b, fov, ora, st, dopo: (s) => { if (scuro !== 1) for (const n of ['uSh0', 'uSh1', 'uSh2', 'uRimbalzo']) s.u[n].value.multiplyScalar(scuro); } }, dt); }
   gl.toneMappingExposure = 1; s.u.uVia.value = 0.085; stelle.grandi = stelle.forti = 1; stelle.quanto = 0; return tela;
 }

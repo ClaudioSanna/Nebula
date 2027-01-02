@@ -258,7 +258,7 @@ class Fermo extends Capitolo {
       if (c.sopra) { this._f(500, 38, 0); x.globalAlpha = 0.88 * a; x.fillStyle = BIANCO; x.fillText(c.sopra, 96, Y - CORPO - 4); } (c.sotto || []).forEach(([s, oro, greco], i) => { this._f(500, 40, 0); if (greco) x.font = '500 44px Inter, sans-serif'; x.globalAlpha = 0.95 * a; x.fillStyle = oro ? ORO : BIANCO; x.fillText(s, 96, Y + 78 + i * 62); });
     }
     // `parti`: una parola per volta, ognuna con il suo colore e il suo secondo
-    for (const c of this.note) { const a = e(c, c.da, c.a); if (a <= 0) continue; this._ombra(14, 0.85); this._f(600, 46, 0); let X = c.dove[0]; for (const [z, colore = ORO, da = c.da] of c.parti || [[c.testo]]) { x.globalAlpha = e(c, da, c.a); x.fillStyle = colore; x.fillText(z, X, c.dove[1]); X += x.measureText(z).width; } this._f(500, 40, 0); x.globalAlpha = 0.9 * a; x.fillStyle = BIANCO; x.fillText(c.sotto, c.dove[0], c.dove[1] + 54); }
+    for (const c of this.note) { const a = e(c, c.da, c.a); if (a <= 0) continue; this._ombra(14, 0.85); this._f(600, 46, 0); let X = c.dove[0]; for (const [z, colore = ORO, da = c.da] of c.parti || [[c.testo]]) { x.globalAlpha = e(c, da, c.a); x.fillStyle = colore; x.fillText(z, X, c.dove[1]); X += x.measureText(z).width; } this._f(500, 40, 0); x.globalAlpha = 0.9 * e(c, c.poi ?? c.da, c.a); x.fillStyle = BIANCO; x.fillText(c.sotto, c.dove[0], c.dove[1] + 54); }      // `poi`: la riga sotto arriva dopo
     x.globalAlpha = 1; x.shadowBlur = 0; x.letterSpacing = '0px';
   }
 }
@@ -373,11 +373,11 @@ const altro = () => ({ id: 'origini-3', largo: true, testi: Capitolo, colonna: '
     { k: '11dfoohoky4', taglia: [0, 4.3], prima: 2.6, dopo: 0.5 }, { k: '11dfoohoky4', taglia: [4.3, 6.97], dopo: 0.5 }, { k: '11dfoohoky4', taglia: [6.97, 15.6], dopo: 1.3 }, { k: '11dfoohoky4', taglia: [15.6, 19.57], dopo: 2.2 }, { k: '11dfoohoky4', taglia: [19.57, 30.67], dopo: 0.9 }, { k: '11dfoohoky4', taglia: [30.67, 39.95] }],
   cartelli: [
     { da: ['Stephen', -0.1], a: ['>da tempo', 0.3], sopra: 'Stephen Hawking e James Hartle, 1983', testo: 'L’universo senza bordo' },
-    { da: ['le leggi', 0.1], a: ['>lo sa dire.', -0.5], sopra: 'John Wheeler e Bryce DeWitt, 1967', testo: 'Una formula senza il tempo' },
+    { da: ['le leggi', 0.1], a: ['>lo sa dire.', 0.5], sopra: 'John Wheeler e Bryce DeWitt, 1967', testo: 'Una formula senza il tempo' },
     { da: ['di Lewis Carroll,', 0.5], a: ['che funziona', 0.2], sopra: 'Lewis Carroll, 1871', testo: 'Attraverso lo specchio', sotto: 'disegni di John Tenniel', px: 56 },
     { da: ['previsione precisa', 0.1], a: ['>darle torto.', 1.2], sopra: 'La previsione: dei tre neutrini conosciuti,', testo: 'il più leggero non pesa nulla', sotto: 'Latham Boyle, Kieran Finn e Neil Turok, 2018', px: 60 },
   ],
-  parole: [{ da: ['Nulla è', -0.1], a: ['>piccolo uno»', 0.5], greco: 'nulla', sotto: [['dal latino ne, «non», e ullus, '], ['«un piccolo uno»', 'un piccolo']], dove: [150, 520], corpo: 190 }],
+  parole: [{ da: ['Nulla è', -0.1], a: ['>piccolo uno»', 0.9], greco: 'nulla', sotto: [['dal latino ne, «non», e ullus, '], ['«un piccolo uno»', 'un piccolo']], dove: [150, 520], corpo: 190 }],
   scena: diverso() });
 // 4 · «C'era un prima?». Sei registrazioni, tagliate dentro le pause: ogni idea ha bisogno del tempo che ci mette l'immagine a cambiare. Le scene sono in prima.mjs e nella cartella prima/.
 const pezzi = (k, ...T) => T.map(([da, a, dopo = 0]) => ({ k, taglia: [da, a], dopo }));
@@ -389,20 +389,20 @@ const cera = () => { const voci = [...pezzi('1dl6px05zbv', [0, 4.55, 0.6], [4.55
     ...pezzi('136478h20k0', [0, 2.1, 0.8], [2.1, 8.75, 0.7], [8.75, 13.45, 0.7], [13.45, 17.5, 1.0], [17.5, 29.0, 1.4], [29.0, 33.71])]; voci[0].a = 6.8; return { id: 'origini-4', largo: true, testi: Capitolo, colonna: 'origini-4', missaggio: { pause: 8, cala: 13, scende: 1, sale: 1.3, dopo: 0.1, risalti: [[42.7, 44.5, 6], [90.2, 91.6, 7], [107.95, 109.3, 7], [163.85, 165.2, 6], [197.95, 199.5, 9], [201.3, 208.2, 10], [234.75, 236.0, 6], [247.25, 249.0, 6]] }, coda: 1, chiusa: 3.4, buioFine: 1.8,      // risalti: dove Rigel tace e qualcosa nasce; e la corda di Pitagora, che qui è il soggetto
   titolo: 'C’era|un prima?', quandoTitolo: [1.2, 5.6], doveTitolo: [120, 480], corpo: 112, voci,
   cartelli: [
-    { da: ['>rimbalzato,', 0.2], a: ['Zenone', -1.15], sopra: 'Martin Bojowald, 2001', testo: 'Il grande rimbalzo' },
-    { da: ['Zenone', 0.6], a: ['e Achille', -0.4], alto: true, sopra: 'Zenone di Elea, V secolo a.C.', testo: 'La dicotomia', sotto: 'in greco, «taglio in due»' },
-    { da: ['>si allontanano,', 0.1], a: ['>ricominciano.', -0.3], sopra: 'Khoury, Ovrut, Steinhardt e Turok, 2001–2002', testo: 'Due mondi che si urtano' },
+    { da: ['>rimbalzato,', 0], a: ['Zenone', -1.4], sopra: 'Martin Bojowald, 2001', testo: 'Il grande rimbalzo' },
+    { da: ['Zenone', 0.3], a: ['e Achille', -0.4], alto: true, sopra: 'Zenone di Elea, V secolo a.C.', testo: 'La dicotomia', sotto: 'in greco, «taglio in due»' },
+    { da: ['>si allontanano,', 0.1], a: ['>ricominciano.', 0.4], sopra: 'Khoury, Ovrut, Steinhardt e Turok, 2001–2002', testo: 'Due mondi che si urtano' },
     { da: ['>pirotecnico,', 0.3], a: ['ed era la parola', 1.0], sopra: 'Raffaello, 1509–1511', testo: 'La Scuola di Atene' },
     { da: ['>sui buchi neri,', -0.4], a: ['>per un’altra strada.', 1.3], sopra: 'Roger Penrose, 2006', testo: 'Eone dopo eone', sotto: 'la cosmologia ciclica conforme' },
-    { da: ['Gabriele Veneziano,', -0.2], a: ['>dalle corde.', 0.9], sopra: 'Veneziano 1991 · con Maurizio Gasperini 1993', testo: 'Prima, le corde' },
-    { da: ['Pensare il mondo', 0.8], a: ['molto antica.', 0.1], testo: 'Le figure di Chladni', sotto: 'sabbia su una lastra che suona, 1787' },
-    { da: ['Universi che nascono', -0.2], a: ['>come figli.', 0.4], sopra: 'Lee Smolin 1992 · Nikodem Popławski 2010', testo: 'Nato in un buco nero' },
+    { da: ['Gabriele Veneziano,', -0.2], a: ['>dalle corde.', 1.3], sopra: 'Veneziano 1991 · con Maurizio Gasperini 1993', testo: 'Prima, le corde' },
+    { da: ['Pensare il mondo', 0.3], a: ['molto antica.', 0.9], testo: 'Le figure di Chladni', sotto: 'sabbia su una lastra che suona, 1787' },
+    { da: ['Universi che nascono', -0.2], a: ['>come figli.', 1.2], sopra: 'Lee Smolin 1992 · Nikodem Popławski 2010', testo: 'Nato in un buco nero' },
   ],
   // sotto ogni parola c'è una cosa che la voce non dice: in Omero aión è la vita (Iliade XVI, 453); i liutai chiamano minugia le corde di budello; in spagnolo il legno è rimasto madera
   parole: [
-    { da: ['ecpirosi,', -0.1], a: ['pirotecnico,', -0.7], greco: 'ἐκπύρωσις', font: 'Inter', sotto: [['ekpýrosis'], ['  ·  da pyr, «fuoco»', ['incendio.', 0.1]]], dove: [150, 450], corpo: 150 },
+    { da: ['ecpirosi,', -0.1], a: ['pirotecnico,', -0.95], greco: 'ἐκπύρωσις', font: 'Inter', sotto: [['ekpýrosis'], ['  ·  da pyr, «fuoco»', ['incendio.', 0.1]]], dove: [150, 450], corpo: 150 },
     { da: ['eoni,', -0.1], a: ['>ed eterno.', 0.1], greco: 'αἰών', font: 'Inter', sotto: [['aión'], ['  ·  in Omero era la vita', 'il tempo lunghissimo,']], dove: [150, 450], corpo: 190 },
-    { da: ['Corda, in greco,', 0.2], a: ['si facevano le lire.', -0.1], greco: 'χορδή', font: 'Inter', sotto: [['chordé'], ['  ·  per i liutai è «minugia»', 'budello']], dove: [150, 450], corpo: 180 },
+    { da: ['Corda, in greco,', 0.1], a: ['si facevano le lire.', -0.1], greco: 'χορδή', font: 'Inter', sotto: [['chordé'], ['  ·  per i liutai è «minugia»', ['Corda, in greco,', 0.9]]], dove: [150, 450], corpo: 180 },
     { da: ['materia,', -0.1], a: ['>madre.', 1.0], greco: 'materia', dentro: [5, ['mater,', -0.1]], viaSotto: ['mater,', -0.35], sotto: [['in spagnolo il legno è ancora ', 'il legno vivo', true], ['madera', ['il legno vivo', 0.45]]], dove: [150, 450], corpo: 170 },
   ],
   scena: prima() }; };
@@ -458,7 +458,7 @@ const siTorna = () => { const P = (k, ...T) => T.map(([da, fino, a]) => ({ k, ta
   voci: [...P('1gjlhytxcot', [0, 5.0, 7.0], [5.0, 9.3, 12.5], [9.3, 15.8, 17.2], [15.8, 21.25, 24.9], [21.25, 28.15, 30.45]), ...P('1izer1lckya', [0, 2.6, 39.4], [2.6, 13.1, 42.5], [13.1, 18.6, 54.5], [18.6, 24.48, 61.4]), ...P('18m3uhwg3ch', [0, 4.1, 70.5], [4.1, 7.75, 75.6])],
   note: [
     { da: 46.7, a: 53.2, parti: [['idrogeno', '#eef3ff']], sotto: 'sei atomi su dieci', dove: [760, 330] },
-    { da: 55.0, a: 60.6, parti: [['ossigeno', '#7cc4ff'], [', ', '#f6f4ee', 55.7], ['carbonio', '#ffc463', 55.7], [', ', '#f6f4ee', 56.5], ['azoto', '#c79dff', 56.5], [', ', '#f6f4ee', 57.8], ['un po’ di ferro', '#ff7d4c', 57.8]], sotto: 'quasi tutti gli altri', dove: [760, 330] },      // ogni parola ha il colore delle sue stelle, e arriva con loro
+    { da: 55.0, a: 61.0, poi: 58.3, parti: [['ossigeno', '#7cc4ff'], [', ', '#f6f4ee', 55.7], ['carbonio', '#ffc463', 55.7], [', ', '#f6f4ee', 56.5], ['azoto', '#c79dff', 56.5], [', ', '#f6f4ee', 57.8], ['un po’ di ferro', '#ff7d4c', 57.8]], sotto: 'quasi tutti gli altri', dove: [760, 330] },      // ogni parola ha il colore delle sue stelle, e arriva con loro
   ],
   orologio: { da: 71.2, a: 88.9, sopra: 'Monte d’Accoddi, 24 gennaio 2027', minuto },
   crediti: [
