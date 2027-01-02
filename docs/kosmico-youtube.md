@@ -69,6 +69,8 @@ node tools/kosmico/reel/gira.cjs copertina anelli --bozza 4 --fuori <cartella>  
 node tools/kosmico/reel/gira.cjs copertina anelli --fuori <cartella>                                 # quella vera: 2160×3840, sotto i 2 MB
 ```
 
+Quella vera si guarda sempre: la bozza è a metà misura, e un video che disegna con una tela sua (`atomi`) può venire giusto nella bozza e occupare un quarto del quadro in grande. Chi scrive una scena così fa la tela grande quanto serve (`K.grande`).
+
 Un articolo non resta mai da solo in fondo a una riga («spessi / gli anelli», non «spessi gli / anelli»). Nel quinto più basso niente di importante: lì YouTube scrive le visualizzazioni. Si guarda sempre larga un dito, accanto alle altre: è così che si vede sul canale. Si caricano a mano, da YouTube Studio: Buffer non lo sa fare.
 
 Dove si caricano: YouTube Studio → «Contenuti» → «Shorts» → lo Short → «Miniatura» → «Salva» (diretto: `https://studio.youtube.com/video/<id>/edit`). Per gli Short ancora in programma si aspetta che escano. Che cosa dicono le fonti, lette il 27 dicembre 2026:

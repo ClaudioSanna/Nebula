@@ -41,7 +41,7 @@ export const atomi = () => {
   return {
     senzaRincorsa: true,
     async prepara(K) {
-      if (K.soloTesti) return; const a = K.app; a.paused = true; a.rigel.stop(); const [{ motore, TESTA_F }, { apriAltare }, { sorgono }] = await Promise.all([import('./sempre/motore.mjs'), import('./altare.mjs'), import('./noi/luna.mjs')]); M = await motore({ largo: W, alto: H }); P = await import('./noi/persona.mjs'); B = await import('./noi/busto.mjs'); M.programma('atomi', null, TESTA_F + TUTTO);
+      if (K.soloTesti) return; const a = K.app; a.paused = true; a.rigel.stop(); const [{ motore, TESTA_F }, { apriAltare }, { sorgono }] = await Promise.all([import('./sempre/motore.mjs'), import('./altare.mjs'), import('./noi/luna.mjs')]); M = await motore({ largo: W, alto: H, scala: K.grande || 1 }); P = await import('./noi/persona.mjs'); B = await import('./noi/busto.mjs'); M.programma('atomi', null, TESTA_F + TUTTO);
       await apriAltare(K, 'oggi', 'arrivo'); al = a.altare; s = al.s; s.mostra('oggi', true); s.cambia = false; s.epoca(2027); luna = await sorgono(K); gente = P.persona(K); P.fiammella(K, null, 0);
       const n = new Image(); n.src = new URL('./foto/nebbia.webp', import.meta.url).href; await n.decode(); nebbia = M.immagine(n);
       [telaA, telaP] = [0, 1].map(() => Object.assign(document.createElement('canvas'), { width: W, height: H })); const L = B.CONTORNO, f = L[L.length - 1]; contorno = [[-250, 1740], [-160, 1480], ...L]; lungo = [0]; for (let i = 1; i < contorno.length; i++) lungo.push(lungo[i - 1] + Math.hypot(contorno[i][0] - contorno[i - 1][0], contorno[i][1] - contorno[i - 1][1]));
