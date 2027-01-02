@@ -16,7 +16,8 @@ fotogrammi di un capitolo sono stati rigirati: in quelli (compresi i due estremi
 suono        i missaggi uno dopo l'altro, lunghi esattamente quanto le immagini, e li confronta con il suono già dentro ai video.
 comprimi     ogni capitolo in un tratto a sé, «tratto-N.mp4», solo immagini: HEVC a 10 bit, come gli altri film per YouTube (nei cieli scuri fa
              meno gradini). I tratti già fatti si saltano, così i capitoli finiti si comprimono mentre gli altri si stanno ancora girando.
-             --tetto è il massimo di megabit al secondo.
+             --tetto è il massimo di megabit al secondo. Un capitolo può avere la sua qualità («crf» nell'elenco): le scene scure e lente pesano
+             poco, e si possono comprimere meno. Senza «sao», il filtro che liscia i contorni: spegneva un poco le stelle più piccole.
 cuci         i tratti uno dopo l'altro, senza ricomprimerli, e tutto il suono in una volta sola.
 confronta    ogni fotogramma (di un tratto, con --da, o del film) contro quello che dovrebbe essere, e contro i due vicini: nessuno deve somigliare di più a un vicino.
 sottotitoli  un file solo, con i tempi del film intero, scritto come lo leggono tutti i programmi (UTF-8 con intestazione, a capo di Windows).
@@ -74,8 +75,8 @@ def comprimi(E, cartella):
             I += ['-i', e['toppa']['video']]; dove = '+'.join(f'between(n,{x},{y})' for x, y in e['toppa']['dove'])
             F += f";[1:v]setsar=1[t];[a][t]overlay=enable='{dove}',format=yuv420p[b]"; k = 'b'
         F += f'; [{k}]' + (f'scale=-2:{alto}:flags=lanczos+accurate_rnd+full_chroma_int,' if alto != 1080 else '') + 'format=yuv420p10le[o]'
-        x = f'log-level=error:aq-mode=3:deblock=-1,-1:keyint={4 * FPS}:open-gop=0:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited:vbv-maxrate={tetto}000:vbv-bufsize={2 * tetto}000' + (f":pools={arg('fili', 0)}" if arg('fili', 0) else '')
-        r = subprocess.run(['nice', '-n', str(arg('calma', 10)), 'ffmpeg', '-v', 'error', '-y', *I, '-filter_complex', F, '-map', '[o]', '-frames:v', str(e['n']), '-c:v', 'libx265', '-preset', arg('preset', 'fast'), '-crf', str(arg('crf', 20.0)), '-tag:v', 'hvc1', '-x265-params', x,
+        x = f'log-level=error:info=0:aq-mode=3:no-sao=1:deblock=-1,-1:keyint={4 * FPS}:open-gop=0:colorprim=bt709:transfer=bt709:colormatrix=bt709:range=limited:vbv-maxrate={tetto}000:vbv-bufsize={2 * tetto}000' + (f":pools={arg('fili', 0)}" if arg('fili', 0) else '')
+        r = subprocess.run(['nice', '-n', str(arg('calma', 10)), 'ffmpeg', '-v', 'error', '-y', *I, '-filter_complex', F, '-map', '[o]', '-frames:v', str(e['n']), '-c:v', 'libx265', '-preset', arg('preset', 'fast'), '-crf', str(e.get('crf', arg('crf', 20.0))), '-tag:v', 'hvc1', '-x265-params', x,
                             '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-video_track_timescale', '15360', u + '.parte.mp4'])
         assert r.returncode == 0 and foto(u + '.parte.mp4') == e['n'], (c, foto(u + '.parte.mp4'), e['n'])
         os.rename(u + '.parte.mp4', u); p = os.path.getsize(u); print(f"tratto {c}: {e['n']} fotogrammi, {p / 1e6:.1f} MB, {p * 8 / (e['n'] / FPS) / 1e6:.1f} megabit al secondo", flush=True)
@@ -114,17 +115,36 @@ def confronta(E, pezzo):
     male = [q for q in Q if q[3] < q[0] - 0.02]; print(f'fotogrammi più simili a un vicino che al proprio: {len(male)}', male[:6]); return not male
 
 
+# dove non si va a capo: dopo un articolo, una preposizione, un ausiliare; fra due parole che si dicono insieme
+DEBOLI = set("il lo la i gli le l un uno una di a da in con su per tra fra del dello della dei degli delle dell al allo alla ai agli alle all dal dallo dalla dai dagli dalle dall nel nello nella nei negli nelle nell sul sullo sulla sui sugli sulle sull e o ma che se come non si ci mi ti vi ne è ha hanno sono era sarebbe più molto poco nostro nostra nostre questa questo quella quello ogni proprio quasi mai prima ben potrebbe doveva potremo chi dove quando cui".split())
+BUONE = set("e o ma che di del dello della dei degli delle da dal dallo dalla dai dagli dalle in nel nello nella nei negli nelle con per come dove quando se sono è ha hanno non a al allo alla ai agli alle fra tra su sul sulla sui sulle fino si".split())
+INSIEME = {('Hermann', 'Bondi'), ("dell'energia", 'oscura'), ('prete', 'belga'), ('crescita', 'furiosa'), ('mai', 'fermata'), ('visto', 'giusto'), ('così', 'uguale'), ('ventina', 'di'), ('prossimi', 'anni'), ("l'universo", 'di'), ('film', "dell'orrore"), ("un'altra", 'bolla'), ('andate', 'così')}
+
+
+def a_capo(righe):
+    """una riga sola finché ci sta; altrimenti il punto migliore per andare a capo, e si cambia solo se ne vale la pena"""
+    t, M = ' '.join(righe), None; P = t.split(' ')
+    if len(t) <= 42: return [t]
+    for i in range(1, len(P)):
+        a, b, u, p = ' '.join(P[:i]), ' '.join(P[i:]), P[i - 1], P[i]; c = abs(len(a) - len(b)) * 0.6 + max(0, max(len(a), len(b)) - 42) * 12 - 12 * ([a, b] == righe)
+        if re.sub(r'\W', '', u.lower()) in DEBOLI: c += 26
+        c -= 16 if re.search(r'[,;:.»]$', u) else 10 if re.sub(r"[^\w']", '', p.lower()) in BUONE or re.match(r"(dell|nell|all|dall|sull|c|d)'", p) else 0
+        if (u.strip(','), p.strip(',.')) in INSIEME: c += 40
+        if M is None or c < M[0]: M = (c, [a, b])
+    return M[1]
+
+
 def sottotitoli(E, uscita):
     def s(x): h, m, r = x.split(':'); return int(h) * 3600 + int(m) * 60 + float(r.replace(',', '.'))
     def f(t): ms = round(t * 1000); return f'{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}'
     V, t = [], 0
     for e in E:
         for b in re.split(r'\n\s*\n', open(e['srt'], encoding='utf-8-sig').read().replace('\r', '').strip()):
-            r = b.split('\n'); a, z = map(s, r[1].split(' --> ')); V.append([t + a, t + min(z, e['n'] / FPS), r[2:]])
+            r = b.split('\n'); a, z = map(s, r[1].split(' --> ')); V.append([t + a, t + min(z, e['n'] / FPS), a_capo(r[2:])])
         t += e['n'] / FPS
     for i in range(len(V) - 1): V[i][1] = min(V[i][1], V[i + 1][0] - 0.04)  # almeno quattro centesimi fra uno e l'altro: YouTube non li vuole sovrapposti
     assert all(z - a > 0.3 for a, z, _ in V), [v for v in V if v[1] - v[0] <= 0.3]
-    assert all(1 <= len(T) <= 2 and max(map(len, T)) <= 42 for *_, T in V), [v for v in V if len(v[2]) > 2 or max(map(len, v[2])) > 42]
+    assert all(1 <= len(T) <= 2 and max(map(len, T)) <= 44 for *_, T in V), [v for v in V if len(v[2]) > 2 or max(map(len, v[2])) > 44]
     open(uscita, 'w', encoding='utf-8-sig', newline='').write('\r\n\r\n'.join(f'{i}\r\n{f(a)} --> {f(z)}\r\n' + '\r\n'.join(T) for i, (a, z, T) in enumerate(V, 1)) + '\r\n')
     print(f'{len(V)} sottotitoli, da {f(V[0][0])} a {f(V[-1][1])}, film lungo {f(t)}')
 

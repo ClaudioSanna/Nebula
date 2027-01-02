@@ -36,7 +36,7 @@ Le stesse idee si possono guardare con calma, una per una, dentro Kosmico, che �
 Un inizio senza bordo: Alexander Vilenkin 1982, James Hartle e Stephen Hawking 1983
 L’universo specchio: Latham Boyle, Kieran Finn e Neil Turok 2018
 Il grande rimbalzo: Martin Bojowald 2001; Ashtekar, Pawłowski e Singh 2006
-Due mondi che si urtano, in fisica «universo ecpirotico»: Khoury, Ovrut, Steinhardt e Turok 2001
+Due mondi che si urtano, in fisica «universo ecpirotico»: Khoury, Ovrut, Steinhardt e Turok 2001–2002
 Eone dopo eone: Roger Penrose 2006
 Prima, le corde, in fisica «pre-Big Bang»: Gabriele Veneziano 1991, con Maurizio Gasperini 1993
 Nato in un buco nero: Raj Pathria 1972, Lee Smolin 1992, Nikodem Popławski 2010
@@ -48,9 +48,11 @@ Il grande strappo: Caldwell, Kamionkowski e Weinberg 2003
 Il grande crollo: Aleksandr Friedmann 1922; Luu, Qiu e Tye 2025
 Il vuoto che cambia: Sidney Coleman 1977, con Frank De Luccia 1980`],
       ['Che cosa è vero e che cosa no', 'L’altare è Monte d’Accoddi: la base e la rampa hanno le misure degli scavi, il resto è la ricostruzione che propongono gli archeologi. La luce più antica è la mappa vera del satellite WMAP. Le stelle vicine sono al loro posto, le galassie più luminose sono misurate una per una. Le idee, invece, nessuno le ha mai viste: quelle sono disegni, fatti per capire che cosa dicono. Le stelle dentro la persona di profilo contano gli atomi di un corpo umano: su cento, sessantadue sono di idrogeno. Quella rossa è il ferro, e in proporzione dovrebbe essere molto più piccola. Il cielo dell’ultima scena è quello vero del 24 gennaio 2027, visto dall’altare verso le nove meno un quarto di sera, con la Luna e Marte appena sorti.'],
-      ['Sei cose che nel video non c’era tempo di dire', `La riga in greco è di Parmenide, e intera fa così: «Non era e non sarà, perché adesso è, tutto insieme».
+      ['Otto cose che nel video non c’era tempo di dire', `La riga in greco sotto la parola «sta» è di Parmenide, e intera fa così: «Non era e non sarà, perché adesso è, tutto insieme». Quella che si chiude in cerchio è di Eraclito.
+I venti minuti dopo il Big Bang sono quelli in cui si è formato l’elio. Più caldo del cuore del Sole, l’universo è rimasto per più di una settimana.
 Il film visto dai tre amici che pensarono l’universo senza inizio è «Incubi notturni», del 1945. La strada con la casa che si vede sullo schermo l’abbiamo immaginata noi: dal film non viene niente.
 Che l’universo accelera si è capito nel 1998, guardando stelle che esplodono molto lontano: erano più deboli del previsto.
+Prima però ha rallentato, per quasi otto miliardi di anni dopo il Big Bang: è quello il «presente che rallenta» nell’idea di Veneziano.
 Perché tre nuclei di elio riescano a diventare carbonio, disse Hoyle nel 1953, al carbonio serve un livello di energia ben preciso. Andarono a cercarlo in laboratorio, e c’era.
 Il ferro delle stelle, appena nasce, è nichel: quattordici nuclei di elio messi insieme. Diventa ferro da solo, in qualche mese.
 Nel grande strappo la Via Lattea si scioglierebbe sessanta milioni di anni prima della fine, i pianeti lascerebbero il Sole tre mesi prima, gli atomi si romperebbero un istante prima.`],

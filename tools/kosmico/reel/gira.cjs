@@ -9,6 +9,7 @@
 //   node tools/kosmico/reel/gira.cjs giri <reel> [--volte 2]      uno Short a giro continuo (giri.mjs) ripetuto di fila in un file solo, <reel>-giri.mp4: per vedere e sentire la giunta
 //   node tools/kosmico/reel/gira.cjs riduci <video> --largo       il file da consegnare: dentro i 100 MB (--mega 98 --alto 1440 --passo medium)
 //   node tools/kosmico/reel/gira.cjs copertina <video> --largo    la copertina per YouTube (--a 18,35: più fotogrammi fra cui scegliere; --pulito: i fotogrammi interi, 1920×1080, senza scritte)
+//   node tools/kosmico/reel/gira.cjs scritte <reel> --a 5,8      le sole scritte a quei secondi, in PNG trasparenti: si posano su un fotogramma già girato (un quarto di minuto)
 //   node tools/kosmico/reel/gira.cjs copertina <reel>            la copertina verticale di uno Short, 2160×3840, con il titolo pubblicato (copertine.mjs; anche con --a 5,8 e --bozza 4)
 //   node tools/kosmico/reel/gira.cjs corsa <video> --largo        di quanti pixel si sposta il bordo dell'immagine in un fotogramma, ogni mezzo secondo: dove si corre servono le `scie`
 // I video lunghi (lunghi.mjs) sono orizzontali: --largo. Con --bozza 3 le immagini si disegnano tre volte più piccole: brutte, ma bastano per vedere tempi e salti
@@ -42,6 +43,7 @@ async function lavora(B, che) {
   const pezzo = (p) => path.join(LAV, `pezzo${p}.mp4`), elenco = path.join(LAV, 'pezzi.txt'), muto = path.join(LAV, YT ? 'muto-youtube.mp4' : 'muto.mp4'), out = path.join(FUORI, YT ? 'youtube' : '', id + '.mp4'), t0 = Date.now(), aperte = new Map(); let r, fatti = 0;
   const t = setInterval(async () => console.log(id, che, ((Date.now() - t0) / 60000).toFixed(0) + ' min', che === 'gira' ? `pezzi finiti ${fatti}` : '', (await Promise.all([...aperte].map(async ([p, pg]) => `${p}: ${await dove(pg)}`))).join('  ')), 180000);
   if (che === 'provini') r = await chiama(await pagina(B[0]), che, { n: +quanti || 12, passi: +arg('passi', 3), tempiFissi: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito'), lato: +arg('lato', 0) });
+  if (che === 'scritte') r = await chiama(await pagina(B[0]), 'soloScritte', { secondi: arg('a').split(',').map(Number) });
   if (che === 'copertina') r = await chiama(await pagina(B[0]), che, { a: arg('a') ? arg('a').split(',').map(Number) : null, pulito: process.argv.includes('--pulito'), titolo: (await import('./canale.mjs')).CORTI[id], bozza: +arg('bozza', 1) });
   if (che === 'corsa') r = await chiama(await pagina(B[0]), che, {});
   if (che === 'gira') {

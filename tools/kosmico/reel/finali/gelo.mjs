@@ -46,7 +46,7 @@ export default () => {
     sopra(c, t) {
       oggi(c, 1 - dolce((t - 18.55) / 0.7), stendi(morbido((t - 18.55) / 1.9))); morendo(c, t);
       const a = dolce((t - 39.9) / 0.9) * (1 - dolce((t - 42.6) / 2.4)); if (a > 0) nota(c, a, 960, 772, 'anni', { px: 50, peso: 600, lato: 'center', colore: '#e8884a' });
-      const b = dolce((t - 27.5) / 0.7) * (1 - dolce((t - 33) / 0.7)); if (b > 0) nota(c, b * 0.95, 96, 838, 'fra cento miliardi di anni, da qui, una sola galassia', { px: 42, peso: 500 });
+      const b = dolce((t - 27.5) / 0.7) * (1 - dolce((t - 33) / 0.7)); if (b > 0) nota(c, b * 0.95, 96, 838, 'fra cento miliardi di anni, da qui, si vedrà solo la nostra', { px: 42, peso: 500 });
     },
   };
 };

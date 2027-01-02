@@ -159,6 +159,11 @@ export async function monta(id, { invito } = {}) {
   for (let i = 0; i < N; i++) { if (K) { finto = BASE + i * 1000 / FPS; scatto(K, i / FPS, i ? 1 / FPS : 1e-4); } T.disegna(i / FPS, K); const d = T.x.getImageData(0, 0, W, H).data; await coda; coda = manda('f?p=0', d); if (i % 30 === 0) { window.__passo = `${i}/${N}`; await attesa(0); } } await coda; finto = null;
   return { D: q.D, titoloFine: q.titoloFine, firma: q.firma };
 }
+// le sole scritte ai secondi chiesti, trasparenti: si guardano sopra un fotogramma già girato, senza rifare il montaggio
+export async function soloScritte(id, { secondi }) {
+  const r = trova(id), q = await tempi(r), T = scritte(r, q); await T.pronto; await allestisci(r, W / 10, H / 10); const K = new Regia(r, q); K.soloTesti = true; K.scena = r.scena(K); if (K.scena.prepara) await K.scena.prepara(K); await scalda(K, 2); app.draw = () => {};
+  for (const s of secondi) { finto = BASE + s * 1000; scatto(K, s, 1 / FPS); T.disegna(s, K); await manda(`foto?nome=scritte-${id}-${s}.png`, await new Promise((y) => T.x.canvas.toBlob(y, 'image/png'))); } finto = null; return { secondi };
+}
 // il suono finito: la voce, e sotto la musica che l'app suonava durante le riprese oppure una colonna scritta apposta (`colonna` nel copione). Come si dosano lo dice missaggio.mjs
 export async function suono(id) {
   const r = trova(id), q = await tempi(r), n = Math.round(q.D * SR), voce = new Float32Array(n); for (const v of q.voci) { const s = Math.round(v.da * SR); for (let i = 0; i < v.pcm.length; i++) if (s + i >= 0 && s + i < n) voce[s + i] += v.pcm[i]; }
@@ -167,4 +172,4 @@ export async function suono(id) {
   if (r.colonna) await manda('wav?nome=musica', onda(await (await import('./colonna.mjs')).suona(r.colonna, q.D)));
   const m = missa(new Float32Array(await (await fetch('/__reel/musica.wav32')).arrayBuffer()), voce, r.missaggio); await manda('wav?nome=mix', onda([m.L, m.R])); return m.misure;
 }
-window.__reel = { provini, gira, copertina, monta, suono, corsa, REEL, LUNGHI };
+window.__reel = { provini, gira, copertina, monta, soloScritte, suono, corsa, REEL, LUNGHI };
